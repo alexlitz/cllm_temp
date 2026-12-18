@@ -1209,6 +1209,7 @@ reference; the old numbers stay labelled with the old images.
 | 10-minute closed-loop bot soak | 599 s in 2 sessions (one guest exit), 7,717 frames == refvm, 12.8 fps (load ~50) | **600 s, 1 session, 20,518 frames == refvm, 34.3 fps, no guest exit, no rejection** |
 | soak memory (RSS + swap) | grew 0.71 → 1.33 GB in 660 s (§16; guest heap 2.47 KB/frame × every copy) | **flat: 0.83–0.87 GB over 600 s** (guest heap high-water constant over 1,100 combat frames) |
 | tampers during closed-loop play | 9/9 (random peer, patched image) | **9/9 (reactive bot peer)** |
+| default rule C0–C7 tamper gate (`gates/tamper_mirror.py`, mirror + 3 AOT expanders, `--local-states`) | 11/11 + 2/2 honest (§3, committed image) | **11/11 rejected as predicted + 2/2 honest 3M windows**; the E1M1 cases (inbyte, reg, ckreg, ckmem, honest) on the faithful image, the title cases on the title image |
 
 ### 19.2 Latency (lead 1, 200 frames, C1′, 2 GPUs + 24 CPU; verified fps, latency p50 / p95 / max ms)
 
