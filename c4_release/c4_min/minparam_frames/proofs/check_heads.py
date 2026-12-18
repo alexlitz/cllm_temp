@@ -41,7 +41,7 @@ FAMILY = dict(marker=dict(dmax=8, gap=1), gather_byte=dict(dmax=34, gap=35),
               # I/O builds: input row -> last program-entry row (role (MIN,7)); entries recur
               # every 8 rows; dmax = the stated input-section limit
               instart=dict(dmax=None, gap=8))
-INSTART_DMAX = dict(fp64=2 ** 23, fp32=2 ** 21)
+INSTART_DMAX = dict(fp64=2 ** 23, fp32=2 ** 21, mixed=2 ** 23)  # mixed uses the fp64 head constants (HEADS64)
 
 
 def underflow(dt):
