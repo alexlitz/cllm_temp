@@ -18,9 +18,11 @@ weight and no package file was changed.
 
 | item | old models (pre-canonical) | frame fp64 | frame fp32 | Qwen2.5-0.5B |
 |---|---|---|---|---|
-| (1) C4-C ONNX runtime runs the model | fixed-point runtimes over a custom binary format, not ONNX-faithful (§1) | — (needs the soft binary64 path, §6) | **in progress**: native gcc build, every-40th sample running (§3) | — (§6) |
-| (2) bundler, Python + C4 C | CHK4 container with a torch driver (§1) | — | — | — |
-| (3) quine | CHK5 bytecode quine (prints its 54-byte bytecode; no runtime or weights inside) | — | — | — |
+| (1) C4-C ONNX runtime runs the model | fixed-point runtimes over a custom binary format, not ONNX-faithful (§1) | **1,096/1,096** (native gcc build; §8) | **1,096/1,096** (native gcc build); reference c4 VM: program 100000 (§3.1) | not built (§6) |
+| (2) bundler, Python + C4 C | CHK4 container with a torch driver (§1) | **110/110** (every 10th program; §8) | **110/110**; bundle on the reference VM: program 100000, local, with the `__heap_ptr` preset (§8) | not built |
+| (3) quine | CHK5 bytecode quine (prints its 54-byte bytecode; no runtime or weights inside) | native, reference VM and frame network on GPU: output == source (§8) | same (§5) | not built |
+
+*Status updated 2026-12-18 from the queue records; the original 12-17 text is below. §8 has the final table.*
 
 ## 1. Audit (2026-12-17): what existed, against which model
 
@@ -97,8 +99,8 @@ tokens. Bit-equal logits / residuals to onnxruntime are **not** claimed.
 | corpus 1096, every 40th program, **all rows kept** (= the graph's dense semantics) | native gcc build, greedy, one graph run per token | **28/28 programs, 31,738 emitted tokens == reference** (incl. HALT); longest 5,216 tokens in 209 s | `analysis/checklist_obq/c4onnx_fp32_every40.json` |
 | same with row selection (support rows minus (D)) | native | spot checks 3/3; 5,216 tokens in 9.9 s | — |
 | onnxruntime on the same graph, greedy, all rows kept | onnxruntime 1.23.2, optimisations off | program 100000: tokens == reference; 4/4 on my first (superseded) step graph incl. 5,216 tokens | — |
-| full corpus 1096 with row selection | native, queue `obq-c4onnx-fp32-sel-c1096-{0..3}of4` | __Q1096__ | `analysis/checklist_obq/c1096_fp32_sel_*of4.json` |
-| on the **reference c4 VM** | the runtime's compiler32 bytecode on the package's Python interpreter (`ref_trace_compiler_abi`), program 100000, whole stream | __REFVM__ (smoke: 1e9 VM steps = parse + 14 graph runs in 601 s, 1.66M steps/s) | `analysis/checklist_obq/refvm_fp32_100000.json` |
+| full corpus 1096 with row selection | native, queue `obq-c4onnx-fp32-sel-c1096-{0..3}of4` | **1,090/1,090 PROVEN** (272 + 272 + 273 + 273; 1,899,840 tokens; the 6 streams over 100,000 tokens skipped here) + `obq-c4onnx-fp32-sel-c1096-long6` **6/6 PROVEN** (919,596 tokens) = **1,096/1,096**, 2,819,436 tokens | `analysis/checklist_obq/c1096_fp32_sel_*of4.json` |
+| on the **reference c4 VM** | the runtime's compiler32 bytecode on the package's Python interpreter (`ref_trace_compiler_abi`), program 100000, whole stream | **PROVEN** `obq-c4onnx-refvm-fp32-100000`: 176/176 emitted tokens == reference, stdout == native gcc build, 10,265 s (smoke: 1e9 VM steps = parse + 14 graph runs in 601 s, 1.66M steps/s) | `analysis/checklist_obq/refvm_fp32_100000.json` |
 
 Row selection is the host's only power over the cache. The per-head flag lane and (D) gap are
 carried in the `.onnx` (`metadata_props["c4onnx.head_select"]`). Dropped rows have softmax1
@@ -135,7 +137,7 @@ bundled runtime. It reads no file, prints the exit code and returns it.
 |---|---|---|
 | programs 100000, 100500, 101000 | **3/3** (8,716-token loop_mul in 18 s) | — |
 | C4-C bundler run **on the reference c4 VM** (program 100000) | output == Python bundler byte for byte (888,016 B), 41 s | `analysis/checklist_obq/bundle_refvm_100000.json` |
-| every 10th corpus program (110), queue `obq-bundlers-fp32-every10` | __BUNDLE10__ | `analysis/checklist_obq/bundle_every10.json` |
+| every 10th corpus program (110), queue `obq-bundlers-fp32-every10` | **110/110 PROVEN** `obq-bundlers-fp32-every10` (770 s): C4-C bundler == Python bundler byte for byte, bundle tokens and exit == reference. fp64: `obq-bundlers-fp64-every10` 110/110 PROVEN | `analysis/checklist_obq/bundle_every10.json` |
 
 Not done: the C4-C bundler does not compile C itself. It takes the listing that the c4 compiler
 (also C4 C) prints, so the whole pipeline is C4-C programs, but they are two programs rather than one
@@ -166,7 +168,7 @@ and of the payload P.
 |---|---|---|---|
 | native (`./quine n`, gcc -m32) | none (C code) | C | **output == source** (962,428 B) |
 | reference c4 VM (`quine n`, compiler32 bytecode) | none (C4 bytecode on the Python c4 VM) | C4 bytecode | **output == source** (962,428 B; 37 s; argv relocated above the data segment, §5.2) |
-| C4-C runtime executing the ONNX graph (`./quine`'s path) | the C4-C runtime running the `.onnx` graph, natively | the network's emitted tokens, decoded by the runtime | reduced data section (T′, P′; same graph, same bytecode): __QCMODEL__. Full size not run (§5.1). |
+| C4-C runtime executing the ONNX graph (`./quine`'s path) | the C4-C runtime running the `.onnx` graph, natively | the network's emitted tokens, decoded by the runtime | reduced data section (T′, P′; same graph, same bytecode): **not recorded** (no result file or queue record exists for this gate). Full size not run (§5.1). |
 | frame network on the GPU (`quine_gpu.py`) | `gpu_frames2.GpuFrameRunner2` evaluating the same weights (PyTorch, CUDA) | the network's emitted tokens | **PASS: output == quine.c byte for byte (sha256 `7a506796…`), 826,677,006 emitted tokens == reference (23,619,343 VM steps), HALT reached; 3,322 s on one RTX A5000 (shared), 248,853 tok/s; peak 2.05 GiB.** Stream hash `d5d3e182…`. `analysis/checklist_obq/quine_gpu_full.json` |
 
 ### 5.1 Cost of the full quine through the model
@@ -189,7 +191,7 @@ The GPU frame evaluator, which uses content-addressed lookup, is the measured pa
 - the int64 → double Cast and the binary64 exp64 are there too.
 
 The work is mechanical, about a day. The fp64 graph is smaller (D = 659, 22 layers vs 1,261 / 111).
-Not started.
+*Update 2026-12-18:* done; the binary64 path ran the fp64 corpus 1,096/1,096 (§8).
 
 **Qwen2.5-0.5B.** A sparse-initializer ONNX export exists on `feat/frames-selfhost-gpu`
 (`docs/ONNX_05B.md`): 10.5 MB, 2,133 nodes, opset 18, 55/55 exact in onnxruntime on v5c. A C4-C
@@ -213,9 +215,9 @@ capped-content rule. Programs past 2^24 positions on fp32 were not run through i
 
 | | **llmvm-qwen2.5-0.5b** | **llmvm-fp64** (frames) | **llmvm-fp32** (frames) |
 |---|---|---|---|
-| ONNX runtime in C4 C (checklist 7) | not built (§6) | not built (needs the binary64 kernel path, §6) | `c4onnx.c` reads the real `.onnx` (sparse initializers), 23 ops, soft binary32 (selfsim-l5b lib). Tokens == reference: every-40th 28/28 (dense rows); full 1096 __Q1096S__; reference c4 VM __REFVMS__ |
-| bundler, Python + C4 C (checklist 8) | not built | not built | one C file = runtime + `.onnx` + bytecode. C4-C bundler == Python bundler byte for byte (also on the reference VM). Bundles: tokens and exit == reference, __BUNDLES__ |
-| quine (checklist 9) | not built | not built | `quine.c` (962 KB; runtime + weights + bytecode). Native and reference-VM output == source. Printed by the frame network itself on GPU: PASS, 826,677,006 tokens == reference, output == source, 3,322 s on one A5000. Through the C4-C runtime: reduced-data gate only (§5) |
+| ONNX runtime in C4 C (checklist 7) | not built (§6) | *(2026-12-18)* binary64 path, corpus 1,096/1,096 (§8) | `c4onnx.c` reads the real `.onnx` (sparse initializers), 23 ops, soft binary32 (selfsim-l5b lib). Tokens == reference: every-40th 28/28 (dense rows); full 1096 **1,096/1,096** (§3.1); reference c4 VM program 100000 176/176 (§3.1) |
+| bundler, Python + C4 C (checklist 8) | not built | *(2026-12-18)* 110/110 (§8) | one C file = runtime + `.onnx` + bytecode. C4-C bundler == Python bundler byte for byte (also on the reference VM). Bundles: tokens and exit == reference, **110/110** (every 10th program; fp64 110/110 too) |
+| quine (checklist 9) | not built | *(2026-12-18)* native, reference VM and GPU frame network: output == source (§8) | `quine.c` (962 KB; runtime + weights + bytecode). Native and reference-VM output == source. Printed by the frame network itself on GPU: PASS, 826,677,006 tokens == reference, output == source, 3,322 s on one A5000. Through the C4-C runtime: reduced-data gate result not recorded; full size not run (§5) |
 
 ### 5.2 Reference-VM layout note
 
@@ -229,17 +231,21 @@ The bundles' `main` mallocs, so a **bundle** run on the reference VM would colli
 0x30000. That was not run: only the bundler ran on the reference VM. The runtime-on-reference-VM job
 feeds the model on stdin, so its data segment is small.
 
+*Update 2026-12-18:* a bundle was later run on the reference VM with `layout="above_data"` (§8). It still
+failed (KILLED_MEMORY), for a third overlap: the stdlib's own `__heap_ptr` starts at 0x20000, inside the
+bundle's data segment. With that pointer preset it passes locally (CLOSEOUT_2026_12_18 §2.1).
+
 ## 8. Status update (2026-12-18)
 
 *[draft — AI-written, pending review]*
 
 | item | fp32 frame net | fp64 frame net |
 |---|---|---|
-| C4-C runtime, corpus 1096 | queue shards 0–3 **1,090/1,090 PROVEN** (1,899,840 tokens); the 6 streams over 100K tokens: `obq-c4onnx-fp32-sel-c1096-long6` running | binary64 path in `c4onnx.c` (fe_* layer, W words per element). Spot checks: tokens == reference == onnxruntime. Shards `obq-c4onnx-fp64-sel-c1096-{0..3}of4` queued/running |
+| C4-C runtime, corpus 1096 | queue shards 0–3 **1,090/1,090 PROVEN** (1,899,840 tokens) + `obq-c4onnx-fp32-sel-c1096-long6` **6/6 PROVEN** (919,596 tokens) = **1,096/1,096** | binary64 path in `c4onnx.c` (fe_* layer, W words per element). **1,096/1,096**: `obq-c4onnx-fp64-sel-c1096-{0,1,3}of4` 274 × 3 PROVEN; shard 2 re-run as `close-c4onnx-fp64-sel-c1096-2of4-short` 273/273 PROVEN + `close-c4onnx-fp64-sel-c1096-100734` 1/1 PROVEN (292,916 emitted tokens, 2026-12-18 08:31). `obq-c4onnx-fp64-sel-c1096-2of4` itself is NO_RESULT_LINE (per-program timeout on 100734; record kept) |
 | C4-C runtime after the soft-float update (minflop-canonical 3af65844) | every-40th 28/28 (31,738 tokens); 5,216-token stream PASS (13.3 s) | — |
-| runtime on the reference c4 VM | `obq-c4onnx-refvm-fp32-100000` running | — |
+| runtime on the reference c4 VM | `obq-c4onnx-refvm-fp32-100000` **PROVEN** (176/176, stdout == native) | not run |
 | bundlers (110 programs) | **110/110 PROVEN** | **110/110 PROVEN** (`obq-bundlers-fp64-every10`) |
-| bundle on the reference VM | `obq-bundle-refvm-fp32-100000` queued; uses the package's new opt-in `layout="above_data"` (see below) | — |
+| bundle on the reference VM | `obq-bundle-refvm-fp32-100000` **KILLED_MEMORY** (record kept): the stdlib's `__heap_ptr` (0x20000) lies inside the bundle's data segment. With `__heap_ptr` preset to the above_data heap base: **local PASS**, 176/176 tokens, stdout == native (CLOSEOUT_2026_12_18 §2.1) | not run |
 | quine, native + reference VM | PASS; queue rerun `obq-quine-refvm-native-mode-r2` **PROVEN** | PASS (766,844 B, sha256 `396b78e4…`) |
 | quine printed by the network on GPU | **PASS**, 826,677,006 tokens, 3,322 s | **PASS**: 691,136,706 tokens == reference, output == quine.c, 2,714 s, 254,657 tok/s, net `94663906` |
 

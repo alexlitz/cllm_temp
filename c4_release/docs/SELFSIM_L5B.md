@@ -316,10 +316,12 @@ inline zero products. The fp32 program before the v2 changes needed 1.63M steps 
 | fp32u on fp32u, imm2 | v3 3959916f1 | 3,626,336,771 | 103,609,622 | **71 / 71** | 2,208 s | 1.64M | 29.5M | 18.0 |
 | fp32u on fp32u, addsi | v3 3959916f1 | 10,764,047,946 | 307,544,227 | **246 / 246** | 4,042 s | 2.66M | 31.8M | 12.0 |
 | fp64 on fp64 (**bounded** build), cnt5 | v1 e48331ea9 | **REFUTED**: 17,180,474,436 equal, then token 17,180,474,436 (step 490,870,698, offset 6) got 0, expected 104 | — | 562 / 771 before the stop | 4,481 s | 3.83M | — | — |
-| fp64u on fp64u (unbounded build), cnt5 | 0b22cf01f | queued after fp32u cnt5 | | | | | | |
-| fp32u on fp32u, cnt5 | v3 3959916f1 | running | | | | | | |
+| fp64u on fp64u (unbounded build `a0edd29c`), cnt5 | 0b22cf01f | 22,642,301,046 | 646,922,887 | **771 / 771** | 5,950 s | 3.81M | 26.5M | 6.96 |
+| fp32u on fp32u, cnt5 | v3 3959916f1 | 27,718,828,061 | 791,966,516 | **771 / 771** | 6,527 s | 4.25M | 32.4M | 7.63 |
 
-`results/s4_*.json`; stream sha256 chain in each file. GPU: one RTX A5000 (cuda:1), shared with
+`results/s4_*.json`; stream sha256 chain in each file. The two cnt5 rows were filled on 2026-12-18 from
+`results/s4_fp64u_cnt5.json` and `results/s4_fp32u_cnt5.json` (`pass: true`, `halted: true`, `first_bad: null`;
+peak GPU memory 5.56 / 5.92 GiB, live cache 57,730 / 85,283 rows). GPU: one RTX A5000 (cuda:1), shared with
 another process during the runs. Peak GPU memory 5.6 GiB; ~56K live cache rows after the window
 prune.
 

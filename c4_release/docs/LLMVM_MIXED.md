@@ -64,8 +64,8 @@ and this package.
 |---|---|---|
 | corpus sample 88 | runtime package | 88/88 |
 | self-host L1 (C0 compiles one-liner / if-else / loop; listing == host; program runs) | runtime package, windowed sound verifier (`levels.py l1 --machine fp32`, `LLMVM_RUNTIME=mixed`; lane class recorded `MixedFullISAVM`) | **3/3 PROVEN (TEST)**: one-liner 17,744 / if-else 65,216 / loop 74,602 accepted steps; code and data == host; exits 42 / 10 / 45 (`analysis/selfhost_levels/results/fp32_l1_mixed.json`) |
-| Doom title boot→HALT | runtime package, fixed sound verifier (`runtime_doom.py boot`) | **PROVEN (TEST)** `rmixed-doom-boot-halt`: 97,552,051 steps, HALT verified, stdout `f2a03561`, title line `2e883404` == recorded; 4,019 s, 3 workers |
-| Doom E1M1 12 frames | runtime package, fixed sound verifier (`runtime_doom.py e1m1`) | queued `rmixed-e1m1-12frames` |
+| Doom title boot→HALT | runtime package, fixed sound verifier (`runtime_doom.py boot`) | **PROVEN (TEST)** `rmixed-doom-boot-halt`: 97,552,051 steps, HALT verified, stdout `f2a03561`, title line `2e883404` == recorded; 4,019 s by the script (4,027 s queue wall), 3 workers |
+| Doom E1M1 12 frames | runtime package, fixed sound verifier (`runtime_doom.py e1m1`) | **PROVEN (TEST)** `rmixed-e1m1-12frames` (2026-12-18 04:01): 12/12 frames verified, frame sha256s == committed, all steps accepted; equal to the recorded fp64 result; 12,061 s, 3 workers |
 | port battery (Rust / CUDA ports of the step) | **PORT** | 0 / 200,000 mismatches, bit-identical Rust == CUDA |
 | E1M1 12 frames | **PORT verifier** (doom_realtime, not the network, not the package) | 12/12 == committed |
 | GPU port-verifier kernel, E1M1 | **PORT** | 822M accepted steps/s in-kernel (fp64 port 182M, fp32 port 892M) |
@@ -158,12 +158,12 @@ evaluates the whole network in fp64; the plan is a proven-exact *option*, not wh
 | item | form | result |
 |---|---|---|
 | corpus88, dense `Runner` + fast path, base build `040c1f34` (unsigned; unaffected by §5.0) | network | **88/88 pass, fast == dense on every program** (`analysis/llmvm_mixed/c88_both.json`) |
-| negative-divisor battery (`negdiv`) | network | `ec3f93d1` 103/272; **`1b63ba67` 272/272** (local); queue `fmixed-negdiv` |
+| negative-divisor battery (`negdiv`) | network | `ec3f93d1` 103/272; **`1b63ba67` 272/272** (local); `fmixed-negdiv` **PASS** 272/272 |
 | step core DIV, MOD (`check_alu --kind mixed --doom`, dtype plan) | proof | **PROVEN** locally on `1b63ba67` |
-| step core, all opcodes + I/O + Doom ext + negative controls | proof | r1 on `ec3f93d1`: every opcode except DIV/MOD proven, DIV/MOD **REFUTED** (§5.0); r2 queued `fmixed-stepcore-z3-{plan,allfp64}-r2` |
-| heads, unbounded U1–U5, embed/unembed exhaustive | proof | r1 PROVEN on `ec3f93d1` (cells unaffected by the constant); r2 queued on `1b63ba67` |
-| corpus 1,096, battery, late-row corpus88, BatchRunner == Runner, ONNX | network | r1 ran fp32 F by mistake (§5.0), so it does not count; r2 queued |
-| I/O sets (tool) / Doom-ABI I/O program with residuals | network | io-gate **1/1 + residuals equal** locally on `1b63ba67`; r2 / r3 queued |
+| step core, all opcodes + I/O + Doom ext + negative controls | proof | r1 on `ec3f93d1`: every opcode except DIV/MOD proven, DIV/MOD **REFUTED** (§5.0). On `1b63ba67`: `-plan-r2` **INCONCLUSIVE** (Z3 `unknown` on DIV, signs a<0, b≥0, 1,800 s per goal); `-allfp64-r2` **INCONCLUSIVE** (`unknown` on MOD, same sign case; DIV proven). `-plan-r3` (7,200 s per goal) **INCONCLUSIVE** 2026-12-18 08:54: 41 goals proven (every opcode except DIV, MOD included), negative controls refuted, DIV `unknown` in the sign case a<0, b≥0 after 7,211 s. DIV is being re-queued in parts. `-allfp64-r3` running at the time of writing. No r2/r3 record is a counterexample |
+| heads, unbounded U1–U5, embed/unembed exhaustive | proof | r1 PROVEN on `ec3f93d1`; **r2 PROVEN** on `1b63ba67`: `fmixed-heads-r2` (56 heads), `fmixed-unbounded-check-r2` (vs bounded twin `e06f9cc4`), `fmixed-embed-unembed-exh-r2` |
+| corpus 1,096, battery, late-row corpus88, BatchRunner == Runner, ONNX | network | r1 ran fp32 F by mistake (§5.0), so it does not count. **r2 on `1b63ba67`, all PASS:** `fmixed-c1096-{0..3}of4-r2` 4 × 274 = **1,096/1,096** (2,819,436 tokens); `fmixed-battery-r2` 1,334/1,334; `fmixed-c88-row{16773216,2147483653,1099511627783}-r2` 88/88 each; `fmixed-batchu-c88-{0..3}of4-r2` 88/88 bit-identical; `fmixed-onnx-c1096-{0..3}of4-r2` **896/896** streams ≤ 3,000 tokens (the 200 longer streams not run) |
+| I/O sets (tool) / Doom-ABI I/O program with residuals | network | io-gate **1/1 + residuals equal** locally on `1b63ba67`; `fmixed-io-gate-r3` **PASS** 1/1 (ref == native); `fmixed-iosets-tool-r2` **PASS** 6/6 (asm, tool, argv) |
 
 ### 5.4 GPU frame evaluator (measured, `analysis/llmvm_mixed/gpu_tokps.py`, `gpu/*.json`)
 
@@ -186,10 +186,11 @@ but ~1.6× its lanes and FFN cells.
 New column pair for the variant, kept apart from llmvm-fp64:
 - "mixed R" (runtime package): corpus sample 88/88; step PROVEN (rt2-mixed-step-z3-s0..3,
   rt2-mixed-units, mixed-pkg-units); self-host L1 3/3; Doom title boot→HALT PROVEN on the runtime; E1M1
-  pending `rmixed-e1m1-12frames`; Doom realtime numbers are PORT only.
+  PROVEN `rmixed-e1m1-12frames` 12/12; Doom realtime numbers are PORT only. *(Updated 2026-12-18.)*
 - "mixed F" (frame network `1b63ba67`, 44 sublayers vs fp64 F 44 / fp32 F 222): corpus88 88/88
-  dense == fast (base build); negative-divisor battery 272/272; DIV/MOD PROVEN (local). The full
-  step proof and the 1,096 / battery / I/O / late-row / batch / ONNX gates are pending as `-r2`
-  (r1: DIV/MOD defect in `ec3f93d1`; gate jobs ran fp32 by mistake, §5.0). "Verified by the
+  dense == fast (base build); negative-divisor battery 272/272; DIV/MOD PROVEN (local). *(Updated 2026-12-18.)* `-r2` gates
+  all PASS: corpus 1,096/1,096, battery, late-row corpus88, batch, I/O, ONNX 896/896 (200 long streams not
+  run). Full step proof: not closed (plan-r3 INCONCLUSIVE on DIV, a<0, b≥0; being re-queued in parts;
+  allfp64-r3 running). (r1: DIV/MOD defect in `ec3f93d1`; gate jobs ran fp32 by mistake, §5.0.) "Verified by the
   network" applies only to this column. dtype plan: fp64 residual + attention; 864 of 1,245
   FFN cells fp32-provable (3 of 22 whole FFN sublayers).

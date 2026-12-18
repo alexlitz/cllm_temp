@@ -96,7 +96,12 @@ Before this work: with the dense graph, fp64 was 896/1,096 at a 3,000-token cap 
 jobs). fp32 was 1,032/1,096 at an 8,000-token cap: the first-round fp32 jobs did finish
 (`fonnx-fp32-c1096-{0..3}of4`, 64 skipped), and only the first-round fp64 jobs were
 KILLED_MEMORY. The dense graph builds N×N attention for the whole stream. The longest corpus
-stream has 293,295 tokens, and the 200 skipped streams total 2,464,834 tokens.
+stream has 293,295 tokens, and the 200 skipped streams total 2,464,834 tokens. *(Note 2026-12-18: these two
+figures count the whole sequence fed to the graph, prompt + emitted tokens, as `onnx_export.py` does for its
+length filter (`len(seq)`, `seq = prompt + want`). The longest is program 100734: a 379-token Doom-variant prompt
+(9-token entries, `fetch24`) + 292,916 emitted tokens = 293,295. The per-program `tokens` field in the result files
+and the `tokens_checked` totals below count emitted tokens only, so the same program appears there, and in
+CLOSEOUT_2026_12_18 §1, as 292,916.)*
 
 **Streaming export** (`onnx_export.export(net, path, kv=True)`, `--stream`):
 
