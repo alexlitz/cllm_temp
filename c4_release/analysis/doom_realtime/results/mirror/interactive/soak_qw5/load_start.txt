@@ -1,0 +1,11 @@
+ 18:43:47 up 2 days, 22:21,  2 users,  load average: 43.01, 43.44, 42.72
+               total        used        free      shared  buff/cache   available
+Mem:              62          38           2           0          23          24
+Swap:            255          18         237
+pid, used_gpu_memory [MiB]
+2124483, 29 MiB
+4048612, 13756 MiB
+1949221, 73 MiB
+961198, 7704 MiB
+1144653, 6804 MiB
+1145877, 358 MiB

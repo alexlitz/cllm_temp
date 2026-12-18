@@ -18,6 +18,8 @@ pub mod macros;
 pub mod mem;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod mirror;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod peer;
 pub mod pipeline;
 pub mod program;
 #[cfg(not(target_arch = "wasm32"))]

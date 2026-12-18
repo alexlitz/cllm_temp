@@ -154,12 +154,20 @@ pub struct Verifier {
     pub boot_regs: [f64; 4],
     boot_ext: Option<String>,
     pub pc_ok: Vec<u8>,
-    stamps: Vec<Option<Box<[u32]>>>,
+    stamps: Vec<Option<&'static mut [u32]>>,
     gen: u32,
     pub verified_steps: u64,
     /// rule C1' (segment-granular; opt-in, docs/DOOM_MIRROR_DRAFT.md §11): `states` holds one
     /// claimed end state per segment instead of one proposal per step
     pub rule_c1p: bool,
+}
+
+/// stamp tables are zeroed when the segment generation reaches this (see C3 below);
+/// DOOM_STAMP_RESET=N overrides it (the tamper gates use a small N so resets happen between
+/// nearly every pair of segments)
+fn stamp_reset_gen() -> u32 {
+    static G: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *G.get_or_init(|| std::env::var("DOOM_STAMP_RESET").ok().and_then(|v| v.parse().ok()).filter(|&n: &u32| n >= 4).unwrap_or(4096))
 }
 
 const POP_OPS: [bool; 64] = {
@@ -244,7 +252,7 @@ impl Verifier {
         let p = (a >> 16) as usize;
         let s = unsafe { self.stamps.get_unchecked_mut(p) };
         if s.is_none() {
-            *s = Some(vec![0u32; 65536].into_boxed_slice());
+            *s = Some(crate::mem::zeroed_table());
         }
         unsafe { s.as_mut().unwrap().get_unchecked_mut((a & 0xffff) as usize) }
     }
@@ -453,6 +461,16 @@ impl Verifier {
             }
             // C3 memory
             self.gen = self.gen.wrapping_add(2);
+            if self.gen >= stamp_reset_gen() {
+                // every ~2k segments: all stamp tables back to zero (their pages are released,
+                // so the tables' RSS is what the last ~2k segments touched, not 4 bytes for
+                // every guest byte this verifier ever checked).  Stamps are only compared with
+                // the current segment's g / g + 1, so zeroing between segments changes nothing.
+                for t in self.stamps.iter_mut().flatten() {
+                    crate::mem::release_table(t);
+                }
+                self.gen = 2;
+            }
             let g = self.gen;
             let gs = g + 1;
             let mut c3 = true;

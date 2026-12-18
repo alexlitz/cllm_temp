@@ -750,8 +750,9 @@ Notes:
     - The host was under memory pressure from other users' jobs during try 3. The process was
       partly swapped out, so it ran 10.2 fps with latency p50 281 ms / p95 542 ms. This is
       evidence of stability, not of speed.
-    - RSS + swap grew from 0.71 to 1.33 GB over the run. Bounded memory is **not shown**; the
-      growth was not diagnosed (possibly allocator fragmentation across threads).
+    - RSS + swap grew from 0.71 to 1.33 GB over the run. Diagnosed in §16: the Doom port's
+      bump heap (2.47 KB per frame, copied in every verifier), plus verifier stamp tables
+      (fixed).
   - Files: `results/mirror/interactive/soak*/`.
 
 ### 14.3b Quiet-window interactivity (quiet window 4)
@@ -876,3 +877,255 @@ Notes on the table:
   identically in the machine and the references. They cause no out-of-arena access in the
   runs above.
 - Fixing them changes the program. That is the owner's decision.
+
+## 16. Soak memory growth: diagnosis, fixes, bound (port verifier; rule C1′)
+
+*[draft -- AI-written, pending review]* Files: `results/mirror/memory/`,
+`results/mirror/interactive/soak_qw5/`. Every run here is the GPU rule-C1′ path on the
+angle-patched image, combat seed 11, lead 1. The host was contended: other agents' jobs kept the
+load average near 40.
+
+### 16.1 Where the growth came from (measured)
+
+The tools:
+- `gates/smaps_sampler.py` sums RSS by mapping class every 10 s;
+- a jemalloc heap profile (`LD_PRELOAD`, `prof:true`), diffed between dumps;
+- the same run with 4 vs 16 CPU verifier threads;
+- refvm with two new diagnostics: `REFVM_HEAPWATCH=N` (the guest's highest non-zero page every
+  N frames) and `REFVM_MALLOC_IDX=574533` (guest `malloc` calls per call site).
+
+There were three causes.
+
+1. **The Doom port's heap never shrinks: the root.**
+   - The image links the compiler's stdlib `malloc`, a bump allocator whose `free` is a no-op
+     (`src/stdlib/memory.c4`).
+   - The port's per-call temporaries (`malloc` … `free` inside one function) therefore grow the
+     guest heap every frame. On combat seed 11 the growth is **2.47 KB per frame**: the heap
+     high-water rose from 0x1b80000 at frame 250 to 0x228e000 at frame 3,250.
+   - One site makes 68 % of it: `__dbg_emit_dec` (`buf = malloc(24)`), 70 calls per frame from
+     the per-frame debug-state line. Next are sites of 16 B × 9, 120 B × 1, 120 B × 1 and
+     32 B × 3 per frame (`guest_heap/heapwatch_malloc_sites.txt`).
+   - Every verifier thread keeps its own copy of guest memory, so each copy grows by the same
+     2.47 KB per frame.
+   - 4 vs 16 CPU verifier threads: 33.6 vs 55.0 KB per frame. That is about 1.8 KB per extra
+     copy, consistent with the guest growth per copy.
+2. **Verifier stamp tables: fixed.**
+   - C3 keeps a u32 generation stamp per guest byte, in tables of 64 KiB guest pages. These
+     tables were never cleared, so each verifier came to hold 4 bytes for every guest byte it
+     had ever checked.
+   - The tables came from glibc `calloc`, which zeroes the whole 256 KiB when the chunk is
+     carved from a thread arena.
+   - jemalloc profile: 93 % of the allocation growth was in `Verifier::verify`, and 5.5 % in the
+     orchestrator's `Dedup::compose`, which has the same tables.
+   - Fix (`src/mem.rs` `zeroed_table` / `release_table`): the tables are anonymous mappings,
+     and every 2,048 segments (4,096 rounds for Dedup) they are zeroed with
+     `madvise(MADV_DONTNEED)`, which releases their pages.
+   - Stamps are only compared with the current segment's generation, so zeroing them between
+     segments does not change any verdict.
+   - The tamper gate was re-run with the period forced to 2 segments
+     (`DOOM_STAMP_RESET=6 gates/tamper_c1p.py`): **19/19 pass** (17 rejected in exactly the
+     tampered round, 2 honest 3M-step windows accepted;
+     `results/mirror/memory/tamper_c1p_stamp_reset6.txt`).
+   - Every soak and memory run since the change had no rejection.
+3. **refvm kept the whole stdout: fixed.** It retained about 128 KB of hex per frame (1.8 GB
+   after a 15k-frame replay). In keys mode it now scans and drops the stdout. On the same 3,400
+   frames, max RSS went from 409 MB to 24.5 MB, with identical frame hashes.
+
+Not the cause:
+- the in-flight window;
+- stdout and frame logs in `doom_gpu`: about 0.5 KB per frame, mostly `frames_json`;
+- allocator fragmentation: the thread-arena class stays flat after fix 2.
+
+### 16.2 Growth per verified frame (16 CPU threads + 2 GPUs, after the first 60 s)
+
+| build | KB per frame |
+|---|---|
+| before | 84.2 (r1) |
+| stamp tables as anonymous mappings only | 92.2 (r4; the RSS moved class but did not shrink) |
+| + verifier stamp reset | 55.0 (r6) |
+| + Dedup reset | **49.6** (r8) |
+| + verifier stamp reset, 4 CPU threads | 33.6 (r7) |
+
+### 16.3 The bound
+
+What remains grows linearly in the guest's heap, at about 50 KB per frame with 16 CPU threads
+(2.47 KB per frame per copy, across the verifier and draft copies).
+
+The guest heap itself is bounded:
+- the 32-bit image's arena is 257 MB and its stack sits at 256 MB;
+- a bump heap growing at 2.47 KB per frame from 0x228e000 reaches the stack after about
+  **96,000 frames**: 46 minutes at 35 fps, or 2.7 hours at 10 fps.
+
+After that point the guest corrupts its own stack. This is a property of the port, and no
+verifier setting avoids it. Until then the pipeline's RSS is at most about
+0.75 GB + 96,000 × 50 KB ≈ **5.5 GB** (16 CPU threads; about 6.7 GB at 24). Neither figure was
+run to the end: this is a derived bound, not a measurement.
+
+**The real fix belongs in the image**, and is handed to fix/doom-port-fidelity: per-call
+temporaries should be static or stack buffers, or the allocator should reclaim them.
+
+I tried an opt-in reclaiming allocator: `build_interactive_image.py --free lifo`, where `free(p)`
+reclaims p when it is the most recent live block.
+- The guest heap growth dropped to 0.6 KB per frame.
+- **But the frames are not identical:** the first difference is at frame 454 on the r1 input log.
+- **A 512-byte shift of the heap alone,** with no reclaiming, also changes frames 598 and 633.
+  So the port's frames depend on the heap layout: it reads memory whose contents depend on where
+  allocations land, the same class as §15's wild reads.
+- A faithful image has to fix that too. The `--free lifo` option is kept, marked diagnostic; the
+  default build is unchanged and reproduces the patched image byte for byte.
+
+### 16.4 The soak re-run (window 5)
+
+- 540 s (the window limit is 10 min), the same configuration as §14.3(d) try 3, on the binary
+  before the stamp fixes.
+- **5,384 frames, no rejection, no hang; 5,384/5,384 frames equal refvm on the committed input
+  log.**
+- **The window was not quiet.** quiet_window.sh paused 17 campaign processes, but other agents'
+  jobs kept the load at 42 → 32 and held about 15 GB of GPU memory. The run therefore measured
+  9.99 verified fps, latency p50 257 / p95 703 / p99 820 ms.
+- **The representative quiet-window figures remain §14.3b** (38.8–44.8 fps, p50 49–60 ms,
+  p95 64–81 ms).
+- RSS + swap went from 0.72 to 1.28 GB.
+
+## 17. Closed-loop play: an input peer on the other side (port verifier; rule C1′)
+
+*[draft -- AI-written, pending review]* Files: `src/peer.rs`, `peers/doom_peer.py`,
+`gates/peer_closed_loop.py`, `gates/peer_soak.py`, `gates/record_view_session.py`,
+`gates/tamper_play.py` (`PEER=`), and `results/mirror/peer/`.
+
+All runs use the angle-patched image (§15.2). The host was contended throughout: load average
+47–51 from other agents' jobs. The fps and latency figures here are therefore contended figures,
+not the §14.3b quiet-window ones.
+
+### 17.1 Protocol
+
+`doom_gpu` and `doom_play` take `--input-peer`:
+- `tcp:HOST:PORT`: the pipeline listens. Use 127.0.0.1; no public port.
+- `unix:PATH`.
+- `cmd:COMMAND`: the pipeline spawns the peer, and the peer's stdin/stdout are the channel.
+
+One peer at a time; a new connection replaces the old one, so a peer may disconnect and
+reconnect at any time.
+
+Messages are `tag u8, length u32, payload` (little-endian):
+
+| tag | direction | payload |
+|---|---|---|
+| `H` | pipeline → peer | version, width, height, scale, PLAYPAL, t |
+| `F` | pipeline → peer | k, t, verified fps over the last 1 s, internal latency p50/p95 (last 200 events), frames dropped for this peer, then 320×200 palette indices (`--peer-scale 2` sends 160×100) |
+| `A` | pipeline → peer | ack: the peer's event `seq` went into input batch kb, so frame kb is the first verified frame computed after it |
+| `E` | pipeline → peer | end, with a reason |
+| `K` | peer → pipeline | seq, the peer's own timestamp, type (0 down / 1 up), Doom keycode |
+
+The pipeline's guarantees:
+- **Only verified frames are sent.**
+- **It never blocks on the peer.** Frames wait in a per-peer queue (`--peer-queue`, default 4)
+  and the oldest is dropped (and counted) when it is full.
+- Socket send buffers are limited to about 2 frames, so a slow peer's backlog stays in that
+  queue rather than in kernel buffers. Before this limit, a slow peer was playing against frames
+  41 s old.
+- The committed input log is written exactly as before (`--dump-inputs`; `doom_play` gained it
+  too), so every run can be replayed on refvm.
+- `--record-keys FILE` writes every key event as it arrives, timed from frame 0. Peers can replay
+  the file.
+
+### 17.2 The peers (`peers/doom_peer.py`)
+
+- `random:MEAN_MS:SEED`: a Poisson process of key changes.
+- `bot[:SEED]`: reactive; it decides from the frame it just received. It works on luminance
+  from the palette:
+  - it turns toward the side whose columns changed most since the last frame (motion), else
+    toward the brighter side;
+  - it holds forward;
+  - it fires when the centre region changes;
+  - when the view does not change while moving (blocked), it strafes and turns.
+
+  Its input depends on what it sees, so a frame-order or latency bug changes what it does.
+- `replay:FILE`: a recorded session with the same timing.
+  - The session shipped, `peers/session_scripted_view1.txt`, was recorded through `--view` with
+    **scripted keystrokes** under a pseudo-terminal (`gates/record_view_session.py`): held keys
+    repeat at 30 Hz, plus taps and fire.
+  - It was not typed by a person. A person records one with
+    `doom_gpu … --view --record-keys session.txt`.
+  - The recording run itself: 2,526/2,526 frames equal refvm.
+- Backpressure options: `--slow-ms N` (sleep per frame), `--burst N:MS` (N press/release pairs
+  every MS ms), `--flaky A:B` (disconnect after A s, reconnect after B s, repeat).
+
+The peer measures latency **on its own clock**: from sending a key to receiving the first
+verified frame after the batch the pipeline acked for it.
+
+### 17.3 Results (1,000 frames per peer; every frame == refvm on the run's committed input log)
+
+`doom_gpu`, llmvm-fp64 kernel, 2 GPUs + 24 CPU threads, lead 1:
+
+| peer | frames == refvm | verified fps | internal latency p50 / p95 / p99 (ms) | **peer-side** p50 / p95 / p99 (ms) | keys | notes |
+|---|---|---|---|---|---|---|
+| random 150 ms (cmd) | 1000/1000 | 25.8 | 95 / 128 / 165 | **100 / 134 / 168** | 260 | |
+| bot:5 (cmd) | 1000/1000 | 17.1 | 136 / 253 / 277 | **141 / 258 / 277** | 359 | |
+| bot:2 over TCP (remote) | 1000/1000 | 21.7 | 119 / 150 / 169 | **124 / 156 / 172** | 618 | |
+| replay (scripted --view session) | 1000/1000 | 29.3 | 87 / 120 / 123 | **90 / 123 / 129** | 66 | |
+| bursty: 24 pairs every 0.7 s (TCP) | 1000/1000 | 23.5 | 103 / 137 / 148 | **109 / 142 / 155** | 2,880 | |
+| slow: 250 ms per frame (TCP) | 1000/1000 | 22.9 | 98 / 145 / – | 3,265 / 3,771 / 3,774 | 283 | 813 frames dropped for the peer; the pipeline is unaffected |
+| flaky: reconnect every 6 s (TCP) | 1000/1000 | 24.5 | 103 / 154 / – | 109 / 159 / 168 | 274 | 6 connections, 154 frames dropped while disconnected |
+| `doom_play` (CPU harness, committed image), random 250 ms | 1000/1000 | 13.3 | 224 / – / 374 | **226 / 337 / 378** | 292 | |
+
+- **The peer-side latency is the internal figure plus 3–6 ms** (pipe or socket, plus the peer's
+  own processing). The exception is the slow peer, which by construction reads its frames late.
+- Order errors at the peer: 0 in every run.
+- No hang, no rejection, and no unverified frame anywhere.
+
+### 17.4 The reactive bot makes the guest exit (a port bug)
+
+The bot sessions with seeds 1, 3, 4, 6 and 7, and seed 2 in one of its two runs, ended with
+**the guest calling I_Error and exiting** after 87–282 frames.
+- The call site is code index 308445, R_DrawColumn's RANGECHECK `"R_DrawColumn: %i to %i at %i"`.
+- The message prints as `Error: 'I`: I_Error takes one parameter, so the 4-argument call reads
+  the wrong argument as the format.
+- The pipeline verified the HALT, and every frame before it equals refvm.
+- On the committed image the same inputs read outside the arena instead (§15).
+- Closed loop is not reproducible run to run: bot:2 reached 1,000 frames once and exited at
+  frame 125 another time, and bot:6 exited at 183 and later ran 7,592 frames.
+- This is handed to fix/doom-port-fidelity. `REFVM_MALLOC_IDX=<function index> REFVM_CALL_PRINT=1`
+  prints every call of a function; I_Error is at code index 45742.
+
+### 17.5 Tampers during closed-loop play; 10-minute closed-loop soak
+
+**Tampers** (`PEER=random:150 IMG=<patched> gates/tamper_play.py …`): **9/9 rejected as
+predicted**.
+- 5 checkpoint lies, each rejected in exactly round R;
+- 4 orchestrator tampers.
+- Every frame presented before a rejection equals refvm on that run's committed log.
+
+**Soak** (`gates/peer_soak.py OUT 600 5`, reactive bot): 599 s of closed-loop play in two
+sessions.
+- bot:5 exited the guest at frame 125 (a verified HALT); the soak then started bot:6.
+- bot:6 played **593 s: 7,592 frames, 2,467 key events, no rejection, no hang; 7,592/7,592 ==
+  refvm**.
+- 12.8 verified fps; internal latency p50 190 / p95 390 ms; peer-side p50 196 / p95 394 /
+  p99 484 ms (contended).
+
+### 17.6 Running a peer by hand
+
+```
+cd c4_release/analysis/doom_realtime
+G=/tmp/doom_mirror_target/release/doom_gpu
+RUN="--mode e1m1 --img /tmp/mirror_patch/doom_angle_patch.c4img --lib /tmp/doom_mirror_target/libgpu_verify.so
+     --mirror /tmp/mirror_patch/m/libmir_e1m1.so --rule c1prime --block-aligned --K 4096 --S 32 --pin-draft 29
+     --gpus 0,1 --verifier-cpus 0-27 --cpu-workers 24 --cpu-queue 4 --cpu-K 262144 --cpu-S 1
+     --batch-steps 8388608 --lead 1 --quiet --frames 1000000"
+# a peer process started by the pipeline
+$G ${=RUN} --input-peer "cmd:python3 peers/doom_peer.py --connect stdio --policy bot:1 --out peer.json" \
+    --dump-inputs keys.bin --json run.json
+# a peer in another process (or on another machine through an SSH tunnel to 127.0.0.1)
+$G ${=RUN} --input-peer tcp:127.0.0.1:7700 --dump-inputs keys.bin --json run.json &
+python3 peers/doom_peer.py --connect tcp:127.0.0.1:7700 --policy random:250:1 --out peer.json
+# record a session at the terminal, then replay it as a peer
+$G ${=RUN} --view --record-keys session.txt
+$G ${=RUN} --input-peer "cmd:python3 peers/doom_peer.py --connect stdio --policy replay:session.txt"
+# check any run: replay its committed input log on the reference VM
+/tmp/refvm_target/release/c4draft /tmp/mirror_patch/doom_angle_patch.c4img --cwd ../browser_webgpu/web \
+    --keys keys.bin --want-frames N --frames-out ref.json
+python3 gates/peer_closed_loop.py OUT random bot:5 remote slow bursty flaky   # the gate
+```
+
+The peer is any program that speaks §17.1; `doom_peer.py` is about 300 lines of Python.

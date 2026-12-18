@@ -182,6 +182,9 @@ impl Vm {
             }
             let op = unsafe { *fops.get_unchecked(idx) };
             let imm = unsafe { *fimms.get_unchecked(idx) };
+            unsafe {
+                DIAG = [idx as u64, bp as u64, sp as u64, ax as u64];
+            }
             pc = pc.wrapping_add(8);
             cycle += 1;
             iters += 1;
@@ -276,6 +279,9 @@ impl Vm {
                         sp = sp.wrapping_sub(STRIDE);
                         self.st4(sp, pc);
                         pc = (imm as u32).wrapping_mul(8);
+                        if imm as u32 == unsafe { MALLOC_IDX } {
+                            malloc_prof((pc_ret_idx(self.ld4(sp))) as u32, self.ld4(sp.wrapping_add(STRIDE)));
+                        }
                     }
                     ENT => {
                         sp = sp.wrapping_sub(STRIDE);
@@ -781,9 +787,52 @@ impl Vm {
     }
 }
 
+/// (code index, bp, sp, ax) of the instruction being executed (diagnostics of an
+/// out-of-arena access)
+pub static mut DIAG: [u64; 4] = [0; 4];
+pub static mut DIAG_MEM: *const u8 = std::ptr::null();
+/// REFVM_MALLOC_IDX=<code index of malloc>: count malloc calls and bytes per call site
+/// (diagnostics of the bump heap's growth; printed with REFVM_HEAPWATCH)
+pub static mut MALLOC_IDX: u32 = u32::MAX;
+pub static mut MALLOC_SITES: Option<std::collections::HashMap<u32, (u64, u64)>> = None;
+#[inline(always)]
+fn pc_ret_idx(ret_pc: u32) -> usize {
+    (ret_pc / 8) as usize
+}
+#[cold]
+#[inline(never)]
+fn malloc_prof(site: u32, size: u32) {
+    #[allow(static_mut_refs)]
+    let m = unsafe { MALLOC_SITES.get_or_insert_with(Default::default) };
+    if std::env::var_os("REFVM_CALL_PRINT").is_some() {
+        eprintln!("refvm-call: target {} from return index {site} arg0 {size:#x}", unsafe { MALLOC_IDX });
+    }
+    let e = m.entry(site).or_insert((0, 0));
+    e.0 += 1;
+    e.1 += ((size as u64) + 7) / 8 * 8;
+}
+
 #[cold]
 #[inline(never)]
 fn oob(kind: &str, addr: u32, len: usize) -> ! {
+    let d = unsafe { DIAG };
     eprintln!("refvm: {kind} outside the arena: addr {addr:#x} (arena {len:#x}); c4vm32.py would raise IndexError here");
+    eprintln!("refvm-diag: code_index {} bp {:#x} sp {:#x} ax {:#x}", d[0], d[1], d[2], d[3]);
+    // the return-address chain: [bp] = saved bp, [bp + 8] = return pc (byte address, 8 per op)
+    let m = unsafe { DIAG_MEM };
+    if !m.is_null() {
+        let mut bp = d[1] as usize;
+        let mut chain = Vec::new();
+        for _ in 0..24 {
+            if bp == 0 || bp + 16 > len {
+                break;
+            }
+            let rd = |a: usize| unsafe { u32::from_le_bytes(*(m.add(a) as *const [u8; 4])) } as usize;
+            let ret = rd(bp + 8);
+            chain.push(ret / 8);
+            bp = rd(bp);
+        }
+        eprintln!("refvm-diag: return code indices {:?}", chain);
+    }
     std::process::exit(3);
 }

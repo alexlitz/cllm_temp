@@ -1,0 +1,39 @@
+heapwatch frame 1000 high_page_addr 0x1d4b000 nonzero_pages 1482
+  malloc site 45647: 1 calls, 25165824 bytes in the last 1000 frames
+  malloc site 297898: 70000 calls, 1680000 bytes in the last 1000 frames
+  malloc site 316124: 1 calls, 664576 bytes in the last 1000 frames
+  malloc site 45727: 1 calls, 256000 bytes in the last 1000 frames
+  malloc site 568677: 1 calls, 200000 bytes in the last 1000 frames
+  malloc site 316011: 1 calls, 163840 bytes in the last 1000 frames
+  malloc site 573454: 9689 calls, 155024 bytes in the last 1000 frames
+  malloc site 322880: 1228 calls, 147360 bytes in the last 1000 frames
+  malloc site 280412: 3896 calls, 124672 bytes in the last 1000 frames
+  malloc site 323794: 1000 calls, 120000 bytes in the last 1000 frames
+  malloc site 2553: 1 calls, 111232 bytes in the last 1000 frames
+  malloc site 256588: 2982 calls, 95424 bytes in the last 1000 frames
+heapwatch frame 2000 high_page_addr 0x1f9f000 nonzero_pages 2090
+  malloc site 297898: 70000 calls, 1680000 bytes in the last 1000 frames
+  malloc site 573454: 9000 calls, 144000 bytes in the last 1000 frames
+  malloc site 322880: 1072 calls, 128640 bytes in the last 1000 frames
+  malloc site 323794: 1000 calls, 120000 bytes in the last 1000 frames
+  malloc site 280412: 3145 calls, 100640 bytes in the last 1000 frames
+  malloc site 38000: 1000 calls, 80000 bytes in the last 1000 frames
+  malloc site 256588: 1860 calls, 59520 bytes in the last 1000 frames
+  malloc site 39683: 394 calls, 34672 bytes in the last 1000 frames
+  malloc site 256954: 888 calls, 28416 bytes in the last 1000 frames
+  malloc site 346340: 394 calls, 22064 bytes in the last 1000 frames
+  malloc site 570888: 394 calls, 12608 bytes in the last 1000 frames
+  malloc site 328335: 141 calls, 11280 bytes in the last 1000 frames
+heapwatch frame 3000 high_page_addr 0x21f8000 nonzero_pages 2706
+  malloc site 297898: 70000 calls, 1680000 bytes in the last 1000 frames
+  malloc site 573454: 9000 calls, 144000 bytes in the last 1000 frames
+  malloc site 322880: 1000 calls, 120000 bytes in the last 1000 frames
+  malloc site 323794: 1000 calls, 120000 bytes in the last 1000 frames
+  malloc site 280412: 3058 calls, 97856 bytes in the last 1000 frames
+  malloc site 38000: 1000 calls, 80000 bytes in the last 1000 frames
+  malloc site 256588: 1558 calls, 49856 bytes in the last 1000 frames
+  malloc site 39683: 558 calls, 49104 bytes in the last 1000 frames
+  malloc site 346340: 558 calls, 31248 bytes in the last 1000 frames
+  malloc site 256954: 969 calls, 31008 bytes in the last 1000 frames
+  malloc site 570888: 558 calls, 17856 bytes in the last 1000 frames
+  malloc site 8705: 558 calls, 13392 bytes in the last 1000 frames

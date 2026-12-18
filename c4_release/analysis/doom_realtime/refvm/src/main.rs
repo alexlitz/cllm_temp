@@ -184,6 +184,9 @@ struct Vm {
     presented: Vec<u8>,
     present_count: u64,
     host_present: bool,
+    // keys mode: the key host scans every byte as it is printed; the stdout buffer is not
+    // kept (it grew ~128 KB per frame: 1.8 GB after a 15k-frame soak replay)
+    drop_stdout: bool,
     // cumulative logical step count at the end of each present (I_FinishUpdate);
     // steady per-frame steps = present_boundaries[n] - present_boundaries[n-1].
     present_boundaries: Vec<u64>,
@@ -244,6 +247,31 @@ impl KeyHost {
                         use std::io::Write as _;
                         let mut f = std::fs::OpenOptions::new().create(true).append(true).open(format!("{}.partial", self.out_path)).unwrap();
                         let _ = writeln!(f, "{} {}", self.hashes.len() - 1, self.hashes.last().unwrap());
+                    }
+                    // REFVM_HEAPWATCH=N: every N frames, print the highest non-zero 4 KiB page
+                    // below 0x0e000000 (the bump heap's high-water mark; the stack lives at 256 MB)
+                    if let Some(n) = std::env::var("REFVM_HEAPWATCH").ok().and_then(|v| v.parse::<u32>().ok()) {
+                        let m = unsafe { DIAG_MEM };
+                        if n > 0 && self.frames % n == 0 && !m.is_null() {
+                            let mut hi = 0usize;
+                            let mut nz_pages = 0usize;
+                            for pg in 0..(0x0e000000usize >> 12) {
+                                let s = unsafe { std::slice::from_raw_parts(m.add(pg << 12), 4096) };
+                                if s.iter().any(|&b| b != 0) {
+                                    hi = pg;
+                                    nz_pages += 1;
+                                }
+                            }
+                            eprintln!("heapwatch frame {} high_page_addr {:#x} nonzero_pages {}", self.frames, hi << 12, nz_pages);
+                            #[allow(static_mut_refs)]
+                            if let Some(ms) = unsafe { MALLOC_SITES.take() } {
+                                let mut v: Vec<_> = ms.into_iter().collect();
+                                v.sort_by_key(|x| std::cmp::Reverse(x.1 .1));
+                                for (site, (c, by)) in v.iter().take(12) {
+                                    eprintln!("  malloc site {site}: {c} calls, {by} bytes in the last {n} frames");
+                                }
+                            }
+                        }
                     }
                     if self.hashes.len() as u32 >= self.want_frames {
                         let list: Vec<String> = self.hashes.iter().enumerate().map(|(k, h)| format!("{{\"k\":{k},\"sha256\":\"{h}\"}}")).collect();
@@ -310,6 +338,7 @@ impl Vm {
             presented: Vec::new(),
             present_count: 0,
             host_present: false,
+            drop_stdout: false,
             present_boundaries: Vec::new(),
             folded_boundaries: Vec::new(),
             blit_boundaries: Vec::new(),
@@ -367,6 +396,9 @@ impl Vm {
                 if self.host.is_some() {
                     let out = self.stdout[before..].to_vec();
                     self.host.as_mut().unwrap().after_output(&out);
+                    if self.drop_stdout {
+                        self.stdout.truncate(before);
+                    }
                 }
                 r
             }
@@ -374,7 +406,9 @@ impl Vm {
             FSTAT => self.sys_fstat(&argv),
             PUTCHAR => {
                 let b = (argv[0] & 0xFF) as u8;
-                self.stdout.push(b);
+                if !self.drop_stdout {
+                    self.stdout.push(b);
+                }
                 if let Some(h) = self.host.as_mut() {
                     h.after_output(&[b]);
                 }
@@ -851,6 +885,12 @@ fn main() {
     );
 
     let mut vm = Vm::new(&img, Vec::new());
+    unsafe {
+        DIAG_MEM = vm.mem.as_ptr();
+        if let Some(i) = std::env::var("REFVM_MALLOC_IDX").ok().and_then(|v| v.parse::<u32>().ok()) {
+            MALLOC_IDX = i;
+        }
+    }
     if let Some(kp) = &keys_path {
         // keys file: repeated (u32 batch index, u32 length, bytes), little-endian
         let b = std::fs::read(kp).expect("keys file");
@@ -863,6 +903,7 @@ fn main() {
             o += 8 + l;
         }
         let pending = batches.get(&0).cloned().unwrap_or_else(|| vec![0xff, 0x00]);
+        vm.drop_stdout = dump_stdout.is_none();
         vm.host = Some(KeyHost { batches, pending, owed: Vec::new(), frames: 0, line: Vec::with_capacity(140000), line_len: 0, want_frames, hashes: Vec::new(), out_path: frames_out.clone().unwrap_or_else(|| "refvm_frames.json".into()) });
     }
     vm.host_present = host_present;
@@ -1039,7 +1080,7 @@ fn main() {
 
     // report final register state (machine-readable for the gate)
     eprintln!(
-        "FINAL cycle={} pc={} sp={} bp={} ax={} exit={} stdout_len={} stdout_sha256={}",
+        "FINAL cycle={} pc={} sp={} bp={} ax={} exit={} stdout_len={} stdout_sha256={}{}",
         vm.cycle,
         vm.pc,
         vm.sp,
@@ -1047,7 +1088,8 @@ fn main() {
         vm.ax,
         vm.exit_code,
         vm.stdout.len(),
-        sha256_hex(&vm.stdout)
+        sha256_hex(&vm.stdout),
+        if vm.drop_stdout { " (keys mode: stdout not retained)" } else { "" }
     );
 
     if emit_frame {

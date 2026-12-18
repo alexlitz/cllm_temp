@@ -93,12 +93,80 @@ def _find_src():
         "first: C4_DOOM_BOOT=level python3 assemble_interactive.py")
 
 
+# --free lifo (opt-in; the default stays the bump allocator whose free() is a no-op): free(p)
+# reclaims p when p is the most recent allocation not yet reclaimed, so the port's per-call
+# temporaries (malloc ... free in the same function: __dbg_emit_dec, c4_fmt_int, the sprintfN
+# argument blocks, W_CheckNumForName, I_PostKey) stop growing the heap every frame.
+# Diagnostic only: frames differ from the bump image (even a 512-byte heap shift alone changes
+# frames: the port reads memory that depends on the heap layout).
+# A 64-entry stack of allocation starts; when it is full it is emptied (older blocks are then
+# never reclaimed -- never reclaimed early).  Reclaiming p releases everything above p: all of
+# it was allocated after p, and every such block is above p on the stack, so p is the top only
+# when each of them has already been freed.
+LIFO_MALLOC = """
+int __heap_ptr;
+int *__lifo;
+int __lifo_n;
+
+int malloc(int size) {
+    int aligned_size;
+    int ptr;
+    if (size <= 0) {
+        return 0;
+    }
+    if (__heap_ptr == 0) {
+        __heap_ptr = 0x20000;
+    }
+    if (__lifo == 0) {
+        __lifo = (int *) __heap_ptr;
+        __heap_ptr = __heap_ptr + 64 * 8;
+    }
+    aligned_size = ((size + 7) / 8) * 8;
+    ptr = __heap_ptr;
+    __heap_ptr = __heap_ptr + aligned_size;
+    if (__lifo_n >= 64) {
+        __lifo_n = 0;
+    }
+    __lifo[__lifo_n] = ptr;
+    __lifo_n = __lifo_n + 1;
+    return ptr;
+}
+
+int free(int ptr) {
+    char *q;
+    if (ptr != 0 && __lifo_n > 0 && __lifo[__lifo_n - 1] == ptr) {
+        __lifo_n = __lifo_n - 1;
+        // re-zero the reclaimed bytes: a bump heap hands out zeroed memory, and the port
+        // may read a fresh block before writing it
+        q = (char *) ptr;
+        while ((int) q < __heap_ptr) {
+            *q = 0;
+            q = q + 1;
+        }
+        __heap_ptr = ptr;
+    }
+    return 0;
+}
+"""
+
+
+def _lifo_stdlib(stdlib):
+    a = stdlib.index("// Global heap pointer")
+    b = stdlib.index("// memset")
+    return stdlib[:a] + LIFO_MALLOC + "\n" + stdlib[b:]
+
+
+FREE_MODE = "bump"
+
+
 def compile_doom(src_path):
     src = Path(src_path).read_text()
     stdlib_path = C4_RELEASE / "src" / "compiler" / "stdlib" / "memory.c4"
     if not stdlib_path.exists():
         stdlib_path = C4_RELEASE / "src" / "stdlib" / "memory.c4"
     stdlib = stdlib_path.read_text()
+    if FREE_MODE == "lifo":
+        stdlib = _lifo_stdlib(stdlib)
     sys.setrecursionlimit(1_000_000)
 
     print(f"compiling {src_path} (E1M1 level-boot, 32-bit) ...", flush=True)
@@ -207,7 +275,13 @@ def main():
     ap.add_argument("--frames", type=int, default=26)
     ap.add_argument("--max-cycles", type=int, default=4_000_000_000)
     ap.add_argument("--skip-ref", action="store_true")
+    ap.add_argument("--free", choices=["bump", "lifo"], default="bump",
+                    help="lifo: free() reclaims the most recent allocation (diagnostic opt-in image; NOT "
+                         "frame-identical: the port's frames depend on the heap layout, see "
+                         "docs/DOOM_MIRROR_DRAFT.md section 16)")
     args = ap.parse_args()
+    global FREE_MODE
+    FREE_MODE = args.free
 
     src = Path(args.src) if args.src else _find_src()
     code, data, argc_at = compile_doom(src)
