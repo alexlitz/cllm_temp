@@ -162,9 +162,9 @@ detail line names build `c92176ac`.
 | 1, 11, 12, 19, 20, 24 (r1) | REFUTED, **void** (crash window; see above) | 2026-12-06 |
 | 18, 21, 22, 23, 25, 27, 28, 29 (r1) | no record (blank) | 2026-12-05 |
 | 11, 12, 18 `-r2` | **PROVEN** (build `c92176ac`; 10,070 s, 7,923 s, 7,330 s). Shard 11 covers 0x59000000, the chunk its 12-06 record "refuted" | 2026-12-17 |
-| 1, 19, 20, 21, 22, 23, 24, 25, 27, 28, 29 `-r2-h{0,1}` (each shard split into its two /64 halves, 10,800 s timeout, after shard 11 needed 10k s on the loaded box) | __V_L2H__ | |
+| 1, 19, 20, 21, 22, 23, 24, 25, 27, 28, 29 `-r2-h{0,1}` (each shard split into its two /64 halves, 10,800 s timeout, after shard 11 needed 10k s on the loaded box) | **PROVEN 22/22** (build `c92176ac` in every detail line; 1,700–1,830 s per half; shard 1 covers 0x9000000, which its 12-06 record had "refuted") | 2026-12-17/18 |
 
-__L2_TOTAL__
+**Result: L2 signed setup PROVEN on 32/32 shards** (18 first-run records, 3 whole-shard `-r2`, 11 shards as /64 halves), the whole 32-bit operand range, build `c92176ac`. All six 12-06 REFUTED records were void: every one of their ranges is PROVEN by a re-run.
 
 ## 5. Proposed FEATURE_MATRIX edits
 
@@ -191,6 +191,6 @@ These are proposals only. `FEATURE_MATRIX.md` is not edited on this branch.
    "`rt2-mixed-step-z3` PROVEN by shards s0..s3of4 (all opcodes except 34..37) +
    `rt2-mixed-units`; fp exactness holds for any reduction order in `.sum`, and only for the
    source order of explicit operation chains."
-6. **Footnote `[^sdiv]`, 0.5B v4+signed.** "L2 signed setup: __L2_MATRIX__ (`sdm-05b-l2-*of32`;
+6. **Footnote `[^sdiv]`, 0.5B v4+signed.** "L2 signed setup: PROVEN 32/32 shards (`sdm-05b-l2-*of32`;
    six 12-06 REFUTED records void, crash window, `PROOF_CLOSE_2026_12.md` §4)."
 7. New footnote `[^pclose]`: `PROOF_CLOSE_2026_12.md`.
