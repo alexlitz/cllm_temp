@@ -307,4 +307,12 @@ inline zero products. The fp32 program before the v2 changes needed 1.63M steps 
   at OUT and compared with the real network's stream.
 * Checkpoint/resume every 30 min (caches + position; refvm restarts at the step).
 
-(results below as they finish)
+### 5.1 Results
+
+| run | program | outer tokens (all == reference) | outer steps | inner tokens == real stream | wall | outer tok/s | outer tokens / inner token | s / inner token |
+|---|---|---|---|---|---|---|---|---|
+| fp64 on fp64, imm2 | v1 e48331ea9 | 3,163,212,396 | 90,377,497 | **71 / 71** | 2,120 s | 1.49M | 25.7M | 17.2 |
+
+`results/s4_*.json`; stream sha256 chain in each file. GPU: one RTX A5000 (cuda:1), shared with
+another process during the runs. Peak GPU memory 5.6 GiB; ~56K live cache rows after the window
+prune.
