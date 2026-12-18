@@ -40,10 +40,13 @@ class Link:
             try:
                 if kind == "tcp":
                     h, p = addr.rsplit(":", 1)
-                    s = socket.create_connection((h, int(p)))
+                    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                    s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 160000)  # see src/peer.rs small_sndbuf
+                    s.connect((h, int(p)))
                     s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
                 else:
                     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                    s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 160000)
                     s.connect(addr)
                 break
             except OSError:
@@ -51,7 +54,7 @@ class Link:
                     raise
                 time.sleep(0.2)
         self.sock = s
-        self.r = s.makefile("rb", buffering=1 << 20)
+        self.r = s.makefile("rb", buffering=1 << 16)
         self.w = s.makefile("wb", buffering=0)
 
     def close(self):
@@ -177,7 +180,10 @@ def main():
 
     def send(ty, kc):
         nonlocal seq
-        link.send_key(seq, ty, kc)
+        try:
+            link.send_key(seq, ty, kc)
+        except OSError:
+            return  # the pipeline went away (end of run or a reconnect); recv() sees it next
         sent[seq] = time.time()
         seq += 1
 

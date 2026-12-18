@@ -986,3 +986,146 @@ reclaims p when it is the most recent live block.
 - **The representative quiet-window figures remain §14.3b** (38.8–44.8 fps, p50 49–60 ms,
   p95 64–81 ms).
 - RSS + swap went from 0.72 to 1.28 GB.
+
+## 17. Closed-loop play: an input peer on the other side (port verifier; rule C1′)
+
+*[draft -- AI-written, pending review]* Files: `src/peer.rs`, `peers/doom_peer.py`,
+`gates/peer_closed_loop.py`, `gates/peer_soak.py`, `gates/record_view_session.py`,
+`gates/tamper_play.py` (`PEER=`), and `results/mirror/peer/`.
+
+All runs use the angle-patched image (§15.2). The host was contended throughout: load average
+47–51 from other agents' jobs. The fps and latency figures here are therefore contended figures,
+not the §14.3b quiet-window ones.
+
+### 17.1 Protocol
+
+`doom_gpu` and `doom_play` take `--input-peer`:
+- `tcp:HOST:PORT`: the pipeline listens. Use 127.0.0.1; no public port.
+- `unix:PATH`.
+- `cmd:COMMAND`: the pipeline spawns the peer, and the peer's stdin/stdout are the channel.
+
+One peer at a time; a new connection replaces the old one, so a peer may disconnect and
+reconnect at any time.
+
+Messages are `tag u8, length u32, payload` (little-endian):
+
+| tag | direction | payload |
+|---|---|---|
+| `H` | pipeline → peer | version, width, height, scale, PLAYPAL, t |
+| `F` | pipeline → peer | k, t, verified fps over the last 1 s, internal latency p50/p95 (last 200 events), frames dropped for this peer, then 320×200 palette indices (`--peer-scale 2` sends 160×100) |
+| `A` | pipeline → peer | ack: the peer's event `seq` went into input batch kb, so frame kb is the first verified frame computed after it |
+| `E` | pipeline → peer | end, with a reason |
+| `K` | peer → pipeline | seq, the peer's own timestamp, type (0 down / 1 up), Doom keycode |
+
+The pipeline's guarantees:
+- **Only verified frames are sent.**
+- **It never blocks on the peer.** Frames wait in a per-peer queue (`--peer-queue`, default 4)
+  and the oldest is dropped (and counted) when it is full.
+- Socket send buffers are limited to about 2 frames, so a slow peer's backlog stays in that
+  queue rather than in kernel buffers. Before this limit, a slow peer was playing against frames
+  41 s old.
+- The committed input log is written exactly as before (`--dump-inputs`; `doom_play` gained it
+  too), so every run can be replayed on refvm.
+- `--record-keys FILE` writes every key event as it arrives, timed from frame 0. Peers can replay
+  the file.
+
+### 17.2 The peers (`peers/doom_peer.py`)
+
+- `random:MEAN_MS:SEED`: a Poisson process of key changes.
+- `bot[:SEED]`: reactive; it decides from the frame it just received. It works on luminance
+  from the palette:
+  - it turns toward the side whose columns changed most since the last frame (motion), else
+    toward the brighter side;
+  - it holds forward;
+  - it fires when the centre region changes;
+  - when the view does not change while moving (blocked), it strafes and turns.
+
+  Its input depends on what it sees, so a frame-order or latency bug changes what it does.
+- `replay:FILE`: a recorded session with the same timing.
+  - The session shipped, `peers/session_scripted_view1.txt`, was recorded through `--view` with
+    **scripted keystrokes** under a pseudo-terminal (`gates/record_view_session.py`): held keys
+    repeat at 30 Hz, plus taps and fire.
+  - It was not typed by a person. A person records one with
+    `doom_gpu … --view --record-keys session.txt`.
+  - The recording run itself: 2,526/2,526 frames equal refvm.
+- Backpressure options: `--slow-ms N` (sleep per frame), `--burst N:MS` (N press/release pairs
+  every MS ms), `--flaky A:B` (disconnect after A s, reconnect after B s, repeat).
+
+The peer measures latency **on its own clock**: from sending a key to receiving the first
+verified frame after the batch the pipeline acked for it.
+
+### 17.3 Results (1,000 frames per peer; every frame == refvm on the run's committed input log)
+
+`doom_gpu`, llmvm-fp64 kernel, 2 GPUs + 24 CPU threads, lead 1:
+
+| peer | frames == refvm | verified fps | internal latency p50 / p95 / p99 (ms) | **peer-side** p50 / p95 / p99 (ms) | keys | notes |
+|---|---|---|---|---|---|---|
+| random 150 ms (cmd) | 1000/1000 | 25.8 | 95 / 128 / 165 | **100 / 134 / 168** | 260 | |
+| bot:5 (cmd) | 1000/1000 | 17.1 | 136 / 253 / 277 | **141 / 258 / 277** | 359 | |
+| bot:2 over TCP (remote) | 1000/1000 | 21.7 | 119 / 150 / 169 | **124 / 156 / 172** | 618 | |
+| replay (scripted --view session) | 1000/1000 | 29.3 | 87 / 120 / 123 | **90 / 123 / 129** | 66 | |
+| bursty: 24 pairs every 0.7 s (TCP) | 1000/1000 | 23.5 | 103 / 137 / 148 | **109 / 142 / 155** | 2,880 | |
+| slow: 250 ms per frame (TCP) | 1000/1000 | 22.9 | 98 / 145 / – | 3,265 / 3,771 / 3,774 | 283 | 813 frames dropped for the peer; the pipeline is unaffected |
+| flaky: reconnect every 6 s (TCP) | 1000/1000 | 24.5 | 103 / 154 / – | 109 / 159 / 168 | 274 | 6 connections, 154 frames dropped while disconnected |
+| `doom_play` (CPU harness, committed image), random 250 ms | 1000/1000 | 13.3 | 224 / – / 374 | **226 / 337 / 378** | 292 | |
+
+- **The peer-side latency is the internal figure plus 3–6 ms** (pipe or socket, plus the peer's
+  own processing). The exception is the slow peer, which by construction reads its frames late.
+- Order errors at the peer: 0 in every run.
+- No hang, no rejection, and no unverified frame anywhere.
+
+### 17.4 The reactive bot makes the guest exit (a port bug)
+
+The bot sessions with seeds 1, 3, 4, 6 and 7, and seed 2 in one of its two runs, ended with
+**the guest calling I_Error and exiting** after 87–282 frames.
+- The call site is code index 308445, R_DrawColumn's RANGECHECK `"R_DrawColumn: %i to %i at %i"`.
+- The message prints as `Error: 'I`: I_Error takes one parameter, so the 4-argument call reads
+  the wrong argument as the format.
+- The pipeline verified the HALT, and every frame before it equals refvm.
+- On the committed image the same inputs read outside the arena instead (§15).
+- Closed loop is not reproducible run to run: bot:2 reached 1,000 frames once and exited at
+  frame 125 another time, and bot:6 exited at 183 and later ran 7,592 frames.
+- This is handed to fix/doom-port-fidelity. `REFVM_MALLOC_IDX=<function index> REFVM_CALL_PRINT=1`
+  prints every call of a function; I_Error is at code index 45742.
+
+### 17.5 Tampers during closed-loop play; 10-minute closed-loop soak
+
+**Tampers** (`PEER=random:150 IMG=<patched> gates/tamper_play.py …`): **9/9 rejected as
+predicted**.
+- 5 checkpoint lies, each rejected in exactly round R;
+- 4 orchestrator tampers.
+- Every frame presented before a rejection equals refvm on that run's committed log.
+
+**Soak** (`gates/peer_soak.py OUT 600 5`, reactive bot): 599 s of closed-loop play in two
+sessions.
+- bot:5 exited the guest at frame 125 (a verified HALT); the soak then started bot:6.
+- bot:6 played **593 s: 7,592 frames, 2,467 key events, no rejection, no hang; 7,592/7,592 ==
+  refvm**.
+- 12.8 verified fps; internal latency p50 190 / p95 390 ms; peer-side p50 196 / p95 394 /
+  p99 484 ms (contended).
+
+### 17.6 Running a peer by hand
+
+```
+cd c4_release/analysis/doom_realtime
+G=/tmp/doom_mirror_target/release/doom_gpu
+RUN="--mode e1m1 --img /tmp/mirror_patch/doom_angle_patch.c4img --lib /tmp/doom_mirror_target/libgpu_verify.so
+     --mirror /tmp/mirror_patch/m/libmir_e1m1.so --rule c1prime --block-aligned --K 4096 --S 32 --pin-draft 29
+     --gpus 0,1 --verifier-cpus 0-27 --cpu-workers 24 --cpu-queue 4 --cpu-K 262144 --cpu-S 1
+     --batch-steps 8388608 --lead 1 --quiet --frames 1000000"
+# a peer process started by the pipeline
+$G ${=RUN} --input-peer "cmd:python3 peers/doom_peer.py --connect stdio --policy bot:1 --out peer.json" \
+    --dump-inputs keys.bin --json run.json
+# a peer in another process (or on another machine through an SSH tunnel to 127.0.0.1)
+$G ${=RUN} --input-peer tcp:127.0.0.1:7700 --dump-inputs keys.bin --json run.json &
+python3 peers/doom_peer.py --connect tcp:127.0.0.1:7700 --policy random:250:1 --out peer.json
+# record a session at the terminal, then replay it as a peer
+$G ${=RUN} --view --record-keys session.txt
+$G ${=RUN} --input-peer "cmd:python3 peers/doom_peer.py --connect stdio --policy replay:session.txt"
+# check any run: replay its committed input log on the reference VM
+/tmp/refvm_target/release/c4draft /tmp/mirror_patch/doom_angle_patch.c4img --cwd ../browser_webgpu/web \
+    --keys keys.bin --want-frames N --frames-out ref.json
+python3 gates/peer_closed_loop.py OUT random bot:5 remote slow bursty flaky   # the gate
+```
+
+The peer is any program that speaks §17.1; `doom_peer.py` is about 300 lines of Python.

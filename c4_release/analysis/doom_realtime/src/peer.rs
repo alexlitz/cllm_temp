@@ -58,6 +58,21 @@ fn put(w: &mut dyn Write, tag: u8, p: &[u8]) -> std::io::Result<()> {
     w.write_all(p)
 }
 
+/// a small kernel send buffer (about 2 frames): otherwise a slow peer's socket buffers hold
+/// tens of seconds of frames and it plays against stale frames; with this the backlog stays in
+/// the pipeline's queue, where the oldest frame is dropped
+fn small_sndbuf(fd: i32) {
+    extern "C" {
+        fn setsockopt(fd: i32, level: i32, name: i32, val: *const u8, len: u32) -> i32;
+    }
+    const SOL_SOCKET: i32 = 1;
+    const SO_SNDBUF: i32 = 7;
+    let v: i32 = 160_000;
+    unsafe {
+        setsockopt(fd, SOL_SOCKET, SO_SNDBUF, &v as *const i32 as *const u8, 4);
+    }
+}
+
 fn downsample(px: &[u8], scale: usize) -> Vec<u8> {
     if scale <= 1 || px.len() < 64000 {
         return px.to_vec();
@@ -196,6 +211,7 @@ impl Hub {
             std::thread::spawn(move || {
                 for s in l.incoming().flatten() {
                     let _ = s.set_nodelay(true);
+                    small_sndbuf(std::os::fd::AsRawFd::as_raw_fd(&s));
                     let r = s.try_clone().unwrap();
                     let sv = serve.clone();
                     std::thread::spawn(move || sv(Box::new(r), Box::new(s)));
@@ -207,6 +223,7 @@ impl Hub {
             eprintln!("input peer: listening on unix {path}");
             std::thread::spawn(move || {
                 for s in l.incoming().flatten() {
+                    small_sndbuf(std::os::fd::AsRawFd::as_raw_fd(&s));
                     let r = s.try_clone().unwrap();
                     let sv = serve.clone();
                     std::thread::spawn(move || sv(Box::new(r), Box::new(s)));

@@ -40,7 +40,7 @@ def free_port():
 
 def case(name, n=N):
     """-> (doom_gpu extra args, peer argv to start separately or None)"""
-    pj = f"{OUT}/{name}_peer.json"
+    pj = f"{OUT}/{name.replace('/', '_').replace(':', '_')[:40]}_peer.json"
     if name == "random":
         return ["--input-peer", f"cmd:{PEER} --connect stdio --policy random:150:7 --out {pj}"], None
     if name.startswith("bot"):
@@ -58,8 +58,6 @@ res, ok = [], True
 for name in names:
     tag = name.replace("/", "_").replace(":", "_")[:40]
     extra, peer = case(name)
-    if name.startswith("replay:"):
-        extra[1] = extra[1].replace(f"{OUT}/{name}_peer.json", f"{OUT}/{tag}_peer.json")
     js, kb, rf = f"{OUT}/{tag}.json", f"{OUT}/{tag}_keys.bin", f"{OUT}/{tag}_ref.json"
     t0 = time.time()
     p = subprocess.Popen(base + extra + ["--frames", str(N), "--max-wall-s", os.environ.get("MAX_WALL_S", "400"), "--dump-inputs", kb, "--json", js],
