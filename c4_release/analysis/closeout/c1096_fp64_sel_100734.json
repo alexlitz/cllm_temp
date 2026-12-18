@@ -1,0 +1,60 @@
+{
+ "kind": "fp64",
+ "variant": "doom",
+ "export": {
+  "nodes": 2048,
+  "initializers": 743,
+  "op_types": [
+   "Add",
+   "ArgMax",
+   "Cast",
+   "Concat",
+   "Div",
+   "Exp",
+   "Gather",
+   "GreaterOrEqual",
+   "Identity",
+   "MatMul",
+   "Max",
+   "Min",
+   "Mod",
+   "Mul",
+   "Neg",
+   "ReduceMax",
+   "ReduceSum",
+   "Relu",
+   "Sigmoid",
+   "Sub",
+   "Transpose",
+   "Unsqueeze",
+   "Where"
+  ],
+  "bytes": 19595304,
+  "sparse_moved": 288,
+  "sparse_bytes": 217596,
+  "fingerprint": "cc937c2703dbb713",
+  "kind": "fp64",
+  "variant": "doom",
+  "export_s": 0.3
+ },
+ "exe": "/tmp/closeout_c4onnx_l/c4onnx_0aa39de376b6",
+ "select": true,
+ "corpus": "1096",
+ "every": 40,
+ "shard": "0/1",
+ "rows": {
+  "100734": {
+   "tokens": 292916,
+   "prompt": 379,
+   "s": 7107.82,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 379
+  }
+ },
+ "passed": 1,
+ "failed": 0,
+ "skipped_long": 0,
+ "tokens_checked": 292916
+}

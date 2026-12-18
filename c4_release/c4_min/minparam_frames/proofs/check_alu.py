@@ -40,6 +40,10 @@ M = 2 ** 32
 IO_MODE = [None]
 DIV_PARTS = [{"rounds", "assembly", "dispatch"}]   # fp32 DIV/MOD sub-proofs (--div-parts)
 SIGNED = [False]
+# signed DIV/MOD on the non-div32 path (mixed / fp64): restrict to operand-sign cases (--div-signs) and
+# prove the AX' claim per sub-domain b==0 | q==0 | q>=1 and per half (--claim-split).  Opt-in; default off.
+DIV_SIGNS = [None]
+CLAIM_SPLIT = [False]
 EXT = [False]             # --doom: ext_io opcodes (LSEEK FSTAT GETCHAR requests, PUTCHAR output)
 OPLIST = [list(range(40))]
 EXT_OPS = ["LSEEK", "FSTAT", "GETCHAR", "PUTCHAR"]          # --signed: the signed-DIV/MOD build (docs/SIGNED_DIVMOD.md)
@@ -212,8 +216,18 @@ def main():
                     help="mixed: check every unit at fp64 (ignore the per-sublayer dtype plan)")
     ap.add_argument("--div-parts", default="rounds,assembly,dispatch",
                     help="fp32 DIV/MOD: which sub-proofs to run (a subset never prints PROVEN)")
+    ap.add_argument("--div-signs", default=None,
+                    help="signed DIV/MOD (non-div32 path): only these operand-sign cases, e.g. TF,TT "
+                         "(T = a<0 / b<0); PROVEN then covers only inputs with those signs")
+    ap.add_argument("--claim-split", action="store_true",
+                    help="signed DIV/MOD (non-div32 path): prove the AX' claim per sub-domain "
+                         "(b == 0 | magnitude == 0 | magnitude >= 1, coverage proven) and per word half")
     args = ap.parse_args()
     DIV_PARTS[0] = set(args.div_parts.split(","))
+    if args.div_signs:
+        DIV_SIGNS[0] = {(c[0] == "T", c[1] == "T") for c in args.div_signs.split(",")}
+        assert all(len(c) == 2 and set(c) <= {"T", "F"} for c in args.div_signs.split(","))
+    CLAIM_SPLIT[0] = args.claim_split
     if args.kind == "fp64":
         from c4_min.minparam_frames import fp64 as Mod
         mant, rlim = 53, Fr(2) ** 51
@@ -285,7 +299,11 @@ def main():
         print(f"PROOF_RESULT: INCONCLUSIVE partial DIV/MOD run (--div-parts {args.div_parts}): "
               f"sub-proofs passed, not the whole claim")
         return 1
-    print(f"PROOF_RESULT: PROVEN {args.kind}{' signed-DIV/MOD build' if args.signed else ''}{' Doom variant (fetch24+ext_io, tool, unbounded) ' + spec.fingerprint()[:8] if args.doom else ''} step core: {len(ops)} opcodes ({','.join(ops)}) "
+    part = ""
+    if DIV_SIGNS[0] is not None and {"DIV", "MOD"} & set(ops):
+        part = (f"PART: DIV/MOD restricted to operand-sign cases {args.div_signs} (T = negative); "
+                f"{'claim split per sub-domain; ' if CLAIM_SPLIT[0] else ''}")
+    print(f"PROOF_RESULT: PROVEN {part}{args.kind}{' signed-DIV/MOD build' if args.signed else ''}{' Doom variant (fetch24+ext_io, tool, unbounded) ' + spec.fingerprint()[:8] if args.doom else ''} step core: {len(ops)} opcodes ({','.join(ops)}) "
           f"equal the reference step for all 32-bit inputs; next-frame byte cells exact; float "
           f"evaluation exact on live cells (no round ties, gates integral)"
           + ("; under the mixed dtype plan (mixed.cell_plan: fp32 cells exact at mant 24, any "
@@ -671,6 +689,32 @@ def word_claim(model, lane, val, fp32):
     return z3.And(L >= 0, L < 2 ** 33, (z3.ToInt(L) - val) % M == 0, L == z3.ToReal(z3.ToInt(L)))
 
 
+def claim_split(model, fp32, mag, b0, neg, ex, timeout):
+    """AX' == c4.c signed DIV/MOD result within one operand-sign case, as separate goals:
+    coverage (b == 0 or mag == 0 or mag >= 1), then on each sub-domain each conjunct of the word claim
+    (the halves on the halves layout).  Sound: the sub-domains cover the case (proven first), and within
+    each the wanted word is the original If(b==0, 0, If(neg, (M-mag)%M, mag)) with its conditions
+    resolved by the sub-domain (neg is a constant per sign case)."""
+    v, m = prove(z3.Or(b0, mag == 0, mag >= 1), ex, timeout)
+    if v != "proven":
+        return v, ("coverage", m)
+    for name, dom, want in (("b==0", [b0], z3.IntVal(0)),
+                            ("mag==0", [z3.Not(b0), mag == 0], z3.IntVal(0)),
+                            ("mag>=1", [z3.Not(b0), mag >= 1], ((M - mag) % M) if neg else mag)):
+        c = word_claim(model, "AXN", want, fp32)
+        v, m = prove(c, ex + dom, timeout)           # whole word claim on the sub-domain first
+        print(f"    claim-split {name}: {v}", flush=True)
+        if v == "cex":
+            return v, (name, m)
+        if v != "proven":                             # then each conjunct (halves / range parts)
+            for k, part in enumerate(c.children() if z3.is_and(c) else [c]):
+                v, m = prove(part, ex + dom, timeout)
+                print(f"    claim-split {name} conjunct {k}: {v}", flush=True)
+                if v != "proven":
+                    return v, (f"{name}/{k}", m)
+    return "proven", None
+
+
 def claims_common(model, W, op, n5, expect_ax=True, fp32=False):
     """Word-level claims (the byte cells are covered once by check_byte_lemmas)."""
     sp = spec_step(op, W, n5)
@@ -1033,6 +1077,8 @@ def check_generic(spec, units, inp, W, extra, op, n5, fp32, timeout, div):
                                                          if IO_MODE[0] else []) if l in spec.lanes]
             for va in (False, True):
                 for vb in (False, True):
+                    if DIV_SIGNS[0] is not None and (va, vb) not in DIV_SIGNS[0]:
+                        continue
                     # per sign case the sign-bit lanes are constants (= bit 31 of the words,
                     # lemma lv1 above, which in this case is the constant va / vb)
                     inpc = dict(inp)
@@ -1059,7 +1105,16 @@ def check_generic(spec, units, inp, W, extra, op, n5, fp32, timeout, div):
             ex = list(extra) + prod_defs(model, div, extra) + [0 <= zq, zq <= M, 0 <= zr, zr <= M]
             for va in (False, True):          # AX' claim per sign case (4 cases)
                 for vb in (False, True):
+                    if DIV_SIGNS[0] is not None and (va, vb) not in DIV_SIGNS[0]:
+                        continue
                     case = [sa == va, sb == vb]
+                    if CLAIM_SPLIT[0]:
+                        negc = (va != vb) if op == "DIV" else va
+                        v, m = claim_split(model, fp32, mag, b0, negc, ex + case, timeout)
+                        if v != "proven":
+                            return dict(verdict=v, why=f"claims split {m[0]} (signs a<0={va}, b<0={vb})",
+                                        model=str(m[1])[:400])
+                        continue
                     v, m = prove(word_claim(model, "AXN", want, fp32), ex + case, timeout)
                     if v != "proven":
                         return dict(verdict=v, why=f"claims (signs a<0={va}, b<0={vb})",
