@@ -746,9 +746,29 @@ no-rebase control is the same run up to its first rebase: until then the computa
 | 1 | diverged at frame 19,844 (first replacement of a code slot). The page was loaded at frame END, and the tail rule kept the replaced entry, so the slot had two entries |
 | 2 | (pre-evicting replaced entries) same frame 19,844. The fetch of code[PC(f)] happens inside frame f, right after its PC bytes, so the page must be loaded at offset 4, not at frame END |
 | 3 | (mid-frame loading) diverged at frame 17,701, offset 6. The eviction tail was measured from the last row, which was the page, so the page rows lingered in the FIXED groups. Fixed: the tail is measured from the newest generated row |
-| 4 | running (see the end of this section) |
-
 | 4 | (+ fix 4: the page of the next instruction is loaded at offset 4 of frame f, but frame f's later rows still fetch the CURRENT instruction; a page that aliases the current instruction's slot replaced it mid-frame. Found by the regression program `pagealias:6`, which diverged at token 711. Fix: a load never replaces the current instruction's slot. If consecutive instructions share one slot exactly, the runner fail-stops) resumed from its checkpoint with the fix |
+
+**Final record of run 4. Stopped by owner decision, not a failure.**
+
+The owner decided the 0.5B Doom boot is not needed, and the run was stopped on 2026-12-18 at 17:44. It
+had not diverged. Measured at its last checkpoint (17:31; `~/c4_runs/v5c_input/doom/doom_v5_rebase.ck`
+and `.log`, inspected with the runner's own classes):
+
+| quantity | value |
+|---|---|
+| frames (VM steps) executed, every emitted token equal to the reference | **756,742 steps, 26,485,971 emitted tokens exact** (stop-on-first-divergence was on and never fired) |
+| WAD open | reached: `open("./doom1.wad")` returned fd 3 at step **728,686**, as in the reference |
+| tool calls | **10, all identical to the reference's** (six failed probes for other WAD names, the open of ./doom1.wad, a close, two printfs) |
+| stdout | `DOOM Shareware Startup v1.10` / `V_Init: allocate screens.`, equal to the reference |
+| rebasing | **1 rebase** (opt-in "host re-rotates cached keys; pending owner ruling"), base 15,400,035; final absolute positions ~27M, so the run crossed 2^24 only because of the rebase |
+| code paging | 22,313 page loads; 880,415 linked instructions over the 65,536 fetch slots |
+| state | ~142,000 live byte keys; ~274,000 cached rows at the end |
+| rate | ≈ 320 generated tokens/s late in the run (cuda:0, speculation; 70,000 positions per ~220 s), ≈ 600 tok/s early on |
+
+**Not reached:** the first READ of the WAD. The reference makes only these 10 calls through step 800,000, and the
+step of its first READ was not determined before the stop. So nothing above shows WAD data flowing through the
+model. The no-rebase control is the same run up to its first rebase at position 16.0M, about 442k steps: it was
+exact and stops short of the WAD open by construction.
 
 ### 12.7 Regression gates for the paging / eviction fixes (runner code at this branch's head)
 
