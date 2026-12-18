@@ -152,101 +152,109 @@ genuine forward; 8-bit memory; host-driven). Carried forward: port its kernel te
 The 11-22 dependency list is superseded: its items 1, 2, 4 and 5 are done (see sections A–C and
 E). For the current order of work, see section G and `STATE_OF_LLMVM_2026_11_25.md`.
 
-## G. Open work, tracked 2026-12-17 (rewritten from FEATURE_MATRIX §1–2, in the order of `PLAN_2DAY_2026_12_17.md`) *[draft — AI-written, pending review]*
+## G. Open work, tracked 2026-12-18 (from FEATURE_MATRIX final pass §1, §2, §5) *[draft — AI-written, pending review]*
 
-Queue and run-log states: snapshot 2026-12-17 ~18:10 local. Column names as in `FEATURE_MATRIX.md`:
-0.5B, fp64 F / fp32 F (frame networks), fp64 R / fp32 R (runtime packages). Superseded 12-05 text is in
-git history.
+Queue, `pgrep` and run-log states: snapshot 2026-12-18 ~09:05 local. Columns as in `FEATURE_MATRIX.md`: 0.5B;
+fp64 F / fp32 F / mixed F (frame networks); fp64 R / fp32 R / mixed R (runtime packages). Every checked item
+cites its record in FEATURE_MATRIX. The 2026-12-17 text of this section is in git history.
 
-### G.1 Testing checklist items (PLAN §1 order)
+### G.1 Testing checklist items
 
 1. **1000+ tests**
-   - [x] 1,096/1,096 every token on every column (0.5B v1/v5c/v5h; F base, I/O, unbounded, signed, Doom
-     and MoE variants; R per-step 84,908/84,908). FEATURE_MATRIX §1 row 1.
+   - [x] 1,096/1,096 every token: 0.5B (v1, v5c, v5h, v5+mul, cmp builds), fp64 F / fp32 F (all builds incl.
+     Doom and MoE variants), mixed F `1b63ba67` (`fmixed-c1096-*of4-r2`), fp64 R / fp32 R.
+   - [ ] mixed R: 88/88 sample only; the full corpus on the package is not run.
 2. **100% autoregressive, standard layers, no external memory or logic**
-   - [x] 0.5B and F met; R n.a. by design (evidence per cell, FEATURE_MATRIX §1 row 2).
-   - [ ] 0.5B past 2^24: rebasing re-rotates keys on the host (labelled opt-in, used by the v5 Doom run).
-     Open: owner ruling, or re-origin by token routing (`REBUILD_05B_V5_UNBOUNDED.md` §12.4, not built).
+   - [x] 0.5B and F columns; R columns n.a. by design.
+   - [ ] 0.5B past 2^24: host rebasing (opt-in, labelled) needs an owner ruling; token-routing re-origin not built.
+   - [ ] mixed F: every run evaluated the network in float64; no evaluator runs the fp32 cells in float32.
 3. **ONNX export passes the tests**
-   - [ ] F: **IN PROGRESS** (`proof/close-open-2026-12`): fp64 896/1,096 (≤ 3,000 tokens), fp32 1,032/1,096
-     (≤ 8,000 tokens); the 200 / 64 long programs need sharding by length or a KV-cache ONNX decoder.
-   - [ ] 0.5B: not run. Owner `feat/frames-selfhost-gpu` part 2 (no committed result).
+   - [x] 0.5B v5c 1,096/1,096 in onnxruntime, nothing skipped (`onnx05b-v5c-c1096-*`).
+   - [x] fp64 F, fp32 F 1,096/1,096 each (896 dense `fonnx-*-r2` + 200 streaming `pcl-fonnx-*-long-*`).
+   - [ ] mixed F: 896/896 (`fmixed-onnx-c1096-*of4-r2`); the 200 longer streams not run.
+   - [ ] 0.5B I/O builds (v5h/v5i) not exported (needs a per-row position mask input).
 4. **I/O through the pure AR model**
-   - [x] 0.5B (v3+io, v5i mid-run input) and F (I/O builds, `mpfio-*` PROVEN).
-   - [ ] 0.5B GPU gates `io05b-gpu-gate-{neural,tool}`: pending in the queue since 11-25.
+   - [x] 0.5B (v3+io, v5i mid-run input; GPU `io05b-gpu-gate-neural` 17/17); fp64 F, fp32 F (I/O builds,
+     `mpfio-*` PROVEN); mixed F neural asm + argv 6/6 (HORIZONS §2.3), `fmixed-io-gate-r3` 1/1.
+   - [ ] mixed F print / stdin sets not run.
 5. **Tool-use I/O**
-   - [x] 0.5B v3 tool mode, v5i-tool 5/5; F tool sets + Doom variant `fdoom-*-iosets-tool` 6/6, `-io-gate-r2` 1/1.
-   - [ ] MoE variant `fmoe-{fp64,fp32}-iosets-tool`: **running** (`feat/frames-e1m1-moe`).
+   - [x] 0.5B v3 tool, v5i-tool 5/5, GPU `io05b-gpu-gate-tool` 5/5 (277,695 tokens, 12-18 08:56); F tool sets, Doom `fdoom-*-iosets-tool` 6/6, MoE `fmoe-*-iosets-tool`
+     6/6; mixed `fmixed-iosets-tool-r2` 6/6.
 6. **KV eviction on long runs**
-   - [x] 0.5B PROVEN exact (v2), v5 10M-token runs; F U1–U5 PROVEN, 10.7M-token runs, E1M1 2.0G tokens exact.
-   - [ ] F Doom title to HALT: **running** (fp64 416.7M, fp32 457.2M of 3,568,231,241 tokens exact;
-     `~/c4_runs/frames_doom/`). Owner: detached runs; `proof/close-open-2026-12` collects.
-   - [ ] 0.5B v5i-tool Doom boot: **running** (run 4, 4.97M tokens exact; `rebuild/05b-v5c-input`).
+   - [x] 0.5B PROVEN exact (v2), v5 10M-token runs; F U1–U5 PROVEN, `hz-int64-horizons` PROVEN; Doom title
+     boot→HALT on fp64 F and fp32 F on GPU (3,568,231,241 tokens each); L2 1,049,360,306 tokens; L5b runs to
+     27.7·10^9 outer tokens.
+   - [ ] 0.5B v5i-tool Doom boot: **running** (run 4, 20,419,173 tokens exact at 12-18 08:51; first WAD read at
+     ~25.5M positions; rebasing opt-in).
+   - [ ] CPU re-runs of the frame Doom title and L2 (independent checks of the GPU results): **running**
+     (`~/c4_runs/frames_doom/`, `~/c4_runs/selfhost_rerun/`).
+   - [ ] mixed F: no run past 10M tokens.
 7. **ONNX runtime written in C4 C**
-   - [ ] Not built for any canonical model. **IN PROGRESS** `feat/checklist-onnx-bundler-quine` (no
-     committed result). Gate: tokens == onnxruntime == reference on the corpus.
+   - [x] fp64 F, fp32 F 1,096/1,096 every emitted token (native gcc build of `c4onnx.c`; fp64 shard 2 closed
+     by `close-c4onnx-fp64-sel-c1096-{2of4-short,100734}`).
+   - [x] fp32 F on the reference c4 VM: program 100000, 176/176 (`obq-c4onnx-refvm-fp32-100000`).
+   - [ ] The rest of the corpus on the reference c4 VM; fp64 on the reference VM; mixed F; the 0.5B.
 8. **Bundler (Python + C4 C), single file**
-   - [ ] Not built for canonical models (July CHK4 was a retired substrate). Same branch.
+   - [x] fp64 F, fp32 F 110/110 (every 10th program; `obq-bundlers-*-every10`); C4-C bundler == Python bundler.
+   - [x] fp32 bundle on the reference VM: program 100000, local PASS, only with the stdlib `__heap_ptr` preset
+     (`obq-bundle-refvm-fp32-100000` KILLED_MEMORY without it; CLOSEOUT_2026_12_18 §2.1).
+   - [ ] The other 986 programs; the recommended `layout_above_data` code fix; mixed F; the 0.5B.
 9. **Quine in C4 C via the model, with runtime + weights + bytecode**
-   - [ ] Not built for canonical models (July CHK5 was a retired substrate). Same branch.
+   - [x] fp64 and fp32: native and reference-VM output == source (`obq-quine-refvm-native-mode-r2` for fp32);
+     printed by the frame network on GPU (691,136,706 / 826,677,006 tokens, output == source).
+   - [ ] Through the C4-C runtime: full size not run; reduced-data gate not recorded. mixed F and 0.5B not built.
 10. **Vanilla transformer: MoE, SwiGLU, vanilla attention; ONNX**
     - [x] F MoE variants PROVEN (`fmoe-fp64-check`/`-r2`, `fmoe-fp32-check-r2`), 1,096/1,096 each.
-    - [ ] ONNX of the MoE routing itself (top-1 If/Gather) not done; the ONNX graph is the all-cells form.
-    - [ ] 0.5B is a dense stock config (no MoE layer): owner decision whether that satisfies the item.
+    - [ ] ONNX of the MoE routing itself; a MoE variant of mixed.
+    - [ ] 0.5B is a dense stock config: owner decision whether that satisfies the item.
 
-### G.2 Beyond the checklist (PLAN §2 order)
+### G.2 Beyond the checklist
 
-- [x] Self-host L2–L4, runtime form: fp64 R and fp32 R (fp32 L3b and L4 PROVEN 2026-12-17, `feat/selfhost-levels-rerun`).
-- [ ] Self-host L2 on the frame networks: **IN PROGRESS** — fp64 F 140,000,000 tokens exact (CPU,
-  `~/c4_runs/selfhost_rerun/frames_fp64_l2`), fp32 F unbounded build 10,000,480 tokens exact; GPU path
-  `feat/frames-selfhost-gpu`. Gate: listing == host.
-- [ ] Frames L3/L4: need a linker without the host compiler (compiler emits its symbol table, or native
-  PRTF/READ ops in a frame build). Not started.
-- [ ] L5b (exact network emulating itself, fp64 on fp64, fp32 on fp32): **IN PROGRESS** `feat/selfsim-l5b`
-  (no committed result). Frames L5a (own-forward on frames): not built.
-- [ ] Faithful Doom port: **IN PROGRESS** `fix/doom-port-fidelity` — 4 unmasked angle shifts patched in a
-  separate image (`8988d0bf`, `DOOM_MIRROR_DRAFT.md` §15); the signed-compare / sprite-rotation /
-  unsigned-division sites of §15.3 open.
-- [ ] Doom on the frame networks (title): running (G.1 item 6).
-- [ ] Doom gameplay through the real network: fp64 F frames 1–3 verified, 0.00156 fps
-  (`DOOM_REAL_VERIFY.md` §0.1, merged). Open: native mirror draft hooked to the GPU frame evaluator; a
-  lane crossing an fd-0 read; fp32 F E1M1; the MoE evaluator path on GPU.
-- [ ] Ported-step realtime pipeline + interactivity: **IN PROGRESS** `perf/doom-mirror-draft` — 41.02 fps
-  contended (C1′, port verifier); patched-image soak ran 660 s / 6,752 frames with no rejection, but at
-  10.2 fps under memory pressure (commit 29297f03). Open: soak on a quiet host with bounded RSS; owner
-  approval of C1′.
-- [ ] `perf/doom-realtime-2` docs (mx 13.13 fps, mixed-precision proofs PROVEN) are not on minflop-canonical: merge the doc.
-- [ ] Doom boot on the 0.5B: running (G.1 item 6); first WAD read at ~25.5M positions needs rebasing (owner ruling).
-- [ ] 0.5B v5 + `mul` (+ `cmp`): **IN PROGRESS** `rebuild/05b-v5-mul` — gates pass on v5c+mul and v5i+mul,
-  proofs re-run PROVEN; `v5mul-*` CIF jobs pending/running; recommendation drafted (§5 there).
-- [ ] Open proofs (owner `proof/close-open-2026-12`):
-  - fp32 F signed DIV/MOD step core: `sdm-frames-fp32-stepcore-divmod` and `fdoom-fp32-stepcore-z3-divmod`
-    INCONCLUSIVE (Z3 `unknown` at assembly); `fdoom-fp32-stepcore-z3-nodiv` pending.
-  - 0.5B signed setup `sdm-05b-l2-*of32`: 18/32 PROVEN; shards 1, 11, 12, 19, 20, 24 REFUTED on 12-06 (crash
-    window, one-line logs) and 18, 21–23, 25, 27–29 unreadable — re-run all 14 before citing.
-  - `sdm-05b-l23`, `-gpu-edge`, `-cpu-battery` pending; `sdm-05b-gpu-corpus88-r2` harness failure (0 forwards).
-  - `ogmul-cif-c88-short-*` 16/16 INCONCLUSIVE on v4 (explained in `REBUILD_05B_V5_MUL.md`: memory reads + a
-    certifier bug, fixed); `ogmul-recfib-lean-cpu-{a,b}` pending.
-- [x] FEATURE_MATRIX complete and current: rewritten 2026-12-17 with five columns and the checklist /
-  rules sections (`docs/feature-matrix-2026-12-17`). Final pass on day 2 when in-flight results land.
+- [x] Self-host L1–L4 on fp64 R and fp32 R; mixed R L1 3/3.
+- [x] Frames: L2 on fp64 F (bounded I/O build) and fp32 F (unbounded build), GPU, listing == compiler32;
+  fp64 F L3a 3/3 with a host-assisted link (compiler32's symbol table).
+- [ ] Frames: fp32 L3a; L3b and L4 (need a link without compiler32's symbols); mixed F and mixed R L2+.
+- [x] L5b (the frame network evaluating its own stored weights, bit-exact): fp64 imm2, addsi (bounded) and cnt5
+  (unbounded, 22,642,301,046 outer tokens); fp32u imm2, addsi, cnt5 (27,718,828,061). fp64 bounded cnt5
+  REFUTED at the 2^34 memory-age horizon (record kept).
+- [ ] L5b on the R columns and on mixed; L5a on frames.
+- [x] Horizons: every position and distance limit pinned (`HORIZONS.md`; `hz-*` records).
+- [ ] Non-Doom unbounded I/O builds: INIDX wrap counterexample (2/11); owner decides fix vs precondition.
+- [x] Faithful E1M1 image `doom_fidelity.c4img` (26/26 == native linuxdoom on the reference VM).
+- [x] Faithful E1M1 through the fp64 frame network on GPU: frames 1–25 == native, 0.0067 verified fps; lean
+  faithful image frames 1–10, 0.0131 fps; keyboard read crossed.
+- [ ] Faithful E1M1 on fp32 F, mixed F; under the R packages' sound verifier.
+- [x] Ported-step realtime pipeline on the faithful image (port verifier, not the network): 63.92 fps contended,
+  75.25 quiet window; 10-minute bot soak 20,518 frames at 34.3 fps, RSS flat.
+- [x] mixed R Doom: `rmixed-doom-boot-halt`, `rmixed-e1m1-12frames` PROVEN (TEST).
+- [ ] mixed F step core: `fmixed-stepcore-z3-plan-r3` INCONCLUSIVE (DIV, a<0, b≥0), being re-queued in parts;
+  `-allfp64-r3` **running**.
+- [x] fp32 F signed DIV/MOD step cores PROVEN (`sdm-frames-fp32-stepcore-{div,mod}-r2`, `fdoom-fp32-stepcore-z3-{div,mod}-r2`, `-nodiv`).
+- [x] 0.5B signed setup `sdm-05b-l2-*of32` PROVEN 32/32 (crash-window REFUTED records void); `sdm-05b-l23-r2`,
+  `-gpu-edge`, `-cpu-battery`, `-gpu-corpus88-r3` PROVEN.
+- [x] 0.5B v5 + `mul` merged; v5i+mul+cmp edge 20,402/20,402.
+- [ ] 0.5B: corpus88 CIF on the v5i line; v5c+mul 8 programs of the comparison-flag class not certified
+  (all certify on the cmp build).
+- [x] FEATURE_MATRIX final pass (2026-12-18, seven columns).
 
-### G.3 Still open from the 12-05 list (not in the plan)
+### G.3 Still open from the 12-05 list
 
-- [ ] 0.5B memory latest-wins certification on v4 (OG-4): closed only by v5's design (v5-mul branch).
 - [ ] 0.5B self-host L2+ and L5b do not fit (input rows, live set).
 - [ ] 0.5B SGD attractor: needs a re-quantizing divide (design only).
 - [ ] Streaming CIF for programs > 5K tokens.
 - [ ] `SPEC_05B_EVERYWHERE` §10 not-done list.
 - [ ] RL phrasing generalization (91.1 % held-out).
-- [ ] Blog update; BLOG_SPEC 30→35-token frame update (`MINPARAM_35BYTE_FRAMES.md` §10.1).
-- [ ] `FRAMES_DOOM.md` result placeholders (`__FP64_RUN__` etc.) unfilled; `FRAMES_E1M1_MOE.md` not yet on minflop-canonical.
-- [ ] Clean up leftover worktrees (do not touch `~/c4_runs/doom_fp64_continuous`).
+- [ ] Blog update (numbers against the final matrix; faithful Doom section); BLOG_SPEC 30→35-token frame update.
+- [ ] Clean up leftover worktrees (do not touch `~/c4_runs/doom_fp64_continuous`); disk ~26 GB free.
 
 Owner decisions:
 - [ ] Rebasing past 2^24 on the 0.5B (host-side RoPE re-rotation) vs re-origin by token routing.
 - [ ] Approve the frame-network Doom design (9-token entries, 4 opcode tokens, reserved input rows) and the opt-in C1′ rule.
-- [ ] Which 0.5B version is canonical (v4 / v4+`mul` / v5c / v5h / v5i / v5i+mul); v5 changes the prompt protocol and requires eviction.
-- [ ] Make the faithful (angle-patched) Doom image canonical.
+- [ ] Which 0.5B version is canonical (recommendation: v5i+mul+cmp `7621d7b1`); v5 changes the prompt protocol and requires eviction.
+- [ ] Make `doom_fidelity.c4img` the canonical E1M1 image.
+- [ ] `llmvm-mixed`: name; variant or fourth canonical model.
+- [ ] Keep the opt-in `above_data` loader layout (and the `__heap_ptr` preset) inside the local fp64 package, or move it out.
+- [ ] Non-Doom unbounded I/O builds: port the INIDX wrap cells or keep the start-at-a-multiple-of-2^22 rule.
 - [ ] HF uploads (private): 0.5B, llmvm-fp32 (v2 signed), fp64 v1→v2→v3 swap; fix the live fp64 card's stale claims; LICENSE.
 - [ ] Ship the frame builds as package versions (`MINPARAM_35BYTE_FRAMES.md` §9, `FRAMES_UNBOUNDED_EVICTION.md` §8).
 - [ ] Drop `+ b"\0"` in `api.compile_on_machine` (`SELFHOST_LEVELS.md` §4.1).

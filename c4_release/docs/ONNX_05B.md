@@ -65,8 +65,12 @@ So the results above are measured on this runtime and this CPU, not proven for e
 
 ## 3. What is not done
 
-* **The full 1,096-program corpus in ONNX.** It is not run, for CPU time: at ~33 tok/s the corpus is
-  roughly a day on one process.
+* ~~The full 1,096-program corpus in ONNX.~~ **Done 2026-12-18** (CLOSEOUT_2026_12_18 §5): v5c `b64acf40`, the
+  sparse-initializer file, onnxruntime 1.23.2 (CPU, optimisations off): **1,096/1,096 programs exact, 2,819,436
+  emitted tokens, nothing skipped**. Queue: `onnx05b-v5c-c1096-{0..11}of12` (1,089 programs, streams ≤ 50,000
+  tokens) and `onnx05b-v5c-c1096-{728,732,734,737,743,745,747}` (the 7 longer ones; 734 = 292,916 emitted
+  tokens), all PROVEN (TEST). Coverage check `analysis/closeout/onnx05b_coverage.py`: no program missing. The
+  float caveat of §2 applies unchanged.
 * **The ONNX C runtime and the bundler** (later checklist items). Neither is touched.
 * **I/O builds (v5h/v5i).** Mid-run input appends rows at positions behind the frames. That needs a
   per-row position mask input, which this graph does not have; the graph only builds a causal mask

@@ -206,7 +206,7 @@ Gates:
 | L5b fp32u addsi / imm2 | 10.76·10^9 / 3.63·10^9 | yes |
 | L5b fp64 cnt5 (REFUTED by the network, §5.2 of SELFSIM_L5B) | 17.18·10^9 | yes |
 | L5b fp64 addsi / imm2 | 8.89·10^9 / 3.16·10^9 | yes |
-| L5b fp64u cnt5 (running) | ~22.6·10^9 expected | yes |
+| L5b fp64u cnt5 (finished 2026-12-18: PASS, `s4_fp64u_cnt5.json`) | 344,981 + 22,642,301,046 = 22,642,646,027 | yes |
 | Doom title on frames (DOOM_REAL_VERIFY) | 3.57·10^9 | yes |
 
 All runs were teacher-forced with every token compared, so under the 2^35 span their lookups
