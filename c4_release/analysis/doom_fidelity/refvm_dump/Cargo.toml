@@ -1,0 +1,15 @@
+[package]
+name = "c4draft_dump"
+version = "0.1.0"
+edition = "2021"
+description = "doom_fidelity copy of doom_realtime/refvm (c4draft) + optional raw-frame dump"
+
+[[bin]]
+name = "c4draft_dump"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"

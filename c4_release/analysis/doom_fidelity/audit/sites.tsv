@@ -1,0 +1,421 @@
+vanilla	function	class	status	reached	port_line_committed	port_line_fidelity	vanilla_text	port_text_fidelity
+am_map.c:795	AM_updateLightLev	div	range:sizeof/struct-size division or bound: both operands small and non-negative	False	1689	2628	if (litelevelscnt == sizeof(litelevels)/sizeof(int)) litelevelscnt = 0;	litelevels = malloc((8) * sizeof(int));
+am_map.c:1181	AM_rotate	shr	idiom	False	2084	3023	FixedMul(*x,finecosine[a>>ANGLETOFINESHIFT])	FixedMul(*x,finecosine[(((a) >> (19)) & (8191))])
+am_map.c:1181	AM_rotate	index	idiom	False	2084	3023	FixedMul(*x,finecosine[a>>ANGLETOFINESHIFT])	FixedMul(*x,finecosine[(((a) >> (19)) & (8191))])
+am_map.c:1182	AM_rotate	shr	idiom	False	2085	3024	- FixedMul(*y,finesine[a>>ANGLETOFINESHIFT]);	- FixedMul(*y,finesine[(((a) >> (19)) & (8191))]);
+am_map.c:1182	AM_rotate	index	idiom	False	2085	3024	- FixedMul(*y,finesine[a>>ANGLETOFINESHIFT]);	- FixedMul(*y,finesine[(((a) >> (19)) & (8191))]);
+am_map.c:1185	AM_rotate	shr	idiom	False	2088	3027	FixedMul(*x,finesine[a>>ANGLETOFINESHIFT])	FixedMul(*x,finesine[(((a) >> (19)) & (8191))])
+am_map.c:1185	AM_rotate	index	idiom	False	2088	3027	FixedMul(*x,finesine[a>>ANGLETOFINESHIFT])	FixedMul(*x,finesine[(((a) >> (19)) & (8191))])
+am_map.c:1186	AM_rotate	shr	idiom	False	2089	3028	+ FixedMul(*y,finecosine[a>>ANGLETOFINESHIFT]);	+ FixedMul(*y,finecosine[(((a) >> (19)) & (8191))]);
+am_map.c:1186	AM_rotate	index	idiom	False	2089	3028	+ FixedMul(*y,finecosine[a>>ANGLETOFINESHIFT]);	+ FixedMul(*y,finecosine[(((a) >> (19)) & (8191))]);
+am_map.c:1252	AM_drawPlayers	div	unreached	False	2175	3114	(cheat_player_arrow, NUMCHEATPLYRLINES, 0,	(cheat_player_arrow, ((16)), 0,
+am_map.c:1256	AM_drawPlayers	div	unreached	False	2179	3118	(player_arrow, NUMPLYRLINES, 0, plr->mo->angle,	(player_arrow, ((7)), 0, ((int *)(plr[0]))[8],
+am_map.c:1278	AM_drawPlayers	div	unreached	False	2199	3138	(player_arrow, NUMPLYRLINES, 0, p->mo->angle,	(player_arrow, ((7)), 0, ((int *)(p[0]))[8],
+am_map.c:1298	AM_drawThings	div	unreached	False	2226	3165	(thintriangle_guy, NUMTHINTRIANGLEGUYLINES,	(thintriangle_guy, ((3)),
+d_net.c:92	NetbufferSize	u8	word-storage	False	3610	4545	return (int)&(((doomdata_t *)0)->cmds[netbuffer->numtics]);	return (int)&(((((int *)(((int *)0))) + 5) + (netbuffer[4]) * 6));
+d_net.c:171	HSendPacket	u8	word-storage	False	None	None	realretrans = ExpandTics (netbuffer->retransmitfrom);	None
+d_net.c:176	HSendPacket	u8	word-storage	False	None	None	ExpandTics(netbuffer->starttic),	None
+d_net.c:177	HSendPacket	u8	word-storage	False	None	None	netbuffer->numtics, realretrans, doomcom->datalength);	None
+d_net.c:180	HSendPacket	u8	unreached	False	None	None	fprintf (debugfile,"%i ",((byte *)netbuffer)[i]);	None
+d_net.c:238	HGetPacket	u8	word-storage	False	3758	4693	realretrans = ExpandTics (netbuffer->retransmitfrom);	realretrans = ExpandTics (netbuffer[1]);
+d_net.c:244	HGetPacket	u8	word-storage	False	3758	4693	ExpandTics(netbuffer->starttic),	realretrans = ExpandTics (netbuffer[1]);
+d_net.c:245	HGetPacket	u8	word-storage	False	3765	4700	netbuffer->numtics, realretrans, doomcom->datalength);	netbuffer[4], realretrans, doomcom[4]);
+d_net.c:248	HGetPacket	u8	unreached	False	3769	4704	fprintf (debugfile,"%i ",((byte *)netbuffer)[i]);	fprintf (debugfile,"%i ",((char *)netbuffer)[i]);
+d_net.c:274	GetPackets	u8	word-storage	False	None	None	netconsole = netbuffer->player & ~PL_DRONE;	None
+d_net.c:279	GetPackets	u8	word-storage	False	None	None	realstart = ExpandTics (netbuffer->starttic);	None
+d_net.c:280	GetPackets	u8	word-storage	False	None	None	realend = (realstart+netbuffer->numtics);	None
+d_net.c:307	GetPackets	u8	word-storage	False	None	None	resendto[netnode] = ExpandTics(netbuffer->retransmitfrom);	None
+d_net.c:324	GetPackets	u8	word-storage	False	None	None	realstart,netbuffer->numtics);	None
+d_net.c:422	NetUpdate	u8	word-storage	True	None	None	if (netbuffer->numtics > BACKUPTICS)	None
+d_net.c:427	NetUpdate	u8	word-storage	True	None	None	for (j=0 ; j< netbuffer->numtics ; j++)	None
+d_net.c:495	D_ArbitrateNetStart	u8	word-storage	False	3832	4767	if (netbuffer->player != VERSION)	if (__brk2 == 0 && __cont2 == 0) { if (netbuffer[0] & (0x20000000))
+d_net.c:497	D_ArbitrateNetStart	u8	word-storage	False	3836	4771	startskill = netbuffer->retransmitfrom & 15;	startskill = netbuffer[1] & 15;
+d_net.c:498	D_ArbitrateNetStart	u8	idiom	False	3837	4772	deathmatch = (netbuffer->retransmitfrom & 0xc0) >> 6;	deathmatch = (netbuffer[1] & 0xc0) >> 6;
+d_net.c:499	D_ArbitrateNetStart	u8	idiom	False	3838	4773	nomonsters = (netbuffer->retransmitfrom & 0x20) > 0;	nomonsters = (netbuffer[1] & 0x20) > 0;
+d_net.c:500	D_ArbitrateNetStart	u8	idiom	False	3839	4774	respawnparm = (netbuffer->retransmitfrom & 0x10) > 0;	respawnparm = (netbuffer[1] & 0x10) > 0;
+d_net.c:501	D_ArbitrateNetStart	u8	idiom	False	3840	4775	startmap = netbuffer->starttic & 0x3f;	startmap = netbuffer[2] & 0x3f;
+d_net.c:502	D_ArbitrateNetStart	u8	word-storage	False	3841	4776	startepisode = netbuffer->starttic >> 6;	startepisode = netbuffer[2] >> 6;
+d_net.c:518	D_ArbitrateNetStart	u8	idiom	False	3837	4772	netbuffer->retransmitfrom |= (deathmatch<<6);	deathmatch = (netbuffer[1] & 0xc0) >> 6;
+d_net.c:520	D_ArbitrateNetStart	u8	word-storage	False	3832	4767	netbuffer->retransmitfrom |= 0x20;	if (__brk2 == 0 && __cont2 == 0) { if (netbuffer[0] & (0x20000000))
+d_net.c:522	D_ArbitrateNetStart	u8	word-storage	False	3832	4767	netbuffer->retransmitfrom |= 0x10;	if (__brk2 == 0 && __cont2 == 0) { if (netbuffer[0] & (0x20000000))
+d_net.c:532	D_ArbitrateNetStart	u8	word-storage	False	3832	4767	if((netbuffer->player&0x7f) < MAXNETNODES)	if (__brk2 == 0 && __cont2 == 0) { if (netbuffer[0] & (0x20000000))
+d_net.c:533	D_ArbitrateNetStart	u8	word-storage	False	3811	4746	gotinfo[netbuffer->player&0x7f] = true;	int *gotinfo;
+d_net.c:760	TryRunTics	u8	word-storage	False	58865	60056	if (cmd->buttons & BT_SPECIAL)	if (advancedemo)
+f_finale.c:241	F_Ticker	cmp	range:strlen bound: i >= 0 and lengths < 2^31	False	4859	5794	if (!finalestage && finalecount>strlen (finaletext)*TEXTSPEED + TEXTWAIT)	if ( (gamemode == 2)
+f_finale.c:596	F_CastDrawer	u8	word-storage	False	4618	5553	flip = (boolean)sprframe->flip[0];	flip = (int)((sprframe + 9))[0];
+f_finale.c:625	F_DrawPatchCol	u8	idiom	False	4649	5584	while (column->topdelta != 0xff )	while ((column[0] & 255) != 0xff )
+f_finale.c:628	F_DrawPatchCol	u8	idiom	False	4652	5587	dest = desttop + column->topdelta*SCREENWIDTH;	dest = desttop + (column[0] & 255)*(320);
+f_finale.c:629	F_DrawPatchCol	u8	idiom	False	4653	5588	count = column->length;	count = (column[1] & 255);
+f_finale.c:633	F_DrawPatchCol	u8	unreached	False	4657	5592	*dest = *source++;	*dest = *source ; source = source + 1 ;
+f_finale.c:636	F_DrawPatchCol	u8	unreached	False	4633	5568	column = (column_t *)(  (byte *)column + column->length + 4 );	char *column;
+f_wipe.c:99	wipe_doColorXForm	u8	unreached	False	4980	5915	if (*w != *e)	if (*w != *e)
+f_wipe.c:101	wipe_doColorXForm	u8	unreached	False	4980	5915	if (*w > *e)	if (*w != *e)
+f_wipe.c:103	wipe_doColorXForm	u8	unreached	False	4984	5919	newval = *w - ticks;	newval = *w - ticks;
+f_wipe.c:104	wipe_doColorXForm	u8	unreached	False	4985	5920	if (newval < *e)	if (newval < *e)
+f_wipe.c:105	wipe_doColorXForm	u8	unreached	False	4980	5915	*w = *e;	if (*w != *e)
+f_wipe.c:110	wipe_doColorXForm	u8	unreached	False	4991	5926	else if (*w < *e)	else if (*w < *e)
+f_wipe.c:112	wipe_doColorXForm	u8	unreached	False	4984	5919	newval = *w + ticks;	newval = *w - ticks;
+f_wipe.c:113	wipe_doColorXForm	u8	unreached	False	4985	5920	if (newval > *e)	if (newval < *e)
+f_wipe.c:114	wipe_doColorXForm	u8	unreached	False	4980	5915	*w = *e;	if (*w != *e)
+g_game.c:224	G_CmdChecksum	div	range:sizeof/struct-size division or bound: both operands small and non-negative	False	5411	6346	for (i=0 ; i< sizeof(*cmd)/4 - 1 ; i++)	while (i< (6 * sizeof(int))/4 - 1) {
+g_game.c:224	G_CmdChecksum	cmp	range:sizeof/struct-size division or bound: both operands small and non-negative	False	5411	6346	for (i=0 ; i< sizeof(*cmd)/4 - 1 ; i++)	while (i< (6 * sizeof(int))/4 - 1) {
+g_game.c:332	G_BuildTiccmd	u8	word-storage	True	5419	6354	cmd->buttons |= BT_ATTACK;	int G_BuildTiccmd (int * cmd)
+g_game.c:336	G_BuildTiccmd	u8	word-storage	True	5419	6354	cmd->buttons |= BT_USE;	int G_BuildTiccmd (int * cmd)
+g_game.c:345	G_BuildTiccmd	u8	word-storage	True	5419	6354	cmd->buttons |= BT_CHANGE;	int G_BuildTiccmd (int * cmd)
+g_game.c:346	G_BuildTiccmd	u8	word-storage	True	5541	6476	cmd->buttons |= i<<BT_WEAPONSHIFT;	if (__brk0 == 0 && __cont0 == 0) { cmd[5] = (cmd[5]) | (i<<3); }
+g_game.c:362	G_BuildTiccmd	u8	word-storage	True	5419	6354	cmd->buttons |= BT_USE;	int G_BuildTiccmd (int * cmd)
+g_game.c:389	G_BuildTiccmd	u8	word-storage	True	5419	6354	cmd->buttons |= BT_USE;	int G_BuildTiccmd (int * cmd)
+g_game.c:702	G_Ticker	u8	word-storage	True	6887	7824	if (players[i].cmd.buttons & BT_SPECIAL)	if (playeringame[i] && (players + (i) * 74)[1] == 2)
+g_game.c:704	G_Ticker	u8	word-storage	True	6887	7824	switch (players[i].cmd.buttons & BT_SPECIALMASK)	if (playeringame[i] && (players + (i) * 74)[1] == 2)
+g_game.c:718	G_Ticker	u8	word-storage	True	6887	7824	(players[i].cmd.buttons & BTS_SAVEMASK)>>BTS_SAVESHIFT;	if (playeringame[i] && (players + (i) * 74)[1] == 2)
+g_game.c:881	G_CheckSpot	index	range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)	False	5913	6848	mo = P_SpawnMobj (x+20*finecosine[an], y+20*finesine[an]	mo = P_SpawnMobj (x+20*finecosine[an], y+20*finesine[an]
+g_game.c:902	G_DeathMatchSpawnPlayer	ptrdiff	unreached	False	5933	6868	selections = deathmatch_p - deathmatchstarts;	selections = deathmatch_p - deathmatchstarts;
+g_game.c:1220	G_DoLoadGame	u8	unreached	False	6785	7720	gameskill = *save_p++;	gameskill = *save_p++;
+g_game.c:1221	G_DoLoadGame	u8	unreached	False	6786	7721	gameepisode = *save_p++;	gameepisode = *save_p++;
+g_game.c:1222	G_DoLoadGame	u8	unreached	False	6787	7722	gamemap = *save_p++;	gamemap = *save_p++;
+g_game.c:1224	G_DoLoadGame	u8	unreached	False	6790	7725	playeringame[i] = *save_p++;	playeringame[i] = *save_p++;
+g_game.c:1230	G_DoLoadGame	u8	unreached	False	6798	7733	a = *save_p++;	a = *save_p++;
+g_game.c:1231	G_DoLoadGame	u8	unreached	False	6799	7734	b = *save_p++;	b = *save_p++;
+g_game.c:1232	G_DoLoadGame	u8	unreached	False	6800	7735	c = *save_p++;	c = *save_p++;
+g_game.c:1241	G_DoLoadGame	u8	unreached	False	6781	7716	if (*save_p != 0x1d)	if (strcmp (save_p, vcheck))
+g_game.c:1493	G_ReadDemoTiccmd	u8	unreached	False	6839	7774	if (*demo_p == DEMOMARKER)	if (*demo_p == (0x80))
+g_game.c:1499	G_ReadDemoTiccmd	u8	unreached	False	6845	7780	cmd->forwardmove = ((signed char)*demo_p++);	cmd[0] = ((int)*demo_p++);
+g_game.c:1500	G_ReadDemoTiccmd	u8	unreached	False	6845	7780	cmd->sidemove = ((signed char)*demo_p++);	cmd[0] = ((int)*demo_p++);
+g_game.c:1501	G_ReadDemoTiccmd	u8	unreached	False	6845	7780	cmd->angleturn = ((unsigned char)*demo_p++)<<8;	cmd[0] = ((int)*demo_p++);
+g_game.c:1501	G_ReadDemoTiccmd	cast	unreached	False	6845	7780	cmd->angleturn = ((unsigned char)*demo_p++)<<8;	cmd[0] = ((int)*demo_p++);
+g_game.c:1502	G_ReadDemoTiccmd	u8	unreached	False	6845	7780	cmd->buttons = (unsigned char)*demo_p++;	cmd[0] = ((int)*demo_p++);
+g_game.c:1502	G_ReadDemoTiccmd	cast	unreached	False	6845	7780	cmd->buttons = (unsigned char)*demo_p++;	cmd[0] = ((int)*demo_p++);
+g_game.c:1513	G_WriteDemoTiccmd	u8	word-storage	False	6855	7790	*demo_p++ = cmd->buttons;	*demo_p++ = cmd[0];
+g_game.c:1589	G_DoPlayDemo	u8	unreached	False	6522	7457	if ( *demo_p++ != VERSION)	if ( *demo_p++ != 110)
+g_game.c:1596	G_DoPlayDemo	u8	unreached	False	6529	7464	skill = *demo_p++;	skill = *demo_p++;
+g_game.c:1597	G_DoPlayDemo	u8	unreached	False	6530	7465	episode = *demo_p++;	episode = *demo_p++;
+g_game.c:1598	G_DoPlayDemo	u8	unreached	False	6531	7466	map = *demo_p++;	map = *demo_p++;
+g_game.c:1599	G_DoPlayDemo	u8	unreached	False	6532	7467	deathmatch = *demo_p++;	deathmatch = *demo_p++;
+g_game.c:1600	G_DoPlayDemo	u8	unreached	False	6533	7468	respawnparm = *demo_p++;	respawnparm = *demo_p++;
+g_game.c:1601	G_DoPlayDemo	u8	unreached	False	6534	7469	fastparm = *demo_p++;	fastparm = *demo_p++;
+g_game.c:1602	G_DoPlayDemo	u8	unreached	False	6535	7470	nomonsters = *demo_p++;	nomonsters = *demo_p++;
+g_game.c:1603	G_DoPlayDemo	u8	unreached	False	6536	7471	consoleplayer = *demo_p++;	consoleplayer = *demo_p++;
+g_game.c:1606	G_DoPlayDemo	u8	unreached	False	6540	7475	playeringame[i] = *demo_p++;	playeringame[i] = *demo_p++;
+hu_lib.c:115	HUlib_drawTextLine	u8	word-storage	True	None	8046	if (c != ' '	if (c != ' ' && c >= l[3] && c <= '_') {
+hu_lib.c:116	HUlib_drawTextLine	u8	word-storage	True	None	8046	&& c >= l->sc	if (c != ' ' && c >= l[3] && c <= '_') {
+hu_lib.c:117	HUlib_drawTextLine	u8	word-storage	True	None	8046	&& c <= '_')	if (c != ' ' && c >= l[3] && c <= '_') {
+hu_lib.c:119	HUlib_drawTextLine	u8	word-storage	True	None	8047	w = SHORT(l->f[c - l->sc]->width);	w = __rd16s((char *)f[c - l[3]], 0);
+hu_lib.c:122	HUlib_drawTextLine	u8	word-storage	True	None	8051	V_DrawPatchDirect(x, l->y, FG, l->f[c - l->sc]);	V_DrawPatchDirect(x, l[1], 0, f[c - l[3]]);
+hu_lib.c:323	HUlib_keyInIText	u8	word-storage	False	None	8195	if (ch >= ' ' && ch <= '_')	if (ch >= ' ' && ch <= '_')
+hu_lib.c:324	HUlib_keyInIText	u8	word-storage	False	None	8196	HUlib_addCharToTextLine(&it->l, (char) ch);	HUlib_addCharToTextLine(it, ch);
+hu_lib.c:326	HUlib_keyInIText	u8	word-storage	False	None	8195	if (ch == KEY_BACKSPACE)	if (ch >= ' ' && ch <= '_')
+hu_lib.c:329	HUlib_keyInIText	u8	word-storage	False	None	8195	if (ch != KEY_ENTER)	if (ch >= ' ' && ch <= '_')
+hu_stuff.c:389	ForeignTranslation	u8	word-storage	False	7106	8265	return ch < 128 ? frenchKeyMap[ch] : ch;	return ch < 128 ? frenchKeyMap[ch] : ch;
+hu_stuff.c:543	HU_Ticker	u8	word-storage	True	7270	8429	&& (c = players[i].cmd.chatchar))	&& (c = (players + (i) * 74)[6]))
+hu_stuff.c:550	HU_Ticker	cast	unreached:netgame chat path (inside `if (netgame)`)	True	7277	8436	c = (char) shiftxform[(unsigned char) c];	c = (char) shiftxform[(int) c];
+hu_stuff.c:708	HU_Responder	u8	word-storage	True	7349	8510	c = c - '0';	int c;
+hu_stuff.c:709	HU_Responder	u8	word-storage	True	7349	8510	if (c > 9)	int c;
+hu_stuff.c:712	HU_Responder	u8	word-storage	True	7345	8506	macromessage = chat_macros[c];	char *macromessage;
+hu_stuff.c:724	HU_Responder	u8	word-storage	True	7349	8510	strcpy(lastmessage, chat_macros[c]);	int c;
+hu_stuff.c:731	HU_Responder	u8	word-storage	True	7349	8510	c = ForeignTranslation(c);	int c;
+hu_stuff.c:732	HU_Responder	u8	word-storage	True	7347	8508	if (shiftdown || (c >= 'a' && c <= 'z'))	int shiftdown;
+hu_stuff.c:733	HU_Responder	u8	word-storage	True	7349	8510	c = shiftxform[c];	int c;
+hu_stuff.c:734	HU_Responder	u8	word-storage	True	7346	8507	eatkey = HUlib_keyInIText(&w_chat, c);	int eatkey;
+hu_stuff.c:738	HU_Responder	u8	word-storage	True	7349	8510	HU_queueChatChar(c);	int c;
+hu_stuff.c:743	HU_Responder	u8	word-storage	True	7349	8510	if (c == KEY_ENTER)	int c;
+hu_stuff.c:752	HU_Responder	u8	word-storage	True	7388	8551	else if (c == KEY_ESCAPE)	else if (ev[1] == ((0x80+0x38)) || ev[1] == ((0x80+0x38)))
+m_cheat.c:59	cht_CheckCheat	u8	fixed:cheats	True	18648	19808	if (*cht->p == 0)	if (((cht[1]) == 0))
+m_cheat.c:62	cht_CheckCheat	cast	fixed:cheats	True	18654	19815	(cheat_xlate_table[(unsigned char)key] == *cht->p) cht->p++;	else if (cheat_xlate_table[key & 255] == p[0])
+m_cheat.c:62	cht_CheckCheat	u8	fixed:cheats	True	18654	19815	(cheat_xlate_table[(unsigned char)key] == *cht->p) cht->p++;	else if (cheat_xlate_table[key & 255] == p[0])
+m_cheat.c:66	cht_CheckCheat	u8	fixed:cheats	True	18648	19808	if (*cht->p == 1)	if (((cht[1]) == 0))
+m_cheat.c:68	cht_CheckCheat	u8	fixed:cheats	True	18660	19815	else if (*cht->p == 0xff) // end of sequence character	else if (cheat_xlate_table[key & 255] == p[0])
+m_cheat.c:86	cht_GetParam	u8	fixed:cheats	False	18683	19838	while (*(p++) != 1);	while (p[0] != 1)
+m_cheat.c:94	cht_GetParam	u8	fixed:cheats	False	18686	19838	while (c && *p!=0xff );	while (p[0] != 1)
+m_cheat.c:94	cht_GetParam	u8	fixed:cheats	False	18686	19838	while (c && *p!=0xff );	while (p[0] != 1)
+m_cheat.c:90	cht_GetParam	u8	fixed:cheats	False	18686	19843	c = *p;	c = p[0];
+m_cheat.c:91	cht_GetParam	u8	fixed:cheats	False	18689	19844	*(buffer++) = c;	*buffer = c;
+m_cheat.c:96	cht_GetParam	u8	fixed:cheats	False	18675	19848	if (*p==0xff)	if (p[0] == 0xff)
+m_menu.c:1261	M_StringWidth	cmp	range:strlen bound: i >= 0 and lengths < 2^31	False	None	None	for (i = 0;i < strlen(string);i++)	None
+m_menu.c:1285	M_StringHeight	cmp	range:strlen bound: i >= 0 and lengths < 2^31	False	None	None	for (i = 0;i < strlen(string);i++)	None
+m_menu.c:1759	M_Drawer	cmp	range:strlen bound: i >= 0 and lengths < 2^31	True	58289	59480	for (i = 0;i < strlen(messageString+start);i++)	int i;
+m_misc.c:352	M_LoadDefaults	div	range:sizeof/struct-size division or bound: both operands small and non-negative	True	18930	20087	numdefaults = sizeof(defaults)/sizeof(defaults[0]);	def = malloc((80) * sizeof(char));
+m_misc.c:478	WritePCXfile	u8	idiom	False	19048	20205	if ( (*data & 0xc0) != 0xc0)	if ( (*data & 0xc0) != 0xc0)
+m_misc.c:479	WritePCXfile	u8	unreached	False	19049	20206	*pack++ = *data++;	*pack++ = *data++;
+m_misc.c:483	WritePCXfile	u8	unreached	False	19049	20206	*pack++ = *data++;	*pack++ = *data++;
+m_misc.c:490	WritePCXfile	u8	unreached	False	19063	20220	*pack++ = *palette++;	*pack++ = *palette++;
+m_swap.c:41	SwapSHORT	u8	word-storage	False	19550	20707	return (x>>8) | (x<<8);	return (x>>8) | (x<<8);
+m_swap.c:48	SwapLONG	shr	range:byte swap: unused on little-endian (SHORT/LONG are identity)	False	19553	20710	(x>>24)	int SwapLONG( int x)
+m_swap.c:49	SwapLONG	shr	range:byte swap: unused on little-endian (SHORT/LONG are identity)	False	19553	20710	| ((x>>8) & 0xff00)	int SwapLONG( int x)
+p_doors.c:414	EV_VerticalDoor	ptrdiff	unreached	False	20149	21306	secnum = sec-sectors;	int secnum;
+p_enemy.c:287	P_Move	cast	fixed:ucmp_rangechecks	False	20611	21768	if ((unsigned)actor->movedir >= 8)	if (actor[28] == 8)
+p_enemy.c:287	P_Move	cmp	fixed:ucmp_rangechecks	False	20611	21768	if ((unsigned)actor->movedir >= 8)	if (actor[28] == 8)
+p_enemy.c:543	P_LookForPlayers	cmp	fixed:ucmp_lookforplayers	True	20857	22016	if (an > ANG90 && an < ANG270)	{if (__brk1 == 0 && __cont1 == 0) { an = R_PointToAngle2 (actor[3],
+p_enemy.c:543	P_LookForPlayers	cmp	fixed:ucmp_lookforplayers	True	20857	22016	if (an > ANG90 && an < ANG270)	{if (__brk1 == 0 && __cont1 == 0) { an = R_PointToAngle2 (actor[3],
+p_enemy.c:1058	A_Tracer	cmp	fixed:ucmp_tracer	False	21355	22514	if (exact - actor->angle > 0x80000000)	if (exact != actor[8])
+p_enemy.c:1061	A_Tracer	cmp	fixed:ucmp_tracer	False	21355	22514	if (exact - actor->angle < 0x80000000)	if (exact != actor[8])
+p_enemy.c:1067	A_Tracer	cmp	fixed:ucmp_tracer	False	21355	22514	if (exact - actor->angle > 0x80000000)	if (exact != actor[8])
+p_enemy.c:1072	A_Tracer	shr	unreached	False	21350	22509	exact = actor->angle>>ANGLETOFINESHIFT;	exact = R_PointToAngle2 (actor[3],
+p_enemy.c:1073	A_Tracer	index	range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)	False	21372	22531	actor->momx = FixedMul (actor->info->speed, finecosine[exact]);	actor[18] = FixedMul (((int *)(actor[23]))[15], finecosine[exact]);
+p_enemy.c:1074	A_Tracer	index	range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)	False	21373	22532	actor->momy = FixedMul (actor->info->speed, finesine[exact]);	actor[19] = FixedMul (((int *)(actor[23]))[15], finesine[exact]);
+p_enemy.c:1270	A_Fire	shr	idiom	False	21551	22710	an = dest->angle >> ANGLETOFINESHIFT;	an = (((dest[8]) >> (19)) & (8191));
+p_enemy.c:1273	A_Fire	index	range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)	False	21554	22713	actor->x = dest->x + FixedMul (24*FRACUNIT, finecosine[an]);	actor[3] = dest[3] + FixedMul (24*((1<<(16))), finecosine[an]);
+p_enemy.c:1274	A_Fire	index	range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)	False	21555	22714	actor->y = dest->y + FixedMul (24*FRACUNIT, finesine[an]);	actor[4] = dest[4] + FixedMul (24*((1<<(16))), finesine[an]);
+p_enemy.c:1327	A_VileAttack	shr	idiom	False	21602	22761	an = actor->angle >> ANGLETOFINESHIFT;	an = (((actor[8]) >> (19)) & (8191));
+p_enemy.c:1370	A_FatAttack1	shr	idiom	False	21636	22795	an = mo->angle >> ANGLETOFINESHIFT;	an = (((mo[8]) >> (19)) & (8191));
+p_enemy.c:1387	A_FatAttack2	shr	idiom	False	21656	22815	an = mo->angle >> ANGLETOFINESHIFT;	an = (((mo[8]) >> (19)) & (8191));
+p_enemy.c:1401	A_FatAttack3	shr	idiom	False	21673	22832	an = mo->angle >> ANGLETOFINESHIFT;	an = (((mo[8]) >> (19)) & (8191));
+p_enemy.c:1407	A_FatAttack3	shr	idiom	False	21673	22832	an = mo->angle >> ANGLETOFINESHIFT;	an = (((mo[8]) >> (19)) & (8191));
+p_enemy.c:1433	A_SkullAttack	shr	idiom	False	21702	22861	an = actor->angle >> ANGLETOFINESHIFT;	an = (((actor[8]) >> (19)) & (8191));
+p_enemy.c:1434	A_SkullAttack	index	range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)	False	21703	22862	actor->momx = FixedMul (SKULLSPEED, finecosine[an]);	actor[18] = FixedMul (((20*((1<<(16))))), finecosine[an]);
+p_enemy.c:1435	A_SkullAttack	index	range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)	False	21704	22863	actor->momy = FixedMul (SKULLSPEED, finesine[an]);	actor[19] = FixedMul (((20*((1<<(16))))), finesine[an]);
+p_enemy.c:1483	A_PainShootSkull	shr	idiom	False	21755	22914	an = angle >> ANGLETOFINESHIFT;	an = (((angle) >> (19)) & (8191));
+p_enemy.c:1489	A_PainShootSkull	index	range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)	False	21761	22920	x = actor->x + FixedMul (prestep, finecosine[an]);	x = actor[3] + FixedMul (prestep, finecosine[an]);
+p_enemy.c:1490	A_PainShootSkull	index	range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)	False	21762	22921	y = actor->y + FixedMul (prestep, finesine[an]);	y = actor[4] + FixedMul (prestep, finesine[an]);
+p_floor.c:415	EV_DoFloor	ptrdiff	fixed:ptrdiff_struct	False	22797	23956	if (getSide(secnum,i,0)->sector-sectors == secnum)	if ((((int *)(((int *)((getSide(secnum,i,0))))[5])-sectors) / 24) == secnum)
+p_floor.c:520	EV_BuildStairs	ptrdiff	unreached	False	22843	24002	newsecnum = tsec-sectors;	int newsecnum;
+p_floor.c:526	EV_BuildStairs	ptrdiff	unreached	False	22843	24002	newsecnum = tsec - sectors;	int newsecnum;
+p_inter.c:690	P_KillMobj	ptrdiff	fixed:ptrdiff_struct	True	23594	24753	source->player->frags[target->player-players]++;	((((int *)(source[33])) + 28))[(((int *)target[33])-players) / 74]++;
+p_inter.c:703	P_KillMobj	ptrdiff	fixed:ptrdiff_struct	True	23594	24753	target->player->frags[target->player-players]++;	((((int *)(source[33])) + 28))[(((int *)target[33])-players) / 74]++;
+p_inter.c:829	P_DamageMobj	shr	fixed:angle_shift_mask	True	23673	24832	ang >>= ANGLETOFINESHIFT;	int ang;
+p_inter.c:830	P_DamageMobj	index	fixed:angle_shift_mask	True	23728	24887	target->momx += FixedMul (thrust, finecosine[ang]);	target[18] = (target[18]) + (FixedMul (thrust, finecosine[ang]));
+p_inter.c:831	P_DamageMobj	index	fixed:angle_shift_mask	True	23729	24888	target->momy += FixedMul (thrust, finesine[ang]);	target[19] = (target[19]) + (FixedMul (thrust, finesine[ang]));
+p_map.c:511	P_TryMove	ptrdiff	idiom	True	808	1240	P_CrossSpecialLine (ld-lines, oldside, thing);	P_CrossSpecialLine (((ld - lines) / 18), oldside, thing);
+p_map.c:618	P_HitSlideLine	cmp	fixed:pmap_unsigned	True	864	1321	if (deltaangle > ANG180)	if ((((deltaangle) ^ 0x80000000) > ((0x80000000) ^ 0x80000000)))
+p_map.c:622	P_HitSlideLine	shr	fixed:pmap_unsigned	True	855	1283	lineangle >>= ANGLETOFINESHIFT;	int lineangle;
+p_map.c:623	P_HitSlideLine	shr	fixed:pmap_unsigned	True	855	1285	deltaangle >>= ANGLETOFINESHIFT;	int deltaangle;
+p_map.c:626	P_HitSlideLine	index	fixed:pmap_unsigned	True	868	1329	newlen = FixedMul (movelen, finecosine[deltaangle]);	newlen = FixedMul (movelen, finecosine[deltaangle]);
+p_map.c:628	P_HitSlideLine	index	fixed:pmap_unsigned	True	869	1331	tmxmove = FixedMul (newlen, finecosine[lineangle]);	tmxmove = FixedMul (newlen, finecosine[lineangle]);
+p_map.c:629	P_HitSlideLine	index	fixed:pmap_unsigned	True	870	1332	tmymove = FixedMul (newlen, finesine[lineangle]);	tmymove = FixedMul (newlen, finesine[lineangle]);
+p_map.c:1031	P_AimLineAttack	shr	fixed:pmap_unsigned	True	1014	1680	angle >>= ANGLETOFINESHIFT;	int angle,
+p_map.c:1034	P_AimLineAttack	index	fixed:pmap_unsigned	True	1020	1692	x2 = t1->x + (distance>>FRACBITS)*finecosine[angle];	x2 = t1[3] + (distance>>(16))*finecosine[angle];
+p_map.c:1035	P_AimLineAttack	index	fixed:pmap_unsigned	True	1021	1693	y2 = t1->y + (distance>>FRACBITS)*finesine[angle];	y2 = t1[4] + (distance>>(16))*finesine[angle];
+p_map.c:1073	P_LineAttack	shr	fixed:pmap_unsigned	True	1030	1717	angle >>= ANGLETOFINESHIFT;	int angle,
+p_map.c:1076	P_LineAttack	index	fixed:pmap_unsigned	True	1036	1731	x2 = t1->x + (distance>>FRACBITS)*finecosine[angle];	x2 = t1[3] + (distance>>(16))*finecosine[angle];
+p_map.c:1077	P_LineAttack	index	fixed:pmap_unsigned	True	1037	1732	y2 = t1->y + (distance>>FRACBITS)*finesine[angle];	y2 = t1[4] + (distance>>(16))*finesine[angle];
+p_map.c:1140	P_UseLines	shr	idiom	False	None	1791	angle = player->mo->angle >> ANGLETOFINESHIFT;	angle = (((((int *)(player[0]))[8]) >> (19)) & (8191));
+p_maputl.c:692	P_TraverseIntercepts	ptrdiff	idiom	True	24730	25893	count = intercept_p - intercepts;	count = ((intercept_p - intercepts) / 3);
+p_mobj.c:230	P_XYMovement	ptrdiff	fixed:ptrdiff_struct	True	25350	26514	if ( player&&(unsigned)((player->mo->state - states)- S_PLAY_RUN1) < 4)	if (((mo[18]) == 0)&& ((mo[19]) == 0))
+p_mobj.c:230	P_XYMovement	cast	fixed:ptrdiff_struct	True	25350	26514	if ( player&&(unsigned)((player->mo->state - states)- S_PLAY_RUN1) < 4)	if (((mo[18]) == 0)&& ((mo[19]) == 0))
+p_mobj.c:230	P_XYMovement	cmp	fixed:ptrdiff_struct	True	25350	26514	if ( player&&(unsigned)((player->mo->state - states)- S_PLAY_RUN1) < 4)	if (((mo[18]) == 0)&& ((mo[19]) == 0))
+p_mobj.c:913	P_SpawnMissile	shr	fixed:angle_shift_mask	False	25775	26939	an >>= ANGLETOFINESHIFT;	int an;
+p_mobj.c:914	P_SpawnMissile	index	fixed:angle_shift_mask	False	25798	26962	th->momx = FixedMul (th->info->speed, finecosine[an]);	th[18] = FixedMul (((int *)(th[23]))[15], finecosine[an]);
+p_mobj.c:915	P_SpawnMissile	index	fixed:angle_shift_mask	False	25799	26963	th->momy = FixedMul (th->info->speed, finesine[an]);	th[19] = FixedMul (((int *)(th[23]))[15], finesine[an]);
+p_mobj.c:981	P_SpawnPlayerMissile	shr	idiom	False	25867	27031	finecosine[an>>ANGLETOFINESHIFT]);	finecosine[(((an) >> (19)) & (8191))]);
+p_mobj.c:981	P_SpawnPlayerMissile	index	idiom	False	25867	27031	finecosine[an>>ANGLETOFINESHIFT]);	finecosine[(((an) >> (19)) & (8191))]);
+p_mobj.c:983	P_SpawnPlayerMissile	shr	idiom	False	25869	27033	finesine[an>>ANGLETOFINESHIFT]);	finesine[(((an) >> (19)) & (8191))]);
+p_mobj.c:983	P_SpawnPlayerMissile	index	idiom	False	25869	27033	finesine[an>>ANGLETOFINESHIFT]);	finesine[(((an) >> (19)) & (8191))]);
+p_pspr.c:315	A_WeaponReady	u8	word-storage	True	26404	27568	if (player->cmd.buttons & BT_ATTACK)	if (((int *)(player[0]))[25] == (states + (154) * 7)
+p_pspr.c:350	A_ReFire	u8	word-storage	True	None	None	if ( (player->cmd.buttons & BT_ATTACK)	None
+p_pspr.c:528	A_Saw	cmp	fixed:ucmp_saw	False	26610	27774	if (angle - player->mo->angle > ANG180)	if ((((angle - ((int *)(player[0]))[8]) ^ 0x80000000) > ((0x80000000) ^ 0x80000000)))
+p_pspr.c:530	A_Saw	cmp	fixed:ucmp_saw	False	26610	27774	if (angle - player->mo->angle < -ANG90/20)	if ((((angle - ((int *)(player[0]))[8]) ^ 0x80000000) > ((0x80000000) ^ 0x80000000)))
+p_pspr.c:537	A_Saw	cmp	fixed:ucmp_saw	False	26610	27774	if (angle - player->mo->angle > ANG90/20)	if ((((angle - ((int *)(player[0]))[8]) ^ 0x80000000) > ((0x80000000) ^ 0x80000000)))
+p_pspr.c:747	A_FireCGun	ptrdiff	unreached	False	26793	27957	weaponinfo[player->readyweapon].flashstate	if (((((player + 43))[(weaponinfo + (player[32]) * 6)[0]]) == 0))
+p_saveg.c:68	P_ArchivePlayers	ptrdiff	unreached	False	26963	28127	= (state_t *)(dest->psprites[j].state-states);	= (int *)(((dest + 65) + (j) * 4)[0]-states);
+p_saveg.c:247	P_ArchiveThinkers	ptrdiff	unreached	False	27162	28326	mobj->state = (state_t *)(mobj->state - states);	if (__brk4 == 0 && __cont4 == 0) { mobj[25] = (int *)(mobj[25] - states); }
+p_saveg.c:250	P_ArchiveThinkers	ptrdiff	unreached	False	27164	28328	mobj->player = (player_t *)((mobj->player-players) + 1);	mobj[33] = (int *)((mobj[33]-players) + 1); }
+p_saveg.c:291	P_UnArchiveThinkers	u8	unreached	False	27207	28371	tclass = *save_p++;	tclass = *save_p++;
+p_saveg.c:318	P_UnArchiveThinkers	u8	word-storage	False	27179	28343	I_Error ("Unknown tclass %i in savegame",tclass);	int tclass;
+p_saveg.c:383	P_ArchiveSpecials	ptrdiff	unreached	False	27249	28413	ceiling->sector = (sector_t *)(ceiling->sector - sectors);	int *ceiling;
+p_saveg.c:395	P_ArchiveSpecials	ptrdiff	unreached	False	27249	28413	ceiling->sector = (sector_t *)(ceiling->sector - sectors);	int *ceiling;
+p_saveg.c:406	P_ArchiveSpecials	ptrdiff	unreached	False	27250	28414	door->sector = (sector_t *)(door->sector - sectors);	int *door;
+p_saveg.c:417	P_ArchiveSpecials	ptrdiff	unreached	False	27251	28415	floor->sector = (sector_t *)(floor->sector - sectors);	int *floor;
+p_saveg.c:428	P_ArchiveSpecials	ptrdiff	unreached	False	27252	28416	plat->sector = (sector_t *)(plat->sector - sectors);	int *plat;
+p_saveg.c:439	P_ArchiveSpecials	ptrdiff	unreached	False	27253	28417	flash->sector = (sector_t *)(flash->sector - sectors);	int *flash;
+p_saveg.c:450	P_ArchiveSpecials	ptrdiff	unreached	False	27254	28418	strobe->sector = (sector_t *)(strobe->sector - sectors);	int *strobe;
+p_saveg.c:461	P_ArchiveSpecials	ptrdiff	unreached	False	27255	28419	glow->sector = (sector_t *)(glow->sector - sectors);	int *glow;
+p_saveg.c:490	P_UnArchiveSpecials	u8	unreached	False	27400	28564	tclass = *save_p++;	tclass = *save_p++;
+p_saveg.c:580	P_UnArchiveSpecials	u8	word-storage	False	27378	28542	"in savegame",tclass);	int tclass;
+p_setup.c:131	P_LoadVertexes	div	range:sizeof/struct-size division or bound: both operands small and non-negative	True	27552	28716	numvertexes = W_LumpLength (lump) / sizeof(mapvertex_t);	numvertexes = W_LumpLength (lump) / 4;
+p_setup.c:169	P_LoadSegs	div	range:sizeof/struct-size division or bound: both operands small and non-negative	True	27596	28760	numsegs = W_LumpLength (lump) / sizeof(mapseg_t);	numsegs = W_LumpLength (lump) / 12;
+p_setup.c:209	P_LoadSubsectors	div	range:sizeof/struct-size division or bound: both operands small and non-negative	True	27640	28804	numsubsectors = W_LumpLength (lump) / sizeof(mapsubsector_t);	numsubsectors = W_LumpLength (lump) / 4;
+p_setup.c:238	P_LoadSectors	div	range:sizeof/struct-size division or bound: both operands small and non-negative	True	27672	28836	numsectors = W_LumpLength (lump) / sizeof(mapsector_t);	numsectors = W_LumpLength (lump) / 26;
+p_setup.c:273	P_LoadNodes	div	range:sizeof/struct-size division or bound: both operands small and non-negative	True	27713	28877	numnodes = W_LumpLength (lump) / sizeof(mapnode_t);	numnodes = W_LumpLength (lump) / 28;
+p_setup.c:288	P_LoadNodes	u8	idiom	True	27730	28894	no->children[j] = SHORT(mn->children[j]);	((no + 12))[j] = (((__rd16(mn, 24 + (j) * 2))));
+p_setup.c:310	P_LoadThings	div	range:sizeof/struct-size division or bound: both operands small and non-negative	True	27762	28926	numthings = W_LumpLength (lump) / sizeof(mapthing_t);	numthings = W_LumpLength (lump) / 10;
+p_setup.c:366	P_LoadLineDefs	div	range:sizeof/struct-size division or bound: both operands small and non-negative	True	27814	28978	numlines = W_LumpLength (lump) / sizeof(maplinedef_t);	numlines = W_LumpLength (lump) / 14;
+p_setup.c:445	P_LoadSideDefs	div	range:sizeof/struct-size division or bound: both operands small and non-negative	True	27897	29061	numsides = W_LumpLength (lump) / sizeof(mapsidedef_t);	numsides = W_LumpLength (lump) / 30;
+p_sight.c:278	P_CrossBSPNode	u8	word-storage	True	28406	29572	if (!P_CrossBSPNode (bsp->children[side]) )	if (((P_CrossBSPNode(((bsp + 12))[side])) == 0))
+p_sight.c:289	P_CrossBSPNode	u8	word-storage	True	28417	29583	return P_CrossBSPNode (bsp->children[side^1]);	return P_CrossBSPNode (((bsp + 12))[side^1]);
+p_sight.c:313	P_CheckSight	ptrdiff	fixed:sight_sector_index	True	28440	29606	s1 = (t1->subsector->sector - sectors);	s1 = (((int *)(((int *)(t1[13]))[0])) - sectors) / 24;
+p_sight.c:314	P_CheckSight	ptrdiff	fixed:sight_sector_index	True	28441	29607	s2 = (t2->subsector->sector - sectors);	s2 = (((int *)(((int *)(t2[13]))[0])) - sectors) / 24;
+p_sight.c:320	P_CheckSight	u8	range:signed byte & bitnum (a single bit 1..128) has the same truth value as the unsigned byte	True	28447	29613	if (rejectmatrix[bytenum]&bitnum)	if (rejectmatrix[bytenum]&bitnum)
+p_telept.c:96	EV_Teleport	ptrdiff	unreached	False	30524	31692	if (sector-sectors != i )	if (__brk0 == 0 && __cont0 == 0) { if (((sector - sectors) / 24) != i )
+p_telept.c:113	EV_Teleport	shr	idiom	False	30536	31704	an = m->angle >> ANGLETOFINESHIFT;	if (__brk0 == 0 && __cont0 == 0) { an = (((m[8]) >> (19)) & (8191)); }
+p_telept.c:114	EV_Teleport	index	range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)	False	30537	31705	fog = P_SpawnMobj (m->x+20*finecosine[an], m->y+20*finesine[an]	if (__brk0 == 0 && __cont0 == 0) { fog = P_SpawnMobj (m[3]+20*finecosine[an], m[4]+20*finesine[an]
+p_user.c:64	P_Thrust	shr	fixed:angle_shift_mask	True	30751	31918	angle >>= ANGLETOFINESHIFT;	int angle,
+p_user.c:66	P_Thrust	index	fixed:angle_shift_mask	True	30756	31923	player->mo->momx += FixedMul(move,finecosine[angle]);	((int *)(player[0]))[18] = (((int *)(player[0]))[18]) + (FixedMul(move,finecosine[angle]));
+p_user.c:67	P_Thrust	index	fixed:angle_shift_mask	True	30757	31924	player->mo->momy += FixedMul(move,finesine[angle]);	((int *)(player[0]))[19] = (((int *)(player[0]))[19]) + (FixedMul(move,finesine[angle]));
+p_user.c:209	P_DeathThink	cmp	fixed:ucmp_deaththink	False	30886	32053	if (delta < ANG5 || delta > (unsigned)-ANG5)	if ((((delta) ^ 0x80000000) < (((0x40000000)/18) ^ 0x80000000)) || (((delta) ^ 0x80000000) > ((-((0x40000000)/18)) ^ 0x80000000)))
+p_user.c:209	P_DeathThink	cast	fixed:ucmp_deaththink	False	30886	32053	if (delta < ANG5 || delta > (unsigned)-ANG5)	if ((((delta) ^ 0x80000000) < (((0x40000000)/18) ^ 0x80000000)) || (((delta) ^ 0x80000000) > ((-((0x40000000)/18)) ^ 0x80000000)))
+p_user.c:209	P_DeathThink	cmp	fixed:ucmp_deaththink	False	30886	32053	if (delta < ANG5 || delta > (unsigned)-ANG5)	if ((((delta) ^ 0x80000000) < (((0x40000000)/18) ^ 0x80000000)) || (((delta) ^ 0x80000000) > ((-((0x40000000)/18)) ^ 0x80000000)))
+p_user.c:218	P_DeathThink	cmp	fixed:ucmp_deaththink	False	30895	32062	else if (delta < ANG180)	else if ((((delta) ^ 0x80000000) < ((0x80000000) ^ 0x80000000)))
+p_user.c:227	P_DeathThink	u8	word-storage	False	30867	32034	if (player->cmd.buttons & BT_USE)	if (player[9] > 6*((1<<(16))))
+p_user.c:280	P_PlayerThink	u8	word-storage	True	30966	32125	if (cmd->buttons & BT_SPECIAL)	if (cmd[5] & 128)
+p_user.c:283	P_PlayerThink	u8	word-storage	True	30966	32125	if (cmd->buttons & BT_CHANGE)	if (cmd[5] & 128)
+p_user.c:288	P_PlayerThink	u8	word-storage	True	30974	32133	newweapon = (cmd->buttons&BT_WEAPONMASK)>>BT_WEAPONSHIFT;	newweapon = (cmd[5]&56)>>3;
+p_user.c:322	P_PlayerThink	u8	word-storage	True	30966	32125	if (cmd->buttons & BT_USE)	if (cmd[5] & 128)
+r_bsp.c:279	R_AddLine	cmp	range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts	True	31257	32416	if (span >= ANG180)	if (__jmp1 == 0) { span = angle1 - angle2; }
+r_bsp.c:288	R_AddLine	cmp	range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts	True	31262	32421	if (tspan > 2*clipangle)	if (__jmp1 == 0) { tspan = angle1 + clipangle; }
+r_bsp.c:293	R_AddLine	cmp	range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts	True	31265	32424	if (tspan >= span)	if (__jmp1 == 0) { if (((tspan ^ (0x80000000))) >= ((span ^ (0x80000000)))) return; }
+r_bsp.c:299	R_AddLine	cmp	range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts	True	31262	32421	if (tspan > 2*clipangle)	if (__jmp1 == 0) { tspan = angle1 + clipangle; }
+r_bsp.c:304	R_AddLine	cmp	range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts	True	31265	32424	if (tspan >= span)	if (__jmp1 == 0) { if (((tspan ^ (0x80000000))) >= ((span ^ (0x80000000)))) return; }
+r_bsp.c:311	R_AddLine	shr	range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts	True	31247	32406	angle1 = (angle1+ANG90)>>ANGLETOFINESHIFT;	int x1; int x2; int angle1; int angle2; int span; int tspan;
+r_bsp.c:312	R_AddLine	shr	range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts	True	31247	32406	angle2 = (angle2+ANG90)>>ANGLETOFINESHIFT;	int x1; int x2; int angle1; int angle2; int span; int tspan;
+r_bsp.c:313	R_AddLine	index	range:angle1/angle2 = (angle + ANG90) >> 19 after the span clip: 0..4095 (port masks the shift)	True	31247	32406	x1 = viewangletox[angle1];	int x1; int x2; int angle1; int angle2; int span; int tspan;
+r_bsp.c:314	R_AddLine	index	range:angle1/angle2 = (angle + ANG90) >> 19 after the span clip: 0..4095 (port masks the shift)	True	31247	32406	x2 = viewangletox[angle2];	int x1; int x2; int angle1; int angle2; int span; int tspan;
+r_bsp.c:434	R_CheckBBox	cmp	range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts	True	31398	32557	if (span >= ANG180)	if ((span ^ (0x80000000)) >= (0))
+r_bsp.c:439	R_CheckBBox	cmp	range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts	True	31403	32562	if (tspan > 2*clipangle)	if (((tspan ^ (0x80000000))) > (((2*clipangle) ^ (0x80000000))))
+r_bsp.c:444	R_CheckBBox	cmp	range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts	True	31408	32567	if (tspan >= span)	if (((tspan ^ (0x80000000))) >= ((span ^ (0x80000000))))
+r_bsp.c:450	R_CheckBBox	cmp	range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts	True	31403	32562	if (tspan > 2*clipangle)	if (((tspan ^ (0x80000000))) > (((2*clipangle) ^ (0x80000000))))
+r_bsp.c:455	R_CheckBBox	cmp	range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts	True	31408	32567	if (tspan >= span)	if (((tspan ^ (0x80000000))) >= ((span ^ (0x80000000))))
+r_bsp.c:465	R_CheckBBox	shr	range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts	True	31339	32498	angle1 = (angle1+ANG90)>>ANGLETOFINESHIFT;	int angle1;
+r_bsp.c:466	R_CheckBBox	shr	range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts	True	31340	32499	angle2 = (angle2+ANG90)>>ANGLETOFINESHIFT;	int angle2;
+r_bsp.c:467	R_CheckBBox	index	range:angle1/angle2 = (angle + ANG90) >> 19 after the span clip: 0..4095 (port masks the shift)	True	31430	32589	sx1 = viewangletox[angle1];	sx1 = viewangletox[angle1];
+r_bsp.c:468	R_CheckBBox	index	range:angle1/angle2 = (angle + ANG90) >> 19 after the span clip: 0..4095 (port masks the shift)	True	31431	32590	sx2 = viewangletox[angle2];	sx2 = viewangletox[angle2];
+r_bsp.c:573	R_RenderBSPNode	u8	word-storage	True	31525	32684	R_RenderBSPNode (bsp->children[side]);	R_RenderBSPNode (((bsp + 12))[side]);
+r_bsp.c:577	R_RenderBSPNode	u8	word-storage	True	31525	32684	R_RenderBSPNode (bsp->children[side^1]);	R_RenderBSPNode (((bsp + 12))[side]);
+r_data.c:198	R_DrawColumnInCache	u8	idiom	True	31643	32802	while (patch->topdelta != 0xff)	while ((patch[0] & 255) != 0xff)
+r_data.c:201	R_DrawColumnInCache	u8	idiom	True	31646	32805	count = patch->length;	count = (patch[1] & 255);
+r_data.c:202	R_DrawColumnInCache	u8	idiom	True	31647	32806	position = originy + patch->topdelta;	position = originy + (patch[0] & 255);
+r_data.c:216	R_DrawColumnInCache	u8	idiom	True	31626	32785	patch = (column_t *)(  (byte *)patch + patch->length + 4);	( char * patch,
+r_data.c:279	R_GenerateComposite	u8	word-storage	True	31728	32887	block + colofs[x],	block + colofs[x],
+r_data.c:351	R_GenerateLookup	u8	range:patchcount[x] counts the patches covering a column: 0..texture->patchcount < 128	True	31816	32975	if (!patchcount[x])	if (((patchcount[x]) == 0))
+r_data.c:359	R_GenerateLookup	u8	range:patchcount[x] counts the patches covering a column: 0..texture->patchcount < 128	True	31816	32975	if (patchcount[x] > 1)	if (((patchcount[x]) == 0))
+r_data.c:392	R_GetColumn	u8	word-storage	True	31856	33015	ofs = texturecolumnofs[tex][col];	ofs = ((int *)texturecolumnofs[tex])[col];
+r_draw.c:119	R_DrawColumn	cast	fixed:ucmp_rangechecks	True	32458	33617	if ((unsigned)dc_x >= SCREENWIDTH	if ((((dc_x) ^ 0x80000000) >= ((320) ^ 0x80000000))
+r_draw.c:119	R_DrawColumn	cmp	fixed:ucmp_rangechecks	True	32458	33617	if ((unsigned)dc_x >= SCREENWIDTH	if ((((dc_x) ^ 0x80000000) >= ((320) ^ 0x80000000))
+r_draw.c:142	R_DrawColumn	u8	idiom	True	32481	33640	*dest = dc_colormap[dc_source[(frac>>FRACBITS)&127]];	*dest = dc_colormap[dc_source[(frac>>(16))&127] & 255];
+r_draw.c:226	R_DrawColumnLow	cast	fixed:ucmp_rangechecks	False	32512	33671	if ((unsigned)dc_x >= SCREENWIDTH	if ((((dc_x) ^ 0x80000000) >= ((320) ^ 0x80000000))
+r_draw.c:226	R_DrawColumnLow	cmp	fixed:ucmp_rangechecks	False	32512	33671	if ((unsigned)dc_x >= SCREENWIDTH	if ((((dc_x) ^ 0x80000000) >= ((320) ^ 0x80000000))
+r_draw.c:247	R_DrawColumnLow	u8	idiom	False	32533	33692	*dest2 = *dest = dc_colormap[dc_source[(frac>>FRACBITS)&127]];	*dest2 = *dest = dc_colormap[dc_source[(frac>>(16))&127] & 255];
+r_draw.c:308	R_DrawFuzzColumn	cast	fixed:ucmp_rangechecks	False	32571	33730	if ((unsigned)dc_x >= SCREENWIDTH	if ((((dc_x) ^ 0x80000000) >= ((320) ^ 0x80000000))
+r_draw.c:308	R_DrawFuzzColumn	cmp	fixed:ucmp_rangechecks	False	32571	33730	if ((unsigned)dc_x >= SCREENWIDTH	if ((((dc_x) ^ 0x80000000) >= ((320) ^ 0x80000000))
+r_draw.c:358	R_DrawFuzzColumn	u8	idiom	False	32600	33759	*dest = colormaps[6*256+dest[fuzzoffset[fuzzpos]]];	*dest = colormaps[6*256 + (dest[fuzzoffset[fuzzpos]] & 255)];
+r_draw.c:397	R_DrawTranslatedColumn	cast	fixed:ucmp_rangechecks	False	32631	33790	if ((unsigned)dc_x >= SCREENWIDTH	if ((((dc_x) ^ 0x80000000) >= ((320) ^ 0x80000000))
+r_draw.c:397	R_DrawTranslatedColumn	cmp	fixed:ucmp_rangechecks	False	32631	33790	if ((unsigned)dc_x >= SCREENWIDTH	if ((((dc_x) ^ 0x80000000) >= ((320) ^ 0x80000000))
+r_draw.c:442	R_DrawTranslatedColumn	u8	idiom	False	32660	33819	*dest = dc_colormap[dc_translation[dc_source[frac>>FRACBITS]]];	*dest = dc_colormap[dc_translation[dc_source[frac>>(16)] & 255] & 255];
+r_draw.c:532	R_DrawSpan	cast	fixed:ucmp_rangechecks	True	32718	33877	|| (unsigned)ds_y>SCREENHEIGHT)	|| (((ds_y) ^ 0x80000000) > ((200) ^ 0x80000000)))
+r_draw.c:532	R_DrawSpan	cmp	fixed:ucmp_rangechecks	True	32718	33877	|| (unsigned)ds_y>SCREENHEIGHT)	|| (((ds_y) ^ 0x80000000) > ((200) ^ 0x80000000)))
+r_draw.c:556	R_DrawSpan	u8	idiom	True	32741	33900	*dest++ = ds_colormap[ds_source[spot]];	*dest++ = ds_colormap[ds_source[spot] & 255];
+r_draw.c:655	R_DrawSpanLow	cast	fixed:ucmp_rangechecks	False	32770	33929	|| (unsigned)ds_y>SCREENHEIGHT)	|| (((ds_y) ^ 0x80000000) > ((200) ^ 0x80000000)))
+r_draw.c:655	R_DrawSpanLow	cmp	fixed:ucmp_rangechecks	False	32770	33929	|| (unsigned)ds_y>SCREENHEIGHT)	|| (((ds_y) ^ 0x80000000) > ((200) ^ 0x80000000)))
+r_draw.c:679	R_DrawSpanLow	u8	idiom	False	32794	33953	*dest++ = ds_colormap[ds_source[spot]];	*dest++ = ds_colormap[ds_source[spot] & 255];
+r_draw.c:680	R_DrawSpanLow	u8	idiom	False	32794	33953	*dest++ = ds_colormap[ds_source[spot]];	*dest++ = ds_colormap[ds_source[spot] & 255];
+r_main.c:412	R_PointToDist	shr	idiom	True	33386	34545	angle = (tantoangle[ FixedDiv(dy,dx)>>DBITS ]+ANG90) >> ANGLETOFINESHIFT;	angle = ((((tantoangle[ FixedDiv(dy,dx)>>(((16)-(11))) ]+(0x40000000))) >> (19)) & (8191));
+r_main.c:739	R_ExecuteSetViewSize	shr	idiom	True	33658	34817	cosadj = abs(finecosine[xtoviewangle[i]>>ANGLETOFINESHIFT]);	cosadj = abs(finecosine[(((xtoviewangle[i]) >> (19)) & (8191))]);
+r_main.c:739	R_ExecuteSetViewSize	index	idiom	True	33658	34817	cosadj = abs(finecosine[xtoviewangle[i]>>ANGLETOFINESHIFT]);	cosadj = abs(finecosine[(((xtoviewangle[i]) >> (19)) & (8191))]);
+r_main.c:819	R_PointInSubsector	u8	word-storage	True	33736	34895	nodenum = node->children[side];	nodenum = ((node + 12))[side];
+r_main.c:842	R_SetupFrame	shr	idiom	True	33757	34916	viewsin = finesine[viewangle>>ANGLETOFINESHIFT];	viewsin = finesine[(((viewangle) >> (19)) & (8191))];
+r_main.c:842	R_SetupFrame	index	idiom	True	33757	34916	viewsin = finesine[viewangle>>ANGLETOFINESHIFT];	viewsin = finesine[(((viewangle) >> (19)) & (8191))];
+r_main.c:843	R_SetupFrame	shr	idiom	True	33758	34917	viewcos = finecosine[viewangle>>ANGLETOFINESHIFT];	viewcos = finecosine[(((viewangle) >> (19)) & (8191))];
+r_main.c:843	R_SetupFrame	index	idiom	True	33758	34917	viewcos = finecosine[viewangle>>ANGLETOFINESHIFT];	viewcos = finecosine[(((viewangle) >> (19)) & (8191))];
+r_plane.c:135	R_MapPlane	cast	fixed:ucmp_rangechecks	True	33875	35034	|| (unsigned)y>viewheight)	|| (((y) ^ 0x80000000) > ((viewheight) ^ 0x80000000)))
+r_plane.c:135	R_MapPlane	cmp	fixed:ucmp_rangechecks	True	33875	35034	|| (unsigned)y>viewheight)	|| (((y) ^ 0x80000000) > ((viewheight) ^ 0x80000000)))
+r_plane.c:156	R_MapPlane	shr	idiom	True	33895	35054	angle = (viewangle + xtoviewangle[x1])>>ANGLETOFINESHIFT;	angle = ((((viewangle + xtoviewangle[x1])) >> (19)) & (8191));
+r_plane.c:157	R_MapPlane	index	range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)	True	33896	35055	ds_xfrac = viewx + FixedMul(finecosine[angle], length);	ds_xfrac = viewx + FixedMul(finecosine[angle], length);
+r_plane.c:158	R_MapPlane	index	range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)	True	33897	35056	ds_yfrac = -viewy - FixedMul(finesine[angle], length);	ds_yfrac = -viewy - FixedMul(finesine[angle], length);
+r_plane.c:166	R_MapPlane	cmp	range:light index = non-negative scale >> shift, clamped below 48/128	True	33905	35064	if (index >= MAXLIGHTZ )	if (index >= (128) )
+r_plane.c:169	R_MapPlane	index	range:light index = non-negative scale >> shift, clamped below 48/128	True	33908	35067	ds_colormap = planezlight[index];	ds_colormap = planezlight[index];
+r_plane.c:204	R_ClearPlanes	shr	idiom	True	33944	35103	angle = (viewangle-ANG90)>>ANGLETOFINESHIFT;	angle = ((((viewangle-(0x40000000))) >> (19)) & (8191));
+r_plane.c:207	R_ClearPlanes	index	range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)	True	33947	35106	basexscale = FixedDiv (finecosine[angle],centerxfrac);	basexscale = FixedDiv (finecosine[angle],centerxfrac);
+r_plane.c:208	R_ClearPlanes	index	range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)	True	33948	35107	baseyscale = -FixedDiv (finesine[angle],centerxfrac);	baseyscale = -FixedDiv (finesine[angle],centerxfrac);
+r_plane.c:245	R_FindPlane	ptrdiff	idiom	True	33963	35122	if (lastvisplane - visplanes == MAXVISPLANES)	if (picnum == skyflatnum)
+r_plane.c:300	R_CheckPlane	u8	word-storage	True	34050	35209	if (pl->top[x] != 0xff)	if (__brk1 == 0 && __cont1 == 0) { if (((pl + 6))[x] != 0xff)
+r_plane.c:376	R_DrawPlanes	ptrdiff	idiom	True	34126	35285	if (ds_p - drawsegs > MAXDRAWSEGS)	if (((ds_p - drawsegs) / 12) > (256))
+r_plane.c:378	R_DrawPlanes	ptrdiff	idiom	True	34126	35285	ds_p - drawsegs);	if (((ds_p - drawsegs) / 12) > (256))
+r_plane.c:380	R_DrawPlanes	ptrdiff	idiom	True	34130	35289	if (lastvisplane - visplanes > MAXVISPLANES)	if (((lastvisplane - visplanes) / 649) > (128))
+r_plane.c:382	R_DrawPlanes	ptrdiff	idiom	True	34130	35289	lastvisplane - visplanes);	if (((lastvisplane - visplanes) / 649) > (128))
+r_plane.c:408	R_DrawPlanes	u8	word-storage	True	34151	35310	dc_yl = pl->top[x];	dc_yl = ((pl + 6))[x];
+r_plane.c:409	R_DrawPlanes	u8	word-storage	True	34152	35311	dc_yh = pl->bottom[x];	dc_yh = ((pl + 328))[x];
+r_plane.c:413	R_DrawPlanes	shr	idiom	True	34156	35315	angle = (viewangle + xtoviewangle[x])>>ANGLETOSKYSHIFT;	angle = (((viewangle + xtoviewangle[x]) >> (22)) & (1023));
+r_plane.c:445	R_DrawPlanes	u8	word-storage	True	34183	35342	R_MakeSpans(x,pl->top[x-1],	R_MakeSpans(x,((pl + 6))[x-1],
+r_plane.c:446	R_DrawPlanes	u8	word-storage	True	34148	35307	pl->bottom[x-1],	if (__brk2 == 0 && __cont2 == 0) { x=pl[3]; }
+r_plane.c:447	R_DrawPlanes	u8	word-storage	True	34148	35307	pl->top[x],	if (__brk2 == 0 && __cont2 == 0) { x=pl[3]; }
+r_plane.c:448	R_DrawPlanes	u8	word-storage	True	34148	35307	pl->bottom[x]);	if (__brk2 == 0 && __cont2 == 0) { x=pl[3]; }
+r_segs.c:171	R_RenderMaskedSegRange	cmp	range:light index = non-negative scale >> shift, clamped below 48/128	True	34332	35491	if (index >=  MAXLIGHTSCALE )	if (index >=  (48) )
+r_segs.c:174	R_RenderMaskedSegRange	index	range:light index = non-negative scale >> shift, clamped below 48/128	True	34335	35494	dc_colormap = walllights[index];	dc_colormap = walllights[index];
+r_segs.c:178	R_RenderMaskedSegRange	cast	fixed:rsegs_iscale	True	34339	35498	dc_iscale = 0xffffffffu / (unsigned)spryscale;	dc_iscale = __udiv32(0xffffffff, spryscale);
+r_segs.c:178	R_RenderMaskedSegRange	div	fixed:rsegs_iscale	True	34339	35498	dc_iscale = 0xffffffffu / (unsigned)spryscale;	dc_iscale = __udiv32(0xffffffff, spryscale);
+r_segs.c:265	R_RenderSegLoop	shr	idiom	True	34424	35583	angle = (rw_centerangle + xtoviewangle[rw_x])>>ANGLETOFINESHIFT;	angle = ((((rw_centerangle + xtoviewangle[rw_x])) >> (19)) & (8191));
+r_segs.c:266	R_RenderSegLoop	index	range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)	True	34425	35584	texturecolumn = rw_offset-FixedMul(finetangent[angle],rw_distance);	texturecolumn = rw_offset-FixedMul(finetangent[angle],rw_distance);
+r_segs.c:271	R_RenderSegLoop	cmp	range:light index = non-negative scale >> shift, clamped below 48/128	True	34430	35589	if (index >=  MAXLIGHTSCALE )	if (index >=  (48) )
+r_segs.c:274	R_RenderSegLoop	index	range:light index = non-negative scale >> shift, clamped below 48/128	True	34433	35592	dc_colormap = walllights[index];	dc_colormap = walllights[index];
+r_segs.c:276	R_RenderSegLoop	cast	fixed:rsegs_iscale	True	34435	35594	dc_iscale = 0xffffffffu / (unsigned)rw_scale;	dc_iscale = __udiv32(0xffffffff, rw_scale);
+r_segs.c:276	R_RenderSegLoop	div	fixed:rsegs_iscale	True	34435	35594	dc_iscale = 0xffffffffu / (unsigned)rw_scale;	dc_iscale = __udiv32(0xffffffff, rw_scale);
+r_segs.c:404	R_StoreWallRange	cmp	fixed:ucmp_storewallrange	True	34562	35721	if (offsetangle > ANG90)	if ((((offsetangle) ^ 0x80000000) > ((0x40000000) ^ 0x80000000)))
+r_segs.c:409	R_StoreWallRange	shr	idiom	True	34567	35726	sineval = finesine[distangle>>ANGLETOFINESHIFT];	sineval = finesine[(((distangle) >> (19)) & (8191))];
+r_segs.c:409	R_StoreWallRange	index	idiom	True	34567	35726	sineval = finesine[distangle>>ANGLETOFINESHIFT];	sineval = finesine[(((distangle) >> (19)) & (8191))];
+r_segs.c:623	R_StoreWallRange	cmp	fixed:ucmp_storewallrange	True	34562	35721	if (offsetangle > ANG180)	if ((((offsetangle) ^ 0x80000000) > ((0x40000000) ^ 0x80000000)))
+r_segs.c:626	R_StoreWallRange	cmp	fixed:ucmp_storewallrange	True	34562	35721	if (offsetangle > ANG90)	if ((((offsetangle) ^ 0x80000000) > ((0x40000000) ^ 0x80000000)))
+r_segs.c:629	R_StoreWallRange	shr	idiom	True	34773	35932	sineval = finesine[offsetangle >>ANGLETOFINESHIFT];	sineval = finesine[(((offsetangle) >> (19)) & (8191))];
+r_segs.c:629	R_StoreWallRange	index	idiom	True	34773	35932	sineval = finesine[offsetangle >>ANGLETOFINESHIFT];	sineval = finesine[(((offsetangle) >> (19)) & (8191))];
+r_segs.c:632	R_StoreWallRange	cmp	fixed:ucmp_storewallrange	True	34776	35935	if (rw_normalangle-rw_angle1 < ANG180)	if ((((rw_normalangle-rw_angle1) ^ 0x80000000) < ((0x80000000) ^ 0x80000000)))
+r_things.c:114	R_InstallSpriteLump	cmp	range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8	True	34943	36102	if (frame >= 29 || rotation > 8)	if (frame >= 29 || rotation > 8)
+r_things.c:114	R_InstallSpriteLump	cmp	range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8	True	34943	36102	if (frame >= 29 || rotation > 8)	if (frame >= 29 || rotation > 8)
+r_things.c:118	R_InstallSpriteLump	cast	range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8	True	34946	36105	if ((int)frame > maxframe)	if ((int)frame > maxframe)
+r_things.c:124	R_InstallSpriteLump	index	range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8	True	34952	36111	if (sprtemp[frame].rotate == false)	if ((sprtemp + (frame) * 17)[0] == 0)
+r_things.c:128	R_InstallSpriteLump	index	range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8	True	34952	36111	if (sprtemp[frame].rotate == true)	if ((sprtemp + (frame) * 17)[0] == 0)
+r_things.c:132	R_InstallSpriteLump	index	range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8	True	34952	36111	sprtemp[frame].rotate = false;	if ((sprtemp + (frame) * 17)[0] == 0)
+r_things.c:135	R_InstallSpriteLump	index	range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8	True	34962	36121	sprtemp[frame].lump[r] = lump - firstspritelump;	(((sprtemp + (frame) * 17) + 1))[r] = lump - firstspritelump;
+r_things.c:136	R_InstallSpriteLump	index	range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8	True	34963	36122	sprtemp[frame].flip[r] = (byte)flipped;	(((sprtemp + (frame) * 17) + 9))[r] = (int)flipped;
+r_things.c:142	R_InstallSpriteLump	index	range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8	True	34952	36111	if (sprtemp[frame].rotate == false)	if ((sprtemp + (frame) * 17)[0] == 0)
+r_things.c:146	R_InstallSpriteLump	index	range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8	True	34952	36111	sprtemp[frame].rotate = true;	if ((sprtemp + (frame) * 17)[0] == 0)
+r_things.c:150	R_InstallSpriteLump	index	range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8	True	34978	36137	if (sprtemp[frame].lump[rotation] != -1)	if ((((sprtemp + (frame) * 17) + 1))[rotation] != -1)
+r_things.c:155	R_InstallSpriteLump	index	range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8	True	34982	36141	sprtemp[frame].lump[rotation] = lump - firstspritelump;	(((sprtemp + (frame) * 17) + 1))[rotation] = lump - firstspritelump;
+r_things.c:156	R_InstallSpriteLump	index	range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8	True	34983	36142	sprtemp[frame].flip[rotation] = (byte)flipped;	(((sprtemp + (frame) * 17) + 9))[rotation] = (int)flipped;
+r_things.c:359	R_DrawMaskedColumn	u8	idiom	True	35141	36300	for ( ; column->topdelta != 0xff ; )	int R_DrawMaskedColumn (char * column)
+r_things.c:363	R_DrawMaskedColumn	u8	idiom	True	35158	36317	topscreen = sprtopscreen + spryscale*column->topdelta;	topscreen = sprtopscreen + spryscale*(column[0] & 255);
+r_things.c:364	R_DrawMaskedColumn	u8	idiom	True	35159	36318	bottomscreen = topscreen + spryscale*column->length;	bottomscreen = topscreen + spryscale*(column[1] & 255);
+r_things.c:377	R_DrawMaskedColumn	u8	idiom	True	35172	36331	dc_texturemid = basetexturemid - (column->topdelta<<FRACBITS);	dc_texturemid = basetexturemid - ((column[0] & 255)<<(16));
+r_things.c:384	R_DrawMaskedColumn	u8	idiom	True	35141	36300	column = (column_t *)(  (byte *)column + column->length + 4);	int R_DrawMaskedColumn (char * column)
+r_things.c:507	R_ProjectSprite	cmp	fixed:ucmp_rangechecks	True	35315	36474	if ((unsigned)thing->sprite >= numsprites)	if ((((thing[9]) ^ 0x80000000) >= ((numsprites) ^ 0x80000000)))
+r_things.c:523	R_ProjectSprite	cast	fixed:sprite_rot	True	35328	36487	rot = (ang-thing->angle+(unsigned)(ANG45/2)*9)>>29;	rot = ((ang-thing[8]+(int)((0x20000000)/2)*9)>>29) & 7;
+r_things.c:523	R_ProjectSprite	shr	fixed:sprite_rot	True	35328	36487	rot = (ang-thing->angle+(unsigned)(ANG45/2)*9)>>29;	rot = ((ang-thing[8]+(int)((0x20000000)/2)*9)>>29) & 7;
+r_things.c:524	R_ProjectSprite	index	fixed:sprite_rot	True	35329	36488	lump = sprframe->lump[rot];	lump = ((sprframe + 1))[rot];
+r_things.c:525	R_ProjectSprite	index	fixed:sprite_rot	True	35330	36489	flip = (boolean)sprframe->flip[rot];	flip = (int)((sprframe + 9))[rot];
+r_things.c:525	R_ProjectSprite	u8	fixed:sprite_rot	True	35330	36489	flip = (boolean)sprframe->flip[rot];	flip = (int)((sprframe + 9))[rot];
+r_things.c:531	R_ProjectSprite	u8	word-storage	True	35330	36489	flip = (boolean)sprframe->flip[0];	flip = (int)((sprframe + 9))[rot];
+r_things.c:660	R_DrawPSprite	cmp	fixed:ucmp_rangechecks	True	35471	36632	if ( (unsigned)psp->state->sprite >= numsprites)	if ( (((((int *)(psp[0]))[0]) ^ 0x80000000) >= ((numsprites) ^ 0x80000000)))
+r_things.c:673	R_DrawPSprite	u8	word-storage	True	35481	36642	flip = (boolean)sprframe->flip[0];	flip = (int)((sprframe + 9))[0];
+r_things.c:796	R_SortVisSprites	ptrdiff	idiom	True	35604	36767	count = vissprite_p - vissprites;	count = ((vissprite_p - vissprites) / 15);
+s_sound.c:785	S_AdjustSoundParams	cmp	fixed:ucmp_sound	True	36005	37171	if (angle > listener->angle)	if ((((angle) ^ 0x80000000) > ((listener[8]) ^ 0x80000000)))
+s_sound.c:790	S_AdjustSoundParams	shr	fixed:angle_shift_mask	True	35978	37144	angle >>= ANGLETOFINESHIFT;	int angle;
+s_sound.c:793	S_AdjustSoundParams	index	fixed:angle_shift_mask	True	36013	37179	*sep = 128 - (FixedMul(S_STEREO_SWING,finesine[angle])>>FRACBITS);	*sep = 128 - (FixedMul(((96*0x10000)),finesine[angle])>>(16));
+st_stuff.c:819	ST_updateFaceWidget	cmp	fixed:ucmp_stface	True	38247	39416	if (badguyangle > plyr->mo->angle)	if ((((badguyangle) ^ 0x80000000) > ((((int *)(plyr[0]))[8]) ^ 0x80000000)))
+st_stuff.c:823	ST_updateFaceWidget	cmp	fixed:ucmp_stface	True	38251	39420	i = diffang > ANG180;	i = (((diffang) ^ 0x80000000) > ((0x80000000) ^ 0x80000000));
+st_stuff.c:829	ST_updateFaceWidget	cmp	fixed:ucmp_stface	True	38251	39420	i = diffang <= ANG180;	i = (((diffang) ^ 0x80000000) > ((0x80000000) ^ 0x80000000));
+st_stuff.c:836	ST_updateFaceWidget	cmp	fixed:ucmp_stface	True	38264	39433	if (diffang < ANG45)	if ((((diffang) ^ 0x80000000) < ((0x20000000) ^ 0x80000000)))
+tables.c:56	SlopeDiv	cmp	fixed:slopediv	True	39303	40471	if (den < 512)	if ((((den) ^ 0x80000000) < ((512) ^ 0x80000000)))
+tables.c:59	SlopeDiv	shr	fixed:slopediv	True	39306	40474	ans = (num<<3)/(den>>8);	ans = __udiv32(num<<3, (den>>8) & 0x00ffffff);
+tables.c:59	SlopeDiv	div	fixed:slopediv	True	39306	40474	ans = (num<<3)/(den>>8);	ans = __udiv32(num<<3, (den>>8) & 0x00ffffff);
+tables.c:61	SlopeDiv	cmp	fixed:slopediv	True	39308	40476	return ans <= SLOPERANGE ? ans : SLOPERANGE;	return (((ans) ^ 0x80000000) <= ((2048) ^ 0x80000000)) ? ans : (2048);
+v_video.c:179	V_CopyRect	cast	range:screen number is a constant 0..4 at every call (RANGECHECK guard)	True	55764	56932	|| (unsigned)srcscrn>4	int  srcscrn,
+v_video.c:179	V_CopyRect	cmp	range:screen number is a constant 0..4 at every call (RANGECHECK guard)	True	55764	56932	|| (unsigned)srcscrn>4	int  srcscrn,
+v_video.c:180	V_CopyRect	cast	range:screen number is a constant 0..4 at every call (RANGECHECK guard)	True	55769	56937	|| (unsigned)destscrn>4)	int  destscrn )
+v_video.c:180	V_CopyRect	cmp	range:screen number is a constant 0..4 at every call (RANGECHECK guard)	True	55769	56937	|| (unsigned)destscrn>4)	int  destscrn )
+v_video.c:226	V_DrawPatch	cast	range:screen number is a constant 0..4 at every call (RANGECHECK guard)	True	55810	56978	|| (unsigned)scrn>4)	int  scrn,
+v_video.c:226	V_DrawPatch	cmp	range:screen number is a constant 0..4 at every call (RANGECHECK guard)	True	55810	56978	|| (unsigned)scrn>4)	int  scrn,
+v_video.c:248	V_DrawPatch	u8	idiom	True	55859	57027	while (column->topdelta != 0xff )	while ((column[0] & 255) != 0xff )
+v_video.c:251	V_DrawPatch	u8	idiom	True	55862	57030	dest = desttop + column->topdelta*SCREENWIDTH;	dest = desttop + (column[0] & 255)*(320);
+v_video.c:252	V_DrawPatch	u8	idiom	True	55863	57031	count = column->length;	count = (column[1] & 255);
+v_video.c:256	V_DrawPatch	u8	range:screen number is a constant 0..4 at every call (RANGECHECK guard)	True	55867	57035	*dest = *source++;	*dest = *source ; source = source + 1 ;
+v_video.c:259	V_DrawPatch	u8	range:screen number is a constant 0..4 at every call (RANGECHECK guard)	True	55815	56983	column = (column_t *)(  (byte *)column + column->length	char *column;
+v_video.c:293	V_DrawPatchFlipped	cast	range:screen number is a constant 0..4 at every call (RANGECHECK guard)	False	55882	57050	|| (unsigned)scrn>4)	int  scrn,
+v_video.c:293	V_DrawPatchFlipped	cmp	range:screen number is a constant 0..4 at every call (RANGECHECK guard)	False	55882	57050	|| (unsigned)scrn>4)	int  scrn,
+v_video.c:313	V_DrawPatchFlipped	u8	idiom	False	55929	57097	while (column->topdelta != 0xff )	while ((column[0] & 255) != 0xff )
+v_video.c:316	V_DrawPatchFlipped	u8	idiom	False	55932	57100	dest = desttop + column->topdelta*SCREENWIDTH;	dest = desttop + (column[0] & 255)*(320);
+v_video.c:317	V_DrawPatchFlipped	u8	idiom	False	55933	57101	count = column->length;	count = (column[1] & 255);
+v_video.c:321	V_DrawPatchFlipped	u8	range:screen number is a constant 0..4 at every call (RANGECHECK guard)	False	55937	57105	*dest = *source++;	*dest = *source ; source = source + 1 ;
+v_video.c:324	V_DrawPatchFlipped	u8	range:screen number is a constant 0..4 at every call (RANGECHECK guard)	False	55887	57055	column = (column_t *)(  (byte *)column + column->length	char *column;
+v_video.c:420	V_DrawBlock	cast	range:screen number is a constant 0..4 at every call (RANGECHECK guard)	False	55964	57132	|| (unsigned)scrn>4 )	int  scrn,
+v_video.c:420	V_DrawBlock	cmp	range:screen number is a constant 0..4 at every call (RANGECHECK guard)	False	55964	57132	|| (unsigned)scrn>4 )	int  scrn,
+v_video.c:460	V_GetBlock	cast	range:screen number is a constant 0..4 at every call (RANGECHECK guard)	False	55999	57167	|| (unsigned)scrn>4 )	int  scrn,
+v_video.c:460	V_GetBlock	cmp	range:screen number is a constant 0..4 at every call (RANGECHECK guard)	False	55999	57167	|| (unsigned)scrn>4 )	int  scrn,
+w_wad.c:216	W_AddFile	cmp	range:lump counters: non-negative	True	58470	59661	for (i=startlump ; i<numlumps ; i++,lump_p++, fileinfo++)	startlump = numlumps;
+w_wad.c:264	W_Reload	cmp	range:lump counters: non-negative	True	57453	58621	i<reloadlump+lumpcount ;	while (i<reloadlump+lumpcount) {
+w_wad.c:267	W_Reload	index	range:lump counters: non-negative	True	57455	58623	if (lumpcache[i])	if (lumpcache[i])
+w_wad.c:268	W_Reload	index	range:lump counters: non-negative	True	57456	58624	Z_Free (lumpcache[i]);	Z_Free (lumpcache[i]);
+w_wad.c:384	W_CheckNumForName	ptrdiff	replaced:the port's wad_reader.c W_CheckNumForName returns the lump index itself	True	58580	59771	return lump_p - lumpinfo;	rec = lumpinfo + i * 11;
+w_wad.c:482	W_CacheLumpNum	cast	range:lump numbers from W_GetNumForName: 0..numlumps-1 (guard only)	True	58629	59820	if ((unsigned)lump >= numlumps)	if (lump >= numlumps)
+w_wad.c:482	W_CacheLumpNum	cmp	range:lump numbers from W_GetNumForName: 0..numlumps-1 (guard only)	True	58629	59820	if ((unsigned)lump >= numlumps)	if (lump >= numlumps)
+wi_stuff.c:265	None	div	range:sizeof/struct-size division or bound: both operands small and non-negative	False	None	None	sizeof(epsd0animinfo)/sizeof(anim_t),	None
+wi_stuff.c:266	None	div	range:sizeof/struct-size division or bound: both operands small and non-negative	False	None	None	sizeof(epsd1animinfo)/sizeof(anim_t),	None
+wi_stuff.c:267	None	div	range:sizeof/struct-size division or bound: both operands small and non-negative	False	None	None	sizeof(epsd2animinfo)/sizeof(anim_t)	None
+wi_stuff.c:1480	WI_checkForAccelerate	u8	word-storage	False	None	None	if (player->cmd.buttons & BT_ATTACK)	None
+wi_stuff.c:1488	WI_checkForAccelerate	u8	word-storage	False	None	None	if (player->cmd.buttons & BT_USE)	None
+z_zone.c:440	Z_ChangeTag2	cmp	range:block->user is a pointer or NULL; VM addresses < 2^31	True	58814	60005	if (tag >= PU_PURGELEVEL && (unsigned)block->user < 0x100)	if (tag >= 100 && blk[1] < 0x100)

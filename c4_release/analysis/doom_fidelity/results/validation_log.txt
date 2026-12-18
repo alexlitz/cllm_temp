@@ -1,0 +1,20 @@
+image b0737433e832fcfd469412374dfcc4fb2c6e27d6105cd75b2e941fc85560b43a  /home/alexlitz/c4_wt/doom-fidelity/c4_release/analysis/doom_fidelity/doom_fidelity.c4img
+script: 26/26 equal, 0 UB-only, 0 other; first other: None
+walk_7: 2948/3000 equal, 52 UB-only, 0 other; first other: None
+combat_7: 2991/3000 equal, 9 UB-only, 0 other; first other: None
+turns_7: 3000/3000 equal, 0 UB-only, 0 other; first other: None
+idle: 3000/3000 equal, 0 UB-only, 0 other; first other: None
+combat_11_soak: 2990/3000 equal, 10 UB-only, 0 other; first other: None
+bot_g1: 2984/3000 equal, 16 UB-only, 0 other; first other: None
+cheat_test: 58/60 equal, 2 UB-only, 0 other; first other: None
+shift-0 rebuild == image
+heap-shift 512 combat_7: 3000/3000 equal; runs: 
+heap-shift 65536 combat_7: 3000/3000 equal; runs: 
+heap-shift 512 combat_11_soak: 3000/3000 equal; runs: 
+heap-shift 65536 combat_11_soak: 3000/3000 equal; runs: 
+heap-shift 512 bot_g1: 3000/3000 equal; runs: 
+heap-shift 65536 bot_g1: 3000/3000 equal; runs: 
+heap-shift 512 walk_7: 3000/3000 equal; runs: 
+heap-shift 65536 walk_7: 3000/3000 equal; runs: 
+native determinism combat_7: 3000/3000 equal; runs: 
+native determinism bot_g1: 3000/3000 equal; runs: 

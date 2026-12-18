@@ -1,0 +1,12 @@
+{
+ "trace": "idle",
+ "frames": 3000,
+ "compared": 3000,
+ "equal": 3000,
+ "differing": 0,
+ "port_frames": 3000,
+ "native_frames": 3000,
+ "classes": {},
+ "ub_frames": 0,
+ "diff_frames": 0
+}

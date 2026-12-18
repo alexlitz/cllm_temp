@@ -1,0 +1,63 @@
+{
+ "trace": "combat_11_soak",
+ "frames": 3000,
+ "compared": 3000,
+ "equal": 2990,
+ "differing": 10,
+ "port_frames": 3000,
+ "native_frames": 3000,
+ "classes": {
+  "175": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "708": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "862": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 2
+  },
+  "1220": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "1374": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 2
+  },
+  "1732": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "2244": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "2398": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 2
+  },
+  "2756": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "2910": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 2
+  }
+ },
+ "ub_frames": 10,
+ "diff_frames": 0
+}

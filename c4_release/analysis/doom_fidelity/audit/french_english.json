@@ -1,0 +1,758 @@
+{
+"AMSTR_FOLLOWOFF": [
+"MODE POURSUITE OFF",
+"Follow Mode OFF"
+],
+"AMSTR_FOLLOWON": [
+"MODE POURSUITE ON",
+"Follow Mode ON"
+],
+"AMSTR_GRIDOFF": [
+"GRILLE OFF",
+"Grid OFF"
+],
+"AMSTR_GRIDON": [
+"GRILLE ON",
+"Grid ON"
+],
+"AMSTR_MARKEDSPOT": [
+"REPERE MARQUE ",
+"Marked Spot"
+],
+"AMSTR_MARKSCLEARED": [
+"REPERES EFFACES ",
+"All Marks Cleared"
+],
+"C1TEXT": [
+"VOUS ETES AU PLUS PROFOND DE L'ASTROPORT\nINFESTE DE MONSTRES, MAIS QUELQUE CHOSE\nNE VA PAS. ILS ONT APPORTE LEUR PROPRE\nREALITE, ET LA TECHNOLOGIE DE L'ASTROPORT\nEST AFFECTEE PAR LEUR PRESENCE.\n\nDEVANT VOUS, VOUS VOYEZ UN POSTE AVANCE\nDE L'ENFER, UNE ZONE FORTIFIEE. SI VOUS\nPOUVEZ PASSER, VOUS POURREZ PENETRER AU\nCOEUR DE LA BASE HANTEE ET TROUVER \nL'INTERRUPTEUR DE CONTROLE QUI GARDE LA \nPOPULATION DE LA TERRE EN OTAGE.",
+"YOU HAVE ENTERED DEEPLY INTO THE INFESTED\nSTARPORT. BUT SOMETHING IS WRONG. THE\nMONSTERS HAVE BROUGHT THEIR OWN REALITY\nWITH THEM, AND THE STARPORT'S TECHNOLOGY\nIS BEING SUBVERTED BY THEIR PRESENCE.\n\nAHEAD, YOU SEE AN OUTPOST OF HELL, A\nFORTIFIED ZONE. IF YOU CAN GET PAST IT,\nYOU CAN PENETRATE INTO THE HAUNTED HEART\nOF THE STARBASE AND FIND THE CONTROLLING\nSWITCH WHICH HOLDS EARTH'S POPULATION\nHOSTAGE."
+],
+"C2TEXT": [
+"VOUS AVEZ GAGNE! VOTRE VICTOIRE A PERMIS\nA L'HUMANITE D'EVACUER LA TERRE ET \nD'ECHAPPER AU CAUCHEMAR. VOUS ETES \nMAINTENANT LE DERNIER HUMAIN A LA SURFACE \nDE LA PLANETE. VOUS ETES ENTOURE DE \nMUTANTS CANNIBALES, D'EXTRATERRESTRES \nCARNIVORES ET D'ESPRITS DU MAL. VOUS \nATTENDEZ CALMEMENT LA MORT, HEUREUX \nD'AVOIR PU SAUVER VOTRE RACE.\nMAIS UN MESSAGE VOUS PARVIENT SOUDAIN\nDE L'ESPACE: \"NOS CAPTEURS ONT LOCALISE\nLA SOURCE DE L'INVASION EXTRATERRESTRE.\nSI VOUS Y ALLEZ, VOUS POURREZ PEUT-ETRE\nLES ARRETER. LEUR BASE EST SITUEE AU COEUR\nDE VOTRE VILLE NATALE, PRES DE L'ASTROPORT.\nVOUS VOUS RELEVEZ LENTEMENT ET PENIBLEMENT\nET VOUS REPARTEZ POUR LE FRONT.",
+"YOU HAVE WON! YOUR VICTORY HAS ENABLED\nHUMANKIND TO EVACUATE EARTH AND ESCAPE\nTHE NIGHTMARE.  NOW YOU ARE THE ONLY\nHUMAN LEFT ON THE FACE OF THE PLANET.\nCANNIBAL MUTATIONS, CARNIVOROUS ALIENS,\nAND EVIL SPIRITS ARE YOUR ONLY NEIGHBORS.\nYOU SIT BACK AND WAIT FOR DEATH, CONTENT\nTHAT YOU HAVE SAVED YOUR SPECIES.\n\nBUT THEN, EARTH CONTROL BEAMS DOWN A\nMESSAGE FROM SPACE: \"SENSORS HAVE LOCATED\nTHE SOURCE OF THE ALIEN INVASION. IF YOU\nGO THERE, YOU MAY BE ABLE TO BLOCK THEIR\nENTRY.  THE ALIEN BASE IS IN THE HEART OF\nYOUR OWN HOME CITY, NOT FAR FROM THE\nSTARPORT.\" SLOWLY AND PAINFULLY YOU GET\nUP AND RETURN TO THE FRAY."
+],
+"C3TEXT": [
+"VOUS ETES AU COEUR DE LA CITE CORROMPUE,\nENTOURE PAR LES CADAVRES DE VOS ENNEMIS.\nVOUS NE VOYEZ PAS COMMENT DETRUIRE LA PORTE\nDES CREATURES DE CE COTE. VOUS SERREZ\nLES DENTS ET PLONGEZ DANS L'OUVERTURE.\n\nIL DOIT Y AVOIR UN MOYEN DE LA FERMER\nDE L'AUTRE COTE. VOUS ACCEPTEZ DE\nTRAVERSER L'ENFER POUR LE FAIRE?",
+"YOU ARE AT THE CORRUPT HEART OF THE CITY,\nSURROUNDED BY THE CORPSES OF YOUR ENEMIES.\nYOU SEE NO WAY TO DESTROY THE CREATURES'\nENTRYWAY ON THIS SIDE, SO YOU CLENCH YOUR\nTEETH AND PLUNGE THROUGH IT.\n\nTHERE MUST BE A WAY TO CLOSE IT ON THE\nOTHER SIDE. WHAT DO YOU CARE IF YOU'VE\nGOT TO GO THROUGH HELL TO GET TO IT?"
+],
+"C4TEXT": [
+"LE VISAGE HORRIBLE D'UN DEMON D'UNE\nTAILLE INCROYABLE S'EFFONDRE DEVANT\nVOUS LORSQUE VOUS TIREZ UNE SALVE DE\nROQUETTES DANS SON CERVEAU. LE MONSTRE\nSE RATATINE, SES MEMBRES DECHIQUETES\nSE REPANDANT SUR DES CENTAINES DE\nKILOMETRES A LA SURFACE DE L'ENFER.\n\nVOUS AVEZ REUSSI. L'INVASION N'AURA.\nPAS LIEU. LA TERRE EST SAUVEE. L'ENFER\nEST ANEANTI. EN VOUS DEMANDANT OU IRONT\nMAINTENANT LES DAMNES, VOUS ESSUYEZ\nVOTRE FRONT COUVERT DE SUEUR ET REPARTEZ\nVERS LA TERRE. SA RECONSTRUCTION SERA\nBEAUCOUP PLUS DROLE QUE SA DESTRUCTION.\n",
+"THE HORRENDOUS VISAGE OF THE BIGGEST\nDEMON YOU'VE EVER SEEN CRUMBLES BEFORE\nYOU, AFTER YOU PUMP YOUR ROCKETS INTO\nHIS EXPOSED BRAIN. THE MONSTER SHRIVELS\nUP AND DIES, ITS THRASHING LIMBS\nDEVASTATING UNTOLD MILES OF HELL'S\nSURFACE.\n\nYOU'VE DONE IT. THE INVASION IS OVER.\nEARTH IS SAVED. HELL IS A WRECK. YOU\nWONDER WHERE BAD FOLKS WILL GO WHEN THEY\nDIE, NOW. WIPING THE SWEAT FROM YOUR\nFOREHEAD YOU BEGIN THE LONG TREK BACK\nHOME. REBUILDING EARTH OUGHT TO BE A\nLOT MORE FUN THAN RUINING IT WAS.\n"
+],
+"C5TEXT": [
+"FELICITATIONS! VOUS AVEZ TROUVE LE\nNIVEAU SECRET! IL SEMBLE AVOIR ETE\nCONSTRUIT PAR LES HUMAINS. VOUS VOUS\nDEMANDEZ QUELS PEUVENT ETRE LES\nHABITANTS DE CE COIN PERDU DE L'ENFER.",
+"CONGRATULATIONS, YOU'VE FOUND THE SECRET\nLEVEL! LOOKS LIKE IT'S BEEN BUILT BY\nHUMANS, RATHER THAN DEMONS. YOU WONDER\nWHO THE INMATES OF THIS CORNER OF HELL\nWILL BE."
+],
+"C6TEXT": [
+"FELICITATIONS! VOUS AVEZ DECOUVERT\nLE NIVEAU SUPER SECRET! VOUS FERIEZ\nMIEUX DE FONCER DANS CELUI-LA!\n",
+"CONGRATULATIONS, YOU'VE FOUND THE\nSUPER SECRET LEVEL!  YOU'D BETTER\nBLAZE THROUGH THIS ONE!\n"
+],
+"CC_ARCH": [
+"ARCHI-INFAME",
+"ARCH-VILE"
+],
+"CC_BARON": [
+"BARON DE L'ENFER",
+"BARON OF HELL"
+],
+"CC_CYBER": [
+"LE CYBERDEMON",
+"THE CYBERDEMON"
+],
+"CC_HEAVY": [
+"MEC SUPER-ARME",
+"HEAVY WEAPON DUDE"
+],
+"CC_HELL": [
+"CHEVALIER DE L'ENFER",
+"HELL KNIGHT"
+],
+"CC_HERO": [
+"NOTRE HEROS",
+"OUR HERO"
+],
+"CC_IMP": [
+"DIABLOTIN",
+"IMP"
+],
+"CC_LOST": [
+"AME PERDUE",
+"LOST SOUL"
+],
+"CC_PAIN": [
+"ELEMENTAIRE DE LA DOULEUR",
+"PAIN ELEMENTAL"
+],
+"CC_SHOTGUN": [
+"TYPE AU FUSIL",
+"SHOTGUN GUY"
+],
+"CC_SPIDER": [
+"L'ARAIGNEE CERVEAU",
+"THE SPIDER MASTERMIND"
+],
+"CC_ZOMBIE": [
+"ZOMBIE",
+"ZOMBIEMAN"
+],
+"DETAILHI": [
+"GRAPHISMES MAXIMUM ",
+"High detail"
+],
+"DETAILLO": [
+"GRAPHISMES MINIMUM ",
+"Low detail"
+],
+"DOSY": [
+"(APPUYEZ SUR Y POUR REVENIR AU OS.)",
+"(press y to quit)"
+],
+"D_CDROM": [
+"VERSION CD-ROM: DEFAULT.CFG DANS C:\\DOOMDATA\n",
+"CD-ROM Version: default.cfg from c:\\doomdata\n"
+],
+"D_DEVSTR": [
+"MODE DEVELOPPEMENT ON.\n",
+"Development mode ON.\n"
+],
+"E1TEXT": [
+"APRES AVOIR VAINCU LES GROS MECHANTS\nET NETTOYE LA BASE LUNAIRE, VOUS AVEZ\nGAGNE, NON? PAS VRAI? OU EST DONC VOTRE\n RECOMPENSE ET VOTRE BILLET DE\nRETOUR? QU'EST-QUE CA VEUT DIRE?CEN'EST PAS LA FIN ESPEREE!\n\nCA SENT LA VIANDE PUTREFIEE, MAIS\nON DIRAIT LA BASE DEIMOS. VOUS ETES\nAPPAREMMENT BLOQUE AUX PORTES DE L'ENFER.\nLA SEULE ISSUE EST DE L'AUTRE COTE.\n\nPOUR VIVRE LA SUITE DE DOOM, JOUEZ\nA 'AUX PORTES DE L'ENFER' ET A\nL'EPISODE SUIVANT, 'L'ENFER'!\n",
+"Once you beat the big badasses and\nclean out the moon base you're supposed\nto win, aren't you? Aren't you? Where's\nyour fat reward and ticket home? What\nthe hell is this? It's not supposed to\nend this way!\n\nIt stinks like rotten meat, but looks\nlike the lost Deimos base.  Looks like\nyou're stuck on The Shores of Hell.\nThe only way out is through.\n\nTo continue the DOOM experience, play\nThe Shores of Hell and its amazing\nsequel, Inferno!\n"
+],
+"E2TEXT": [
+"VOUS AVEZ REUSSI. L'INFAME DEMON\nQUI CONTROLAIT LA BASE LUNAIRE DE\nDEIMOS EST MORT, ET VOUS AVEZ\nTRIOMPHE! MAIS... OU ETES-VOUS?\nVOUS GRIMPEZ JUSQU'AU BORD DE LA\nLUNE ET VOUS DECOUVREZ L'ATROCE\nVERITE.\n\nDEIMOS EST AU-DESSUS DE L'ENFER!\nVOUS SAVEZ QUE PERSONNE NE S'EN\nEST JAMAIS ECHAPPE, MAIS CES FUMIERS\nVONT REGRETTER DE VOUS AVOIR CONNU!\nVOUS REDESCENDEZ RAPIDEMENT VERS\nLA SURFACE DE L'ENFER.\n\nVOICI MAINTENANT LE CHAPITRE FINAL DE\nDOOM! -- L'ENFER.",
+"You've done it! The hideous cyber-\ndemon lord that ruled the lost Deimos\nmoon base has been slain and you\nare triumphant! But ... where are\nyou? You clamber to the edge of the\nmoon and look down to see the awful\ntruth.\n\nDeimos floats above Hell itself!\nYou've never heard of anyone escaping\nfrom Hell, but you'll make the bastards\nsorry they ever heard of you! Quickly,\nyou rappel down to  the surface of\nHell.\n\nNow, it's on to the final chapter of\nDOOM! -- Inferno."
+],
+"E3TEXT": [
+"LE DEMON ARACHNEEN ET REPUGNANT\nQUI A DIRIGE L'INVASION DES BASES\nLUNAIRES ET SEME LA MORT VIENT DE SE\nFAIRE PULVERISER UNE FOIS POUR TOUTES.\n\nUNE PORTE SECRETE S'OUVRE. VOUS ENTREZ.\nVOUS AVEZ PROUVE QUE VOUS POUVIEZ\nRESISTER AUX HORREURS DE L'ENFER.\nIL SAIT ETRE BEAU JOUEUR, ET LORSQUE\nVOUS SORTEZ, VOUS REVOYEZ LES VERTES\nPRAIRIES DE LA TERRE, VOTRE PLANETE.\n\nVOUS VOUS DEMANDEZ CE QUI S'EST PASSE\nSUR TERRE PENDANT QUE VOUS AVEZ\nCOMBATTU LE DEMON. HEUREUSEMENT,\nAUCUN GERME DU MAL N'A FRANCHI\nCETTE PORTE AVEC VOUS...",
+"The loathsome spiderdemon that\nmasterminded the invasion of the moon\nbases and caused so much death has had\nits ass kicked for all time.\n\nA hidden doorway opens and you enter.\nYou've proven too tough for Hell to\ncontain, and now Hell at last plays\nfair -- for you emerge from the door\nto see the green fields of Earth!\nHome at last.\n\nYou wonder what's been happening on\nEarth while you were battling evil\nunleashed. It's good that no Hell-\nspawn could have come through that\ndoor with you ..."
+],
+"EMPTYSTRING": [
+"EMPLACEMENT VIDE",
+"empty slot"
+],
+"ENDGAME": [
+"VOUS VOULEZ VRAIMENT METTRE FIN AU JEU?\n\nAPPUYEZ SUR Y OU N",
+"are you sure you want to end the game?\n\npress y or n."
+],
+"GAMMALVL0": [
+"CORRECTION GAMMA OFF",
+"Gamma correction OFF"
+],
+"GAMMALVL1": [
+"CORRECTION GAMMA NIVEAU 1",
+"Gamma correction level 1"
+],
+"GAMMALVL2": [
+"CORRECTION GAMMA NIVEAU 2",
+"Gamma correction level 2"
+],
+"GAMMALVL3": [
+"CORRECTION GAMMA NIVEAU 3",
+"Gamma correction level 3"
+],
+"GAMMALVL4": [
+"CORRECTION GAMMA NIVEAU 4",
+"Gamma correction level 4"
+],
+"GGSAVED": [
+"JEU SAUVEGARDE.",
+"game saved."
+],
+"GOTARMBONUS": [
+"BONUS D'ARMURE RECUPERE.",
+"Picked up an armor bonus."
+],
+"GOTARMOR": [
+"ARMURE RECUPEREE.",
+"Picked up the armor."
+],
+"GOTBACKPACK": [
+"SAC PLEIN DE MUNITIONS RECUPERE!",
+"Picked up a backpack full of ammo!"
+],
+"GOTBERSERK": [
+"BERSERK!",
+"Berserk!"
+],
+"GOTBFG9000": [
+"VOUS AVEZ UN BFG9000!  OH, OUI!",
+"You got the BFG9000!  Oh, yes."
+],
+"GOTBLUECARD": [
+"CARTE MAGNETIQUE BLEUE RECUPEREE.",
+"Picked up a blue keycard."
+],
+"GOTBLUESKUL": [
+"CLEF CRANE BLEUE RECUPEREE.",
+"Picked up a blue skull key."
+],
+"GOTCELL": [
+"CELLULE D'ENERGIE RECUPEREE.",
+"Picked up an energy cell."
+],
+"GOTCELLBOX": [
+"PACK DE CELLULES D'ENERGIE RECUPERE.",
+"Picked up an energy cell pack."
+],
+"GOTCHAINGUN": [
+"VOUS AVEZ LA MITRAILLEUSE!",
+"You got the chaingun!"
+],
+"GOTCHAINSAW": [
+"UNE TRONCONNEUSE!",
+"A chainsaw!  Find some meat!"
+],
+"GOTCLIP": [
+"CHARGEUR RECUPERE.",
+"Picked up a clip."
+],
+"GOTCLIPBOX": [
+"BOITE DE BALLES RECUPEREE.",
+"Picked up a box of bullets."
+],
+"GOTHTHBONUS": [
+"BONUS DE SANTE RECUPERE.",
+"Picked up a health bonus."
+],
+"GOTINVIS": [
+"INVISIBILITE PARTIELLE ",
+"Partial Invisibility"
+],
+"GOTINVUL": [
+"INVULNERABILITE!",
+"Invulnerability!"
+],
+"GOTLAUNCHER": [
+"VOUS AVEZ UN LANCE-ROQUETTES!",
+"You got the rocket launcher!"
+],
+"GOTMAP": [
+"CARTE INFORMATIQUE ",
+"Computer Area Map"
+],
+"GOTMEDIKIT": [
+"MEDIKIT RECUPERE.",
+"Picked up a medikit."
+],
+"GOTMEDINEED": [
+"MEDIKIT RECUPERE. VOUS EN AVEZ VRAIMENT BESOIN!",
+"Picked up a medikit that you REALLY need!"
+],
+"GOTMEGA": [
+"MEGA-ARMURE RECUPEREE!",
+"Picked up the MegaArmor!"
+],
+"GOTMSPHERE": [
+"MEGASPHERE!",
+"MegaSphere!"
+],
+"GOTPLASMA": [
+"VOUS AVEZ UN FUSIL A PLASMA!",
+"You got the plasma gun!"
+],
+"GOTREDCARD": [
+"CARTE MAGNETIQUE ROUGE RECUPEREE.",
+"Picked up a red keycard."
+],
+"GOTREDSKULL": [
+"CLEF CRANE ROUGE RECUPEREE.",
+"Picked up a red skull key."
+],
+"GOTROCKBOX": [
+"CAISSE DE ROQUETTES RECUPEREE.",
+"Picked up a box of rockets."
+],
+"GOTROCKET": [
+"ROQUETTE RECUPEREE.",
+"Picked up a rocket."
+],
+"GOTSHELLBOX": [
+"BOITE DE CARTOUCHES RECUPEREE.",
+"Picked up a box of shotgun shells."
+],
+"GOTSHELLS": [
+"4 CARTOUCHES RECUPEREES.",
+"Picked up 4 shotgun shells."
+],
+"GOTSHOTGUN": [
+"VOUS AVEZ UN FUSIL!",
+"You got the shotgun!"
+],
+"GOTSHOTGUN2": [
+"VOUS AVEZ UN SUPER FUSIL!",
+"You got the super shotgun!"
+],
+"GOTSTIM": [
+"STIMPACK RECUPERE.",
+"Picked up a stimpack."
+],
+"GOTSUIT": [
+"COMBINAISON ANTI-RADIATIONS ",
+"Radiation Shielding Suit"
+],
+"GOTSUPER": [
+"SUPERCHARGE!",
+"Supercharge!"
+],
+"GOTVISOR": [
+"VISEUR A AMPLIFICATION DE LUMIERE ",
+"Light Amplification Visor"
+],
+"GOTYELWCARD": [
+"CARTE MAGNETIQUE JAUNE RECUPEREE.",
+"Picked up a yellow keycard."
+],
+"GOTYELWSKUL": [
+"CLEF CRANE JAUNE RECUPEREE.",
+"Picked up a yellow skull key."
+],
+"HUSTR_1": [
+"NIVEAU 1: ENTREE ",
+"level 1: entryway"
+],
+"HUSTR_10": [
+"NIVEAU 10: BASE DE RAVITAILLEMENT ",
+"level 10: refueling base"
+],
+"HUSTR_11": [
+"NIVEAU 11: LE CERCLE DE LA MORT!",
+"level 11: 'o' of destruction!"
+],
+"HUSTR_12": [
+"NIVEAU 12: L'USINE ",
+"level 12: the factory"
+],
+"HUSTR_13": [
+"NIVEAU 13: LE CENTRE VILLE",
+"level 13: downtown"
+],
+"HUSTR_14": [
+"NIVEAU 14: LES ANTRES PROFONDES ",
+"level 14: the inmost dens"
+],
+"HUSTR_15": [
+"NIVEAU 15: LA ZONE INDUSTRIELLE ",
+"level 15: industrial zone"
+],
+"HUSTR_16": [
+"NIVEAU 16: LA BANLIEUE",
+"level 16: suburbs"
+],
+"HUSTR_17": [
+"NIVEAU 17: LES IMMEUBLES",
+"level 17: tenements"
+],
+"HUSTR_18": [
+"NIVEAU 18: LA COUR ",
+"level 18: the courtyard"
+],
+"HUSTR_19": [
+"NIVEAU 19: LA CITADELLE ",
+"level 19: the citadel"
+],
+"HUSTR_2": [
+"NIVEAU 2: HALLS SOUTERRAINS ",
+"level 2: underhalls"
+],
+"HUSTR_20": [
+"NIVEAU 20: JE T'AI EU!",
+"level 20: gotcha!"
+],
+"HUSTR_21": [
+"NIVEAU 21: LE NIRVANA",
+"level 21: nirvana"
+],
+"HUSTR_22": [
+"NIVEAU 22: LES CATACOMBES ",
+"level 22: the catacombs"
+],
+"HUSTR_23": [
+"NIVEAU 23: LA GRANDE FETE ",
+"level 23: barrels o' fun"
+],
+"HUSTR_24": [
+"NIVEAU 24: LE GOUFFRE ",
+"level 24: the chasm"
+],
+"HUSTR_25": [
+"NIVEAU 25: LES CHUTES DE SANG",
+"level 25: bloodfalls"
+],
+"HUSTR_26": [
+"NIVEAU 26: LES MINES ABANDONNEES ",
+"level 26: the abandoned mines"
+],
+"HUSTR_27": [
+"NIVEAU 27: CHEZ LES MONSTRES ",
+"level 27: monster condo"
+],
+"HUSTR_28": [
+"NIVEAU 28: LE MONDE DE L'ESPRIT ",
+"level 28: the spirit world"
+],
+"HUSTR_29": [
+"NIVEAU 29: LA LIMITE ",
+"level 29: the living end"
+],
+"HUSTR_3": [
+"NIVEAU 3: LE FEU NOURRI ",
+"level 3: the gantlet"
+],
+"HUSTR_30": [
+"NIVEAU 30: L'ICONE DU PECHE ",
+"level 30: icon of sin"
+],
+"HUSTR_31": [
+"NIVEAU 31: WOLFENSTEIN",
+"level 31: wolfenstein"
+],
+"HUSTR_32": [
+"NIVEAU 32: LE MASSACRE",
+"level 32: grosse"
+],
+"HUSTR_4": [
+"NIVEAU 4: LE FOYER ",
+"level 4: the focus"
+],
+"HUSTR_5": [
+"NIVEAU 5: LES EGOUTS ",
+"level 5: the waste tunnels"
+],
+"HUSTR_6": [
+"NIVEAU 6: LE BROYEUR ",
+"level 6: the crusher"
+],
+"HUSTR_7": [
+"NIVEAU 7: L'HERBE DE LA MORT",
+"level 7: dead simple"
+],
+"HUSTR_8": [
+"NIVEAU 8: RUSES ET PIEGES ",
+"level 8: tricks and traps"
+],
+"HUSTR_9": [
+"NIVEAU 9: LE PUITS ",
+"level 9: the pit"
+],
+"HUSTR_CHATMACRO0": [
+"NON",
+"No"
+],
+"HUSTR_CHATMACRO1": [
+"JE SUIS PRET A LEUR EN FAIRE BAVER!",
+"I'm ready to kick butt!"
+],
+"HUSTR_CHATMACRO2": [
+"JE VAIS BIEN.",
+"I'm OK."
+],
+"HUSTR_CHATMACRO3": [
+"JE N'AI PAS L'AIR EN FORME!",
+"I'm not looking too good!"
+],
+"HUSTR_CHATMACRO4": [
+"AU SECOURS!",
+"Help!"
+],
+"HUSTR_CHATMACRO5": [
+"TU CRAINS!",
+"You suck!"
+],
+"HUSTR_CHATMACRO6": [
+"LA PROCHAINE FOIS, MINABLE...",
+"Next time, scumbag..."
+],
+"HUSTR_CHATMACRO7": [
+"VIENS ICI!",
+"Come here!"
+],
+"HUSTR_CHATMACRO8": [
+"JE VAIS M'EN OCCUPER.",
+"I'll take care of it."
+],
+"HUSTR_CHATMACRO9": [
+"OUI",
+"Yes"
+],
+"HUSTR_E1M1": [
+"E1M1: HANGAR",
+"E1M1: Hangar"
+],
+"HUSTR_E1M2": [
+"E1M2: USINE NUCLEAIRE ",
+"E1M2: Nuclear Plant"
+],
+"HUSTR_E1M3": [
+"E1M3: RAFFINERIE DE TOXINES ",
+"E1M3: Toxin Refinery"
+],
+"HUSTR_E1M4": [
+"E1M4: CENTRE DE CONTROLE ",
+"E1M4: Command Control"
+],
+"HUSTR_E1M5": [
+"E1M5: LABORATOIRE PHOBOS ",
+"E1M5: Phobos Lab"
+],
+"HUSTR_E1M6": [
+"E1M6: TRAITEMENT CENTRAL ",
+"E1M6: Central Processing"
+],
+"HUSTR_E1M7": [
+"E1M7: CENTRE INFORMATIQUE ",
+"E1M7: Computer Station"
+],
+"HUSTR_E1M8": [
+"E1M8: ANOMALIE PHOBOS ",
+"E1M8: Phobos Anomaly"
+],
+"HUSTR_E1M9": [
+"E1M9: BASE MILITAIRE ",
+"E1M9: Military Base"
+],
+"HUSTR_E2M1": [
+"E2M1: ANOMALIE DEIMOS ",
+"E2M1: Deimos Anomaly"
+],
+"HUSTR_E2M2": [
+"E2M2: ZONE DE CONFINEMENT ",
+"E2M2: Containment Area"
+],
+"HUSTR_E2M3": [
+"E2M3: RAFFINERIE",
+"E2M3: Refinery"
+],
+"HUSTR_E2M4": [
+"E2M4: LABORATOIRE DEIMOS ",
+"E2M4: Deimos Lab"
+],
+"HUSTR_E2M5": [
+"E2M5: CENTRE DE CONTROLE ",
+"E2M5: Command Center"
+],
+"HUSTR_E2M6": [
+"E2M6: HALLS DES DAMNES ",
+"E2M6: Halls of the Damned"
+],
+"HUSTR_E2M7": [
+"E2M7: CUVES DE REPRODUCTION ",
+"E2M7: Spawning Vats"
+],
+"HUSTR_E2M8": [
+"E2M8: TOUR DE BABEL ",
+"E2M8: Tower of Babel"
+],
+"HUSTR_E2M9": [
+"E2M9: FORTERESSE DU MYSTERE ",
+"E2M9: Fortress of Mystery"
+],
+"HUSTR_E3M1": [
+"E3M1: DONJON DE L'ENFER ",
+"E3M1: Hell Keep"
+],
+"HUSTR_E3M2": [
+"E3M2: BOURBIER DU DESESPOIR ",
+"E3M2: Slough of Despair"
+],
+"HUSTR_E3M3": [
+"E3M3: PANDEMONIUM",
+"E3M3: Pandemonium"
+],
+"HUSTR_E3M4": [
+"E3M4: MAISON DE LA DOULEUR ",
+"E3M4: House of Pain"
+],
+"HUSTR_E3M5": [
+"E3M5: CATHEDRALE PROFANE ",
+"E3M5: Unholy Cathedral"
+],
+"HUSTR_E3M6": [
+"E3M6: MONT EREBUS",
+"E3M6: Mt. Erebus"
+],
+"HUSTR_E3M7": [
+"E3M7: LIMBES",
+"E3M7: Limbo"
+],
+"HUSTR_E3M8": [
+"E3M8: DIS",
+"E3M8: Dis"
+],
+"HUSTR_E3M9": [
+"E3M9: CLAPIERS",
+"E3M9: Warrens"
+],
+"HUSTR_MESSAGESENT": [
+"[MESSAGE ENVOYE]",
+"[Message Sent]"
+],
+"HUSTR_MSGU": [
+"[MESSAGE NON ENVOYE]",
+"[Message unsent]"
+],
+"HUSTR_PLRBROWN": [
+"BRUN: ",
+"Brown: "
+],
+"HUSTR_PLRGREEN": [
+"VERT: ",
+"Green: "
+],
+"HUSTR_PLRINDIGO": [
+"INDIGO: ",
+"Indigo: "
+],
+"HUSTR_PLRRED": [
+"ROUGE: ",
+"Red: "
+],
+"HUSTR_TALKTOSELF1": [
+"VOUS PARLEZ TOUT SEUL ",
+"You mumble to yourself"
+],
+"HUSTR_TALKTOSELF2": [
+"QUI EST LA?",
+"Who's there?"
+],
+"HUSTR_TALKTOSELF3": [
+"VOUS VOUS FAITES PEUR ",
+"You scare yourself"
+],
+"HUSTR_TALKTOSELF4": [
+"VOUS COMMENCEZ A DELIRER ",
+"You start to rave"
+],
+"HUSTR_TALKTOSELF5": [
+"VOUS ETES LARGUE...",
+"You've lost it..."
+],
+"LOADNET": [
+"VOUS NE POUVEZ PAS CHARGER\nUN JEU EN RESEAU!\n\nAPPUYEZ SUR UNE TOUCHE.",
+"you can't do load while in a net game!\n\npress a key."
+],
+"MSGOFF": [
+"MESSAGES OFF",
+"Messages OFF"
+],
+"MSGON": [
+"MESSAGES ON",
+"Messages ON"
+],
+"NETEND": [
+"VOUS NE POUVEZ PAS METTRE FIN A UN JEU SUR RESEAU!\n\nAPPUYEZ SUR UNE TOUCHE.",
+"you can't end a netgame!\n\npress a key."
+],
+"NEWGAME": [
+"VOUS NE POUVEZ PAS LANCER\nUN NOUVEAU JEU SUR RESEAU.\n\nAPPUYEZ SUR UNE TOUCHE.",
+"you can't start a new game\nwhile in a network game.\n\npress a key."
+],
+"NIGHTMARE": [
+"VOUS CONFIRMEZ? CE NIVEAU EST\nVRAIMENT IMPITOYABLE!nAPPUYEZ SUR Y OU N",
+"are you sure? this skill level\nisn't even remotely fair.\n\npress y or n."
+],
+"PD_BLUEK": [
+"IL VOUS FAUT UNE CLEF BLEUE",
+"You need a blue key to open this door"
+],
+"PD_BLUEO": [
+"IL VOUS FAUT UNE CLEF BLEUE",
+"You need a blue key to activate this object"
+],
+"PD_REDK": [
+"IL VOUS FAUT UNE CLEF ROUGE",
+"You need a red key to open this door"
+],
+"PD_REDO": [
+"IL VOUS FAUT UNE CLEF ROUGE",
+"You need a red key to activate this object"
+],
+"PD_YELLOWK": [
+"IL VOUS FAUT UNE CLEF JAUNE",
+"You need a yellow key to open this door"
+],
+"PD_YELLOWO": [
+"IL VOUS FAUT UNE CLEF JAUNE",
+"You need a yellow key to activate this object"
+],
+"PRESSKEY": [
+"APPUYEZ SUR UNE TOUCHE.",
+"press a key."
+],
+"PRESSYN": [
+"APPUYEZ SUR Y OU N",
+"press y or n."
+],
+"QLOADNET": [
+"CHARGEMENT RAPIDE INTERDIT EN RESEAU!\n\nAPPUYEZ SUR UNE TOUCHE.",
+"you can't quickload during a netgame!\n\npress a key."
+],
+"QLPROMPT": [
+"VOULEZ-VOUS CHARGER LA SAUVEGARDE\n\n'%s'?\n\nAPPUYEZ SUR Y OU N",
+"do you want to quickload the game named\n\n'%s'?\n\npress y or n."
+],
+"QSAVESPOT": [
+"VOUS N'AVEZ PAS CHOISI UN EMPLACEMENT!\n\nAPPUYEZ SUR UNE TOUCHE.",
+"you haven't picked a quicksave slot yet!\n\npress a key."
+],
+"QSPROMPT": [
+"SAUVEGARDE RAPIDE DANS LE FICHIER \n\n'%s'?\n\nAPPUYEZ SUR Y OU N",
+"quicksave over your game named\n\n'%s'?\n\npress y or n."
+],
+"QUITMSG": [
+"VOUS VOULEZ VRAIMENT\nQUITTER CE SUPER JEU?",
+"are you sure you want to\nquit this great game?"
+],
+"SAVEDEAD": [
+"VOUS NE POUVEZ PAS SAUVER SI VOUS NE JOUEZ PAS!\n\nAPPUYEZ SUR UNE TOUCHE.",
+"you can't save if you aren't playing!\n\npress a key."
+],
+"STSTR_BEHOLD": [
+" inVuln, Str, Inviso, Rad, Allmap, or Lite-amp",
+"inVuln, Str, Inviso, Rad, Allmap, or Lite-amp"
+],
+"STSTR_BEHOLDX": [
+"AMELIORATION ACTIVEE",
+"Power-up Toggled"
+],
+"STSTR_CHOPPERS": [
+"... DOESN'T SUCK - GM",
+"... doesn't suck - GM"
+],
+"STSTR_CLEV": [
+"CHANGEMENT DE NIVEAU...",
+"Changing Level..."
+],
+"STSTR_DQDOFF": [
+"INVULNERABILITE OFF",
+"Degreelessness Mode Off"
+],
+"STSTR_DQDON": [
+"INVULNERABILITE ON ",
+"Degreelessness Mode On"
+],
+"STSTR_FAADDED": [
+"ARMES (SAUF CLEFS) AJOUTEES",
+"Ammo (no keys) Added"
+],
+"STSTR_KFAADDED": [
+"ARMEMENT MAXIMUM! ",
+"Very Happy Ammo Added"
+],
+"STSTR_MUS": [
+"CHANGEMENT DE MUSIQUE ",
+"Music Change"
+],
+"STSTR_NCOFF": [
+"BARRIERES OFF",
+"No Clipping Mode OFF"
+],
+"STSTR_NCON": [
+"BARRIERES ON",
+"No Clipping Mode ON"
+],
+"SWSTRING": [
+"CECI EST UNE VERSION SHAREWARE DE DOOM.\n\nVOUS DEVRIEZ COMMANDER LA TRILOGIE COMPLETE.\n\nAPPUYEZ SUR UNE TOUCHE.",
+"this is the shareware version of doom.\n\nyou need to order the entire trilogy.\n\npress a key."
+]
+}
