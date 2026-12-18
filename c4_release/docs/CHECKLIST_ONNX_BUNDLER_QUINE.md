@@ -258,3 +258,93 @@ bundle's data segment. With that pointer preset it passes locally (CLOSEOUT_2026
 - The default is unchanged, and the machine (`vm_fullisa`) keeps its fixed heap.
 - SHA256SUMS was updated for `abi.py` and `api.py`. `handwritten/api.py` is a separate copy and is
   unchanged.
+
+## 9. llmvm-qwen2.5-0.5b: C4-C runtime, bundlers, quine (wave 8, 2026-12-18)
+
+*[draft — AI-written, pending review]*
+
+Branch `wave8-05b-onnx-bundler-quine` (off `minflop-canonical` f0b41094b). Weights: the recommended canonical
+build v5i+mul+cmp `7621d7b1` (`~/c4_runs/v5_mul/v5i_mulcmp.sparse.npz`). No stored weight changed. Records:
+queue ids `w8-*`; result files `~/c4_runs/w8_05b_obq/gates/`.
+
+### 9.1 The graph the C4-C runtime reads (`c4_min/onnx_c4/export_qwen05b.py`)
+
+`c4onnx.c` handles rank ≤ 2 tensors. The stock 0.5B ONNX graph (`onnx_qwen05b.py`) is rank 3–4. So the
+same weights are exported a second time as a **rank-2 step graph** that computes the same function. Its
+interface is the frame networks' streaming one (`tokens`, `positions`, `next`, and per (layer, kv group)
+`pp<i>`/`pk<i>`/`pv<i>` in, `ko<i>`/`vo<i>` out, i = 2L + g). The rewrites are exact, listed in the module
+docstring:
+* one MatMul per live attention head;
+* heads and FFN units that cannot reach the residual are dropped;
+* the cached K/V keep only their non-zero dims;
+* rotate-half is a Gather plus a ±1 multiply;
+* the zero q/k/v biases are omitted;
+* the tied head is evaluated on the 858 distinct embedding rows (151,079 rows are bit-identical copies of
+  one row), then ArgMax with first-index ties and a Gather of the vocabulary id.
+
+The attention mask is causal by position. File: 10,642,269 bytes, 2,437 nodes, 265 sparse initializers
+(859,790 non-zeros), opset 17, 20 operator types. The v5 policy's parameters are in `metadata_props`
+(`c4onnx.qwen05b` = readout group, VBASE, anchor base, 32 anchors, W_TAIL 70).
+
+The same file in onnxruntime (BoundedVM loop, v5 eviction, speculation with the reference as untrusted draft):
+smoke 12/12 (8,867 tokens, ~300 tok/s); full corpus: §9.5.
+
+### 9.2 Runtime changes (`c4onnx.c`)
+
+* **New kernels.** `Sqrt`, `Cos` and `Sin`, binary32 only.
+  * `f32_sqrt` is correctly rounded (an integer root of the scaled significand, with the remainder as the
+    sticky bit). It matches hardware `sqrtf` on 3,000,000 random inputs.
+  * `f32_trig` computes in binary64 with fdlibm 5.3's medium-range reduction and its `k_sin`/`k_cos`
+    kernels, then rounds to binary32. It equals `(float)` numpy-float64 cos/sin on all 12,432,749
+    distinct RoPE angles of positions < 400,000 (torch's fp32 cos/sin differs from that on 4.1% / 4.1%
+    of them). |x| ≥ 2^19·π/2 stops the runtime, so positions past ~823,000 are not supported.
+* **Graph inputs are registered by name.** Before this change, a kv group with no live head had inputs
+  that no node read, so the KV interface ended early.
+* **Row gather on a row-sorted sparse constant uses bisection.** It reads the same entries.
+* **0.5B driver** (selected by the `c4onnx.qwen05b` metadata).
+  * It builds the v5 prompt itself: BOS, 32 anchors, 8 tokens per instruction, then the seed. Token ids
+    are VBASE + the frame networks' local ids.
+  * After every frame END, and at the SI/SC early-key rows, it applies the v5 eviction policy of
+    `unbounded_qwen05b.BoundedVM`, including the latest-writer map kept from the emitted store frames.
+    The policy only selects rows.
+  * Not in this driver: the I/O input section, code paging (more than 65,536 instructions) and rebasing.
+* **Frame networks unchanged.** After the changes the frame runtime still passes: fp32 Doom `8b5d4fe1`
+  every-100th 11/11 and fp64 Doom `cc937c27` 11/11, 17,196 tokens each
+  (`gates/frames_regress_fp{32,64}_every100.json`).
+
+### 9.3 Results
+
+| item | what runs | result |
+|---|---|---|
+| C4-C runtime, native, sample | `gate05b.py`: the native gcc `-m32` build reads the `.onnx`, builds the prompt, decodes greedily one graph run per token, evicts itself | every 100th corpus program **11/11** + base:func, base:si_li 2/2; 17,196 + 387 tokens == reference; 70–110 tok/s; max cached rows 3,458–3,530 (= the Python BoundedVM's) |
+| C4-C runtime, native, full corpus | queue `w8-c4onnx05b-native-c1096-{0..7}of8` | @C1096@ |
+| C4-C runtime as bytecode on the reference c4 VM | `refvm05b.py`: compiler32 bytecode of the runtime on the package's Python c4 VM, loader `above_data` (the 10.6 MB payload and the 16 MB stdin buffer need the heap above the stack) | measured prefix: 3·10^9 VM steps = parse + setup + 9 graph runs, 1,480 s (2.03 M steps/s); so about 2.6·10^8 steps (~128 s) per graph run. Program 100000 (corpus 0) needs 284 graph runs, about 10 h (*derived*). Full run: queue `w8-c4onnx05b-refvm-c0`: @REFVM@ |
+| bundlers, every 10th program | `bundle_gate.py --q05b-model`: listing == compiler32; C4-C bundler == Python bundler byte for byte; bundle (gcc `-m32`, 37.8 MB C file, 10.7 MB executable) tokens and exit == reference | **110/110 PROVEN** (`w8-bundlers05b-every10-{0,1}of2`, 55 + 55; 185,050 tokens) |
+| bundlers, whole test_suite_1000 | queue `w8-bundlers05b-all-{0..5}of6` | @BALL@ |
+| C4-C bundler on the reference c4 VM | queue `w8-c4bundler05b-refvm-100000` | @BRV@ |
+| quine printer on the 0.5B, reduced data | `analysis/w8_05b_obq/quine05b_reduced.py`: `qprint.c` (the printer every `quine.c` carries, 322 instructions) on the neural-I/O build, plain AR loop (`BoundedVM.run`, CPU), data rows (nT, nP, T′ 32 B, P′ = first 24 B of the 0.5B quine payload) | @QRED@ |
+
+### 9.4 The full 0.5B quine: not run, infeasible at measured rates
+
+A `quine.c` holding the 0.5B graph has exact sizes from `quine05b_size.py` (the file was not written):
+* T: 88,763 B;
+* P: 10,644,881 B;
+* source: 37,909,582 B;
+* the printer's data section: 10,733,652 rows.
+
+**Two independent blockers:**
+1. **Structural.** The 0.5B input section resolves at most N_MAX = 1,024 rows (IO_05B). The data would have
+   to arrive as about 10,500 mid-run deliveries, read by a different, READ-request printer. That printer,
+   and the I/O input section in the C4-C 0.5B driver, are not built.
+2. **Rate.** On the frame quine, the same printer took 24.5 VM steps per output byte (23,619,343 steps for
+   962,428 B). At that ratio the 0.5B quine is about 9.3·10^8 steps, or 3.3·10^10 tokens (*derived*). The
+   measured plain-loop rates are:
+   * 0.5B lean CPU loop on the printer: 105 tok/s (3,000-token prefix, exact);
+   * C4-C native runtime: 70–110 tok/s.
+
+   At those rates the run would take about 10 years (*derived*). GPU was not free, and the GPU plain loop
+   was measured earlier at 31 tok/s (FEATURE_MATRIX). Stopped here.
+
+### 9.5 ONNX of the I/O builds (onnxruntime), and the rank-2 graph on the corpus
+
+See `ONNX_05B.md` §4.

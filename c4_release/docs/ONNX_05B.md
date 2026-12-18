@@ -71,7 +71,49 @@ So the results above are measured on this runtime and this CPU, not proven for e
   tokens) and `onnx05b-v5c-c1096-{728,732,734,737,743,745,747}` (the 7 longer ones; 734 = 292,916 emitted
   tokens), all PROVEN (TEST). Coverage check `analysis/closeout/onnx05b_coverage.py`: no program missing. The
   float caveat of §2 applies unchanged.
-* **The ONNX C runtime and the bundler** (later checklist items). Neither is touched.
-* **I/O builds (v5h/v5i).** Mid-run input appends rows at positions behind the frames. That needs a
-  per-row position mask input, which this graph does not have; the graph only builds a causal mask
-  over the new rows.
+* ~~The ONNX C runtime and the bundler.~~ *Done 2026-12-18 (wave 8): §4.2 and
+  `CHECKLIST_ONNX_BUNDLER_QUINE.md` §9.*
+* ~~I/O builds (v5h/v5i): need a per-row position mask input.~~ *Done 2026-12-18 (wave 8), §4.1.*
+
+## 4. Wave 8 (2026-12-18): the I/O builds, and a rank-2 form
+
+*[draft — AI-written, pending review]*  Branch `wave8-05b-onnx-bundler-quine`.
+
+### 4.1 I/O builds: position-causal mask
+
+`onnx_qwen05b.py export --sparse --pos-mask` adds an int64 input `past_pos_L_g` per (layer, kv group): the
+cached rows' positions. The mask becomes causal by position, as `unbounded_qwen05b.BoundedVM`'s:
+* a cached row is visible iff its position ≤ the query's;
+* new row j is visible to new row i iff pos_j < pos_i, or pos_j = pos_i and j ≤ i.
+
+So mid-run input rows, appended at positions behind the frames, see only the program and the earlier input.
+Without I/O the mask is the plain causal mask. The host feeds positions it already holds and computes nothing.
+
+| build | file | nodes | non-zeros |
+|---|---|---|---|
+| v5i `b5c793ba` (neural I/O) | `~/c4_runs/w8_05b_obq/onnx/v5i/model.onnx` 10,856,296 B | 2,043 | 891,634 |
+| v5i-tool `ea314623` (tool mode) | `…/onnx/v5itool/model.onnx` 10,854,995 B | 2,043 | 891,526 |
+| v5i+mul+cmp `7621d7b1` (neural I/O) | `…/onnx/v5imulcmp/model.onnx` 10,862,632 B | 2,043 | 892,162 |
+
+The non-zero counts equal the builds' census.
+
+**Runner.** `run_v5_io_gate.py --onnx`: every forward runs in onnxruntime 1.23.2 (CPU, optimisations off),
+with BoundedVM eviction, host-appended mid-run input and speculation.
+* The prompt is fed in 256-row pieces with no eviction between them. That is the same computation as one
+  prefill forward: a 5,550-row I/O prompt in one call needs over 6 GB, which got the first queue jobs
+  `KILLED_MEMORY`.
+* Measured peak RSS of one run: 3.23 GB.
+* Smoke: v5i asm set 5/5 including the mid-run READ request; print/hello 1/1 (16,836 tokens, 78 tok/s).
+
+**Gates.** Queue `w8-onnx05b-io-chain` runs the builds one at a time: neural builds asm + argv 6, print 6,
+stdin 6; tool build asm + tool 5 (relative deliveries). Result: @IOCHAIN@
+
+### 4.2 Rank-2 form for the C4-C runtime
+
+`c4_min/onnx_c4/export_qwen05b.py` writes the same function with rank-2 operators only (opset 17; exact
+rewrites listed in its docstring and in CHECKLIST §9.1); 10,642,269 B for `7621d7b1`.
+* In onnxruntime it decodes at about 300 tok/s (the stock graph: 31–36).
+* Full corpus in onnxruntime, queue `w8-onnx05b-c4form-ort-c1096-{0..3}of4`: @C4FORT@
+* The C4-C runtime results are in CHECKLIST §9.
+
+The float caveat of §2 applies to both forms.
