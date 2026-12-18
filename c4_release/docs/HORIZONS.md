@@ -74,8 +74,8 @@ Builds:
 | 9 | **latest marker** (frame position decode) | T/2 − ρ·d, exact on [0, 15]; protocol ≤ 8 | all | `*-heads`, C1 | Same as row 8: always ≤ 8 |
 | 10 | **emit head** (non-step rows read the latest step row) | exact on [0, 126] / [0, 61]; protocol ≤ 34 | all | `*-heads`, C1 | Same as row 8 |
 | 11 | **input-row index** INIDX = P − PIN − 1 (instart head: input row → last program-entry row) | instart: T = 2^32, ρ = 128 (fp64/mixed); T = 2^28, ρ = 32 (fp32). Exact on [0, 2^24 − 1] / [0, 2^22 − 1] | I/O builds, Doom builds | `fub-*-heads`, `fdoom-*-heads`: dmax = 2^23 (fp64) / 2^21 (fp32); C1 now gives the exact end 2^24 − 1 / 2^22 − 1. Input keys: every index < 2^21 (`fdoom-*-embed-unembed-exh`) | Bounded by the layout: input rows sit at most (data rows + 2^21 reserved) after the program end. Doom title 24,032 + 1,015,546; E1M1 ~1.9M of 2^21. See row 12 for the wrap |
-| 12 | **INIDX across the 2^22 wrap** | Doom builds: INIDX = (P − PIN − 1) mod 2^22 (in_wrap cells). Non-Doom unbounded I/O builds: no wrap | I/O unbounded (non-Doom): fp64 `958136bd`/`a4c0c7f0`, fp32 `b0b4387d`/`ba3d8acd` | U3 proves the Doom INIDX wrap for every raw value. For the non-Doom I/O builds U3 states the precondition: runs start at a multiple of 2^22 | §2.3 |
-| 13 | **input-row read age** (stdin bytes, argv, tool results: memory heads keyed on input rows) | as rows 1–2 | I/O, Doom | as rows 1–2 | §2.3 |
+| 12 | **INIDX across the 2^22 wrap** | Doom builds: INIDX = (P − PIN − 1) mod 2^22 (in_wrap cells). Non-Doom unbounded I/O builds: no wrap | I/O unbounded (non-Doom): fp64 `958136bd`/`a4c0c7f0`, fp32 `b0b4387d`/`ba3d8acd` | U3 proves the Doom INIDX wrap for every raw value. For the non-Doom I/O builds U3 states the precondition: runs start at a multiple of 2^22 | **Counterexample** on the non-Doom unbounded I/O builds: with the wrap 3 rows into the input section, fp64 and fp32 neural asm+stdin pass 2/11 each (§2.3). Doom fp64: the same case passes |
+| 13 | **input-row read age** (stdin bytes, argv, tool results: memory heads keyed on input rows) | as rows 1–2 | I/O, Doom | as rows 1–2 | Unbounded: **none up to 2^62**. Input rows read after a 2^62-row gap: fp64 neural 11/11 (asm + stdin), fp32 and mixed neural 6/6 (asm + argv); 2^35 + 5: fp64 5/5. Bounded fp64 neural: 5/5 at a 2^34 − 10^4 gap, **1/5 at 2^34 + 5** (§2.3) |
 | 14 | **reserved input positions** (Doom mid-run input) | input rows at prompt positions n_data … 2^21 − 2 | Doom builds | `fdoom-*-embed-unembed-exh` (keys for every index < 2^21) | Capacity, not distance: Doom title 1,039,578 rows; E1M1 1,910,455 after 26 frames (FRAMES_E1M1_MOE.md). Deliveries are read at the whole run's length of distance, which rows 2 and 6 cover |
 | 15 | **instruction count** (fetch index bytes) | 16-bit (8-token entries) / 24-bit (fetch24) | all | `*-embed-unembed-exh` | Codec capacity: 65,536 / 16,777,216 instructions |
 | 16 | **evaluator integer types** | core.Runner: Python-int rows, int64 distances. batch_u / ONNX: int64 positions. GPU: int64 composite keys (§3) | — | — | core.Runner: starts to 2^100 exact; d ≥ 2^63 raises OverflowError. batch_u (`doom_corpus_gate`): exact from 2^63 − 2^20. GPU, fixed: exact from 2^63 − 20,000 and across 2^36 gaps; raises if no int64 key exists. ONNX: int64 position input (not run past 2^40 here) |
@@ -111,7 +111,32 @@ Tokens are exact in every case.
 
 ### 2.3 I/O builds: input-row age and the INIDX wrap
 
-(filled below from `analysis/horizons/io_*.json`)
+`horizons_io.py` drives the io_gate cases through the 0.5B I/O host loop
+(`io05b_run.run_io`: input section, re-prefill on TOOL_CALL). Every token is compared with the
+0.5B I/O reference, and stdout with the reference stdout. Results: `analysis/horizons/io/*.json`.
+
+| case | build | result |
+|---|---|---|
+| **INIDX wrap 3 rows into the input section** (`--wrap-into 3`: start 2^32 − rows-before-input − 3) | fp64 neural unbounded `958136bd`, asm + stdin | **2/11: COUNTEREXAMPLE.** data_print and flag_read fail at token 24, stdin_read at 149, echo/upper/sum_numbers/read_buffer/count_lines/interactive at 2,841–5,186 with wrong stdout. Only the two programs that read no shifted input row pass |
+| same | fp32 neural unbounded `b0b4387d` | **2/11**, same failures |
+| wrap 3 rows *before* the input section (`--wrap-into -3`: the whole input section after the wrap) | fp64 neural unbounded | 11/11 |
+| wrap 3 rows into the input section | **fp64 Doom** `cc937c27` (in_wrap cells) | 1/1 (flag_read, the program that failed above at token 24). Tool + argv sets: see the row below |
+| input rows read after a 2^35 + 5 gap | fp64 neural unbounded, asm | 5/5 |
+| input rows read after a 2^62 gap | fp64 neural unbounded, asm + stdin (echo … interactive: 36k–88k tokens each) | **11/11** |
+| same | fp32 neural unbounded, mixed neural unbounded (`08271248`), asm + argv | **6/6**, **6/6** |
+| input rows read after 2^34 − 10^4 rows | **bounded** fp64 neural `74cb0371`, asm | 5/5 |
+| input rows read after 2^34 + 5 rows | bounded fp64 neural, asm | **1/5**: the bounded memory horizon (row 1) applied to input rows. data_print and flag_read fail at token 21, stdin_read at 41 |
+
+**Consequence.** The non-Doom unbounded I/O builds (fp64 `958136bd`/`a4c0c7f0`, fp32
+`b0b4387d`/`ba3d8acd`, mixed `08271248`/`245d45eb`) are not position-free:
+* their prompt must not straddle a multiple of 2^22. FRAMES_UNBOUNDED_EVICTION §2 states this as
+  a precondition ("an I/O run must start at a row that is a multiple of 2^22"), and the test
+  shows the precondition is load-bearing;
+* with a start at a multiple of 2^22 and input rows only in the prompt, the precondition holds
+  for the whole run.
+
+The Doom variants compute INIDX mod 2^22 (U3-proven for every raw value), and they pass the
+same case.
 
 ## 3. The GPU evaluator key (found and fixed here)
 

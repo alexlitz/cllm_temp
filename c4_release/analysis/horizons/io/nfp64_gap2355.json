@@ -1,0 +1,83 @@
+{
+ "kind": "fp64",
+ "mode": "neural",
+ "sets": [
+  "asm"
+ ],
+ "bounded": false,
+ "doom": false,
+ "evict": true,
+ "start": 0,
+ "gap": 34359738373,
+ "wrap_into": null,
+ "fingerprint": "958136bd",
+ "passed": 5,
+ "programs": 5,
+ "rows": [
+  {
+   "name": "data_print",
+   "input_rows": 5,
+   "tokens": 316,
+   "exact": true,
+   "first_bad": null,
+   "stdout_equal": true,
+   "prefills": 1,
+   "starts": [
+    0
+   ],
+   "pass": true
+  },
+  {
+   "name": "flag_read",
+   "input_rows": 5,
+   "tokens": 246,
+   "exact": true,
+   "first_bad": null,
+   "stdout_equal": true,
+   "prefills": 1,
+   "starts": [
+    0
+   ],
+   "pass": true
+  },
+  {
+   "name": "stdin_read",
+   "input_rows": 5,
+   "tokens": 211,
+   "exact": true,
+   "first_bad": null,
+   "stdout_equal": true,
+   "prefills": 1,
+   "starts": [
+    0
+   ],
+   "pass": true
+  },
+  {
+   "name": "psh_prtf",
+   "input_rows": 1,
+   "tokens": 246,
+   "exact": true,
+   "first_bad": null,
+   "stdout_equal": true,
+   "prefills": 1,
+   "starts": [
+    0
+   ],
+   "pass": true
+  },
+  {
+   "name": "request",
+   "input_rows": 3,
+   "tokens": 211,
+   "exact": true,
+   "first_bad": null,
+   "stdout_equal": true,
+   "prefills": 2,
+   "starts": [
+    0
+   ],
+   "pass": true
+  }
+ ]
+}

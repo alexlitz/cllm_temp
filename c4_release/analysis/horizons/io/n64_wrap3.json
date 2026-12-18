@@ -1,0 +1,162 @@
+{
+ "kind": "fp64",
+ "mode": "neural",
+ "sets": [
+  "asm",
+  "stdin"
+ ],
+ "bounded": false,
+ "doom": false,
+ "evict": true,
+ "start": 0,
+ "gap": 0,
+ "wrap_into": 3,
+ "fingerprint": "958136bd",
+ "passed": 2,
+ "programs": 11,
+ "rows": [
+  {
+   "name": "data_print",
+   "input_rows": 5,
+   "tokens": 316,
+   "exact": false,
+   "first_bad": 24,
+   "stdout_equal": true,
+   "prefills": 1,
+   "starts": [
+    4294967220
+   ],
+   "pass": false
+  },
+  {
+   "name": "flag_read",
+   "input_rows": 5,
+   "tokens": 246,
+   "exact": false,
+   "first_bad": 24,
+   "stdout_equal": true,
+   "prefills": 1,
+   "starts": [
+    4294967236
+   ],
+   "pass": false
+  },
+  {
+   "name": "stdin_read",
+   "input_rows": 5,
+   "tokens": 211,
+   "exact": false,
+   "first_bad": 149,
+   "stdout_equal": true,
+   "prefills": 1,
+   "starts": [
+    4294967244
+   ],
+   "pass": false
+  },
+  {
+   "name": "psh_prtf",
+   "input_rows": 1,
+   "tokens": 246,
+   "exact": true,
+   "first_bad": null,
+   "stdout_equal": true,
+   "prefills": 1,
+   "starts": [
+    4294967236
+   ],
+   "pass": true
+  },
+  {
+   "name": "request",
+   "input_rows": 3,
+   "tokens": 211,
+   "exact": true,
+   "first_bad": null,
+   "stdout_equal": true,
+   "prefills": 2,
+   "starts": [
+    4294967244
+   ],
+   "pass": true
+  },
+  {
+   "name": "echo",
+   "input_rows": 17,
+   "tokens": 39271,
+   "exact": false,
+   "first_bad": 2981,
+   "stdout_equal": false,
+   "prefills": 1,
+   "starts": [
+    4294965964
+   ],
+   "pass": false
+  },
+  {
+   "name": "upper",
+   "input_rows": 24,
+   "tokens": 73116,
+   "exact": false,
+   "first_bad": 2841,
+   "stdout_equal": false,
+   "prefills": 1,
+   "starts": [
+    4294965908
+   ],
+   "pass": false
+  },
+  {
+   "name": "sum_numbers",
+   "input_rows": 29,
+   "tokens": 81166,
+   "exact": false,
+   "first_bad": 3261,
+   "stdout_equal": false,
+   "prefills": 1,
+   "starts": [
+    4294960364
+   ],
+   "pass": false
+  },
+  {
+   "name": "read_buffer",
+   "input_rows": 21,
+   "tokens": 36191,
+   "exact": false,
+   "first_bad": 5186,
+   "stdout_equal": false,
+   "prefills": 1,
+   "starts": [
+    4294963972
+   ],
+   "pass": false
+  },
+  {
+   "name": "count_lines",
+   "input_rows": 27,
+   "tokens": 68671,
+   "exact": false,
+   "first_bad": 3121,
+   "stdout_equal": false,
+   "prefills": 1,
+   "starts": [
+    4294960708
+   ],
+   "pass": false
+  },
+  {
+   "name": "interactive",
+   "input_rows": 20,
+   "tokens": 88341,
+   "exact": false,
+   "first_bad": 2981,
+   "stdout_equal": false,
+   "prefills": 1,
+   "starts": [
+    4294960756
+   ],
+   "pass": false
+  }
+ ]
+}
