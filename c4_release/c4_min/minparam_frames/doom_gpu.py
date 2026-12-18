@@ -215,7 +215,7 @@ class Verifier:
                 if req is not None:
                     self._request(req)
             for k in range(nf, len(getattr(host.tool, "frames", ()))):
-                fr = dict(k=k, sha256=host.tool.frames[k], wall_s=round(S["wall"] + time.time() - t_seg - (wall0 - wall0), 2),
+                fr = dict(k=k, sha256=host.tool.frames[k], wall_s=round(wall0 + time.time() - t_seg, 2),
                           seg_wall_s=round(time.time() - t_seg, 2), tokens=S["n_em"])
                 if self.on_frame:
                     self.on_frame(fr)

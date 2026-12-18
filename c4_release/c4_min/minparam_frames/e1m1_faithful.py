@@ -13,6 +13,9 @@ batch is ff 00, as refvm_dump's KeyHost).  The scripted file equals doom_e1m1.ba
 """
 from __future__ import annotations
 
+import os as _os
+for _k in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+    _os.environ.setdefault(_k, "4")
 import argparse
 import hashlib
 import json

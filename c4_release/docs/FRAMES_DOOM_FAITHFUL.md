@@ -28,7 +28,7 @@ shared with another long run (L5b self-emulation) during every run below.
 |---|---|
 | native frame reference `frref` (C step loop; the Python tools answer requests) | == `doom_frames.Ref` on the **whole** title stream: 3,568,231,241 tokens, stream sha256 `1f0f57b5…`, memory digest `97df136f…` equal; ~1G tokens/s vs 7.0M tokens/s |
 | title boot → HALT, fp64 `cc937c27`, GPU | **exact**: 3,568,231,241 tokens, 101,949,464 steps, HALT; stdout `f2a03561…`, title line `2e883404…`; stream hash `78623616…` == the reference's; decode 1,153 s (3.10M tok/s) + 200 s CPU prefill |
-| title boot → HALT, fp32 `8b5d4fe1`, GPU | (§2) |
+| title boot → HALT, fp32 `8b5d4fe1`, GPU | **exact**: same 3,568,231,241 tokens, HALT, stdout, title line and stream hash; decode 1,161 s (3.07M tok/s) + 149 s CPU prefill |
 | faithful E1M1 frame reference (`doom_fidelity.c4img` `b0737433…`, frame translation) | **26/26 == fidelity_script26_ref.json**; frame 0 at step 233,531,774; frames 1–25: 14.78M–15.63M steps (mean 15.03M ≈ 526M tokens) |
 | faithful E1M1 through the network on the GPU | (§3) |
 | lean faithful image (out + mem + loop, compact translation; no `fix0`) | 26/26 scripted == faithful reference; walk_7 and combat_7 **1,100/1,100** each == refvm on the faithful image; **7.85M steps ≈ 275M tokens per frame** (scripted mean) |
@@ -66,15 +66,15 @@ u16 local ids; `doom_gpu title-refhash` computes the same hash from the referenc
 
 | | fp64 `cc937c27` | fp32 `8b5d4fe1` |
 |---|---|---|
-| tokens verified, every one == reference | **3,568,231,241** (101,949,464 steps), HALT | |
-| stdout sha256 / title line | `f2a03561…` / `2e883404…` (== c4vm32) | |
-| stream hash | `78623616…` == reference stream hash | |
-| requests / mid-run input rows | 1,456 / 1,015,546 | |
-| decode wall / rate | 1,153 s / **3.10M tokens/s** (88.5K steps/s) | |
-| time split | GPU 899 s, host token processing 190 s, draft (frref) 61 s | |
-| CPU prefill | 200 s | |
-| live cache rows at HALT | 2,909,342 | |
-| peak GPU memory | 14.5 GiB (chunk 2.1M rows) | |
+| tokens verified, every one == reference | **3,568,231,241** (101,949,464 steps), HALT | **3,568,231,241** (101,949,464 steps), HALT |
+| stdout sha256 / title line | `f2a03561…` / `2e883404…` (== c4vm32) | `f2a03561…` / `2e883404…` |
+| stream hash | `78623616…` == reference stream hash | `78623616…` |
+| requests / mid-run input rows | 1,456 / 1,015,546 | 1,456 / 1,015,546 |
+| decode wall / rate | 1,153 s / **3.10M tokens/s** (88.5K steps/s) | 1,161 s / **3.07M tokens/s** (87.8K steps/s) |
+| time split | GPU 899 s, host token processing 190 s, draft (frref) 61 s | GPU 852 s, host 225 s, draft 81 s |
+| CPU prefill | 200 s | 149 s |
+| live cache rows at HALT | 2,909,342 | 2,909,342 |
+| peak GPU memory | 14.5 GiB (chunk 2.1M rows) | 12.6 GiB |
 
 The CPU runs of the same builds (`~/c4_runs/frames_doom/{fp64,fp32}`, docs/FRAMES_DOOM.md §7)
 are left running as the independent check; at the time of writing they were at ~1.0–1.1G tokens
@@ -160,7 +160,17 @@ those pixels are heap-shift invariant, and they are equal here too). Through the
 
 ## 5. A keyboard read through the network
 
-(§ to be filled.)
+In the faithful run of §3.4 every frame is detected at an fd-0 READ: the network emits the request
+frame (`TOOL_CALL`), the host reads the call's arguments from the memory the network's tokens
+wrote, takes the bytes by the keys-mode rule, and feeds `result word + bytes` as input rows at
+the next reserved positions; the result stub (`RD`) then copies them into Doom's buffer through
+the network's own LI/SI frames. The reads at frames 1–7 deliver the idle batch
+`02000000 ff00`. The read that detects frame 8 (token 4,209,093,455 after the seed, step
+353,791,588) delivers **`04000000 00ae ff00`** — 4 bytes, a key-down of RIGHT (0xae) and the end
+marker, the script's batch 8 — and frame 9, the first frame rendered after it, equals native
+linuxdoom (`fidelity_script26_ref.json`). The delivered bytes are also checked equal to the
+reference's at every request. Later reads deliver the other scripted events (key-up RIGHT at
+batch 12, UP, LEFT, FIRE); their frames are in §3.4.
 
 ## 6. What remains
 
