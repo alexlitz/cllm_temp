@@ -73,7 +73,7 @@ frame network. 0.5B column: `SELFHOST_05B_LEVELS.md` (branch `feat/selfhost-05b-
 |---|---|---|---|---|
 | **L1** compile a program | **PASS** 3/3 [^l1r] | **PASS** 3/3 [^l1r] | **PASS** 3/3 [^l1f] | **PASS** 3/3 [^l1f] |
 | **L2** compile the compiler | **PASS** 22,455,206 steps [^l2r] | **PASS** 22,455,206 steps [^l2r] | **PASS** (GPU verifier): 1,049,360,306 tokens / 29,981,723 steps exact, listing == compiler32 (sha `429054a9…`), 3,341 s, 314K tok/s [^l2fgpu] | bounded build: **FAIL at the fp32 position horizon** [^l2f32]; **unbounded build: PASS** (GPU verifier): 1,049,360,306 tokens exact, listing == compiler32 (sha `429054a9…`), 3,481 s, 301K tok/s [^l2fgpu] |
-| **L3a** machine-made C1 compiles programs | **PASS** 3/3 [^l3r] | **PASS** 3/3 [^l3r] | **PASS** 3/3 (GPU verifier): machine-made C1, linked with compiler32's symbol table (host assist) [^l2fgpu] | — (not run) |
+| **L3a** machine-made C1 compiles programs | **PASS** 3/3 [^l3r] | **PASS** 3/3 [^l3r] | **PASS** 3/3 (GPU verifier): machine-made C1, linked with compiler32's symbol table (host assist) [^l2fgpu] | **PASS** 3/3 (GPU verifier, unbounded build `b0b4387d`): C1 made by the fp32 network, linked with compiler32's symbol table (host assist) [^l3af32] |
 | **L3b** C1 compiles itself, C2 == C1 | **PASS** C2 == C1 [^l3r] | **PASS** C2 == C1, 22,455,206 steps, 14,865 s [^l3b32] | — [^l3f] | — |
 | **L4** no host compiler after the seed | **PASS** [^l4r] | **PASS** 3/3 [^l4r32] | — [^l3f] | — |
 | **L5a** mechanism-form self-simulation, depth 1 | **PASS** 10 programs [^l5a] | **PASS** 8 programs [^l5a] | — not built [^l5a] | — not built |
@@ -171,6 +171,9 @@ diverges. Bounded builds unchanged: frames fp64 / fp32 one-liner re-run PROVEN, 
 [^l5b]: §6.2 (blockers), §6.3 (built: `SELFSIM_L5B.md`).
 
 [^l2fgpu]: *[draft — AI-written, pending review]* §11 (GPU frame verifier, 2026-12-17).
+[^l3af32]: *[draft — AI-written, pending review]* §11.2 (2026-12-18): fp32 selfio L2 on the c4-24bit libc
+    (1,152,598,896 tokens exact, listing == compiler32), then L3a with that C1: 816,411 / 3,439,381 /
+    3,933,756 tokens exact, listings == compiler32, exits 42 / 10 / 45.
 
 ## 3. Verifier for the long runs (`analysis/selfhost_levels/chain_verify.py`)
 
@@ -464,10 +467,35 @@ fp64 frames and compiles the three programs.
 * L3b and L4 on frames.
 * A link without compiler32's symbols. That needs the compiler to print its symbol table, or marker
   immediates in the libc (as the placeholder already is).
-* fp32 L3a.
 
 The wall time is set by the Python reference draft (~11.8K steps/s), not by the network. The CPU
 driver's rate on the same run is 7K tok/s (1 thread).
+
+### 11.2 fp32 L3a (2026-12-18)
+
+*[draft — AI-written, pending review]* Branch `wave8/fp32-frames-l3a-e1m1`. Same driver, same flags as
+§11.1, on the fp32 **unbounded** I/O build `b0b4387d` (`--kind fp32 --unbounded --libc-c4`), cuda:1
+(RTX A5000; cuda:0 was busy with another job). Nothing in the driver or the build was changed.
+
+1. **fp32 selfio L2** (`results/frames_fp32_selfio_gpu_unb_libcc4.json`): the fp32 network runs the c4-24bit
+   seed C0 (7,183 instructions) on the compiler's own compile_io source. **PROVEN: 1,152,598,896 tokens /
+   32,931,397 steps, every token == reference**, HALT; the listing parsed from the network's stdout ==
+   compiler32 (7,174 words, 464 data bytes, listing sha `eb5629a4…`). Stream `d8a03149…`, the same as the
+   fp64 run (two exact runs of the same reference). 2,363 s wall, 488K tok/s (GPU 386 s, Python reference
+   draft 1,892 s, host 35 s); cache ≤ 136,982 rows, peak GPU 5.59 GiB.
+2. **fp32 L3a** (`results/frames_fp32_{oneliner,ifelse,loop}_gpu_unb_l3a.json`): `--compiler-from` that fp32
+   result, so C1 is the listing **the fp32 network printed**, decoded with the signed-24 rule. The link takes
+   the symbol table from compiler32 (**host assist**, recorded in `link_assist`). Linked C1 differs from
+   linked C0 in the one `IMM24` instruction, as on fp64.
+
+| program | tokens, every one == reference | steps | listing | compiled program (CPU `core.Runner`) | wall | stream hash |
+|---|---|---|---|---|---|---|
+| one-liner | 816,411 | 23,326 | == compiler32 (5 words) | exit 42 | 52.0 s (kernel build included) | `0d41b625…` |
+| if/else | 3,439,381 | 98,268 | == compiler32 (34 words) | exit 10 | 9.3 s | `5dd9645a…` |
+| loop | 3,933,756 | 112,393 | == compiler32 (39 words) | exit 45 | 10.7 s | `a8f5ad69…` |
+
+The three stream hashes and listing hashes equal the fp64 L3a runs' (§11.1). Not done on fp32 F: L3b, L4
+(the same symbol-table blocker as fp64).
 
 ## 10. Files and commits
 
