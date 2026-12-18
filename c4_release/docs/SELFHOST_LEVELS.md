@@ -73,9 +73,9 @@ frame network. 0.5B column: `SELFHOST_05B_LEVELS.md` (branch `feat/selfhost-05b-
 |---|---|---|---|---|
 | **L1** compile a program | **PASS** 3/3 [^l1r] | **PASS** 3/3 [^l1r] | **PASS** 3/3 [^l1f] | **PASS** 3/3 [^l1f] |
 | **L2** compile the compiler | **PASS** 22,455,206 steps [^l2r] | **PASS** 22,455,206 steps [^l2r] | **PASS** (GPU verifier): 1,049,360,306 tokens / 29,981,723 steps exact, listing == compiler32 (sha `429054a9…`), 3,341 s, 314K tok/s [^l2fgpu] | bounded build: **FAIL at the fp32 position horizon** [^l2f32]; **unbounded build: PASS** (GPU verifier): 1,049,360,306 tokens exact, listing == compiler32 (sha `429054a9…`), 3,481 s, 301K tok/s [^l2fgpu] |
-| **L3a** machine-made C1 compiles programs | **PASS** 3/3 [^l3r] | **PASS** 3/3 [^l3r] | **PASS** 3/3 (GPU verifier), **no host link**: C1 from the network's own L2 listing (host-free seed, §12) [^hf]; earlier: 3/3 with compiler32's symbol table (host assist, §11.1) | FP32_L3A |
-| **L3b** C1 compiles itself, C2 == C1 | **PASS** C2 == C1 [^l3r] | **PASS** C2 == C1, 22,455,206 steps, 14,865 s [^l3b32] | **PASS** (GPU verifier, unbounded build): 901,932,921 tokens exact, C2 == C1 == compiler32, 2,495 s [^hf] | FP32_L3B |
-| **L4** no host compiler after the seed | **PASS** [^l4r] | **PASS** 3/3 [^l4r32] | **PASS** 3/3 (C2 compiles one-liner / if-else / loop, exits 42 / 10 / 45) [^hf] | FP32_L4 |
+| **L3a** machine-made C1 compiles programs | **PASS** 3/3 [^l3r] | **PASS** 3/3 [^l3r] | **PASS** 3/3 (GPU verifier), **no host link**: C1 from the network's own L2 listing (host-free seed, §12) [^hf]; earlier: 3/3 with compiler32's symbol table (host assist, §11.1) | **PASS** 3/3 (GPU verifier, unbounded build `b0b4387d`), no host link [^hf] |
+| **L3b** C1 compiles itself, C2 == C1 | **PASS** C2 == C1 [^l3r] | **PASS** C2 == C1, 22,455,206 steps, 14,865 s [^l3b32] | **PASS** (GPU verifier, unbounded build): 901,932,921 tokens exact, C2 == C1 == compiler32, 2,495 s [^hf] | **PASS** (GPU, unbounded): 901,932,921 tokens exact, C2 == C1 == compiler32, 2,568 s [^hf] |
+| **L4** no host compiler after the seed | **PASS** [^l4r] | **PASS** 3/3 [^l4r32] | **PASS** 3/3 (C2 compiles one-liner / if-else / loop, exits 42 / 10 / 45) [^hf] | **PASS** 3/3, exits 42 / 10 / 45 [^hf] |
 | **L5a** mechanism-form self-simulation, depth 1 | **PASS** 10 programs [^l5a] | **PASS** 8 programs [^l5a] | — not built [^l5a] | — not built |
 | **L5a** depth 2 | — not run [^l5a] | — | — | — |
 | **L5b** literal float forward | — | — | **PASS** fp64 on fp64, targets imm2 + addsi [^l5b] | **PASS** fp32 (unbounded build) on itself, imm2 + addsi [^l5b] |
@@ -537,7 +537,17 @@ the independent check. The host roles are those of §12.1.
 **Rates and budget.** Measured prefix: 365–380K tok/s from the first 10M tokens. Each long run (L2, L3b) is
 0.90·10^9 tokens and took ~40 min. The reference draft (Python `io05b_oracle`) takes ~60% of the wall time.
 
-**fp32 (unbounded build).** FP32_RESULT
+**fp32 (unbounded build).** Same chain on the fp32 unbounded build `b0b4387d` (`hostfree_chain.sh fp32`):
+* **L2**: 901,932,921 tokens exact, C1 == C0, 2,656 s (340K tok/s, cache ≤ 128,274 rows, peak GPU 1.97 GiB).
+* **L3a**: 3/3.
+* **L3b**: 901,932,921 tokens exact, C2 == C1, 2,568 s.
+* **L4**: 3/3, exits 42 / 10 / 45.
+
+The stream hashes are identical to fp64's at every stage (`a7126324…` for L2 / L3b; `677f22c1…`, `9e779e30…`,
+`9b880e79…` for the programs), as expected for two exact runs of the same programs. Positions reach
+9.0·10^8 > 2^24, on the unbounded build's positional lane mod 2^22, with no host rebasing. Results:
+`results/frames_fp32_*_gpu_hf_*.json`. This is independent of the other agent's host-assisted fp32 L3a (the §11.1
+link).
 
 Results files: `results/frames_fp64_*_gpu_hf_{l1,l2,l3a,l3b,l4}.json` (+ `.log`).
 
