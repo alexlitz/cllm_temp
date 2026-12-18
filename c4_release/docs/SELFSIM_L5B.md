@@ -106,11 +106,12 @@ Mutation check: the gate discriminates. Removing any one of these gives 70 – 3
 
 **Named exp** (`exp_gate.c` + `ExpRef.java`). Against Java 17 `StrictMath.exp`, bit for bit,
 with both the soft ops and the hardware ops:
-* exp64: 0 differences on 300,000 arguments (mixed ranges, random patterns, near multiples of
-  ln2/2).
-* exp32: 0 differences on 300,000 arguments.
+* exp64: 0 differences on **10,000,000** arguments (mixed ranges, random patterns, near
+  multiples of ln2/2; `results/exp64_random1e7.txt`).
+* exp32: 0 differences on **all 2^32 binary32 inputs** (exhaustive, `results/exp32_exhaustive.txt`).
+  On the same inputs, glibc `expf` differs from the named exp32 on 170,648.
 
-Against glibc `exp`, the named exp differs on 6.6% of the same arguments (all at most 1 ulp). numpy's
+Against glibc `exp`, the named exp differs on 645,987 of the 10^7 arguments (6.5%) (all at most 1 ulp). numpy's
 float64 exp equals glibc's (`l5b_exp_check`), so the named exp is **not** numpy's exp
 (§2.3).
 
