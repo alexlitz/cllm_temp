@@ -372,3 +372,11 @@ def unit_precision(spec):
     from fractions import Fraction as Fr
     return {n: ((24, Fr(2) ** 22) if d == "fp32" else (53, Fr(2) ** 51))
             for n, d in cell_plan(spec).items()}
+
+
+def compile_plan(spec):
+    """Compiled network evaluated under the dtype plan: cell_plan's 'fp32' cells in float32 (input
+    cast from the fp64 residual, fp32 magic rounding 1.5*2^23, fp32 output summed in float32 and
+    added to the residual), every other cell, attention and the residual in float64.  The weights
+    (and the fingerprint) are the spec's; only the evaluation precision differs."""
+    return spec.compile(plan=cell_plan(spec))

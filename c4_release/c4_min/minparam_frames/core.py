@@ -235,8 +235,12 @@ class Spec:
         return h.hexdigest()
 
     # -------------------------------------------------------------- compile --
-    def compile(self):
-        return Compiled(self)
+    def compile(self, plan=None):
+        """plan: None (every cell in the spec dtype) or {FFN unit name: 'fp32'|'fp64'} -- a
+        mixed-precision evaluation (llmvm-mixed, docs/LLMVM_MIXED.md section 5.2): the 'fp32'
+        cells of every FFN sublayer read the residual cast to float32, evaluate in float32
+        (round cells with 1.5*2^23) and their float32 output is added to the residual."""
+        return Compiled(self, plan=plan)
 
 
 def _vec(D, rd: Lin, idx: Dict[str, int], dtype):
@@ -249,9 +253,14 @@ def _vec(D, rd: Lin, idx: Dict[str, int], dtype):
 class Compiled:
     """Dense matrices for evaluation (built from the spec's sparse weights)."""
 
-    def __init__(self, spec: Spec):
+    def __init__(self, spec: Spec, plan=None):
         self.spec = spec
         dt = spec.dtype
+        self.plan = plan
+        if plan is not None:
+            assert not getattr(spec, "moe", None), "mixed-precision plan: MoE not supported"
+            assert dt == np.float64, "mixed-precision plan needs a float64 spec"
+            self.C32 = np.float32(1.5 * 2 ** 23)
         idx = spec.lanes
         D = len(idx)
         self.D = D
@@ -293,6 +302,16 @@ class Compiled:
                 else:
                     heads = dict(heads=[])
                 self.layers.append(("attn", heads))
+            elif plan is not None:
+                # mixed-precision plan: separate packs, so an evaluator that does not know the
+                # plan fails (KeyError on "all") instead of silently dropping cells
+                d = dict(cells=[], cells32=[])
+                for tag, pdt in (("p64", dt), ("p32", np.float32)):
+                    units = [u for u in layer if (plan[u.name] == "fp32") == (tag == "p32")]
+                    d["cells" if tag == "p64" else "cells32"] = units
+                    d[tag] = dict(all=_pack(units, D, idx, pdt),
+                                  ns=_pack([u for u in units if not u.step], D, idx, pdt))
+                self.layers.append(("ffn", d))
             else:
                 ns = [u for u in layer if not u.step]
                 d = dict(all=_pack(layer, D, idx, dt), ns=_pack(ns, D, idx, dt))
@@ -355,6 +374,26 @@ def _pack(units, D, idx, dt):
                 relu=np.nonzero(kinds == "relu")[0], sw=np.nonzero(sw)[0],
                 rnd=np.nonzero(kinds == "round")[0], lin=np.nonzero(kinds == "lin")[0],
                 sinks=sinks)
+
+
+def _units_vec(L, x, C):
+    """one row through a pack in the pack's dtype (x already in that dtype): Wout @ h"""
+    pre = L["Win"] @ x + L["b"]
+    h = np.zeros_like(pre)
+    if len(L["relu"]):
+        h[L["relu"]] = np.maximum(pre[L["relu"]], 0)
+    if len(L["lin"]):
+        h[L["lin"]] = pre[L["lin"]]
+    if len(L["rnd"]):
+        h[L["rnd"]] = (pre[L["rnd"]] + C) - C
+    if len(L["sw"]):
+        g = L["Wg"] @ x + L["bg"]
+        h[L["sw"]] = silu(g) * pre[L["sw"]]
+    for (i, Ks, kbs) in L["sinks"]:
+        lg = Ks @ x + kbs
+        m = max(x.dtype.type(0.0), lg.max())
+        h[i] = np.exp(-m) / (np.exp(-m) + np.exp(lg - m).sum())
+    return L["Wout"] @ h
 
 
 def silu(z):
@@ -556,6 +595,15 @@ class Runner:
                         delta += hd["O"] @ out
                 if delta is not None:
                     x = x + delta
+            elif "p64" in layer:            # mixed-precision plan (Compiled(plan=...))
+                which = "ns" if (fast and not self._is_step(x)) else "all"
+                L, L32 = layer["p64"][which], layer["p32"][which]
+                d64 = _units_vec(L, x, self.C) if L["H"] else None
+                d32 = _units_vec(L32, x.astype(np.float32), net.C32) if L32["H"] else None
+                if d64 is not None:
+                    x = x + d64
+                if d32 is not None:
+                    x = x + d32.astype(dt)
             else:
                 L = layer["all"]
                 if fast and not self._is_step(x):
