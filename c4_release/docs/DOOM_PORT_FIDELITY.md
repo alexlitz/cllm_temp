@@ -19,9 +19,9 @@ linuxdoom-1.10 given the same input. The visible differences:
 - French messages.
 
 A new program image, **`doom_fidelity.c4img`**, fixes this:
-- sha256 `ffc6e15a4a0c686bc3f0d246730c9e9a6bd5ca2e924582364678f7e9c9c1a251`;
-- 580,515 instructions;
-- built from the committed port source by 37 exact-anchor patches (§3).
+- sha256 `b0737433e832fcfd469412374dfcc4fb2c6e27d6105cd75b2e941fc85560b43a`;
+- 580,533 instructions;
+- built from the committed port source by 38 exact-anchor patches (§3).
 
 The committed image and its hashes are untouched and remain the reference configuration.
 
@@ -69,8 +69,8 @@ The headless `native/i_video.c` shim does two things:
 Sound and net are no-op shims (from the byod gcc reference).
 
 Checks:
-- **Determinism:** two runs give identical hashes (scripted; combat and bot_g1 at 3,000 frames,
-  §5).
+- **Determinism:** with ASLR off, two runs give identical hashes (scripted; combat and bot_g1 at
+  3,000 frames, §5).
 - **Consistency:** the native frame 0 equals the earlier gcc E1M1 frame in
   `c4_doom/.wt-byod/id_port/run_ref/e1m1_ref_frame_hex.txt` (`e956fd00…`).
 
@@ -93,7 +93,7 @@ transform. Each names the vanilla code it restores. `--list` prints them.
 |---|---|---|
 | static-init order | `init_order` | `finecosine = &finesine[2048]` ran before `finesine` was allocated, so every cosine read was garbage (flats as stripes) |
 | `&g` of a struct global lowered to `malloc` | `addr_of_struct_global` (25 globals, found mechanically) | sorted-sprite list head: **no sprite drawn**; status-bar widgets overlapped; `trace`/`strace` divlines (shooting, sight) |
-| unsigned arithmetic (§4) | `rsegs_iscale`, `angle_shift_mask`, `ucmp_*` (9), `sprite_rot`, `slopediv`, `ptrdiff_struct`, `pmap_unsigned`, `helpers` | `0xffffffff/x` = 0 (no wall texture step); signed ANG compares; rot −4..−1; out-of-arena angle reads |
+| unsigned arithmetic, pointer differences (§4) | `rsegs_iscale`, `angle_shift_mask`, `ucmp_*` (9), `sprite_rot`, `slopediv`, `ptrdiff_struct`, `sight_sector_index`, `pmap_unsigned`, `helpers` | `0xffffffff/x` = 0 (no wall texture step); signed ANG compares; rot −4..−1; out-of-arena angle reads |
 | hand-written stand-ins | `pmap_vanilla` (transpiled vanilla p_map.c from the byod link), `hulib` (hand port of hu_lib.c), `no_inline_fire`, `no_dbg_emit` | see below |
 | transpiler defects | `st_facestride`, `drawsprite_clip`, `sprclip_copy`, `rvalue_struct_assign`, `for_under_if`, `spawnplayer_cards`, `st_arms_row`, `cheats`, `ierror_varargs` | see below |
 | function-local `static` dropped | `static_display`, `static_stface`, `static_largeammo`, `fs_init` | D_Display refilled the border every frame; face state reset every tic; `&largeammo` pointed into a dead stack frame |
@@ -122,6 +122,12 @@ transform. Each names the vanilla code it restores. `--list` prints them.
 - `arms[i]` of a 2-D array was read as a single element.
 - Cheat sequences were read with an int-typed deref and stepped by 1 byte.
 - `I_Error` with extra arguments used its last argument as the format.
+- c4 scales a pointer difference only when both operands are pointer-typed; `int - int*` is a
+  byte count. Four transpiler-written or assemble-patched differences divided a byte count by a
+  word count. One of them is P_CheckSight's sector index: assemble_interactive 5h.26 wrote it, so
+  every reject-matrix lookup read a wrong bit. The bot_g1 trace found it at frame 634: a barrel
+  blast that damages the player in native did nothing in the port. A scan of every
+  `(x - array) / N` in the port found no other case.
 
 **Strings:**
 - The French `dstrings` branch was compiled. 169 literals are replaced, by macro, from `gcc -E` of
@@ -163,8 +169,8 @@ Each site is mapped to the port by function and token overlap. The table is in
 
 | status | sites | meaning |
 |---|---|---|
-| fixed:<patch> | 92 | changed by the named patch (15 patches) |
-| idiom | 79 | the port line already used the mask / sign-flip / scaled difference |
+| fixed:<patch> | 94 | changed by the named patch (16 patches) |
+| idiom | 77 | the port line already used the mask / sign-flip / scaled difference |
 | range:<reason> | 99 | signed and unsigned agree on every value the operands can take; the reason is recorded per site |
 | word-storage | 83 | a u8 value held in a word slot in the port (struct field or variable): no char load |
 | unreached | 66 | the function never ran in any validation run (§5); listed, not patched |
@@ -194,9 +200,32 @@ uninitialised-stack-read detector, a crash ring buffer, coverage and a malloc ca
 `tools/classify.py` compares the image with native frame by frame. For every differing frame it
 checks whether all differing pixels are UB pixels (§5.2).
 
-### 5.1 Frames vs native (fidelity image `ffc6e15a…`)
+### 5.1 Frames vs native (fidelity image `b0737433…`)
 
-@@VALIDATION@@
+Log: `results/validation_log.txt`; per-trace JSON: `results/classify_*.json`. Native runs with
+ASLR off (`setarch -R`). Vanilla's out-of-block reads (§5.2) otherwise read different bytes from
+run to run.
+
+| input | frames | equal | UB-only | other |
+|---|---|---|---|---|
+| scripted (26 committed-input frames) | 26 | **26** | 0 | 0 |
+| walk:7 | 3,000 | 2,948 | 52 | **0** |
+| combat:7 | 3,000 | 2,991 | 9 | **0** |
+| turns:7 | 3,000 | **3,000** | 0 | 0 |
+| idle | 3,000 | **3,000** | 0 | 0 |
+| combat:11 (soak log) | 3,000 | 2,990 | 10 | **0** |
+| bot_g1 (reactive bot) | 3,000 | 2,984 | 16 | **0** |
+| cheat test (iddqd, idkfa) | 60 | 58 | 2 | 0 |
+
+The key logs cover batches 0–1,099. Later frames get the idle batch.
+
+| gate | result |
+|---|---|
+| heap shift +512 B / +64 KiB (combat:7, combat:11, bot_g1, walk:7; 3,000 frames each) | 8/8 runs: all 3,000 frames identical to the unshifted image |
+| rebuild of the image (shift 0) | byte-identical |
+| native determinism, two runs (combat:7, bot_g1) | 3,000/3,000 equal each |
+| uninitialised stack reads (refvm `FID_UNINIT`, 1,100 frames, combat:7 and bot_g1) | 0 |
+| I_Error during any run | none |
 
 ### 5.2 The remaining differing frames: vanilla undefined behaviour
 
@@ -238,7 +267,8 @@ R_DrawColumn's RANGECHECK. The message is garbage because of the I_Error varargs
 committed image the same input reads outside the arena.
 
 On the fidelity image it runs 3,000 frames with no I_Error, and its frames equal native apart from
-UB-only frames (table above). The varargs defect is fixed by `ierror_varargs`: 49 calls are routed
+16 UB-only frames. The trace also found `sight_sector_index` (§3): the build before that patch
+diverged at frame 634. The varargs defect is fixed by `ierror_varargs`: 49 calls are routed
 to arity-matched `I_Error1/2/3`.
 
 ## 6. What remains, and why

@@ -213,16 +213,17 @@ patch("ptrdiff_struct",
       "p_mobj.c P_XYMovement `(unsigned)((mo->state - states) - S_PLAY_RUN1) < 4` (state_t = 7 "
       "words: the player's run animation was never stopped); p_floor.c EV_DoFloor "
       "`side->sector - sectors` (sector_t = 24 words); p_inter.c P_KillMobj frags[player - players] "
-      "(player_t = 74 words).  (G_DeathMatchSpawnPlayer's deathmatch_p is a char* stepped by 10 bytes "
+      "(player_t = 74 words).  NB: c4 scales a difference only when BOTH operands are pointer-typed; "
+      "`int - int*` is a BYTE difference, so the loaded field is cast to (int *) first.  (G_DeathMatchSpawnPlayer's deathmatch_p is a char* stepped by 10 bytes "
       "against an int* array: deathmatch-only, not reachable in this single-player build; listed only)",
       subs=[("\tif ( player&&(int)((((int *)(player[0]))[25] - states)- 150) < 4)",
-             f"\tif ( player&&{U('((((int *)(player[0]))[25] - states) / 7)- 150', '<', '4')})"),
+             f"\tif ( player&&{U('((((int *)(((int *)(player[0]))[25])) - states) / 7)- 150', '<', '4')})"),
             ("if (((int *)((getSide(secnum,i,0))))[5]-sectors == secnum)",
-             "if (((((int *)((getSide(secnum,i,0))))[5]-sectors) / 24) == secnum)"),
+             "if ((((int *)(((int *)((getSide(secnum,i,0))))[5])-sectors) / 24) == secnum)"),
             ("((((int *)(source[33])) + 28))[target[33]-players]++;",
-             "((((int *)(source[33])) + 28))[(target[33]-players) / 74]++;"),
+             "((((int *)(source[33])) + 28))[(((int *)target[33])-players) / 74]++;"),
             ("((((int *)(target[33])) + 28))[target[33]-players]++;",
-             "((((int *)(target[33])) + 28))[(target[33]-players) / 74]++;")])
+             "((((int *)(target[33])) + 28))[(((int *)target[33])-players) / 74]++;")])
 
 # ---------------------------------------------------------------------------------------------
 # D. Gameplay deviations injected by the port's own assembly (assemble_interactive.py) that
@@ -1191,6 +1192,15 @@ def _ierror_fn(src):
 
 
 patch("ierror_varargs", "variadic I_Error calls -> arity-matched wrappers", fn=_ierror_fn)
+
+
+patch("sight_sector_index",
+      "p_sight.c P_CheckSight `s1 = (t1->subsector->sector - sectors)`: assemble_interactive 5h.26 "
+      "wrote `(((int*)t1[13])[0] - sectors) / 24`, but `int - int*` is a BYTE difference in c4, so "
+      "s1/s2 were 8x too large and every reject-matrix lookup read the wrong bit (monster sight, "
+      "radius-attack damage through walls).  Found by the bot_g1 trace (barrel blast, frame 634)",
+      subs=[("    s1 = ((((int *)(t1[13]))[0] - sectors)) / 24;\n    s2 = ((((int *)(t2[13]))[0] - sectors)) / 24;",
+             "    s1 = (((int *)(((int *)(t1[13]))[0])) - sectors) / 24;\n    s2 = (((int *)(((int *)(t2[13]))[0])) - sectors) / 24;")])
 
 
 def apply(src, ids):

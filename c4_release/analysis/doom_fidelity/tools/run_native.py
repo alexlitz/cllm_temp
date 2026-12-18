@@ -12,7 +12,9 @@ if "--save" in sys.argv:
 home = tempfile.mkdtemp(prefix="doomhome_")
 env = dict(os.environ, HOME=home, DOOM_KEYS=os.path.abspath(keys), DOOM_FRAMES=str(n))
 env.pop("DOOMWADDIR", None)
-p = subprocess.Popen([binp], cwd=waddir, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+# ASLR off: vanilla reads some bytes outside their objects (UB); with a randomised heap those
+# bytes, and so a few pixels, would change from run to run
+p = subprocess.Popen(["setarch", os.uname().machine, "-R", binp], cwd=waddir, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
 frames = []
 log = []
 for line in p.stdout:

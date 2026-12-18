@@ -49,7 +49,7 @@ SPECIFIC = {  # (file, line) -> status, for single sites inside functions with m
     ("m_cheat.c", 59): "fixed:cheats", ("m_cheat.c", 62): "fixed:cheats", ("m_cheat.c", 66): "fixed:cheats",
     ("m_cheat.c", 68): "fixed:cheats", ("m_cheat.c", 86): "fixed:cheats", ("m_cheat.c", 90): "fixed:cheats",
     ("m_cheat.c", 91): "fixed:cheats", ("m_cheat.c", 94): "fixed:cheats", ("m_cheat.c", 96): "fixed:cheats",
-    ("p_map.c", 511): "idiom", ("p_maputl.c", 692): "idiom", ("p_sight.c", 313): "idiom", ("p_sight.c", 314): "idiom",
+    ("p_map.c", 511): "idiom", ("p_maputl.c", 692): "idiom", ("p_sight.c", 313): "fixed:sight_sector_index", ("p_sight.c", 314): "fixed:sight_sector_index",
     ("r_plane.c", 245): "idiom", ("r_plane.c", 376): "idiom", ("r_plane.c", 378): "idiom", ("r_plane.c", 380): "idiom",
     ("r_plane.c", 382): "idiom", ("r_things.c", 796): "idiom",
     ("p_setup.c", 288): "idiom",                      # __rd16: unsigned 16-bit read

@@ -25,7 +25,7 @@ try:
     if diff:
         env = dict(os.environ, HOME=str(tmp), DOOM_KEYS=str(keys), DOOM_FRAMES=str(max(diff) + 1),
                    FID_UBLOG=str(tmp / "ub.txt"))
-        subprocess.run(["/tmp/doom_fid_native/linuxdoom_ubcheck"], cwd=W, env=env, stdout=subprocess.DEVNULL,
+        subprocess.run(["setarch", os.uname().machine, "-R", "/tmp/doom_fid_native/linuxdoom_ubcheck"], cwd=W, env=env, stdout=subprocess.DEVNULL,
                        stderr=subprocess.DEVNULL)
         ub = {}
         if (tmp / "ub.txt").exists():

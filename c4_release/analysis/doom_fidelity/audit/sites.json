@@ -2179,7 +2179,7 @@
   "port_line_committed": 22797,
   "port_text_committed": "if (((int *)((getSide(secnum,i,0))))[5]-sectors == secnum)",
   "port_line_fidelity": 23956,
-  "port_text_fidelity": "if (((((int *)((getSide(secnum,i,0))))[5]-sectors) / 24) == secnum)",
+  "port_text_fidelity": "if ((((int *)(((int *)((getSide(secnum,i,0))))[5])-sectors) / 24) == secnum)",
   "reached": false,
   "status": "fixed:ptrdiff_struct"
  },
@@ -2218,7 +2218,7 @@
   "port_line_committed": 23594,
   "port_text_committed": "((((int *)(source[33])) + 28))[target[33]-players]++;",
   "port_line_fidelity": 24753,
-  "port_text_fidelity": "((((int *)(source[33])) + 28))[(target[33]-players) / 74]++;",
+  "port_text_fidelity": "((((int *)(source[33])) + 28))[(((int *)target[33])-players) / 74]++;",
   "reached": true,
   "status": "fixed:ptrdiff_struct"
  },
@@ -2231,7 +2231,7 @@
   "port_line_committed": 23594,
   "port_text_committed": "((((int *)(source[33])) + 28))[target[33]-players]++;",
   "port_line_fidelity": 24753,
-  "port_text_fidelity": "((((int *)(source[33])) + 28))[(target[33]-players) / 74]++;",
+  "port_text_fidelity": "((((int *)(source[33])) + 28))[(((int *)target[33])-players) / 74]++;",
   "reached": true,
   "status": "fixed:ptrdiff_struct"
  },
@@ -3024,9 +3024,9 @@
   "port_line_committed": 28440,
   "port_text_committed": "s1 = ((((int *)(t1[13]))[0] - sectors)) / 24;",
   "port_line_fidelity": 29606,
-  "port_text_fidelity": "s1 = ((((int *)(t1[13]))[0] - sectors)) / 24;",
+  "port_text_fidelity": "s1 = (((int *)(((int *)(t1[13]))[0])) - sectors) / 24;",
   "reached": true,
-  "status": "idiom"
+  "status": "fixed:sight_sector_index"
  },
  {
   "vanilla": "p_sight.c:314",
@@ -3037,9 +3037,9 @@
   "port_line_committed": 28441,
   "port_text_committed": "s2 = ((((int *)(t2[13]))[0] - sectors)) / 24;",
   "port_line_fidelity": 29607,
-  "port_text_fidelity": "s2 = ((((int *)(t2[13]))[0] - sectors)) / 24;",
+  "port_text_fidelity": "s2 = (((int *)(((int *)(t2[13]))[0])) - sectors) / 24;",
   "reached": true,
-  "status": "idiom"
+  "status": "fixed:sight_sector_index"
  },
  {
   "vanilla": "p_sight.c:320",

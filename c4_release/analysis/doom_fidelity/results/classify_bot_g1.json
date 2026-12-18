@@ -1,0 +1,93 @@
+{
+ "trace": "bot_g1",
+ "frames": 3000,
+ "compared": 3000,
+ "equal": 2984,
+ "differing": 16,
+ "port_frames": 3000,
+ "native_frames": 3000,
+ "classes": {
+  "198": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "314": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "409": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "415": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "481": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "625": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "738": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "1018": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "1634": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "1649": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "1764": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "1782": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "1962": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "2144": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "2789": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "2881": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  }
+ },
+ "ub_frames": 16,
+ "diff_frames": 0
+}

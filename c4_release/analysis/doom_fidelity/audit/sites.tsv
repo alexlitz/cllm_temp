@@ -166,11 +166,11 @@ p_enemy.c:1435	A_SkullAttack	index	range:table index produced by a masked >> ANG
 p_enemy.c:1483	A_PainShootSkull	shr	idiom	False	21755	22914	an = angle >> ANGLETOFINESHIFT;	an = (((angle) >> (19)) & (8191));
 p_enemy.c:1489	A_PainShootSkull	index	range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)	False	21761	22920	x = actor->x + FixedMul (prestep, finecosine[an]);	x = actor[3] + FixedMul (prestep, finecosine[an]);
 p_enemy.c:1490	A_PainShootSkull	index	range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)	False	21762	22921	y = actor->y + FixedMul (prestep, finesine[an]);	y = actor[4] + FixedMul (prestep, finesine[an]);
-p_floor.c:415	EV_DoFloor	ptrdiff	fixed:ptrdiff_struct	False	22797	23956	if (getSide(secnum,i,0)->sector-sectors == secnum)	if (((((int *)((getSide(secnum,i,0))))[5]-sectors) / 24) == secnum)
+p_floor.c:415	EV_DoFloor	ptrdiff	fixed:ptrdiff_struct	False	22797	23956	if (getSide(secnum,i,0)->sector-sectors == secnum)	if ((((int *)(((int *)((getSide(secnum,i,0))))[5])-sectors) / 24) == secnum)
 p_floor.c:520	EV_BuildStairs	ptrdiff	unreached	False	22843	24002	newsecnum = tsec-sectors;	int newsecnum;
 p_floor.c:526	EV_BuildStairs	ptrdiff	unreached	False	22843	24002	newsecnum = tsec - sectors;	int newsecnum;
-p_inter.c:690	P_KillMobj	ptrdiff	fixed:ptrdiff_struct	True	23594	24753	source->player->frags[target->player-players]++;	((((int *)(source[33])) + 28))[(target[33]-players) / 74]++;
-p_inter.c:703	P_KillMobj	ptrdiff	fixed:ptrdiff_struct	True	23594	24753	target->player->frags[target->player-players]++;	((((int *)(source[33])) + 28))[(target[33]-players) / 74]++;
+p_inter.c:690	P_KillMobj	ptrdiff	fixed:ptrdiff_struct	True	23594	24753	source->player->frags[target->player-players]++;	((((int *)(source[33])) + 28))[(((int *)target[33])-players) / 74]++;
+p_inter.c:703	P_KillMobj	ptrdiff	fixed:ptrdiff_struct	True	23594	24753	target->player->frags[target->player-players]++;	((((int *)(source[33])) + 28))[(((int *)target[33])-players) / 74]++;
 p_inter.c:829	P_DamageMobj	shr	fixed:angle_shift_mask	True	23673	24832	ang >>= ANGLETOFINESHIFT;	int ang;
 p_inter.c:830	P_DamageMobj	index	fixed:angle_shift_mask	True	23728	24887	target->momx += FixedMul (thrust, finecosine[ang]);	target[18] = (target[18]) + (FixedMul (thrust, finecosine[ang]));
 p_inter.c:831	P_DamageMobj	index	fixed:angle_shift_mask	True	23729	24888	target->momy += FixedMul (thrust, finesine[ang]);	target[19] = (target[19]) + (FixedMul (thrust, finesine[ang]));
@@ -231,8 +231,8 @@ p_setup.c:366	P_LoadLineDefs	div	range:sizeof/struct-size division or bound: bot
 p_setup.c:445	P_LoadSideDefs	div	range:sizeof/struct-size division or bound: both operands small and non-negative	True	27897	29061	numsides = W_LumpLength (lump) / sizeof(mapsidedef_t);	numsides = W_LumpLength (lump) / 30;
 p_sight.c:278	P_CrossBSPNode	u8	word-storage	True	28406	29572	if (!P_CrossBSPNode (bsp->children[side]) )	if (((P_CrossBSPNode(((bsp + 12))[side])) == 0))
 p_sight.c:289	P_CrossBSPNode	u8	word-storage	True	28417	29583	return P_CrossBSPNode (bsp->children[side^1]);	return P_CrossBSPNode (((bsp + 12))[side^1]);
-p_sight.c:313	P_CheckSight	ptrdiff	idiom	True	28440	29606	s1 = (t1->subsector->sector - sectors);	s1 = ((((int *)(t1[13]))[0] - sectors)) / 24;
-p_sight.c:314	P_CheckSight	ptrdiff	idiom	True	28441	29607	s2 = (t2->subsector->sector - sectors);	s2 = ((((int *)(t2[13]))[0] - sectors)) / 24;
+p_sight.c:313	P_CheckSight	ptrdiff	fixed:sight_sector_index	True	28440	29606	s1 = (t1->subsector->sector - sectors);	s1 = (((int *)(((int *)(t1[13]))[0])) - sectors) / 24;
+p_sight.c:314	P_CheckSight	ptrdiff	fixed:sight_sector_index	True	28441	29607	s2 = (t2->subsector->sector - sectors);	s2 = (((int *)(((int *)(t2[13]))[0])) - sectors) / 24;
 p_sight.c:320	P_CheckSight	u8	range:signed byte & bitnum (a single bit 1..128) has the same truth value as the unsigned byte	True	28447	29613	if (rejectmatrix[bytenum]&bitnum)	if (rejectmatrix[bytenum]&bitnum)
 p_telept.c:96	EV_Teleport	ptrdiff	unreached	False	30524	31692	if (sector-sectors != i )	if (__brk0 == 0 && __cont0 == 0) { if (((sector - sectors) / 24) != i )
 p_telept.c:113	EV_Teleport	shr	idiom	False	30536	31704	an = m->angle >> ANGLETOFINESHIFT;	if (__brk0 == 0 && __cont0 == 0) { an = (((m[8]) >> (19)) & (8191)); }
