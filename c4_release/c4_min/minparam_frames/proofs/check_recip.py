@@ -48,13 +48,16 @@ def main():
     ap.add_argument("--unbounded", action="store_true",
                     help="the unbounded build (periodic position lane, capped memory distance)")
     ap.add_argument("--doom", action="store_true", help="the Doom variant (FRAMES_DOOM.md)")
+    ap.add_argument("--in-wrap", action="store_true",
+                    help="with --io --unbounded: the opt-in input-row index wrap (in_wrap=True)")
     args = ap.parse_args()
     from c4_min.minparam_frames import fp64 as M
     if args.doom:
         spec = M.build(io="tool", signed_divmod=True, unbounded=True, fetch24=True, ext_io=True)
         print("build", spec.fingerprint()[:8], flush=True)
     else:
-        spec = M.build(io=args.io, unbounded=args.unbounded)
+        spec = M.build(io=args.io, unbounded=args.unbounded, in_wrap=True if args.in_wrap else None)
+        print("build", spec.fingerprint()[:8], flush=True)
     units = [u for L in spec.sub[1::2] for u in L]
     pwl = [u for u in units if u.role == "ln_pwl"]
     sink = [u for u in units if u.role == "recip_sink"]

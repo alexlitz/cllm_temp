@@ -79,7 +79,12 @@ def main():
     ap.add_argument("--doom", action="store_true",
                     help="the Doom variant (FRAMES_DOOM.md) vs its bounded build; the extra "
                          "in_wrap cells make INIDX = (P - PIN - 1) mod POS_MOD (checked in U3)")
+    ap.add_argument("--in-wrap", action="store_true",
+                    help="(with --io) the non-Doom unbounded I/O build with the opt-in in_wrap "
+                         "cells (frame.build_frame_front in_wrap=True) vs its bounded build")
     args = ap.parse_args()
+    wrap = args.doom or args.in_wrap
+    assert not args.in_wrap or args.io, "--in-wrap needs --io"
     if args.kind == "fp64":
         from c4_min.minparam_frames import fp64 as M
     elif args.kind == "mixed":
@@ -93,7 +98,8 @@ def main():
         spec = M.build(unbounded=True, **kw)
     else:
         base = M.build(io=args.io)
-        spec = M.build(io=args.io, unbounded=True)
+        spec = M.build(io=args.io, unbounded=True, in_wrap=True if args.in_wrap else None)
+    assert ("NEGX" in spec.lanes) == wrap
     dt = spec.dtype
     Mod = spec.pos_mod
     fails = []
@@ -144,9 +150,9 @@ def main():
                 out[sig(c, i, ix, strip and isinstance(c, Head) and c.role == "memory")] += 1
         return out
     if [canon(l) for l in base.lanes] != [canon(l) for l in spec.lanes if not
-                                          (args.doom and l == "NEGX")]:
+                                          (wrap and l == "NEGX")]:
         fails.append(("U2", "lane order"))
-    if args.doom:       # NEGX is created between existing lanes: compare by name
+    if wrap:            # NEGX is created between existing lanes: compare by name
         def cells(s, strip):
             out = Counter()
             for i, L in enumerate(s.sub):
@@ -164,8 +170,8 @@ def main():
     role_of = lambda k: json.loads(k)[-1]["role"]
     extra_roles = Counter(role_of(k) for k in extra.elements())
     missing_roles = Counter(role_of(k) for k in missing.elements())
-    allowed = {"distdeta", "distdetb", "distdetc"} | ({"in_wrap", "in_addr"} if args.doom else set())
-    if (missing and (not args.doom or dict(missing_roles) != {"in_addr": 1})) or \
+    allowed = {"distdeta", "distdetb", "distdetc"} | ({"in_wrap", "in_addr"} if wrap else set())
+    if (missing and (not wrap or dict(missing_roles) != {"in_addr": 1})) or \
             set(extra_roles) - allowed:
         fails.append(("U2 diff", dict(missing=dict(missing_roles), extra=dict(extra_roles))))
     for a, b in (("embed", "embed"), ("unembed", "unembed"), ("out_ids", "out_ids")):
@@ -198,7 +204,7 @@ def main():
             if not np.array_equal(D[f"D_{d}"], want):
                 fails.append(("U3 D", d, lo))
         lo = hi
-    if args.io and args.doom:
+    if args.io and wrap:
         # INIDX = x + M*NEGX, NEGX = relu(-x) - relu(-x-1), x = P - PIN - 1: for EVERY integer
         # x in (-M, M) (every pair P, PIN of rows mod M), in exact integer arithmetic on the
         # real cell constants (all integers; partial sums < 2^24): INIDX == x mod M
@@ -303,7 +309,8 @@ def main():
                                                                dt(mem[0].rho) * dt(mem[0].dcap)),
                      U=U)
     print("U5", rep["U5"], "fails", len(fails), flush=True)
-    tag = f"{args.kind}{' io-' + args.io if args.io else ''}{' Doom variant' if args.doom else ''}"
+    tag = f"{args.kind}{' io-' + args.io if args.io else ''}{' Doom variant' if args.doom else ''}" \
+          f"{' in_wrap (INIDX mod 2^22)' if args.in_wrap else ''}"
     if fails:
         print("PROOF_RESULT: REFUTED", tag, fails[:5])
         return 1
