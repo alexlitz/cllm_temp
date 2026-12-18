@@ -1,0 +1,321 @@
+{
+ "what": "corpus",
+ "kind": "mixed-plan",
+ "shard": "1/2",
+ "fingerprint": "1b63ba6770c464a7",
+ "evaluator": "gpu_frames2.GpuFrameRunner2 (doom_gpu.make_runner) teacher-forced",
+ "plan_fp32_cells": 864,
+ "dev": "cuda:1",
+ "rows": {
+  "1047": {
+   "tokens": 841,
+   "rows": 1174,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "1": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "1072": {
+   "tokens": 246,
+   "rows": 408,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "151": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "1009": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "1007": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "1027": {
+   "tokens": 141,
+   "rows": 231,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "1032": {
+   "tokens": 71,
+   "rows": 125,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "1030": {
+   "tokens": 526,
+   "rows": 796,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "1006": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "1013": {
+   "tokens": 71,
+   "rows": 125,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "1001": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "801": {
+   "tokens": 281,
+   "rows": 389,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "876": {
+   "tokens": 281,
+   "rows": 389,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "851": {
+   "tokens": 281,
+   "rows": 389,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "826": {
+   "tokens": 281,
+   "rows": 389,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "576": {
+   "tokens": 596,
+   "rows": 803,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "551": {
+   "tokens": 386,
+   "rows": 539,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "651": {
+   "tokens": 701,
+   "rows": 962,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "676": {
+   "tokens": 701,
+   "rows": 962,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "601": {
+   "tokens": 596,
+   "rows": 803,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "626": {
+   "tokens": 526,
+   "rows": 715,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "901": {
+   "tokens": 2486,
+   "rows": 2891,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "401": {
+   "tokens": 246,
+   "rows": 363,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "351": {
+   "tokens": 246,
+   "rows": 363,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "376": {
+   "tokens": 246,
+   "rows": 363,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "426": {
+   "tokens": 491,
+   "rows": 689,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "476": {
+   "tokens": 2626,
+   "rows": 2896,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "501": {
+   "tokens": 7106,
+   "rows": 7484,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "526": {
+   "tokens": 7106,
+   "rows": 7484,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "451": {
+   "tokens": 14946,
+   "rows": 15333,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "201": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "101": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "951": {
+   "tokens": 1086,
+   "rows": 1356,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "976": {
+   "tokens": 1366,
+   "rows": 1699,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "701": {
+   "tokens": 561,
+   "rows": 876,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "726": {
+   "tokens": 3116,
+   "rows": 3494,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "776": {
+   "tokens": 5461,
+   "rows": 5821,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "751": {
+   "tokens": 4061,
+   "rows": 4376,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "51": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "276": {
+   "tokens": 596,
+   "rows": 803,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "251": {
+   "tokens": 316,
+   "rows": 451,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "301": {
+   "tokens": 876,
+   "rows": 1155,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  },
+  "326": {
+   "tokens": 596,
+   "rows": 803,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "verdict": "pass"
+  }
+ },
+ "seconds": 36.2,
+ "gpu_peak_gib": 0.057
+}

@@ -41,14 +41,19 @@ def build_net(kind, moe=False):
     """the Doom variant build; moe=True: its MoE organisation (moe.py, opt-in)."""
     if kind == "fp64":
         from . import fp64 as M
-    elif kind == "mixed":
+    elif kind in ("mixed", "mixed-plan"):
         from . import mixed as M
-    else:
+    elif kind == "fp32":
         from . import fp32 as M
+    else:
+        raise KeyError(kind)
     spec = M.build(io="tool", signed_divmod=True, unbounded=True, fetch24=True, ext_io=True)
     if moe:
         from .moe import moe_spec
         spec = moe_spec(spec)
+    if kind == "mixed-plan":            # fp32-designated cells evaluated in float32 (LLMVM_MIXED.md §5.5)
+        assert not moe
+        return spec, M.compile_plan(spec)
     return spec, spec.compile()
 
 
@@ -329,7 +334,7 @@ def log(out_dir, msg, verbose):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", choices=("fp64", "fp32", "mixed"), default="fp64")
+    ap.add_argument("--kind", choices=("fp64", "fp32", "mixed", "mixed-plan"), default="fp64")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--chunk", type=int, default=35 * 32)
     ap.add_argument("--ckpt-every", type=float, default=1800.0)

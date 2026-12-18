@@ -157,25 +157,38 @@ class GpuFrameRunner2:
                 self.L.append(dict(kind="attn", heads=heads))
             else:
                 self.caches.append(None)
-                d = dict(kind="ffn")
-                for which in ("all", "ns"):
-                    g = G[which]
-                    if g is None:
-                        d[which] = None
-                        continue
-                    P = layer[which]
-                    Win = SpLin(g["WinT"], g["inl"], self.dev, P["b"])
-                    Wg = SpLin(g["WgT"], g["inl"], self.dev, P["bg"]) if g["WgT"] is not None else None
-                    Wo = SpLin(g["WoutT"], np.arange(g["WoutT"].shape[0]), self.dev)
-                    nnz += Win.nnz + (Wg.nnz if Wg else 0) + Wo.nnz
-                    sinks = []
-                    for (i, Ks, kbs) in P["sinks"]:
-                        lanes = np.nonzero(np.any(Ks != 0, axis=0))[0]
-                        sinks.append((i, SpLin(Ks[:, lanes].T, lanes, self.dev, kbs)))
-                    d[which] = dict(Win=Win, Wg=Wg, Wo=Wo, outl=T(g["outl"]), H=P["H"],
-                                    relu=T(P["relu"]), sw=T(P["sw"]), rnd=T(P["rnd"]), lin=T(P["lin"]),
-                                    sinks=sinks)
-                self.L.append(d)
+
+                def part(Gp, Lp, x32=False):
+                    nonlocal nnz
+                    d = {}
+                    for which in ("all", "ns"):
+                        g = Gp[which]
+                        if g is None:
+                            d[which] = None
+                            continue
+                        P = Lp[which]
+                        # fp32 part: its input lanes are gathered and cast once (X32 = X[inl]),
+                        # so its weights index X32 rows
+                        inl = np.arange(len(g["inl"])) if x32 else g["inl"]
+                        Win = SpLin(g["WinT"], inl, self.dev, P["b"])
+                        Wg = SpLin(g["WgT"], inl, self.dev, P["bg"]) if g["WgT"] is not None else None
+                        Wo = SpLin(g["WoutT"], np.arange(g["WoutT"].shape[0]), self.dev)
+                        nnz += Win.nnz + (Wg.nnz if Wg else 0) + Wo.nnz
+                        sinks = []
+                        for (i, Ks, kbs) in P["sinks"]:
+                            assert not x32, "sink cell in the fp32 part"
+                            lanes = np.nonzero(np.any(Ks != 0, axis=0))[0]
+                            sinks.append((i, SpLin(Ks[:, lanes].T, lanes, self.dev, kbs)))
+                        d[which] = dict(Win=Win, Wg=Wg, Wo=Wo, outl=T(g["outl"]), H=P["H"],
+                                        relu=T(P["relu"]), sw=T(P["sw"]), rnd=T(P["rnd"]), lin=T(P["lin"]),
+                                        sinks=sinks, inl=T(g["inl"]) if x32 else None)
+                    return d
+                if G.get("plan"):           # mixed-precision plan (core.Compiled(plan=...))
+                    self.L.append(dict(kind="ffn", parts=[
+                        (part(G["p64"], layer["p64"]), self.C, None),
+                        (part(G["p32"], layer["p32"], x32=True), float(net.C32), torch.float32)]))
+                else:
+                    self.L.append(dict(kind="ffn", parts=[(part(G, layer), self.C, None)]))
         self.U = SpLin(cpu.UT, cpu.Ul, self.dev, net.ub)
         self.out_ids = T(net.out_ids)
         self.nnz = nnz
@@ -409,29 +422,42 @@ class GpuFrameRunner2:
 
     def _ffn(self, L, X):
         stepm = X[self.step_idx] != 0
+        sel = (("all", torch.nonzero(stepm).squeeze(1)), ("ns", torch.nonzero(~stepm).squeeze(1)))
         upd = []
-        for which, rows in (("all", torch.nonzero(stepm).squeeze(1)), ("ns", torch.nonzero(~stepm).squeeze(1))):
-            g = L[which]
-            if g is None or rows.numel() == 0:
-                continue
-            allrows = rows.shape[0] == X.shape[1]
-            cols = None if allrows else rows
-            pre = g["Win"](X, cols)                          # (H, n)
-            h = torch.zeros_like(pre)
-            if g["relu"].numel():
-                h[g["relu"]] = torch.clamp(pre[g["relu"]], min=0.0)
-            if g["lin"].numel():
-                h[g["lin"]] = pre[g["lin"]]
-            if g["rnd"].numel():
-                h[g["rnd"]] = (pre[g["rnd"]] + self.C) - self.C
-            if g["sw"].numel():
-                gg = g["Wg"](X, cols)
-                h[g["sw"]] = (gg / (1.0 + torch.exp(-gg))) * pre[g["sw"]]
-            for (i, Ks) in g["sinks"]:
-                lg = Ks(X, cols)                             # (nkeys, n)
-                m = torch.clamp(lg.max(dim=0).values, min=0.0)
-                h[i] = torch.exp(-m) / (torch.exp(-m) + torch.exp(lg - m.unsqueeze(0)).sum(dim=0))
-            upd.append((rows, allrows, g["outl"], g["Wo"](h)))
+        for d, C, cast in L["parts"]:
+            for which, rows in sel:
+                g = d[which]
+                if g is None or rows.numel() == 0:
+                    continue
+                allrows = rows.shape[0] == X.shape[1]
+                cols = None if allrows else rows
+                if cast is not None:
+                    # mixed-precision plan, fp32 part: the cells' input lanes cast to float32,
+                    # evaluated in float32, float32 output cast back and added to the residual
+                    Xp = (X[g["inl"]] if allrows else X[g["inl"].unsqueeze(1), rows.unsqueeze(0)]).to(cast)
+                    Xp = Xp.contiguous()
+                    pcols = None
+                else:
+                    Xp, pcols = X, cols
+                pre = g["Win"](Xp, pcols)                    # (H, n)
+                h = torch.zeros_like(pre)
+                if g["relu"].numel():
+                    h[g["relu"]] = torch.clamp(pre[g["relu"]], min=0.0)
+                if g["lin"].numel():
+                    h[g["lin"]] = pre[g["lin"]]
+                if g["rnd"].numel():
+                    h[g["rnd"]] = (pre[g["rnd"]] + C) - C
+                if g["sw"].numel():
+                    gg = g["Wg"](Xp, pcols)
+                    h[g["sw"]] = (gg / (1.0 + torch.exp(-gg))) * pre[g["sw"]]
+                for (i, Ks) in g["sinks"]:
+                    lg = Ks(Xp, pcols)                       # (nkeys, n)
+                    m = torch.clamp(lg.max(dim=0).values, min=0.0)
+                    h[i] = torch.exp(-m) / (torch.exp(-m) + torch.exp(lg - m.unsqueeze(0)).sum(dim=0))
+                out = g["Wo"](h)
+                if cast is not None:
+                    out = out.to(X.dtype)
+                upd.append((rows, allrows, g["outl"], out))
         for rows, allrows, outl, d in upd:
             e = ext()
             if e is not None:
