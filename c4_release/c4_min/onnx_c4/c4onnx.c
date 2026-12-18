@@ -88,6 +88,157 @@ int fe_relu(int *r, int *a) {
 }
 int fe_from_int(int *r, int i) { if (FD) return f64_from_int(r, i); r[0] = f32_from_int(i); return 0; }
 
+
+/* ------------------------------------------------------------------ Sqrt / Cos / Sin -------- */
+/* For the llmvm-qwen2.5-0.5b step graph (export_qwen05b.py): RMSNorm's Sqrt and RoPE's Cos / Sin.
+ * f32_sqrt: correctly rounded binary32 square root (bit-by-bit integer root of the scaled
+ *   significand, remainder as sticky bit, then the library's round-to-nearest-even pack).
+ * f32_trig: (float) cos / sin computed in binary64 with fdlibm 5.3's argument reduction
+ *   (e_rem_pio2.c, the medium path: three-part pi/2, valid for |x| < 2^19 * pi/2) and kernels
+ *   (k_sin.c, k_cos.c), every operation one f64_* call in the source's order, then rounded to
+ *   binary32.  Larger |x| (positions past ~823,000 in the RoPE angle) stop the runtime. */
+int *TRIG; int *TW;
+int init_trig() {
+  TRIG = malloc(4 * 48); TW = malloc(4 * 64);
+  f64_set(TRIG + 0, 1841940611, 1071931184);   /* invpio2 = 0.6366197723675814 */
+  f64_set(TRIG + 2, 1413480448, 1073291771);   /* pio2_1 = 1.5707963267341256 */
+  f64_set(TRIG + 4, 442655537, 1037087841);    /* pio2_1t = 6.077100506506192e-11 */
+  f64_set(TRIG + 6, 442499072, 1037087841);    /* pio2_2 = 6.077100506303966e-11 */
+  f64_set(TRIG + 8, 771977331, 1000544650);    /* pio2_2t = 2.0222662487959506e-21 */
+  f64_set(TRIG + 10, 771751936, 1000544650);   /* pio2_3 = 2.0222662487111665e-21 */
+  f64_set(TRIG + 12, 622873025, 964395930);    /* pio2_3t = 8.4784276603689e-32 */
+  f64_set(TRIG + 14, 1431655753, -1077586603); /* S1 = -0.16666666666666632 */
+  f64_set(TRIG + 16, 286324902, 1065423121);   /* S2 = 0.00833333333332249 */
+  f64_set(TRIG + 18, 432103893, -1087766112);  /* S3 = -0.0001984126982985795 */
+  f64_set(TRIG + 20, 1471282813, 1053236707);  /* S4 = 2.7557313707070068e-06 */
+  f64_set(TRIG + 22, -1976853269, -1101339162);/* S5 = -2.5050760253406863e-08 */
+  f64_set(TRIG + 24, 1523570044, 1038473530);  /* S6 = 1.58969099521155e-10 */
+  f64_set(TRIG + 26, 1431655756, 1067799893);  /* C1 = 0.0416666666666666 */
+  f64_set(TRIG + 28, 381768055, -1084833428);  /* C2 = -0.001388888888887411 */
+  f64_set(TRIG + 30, 432739728, 1056571808);   /* C3 = 2.480158728947673e-05 */
+  f64_set(TRIG + 32, -2137238867, -1097695665);/* C4 = -2.7557314351390663e-07 */
+  f64_set(TRIG + 34, -1112231484, 1042411166); /* C5 = 2.087572321298175e-09 */
+  f64_set(TRIG + 36, -1098368812, -1112999191);/* C6 = -1.1359647557788195e-11 */
+  f64_set(TRIG + 38, 0, 1071644672);           /* half = 0.5 */
+  f64_set(TRIG + 40, 0, 1072693248);           /* one = 1.0 */
+  f64_set(TRIG + 42, 0, 1070727168);           /* 0.28125 */
+  return 0;
+}
+
+int f32_sqrt(int a) {
+  int s; int e; int f; int m; int E; int hi; int lo; int rem; int root; int b; int pr; int p; int sd; int tr;
+  s = lsr(a, 31); e = (a >> 23) & 255; f = a & 8388607;
+  if (e == 255) { if (f || s) return 2143289344; return a; }     /* NaN, sqrt(-inf); +inf */
+  if ((a & 2147483647) == 0) return a;                           /* +-0 */
+  if (s) return 2143289344;                                      /* negative: NaN */
+  if (e == 0) { sd = clz32(f) - 8; e = 1 - sd; f = (f << sd) & 8388607; }
+  m = f | 8388608;                                               /* value = m * 2^(e - 150) */
+  E = e - 150;
+  if (E & 1) { m = m << 1; E = E - 1; }
+  hi = m >> 4; lo = m << 28;                                     /* R = m * 2^28, < 2^54 */
+  rem = 0; root = 0; b = 26;
+  while (b >= 0) {
+    if (2 * b >= 32) pr = (hi >> (2 * b - 32)) & 3; else pr = lsr(lo, 2 * b) & 3;
+    rem = (rem << 2) | pr;
+    tr = (root << 2) | 1;
+    if (rem >= tr) { rem = rem - tr; root = (root << 1) | 1; } else root = root << 1;
+    b = b - 1;
+  }
+  p = 26; if (root < (1 << 26)) p = 25;                          /* root = floor(sqrt(R)) in [2^25, 2^27) */
+  return f32_rp(0, p + (E - 28) / 2 + 126, (root << (30 - p)) | (rem != 0));
+}
+
+int dk_sin(int *r, int *x, int *y, int iy) {    /* fdlibm __kernel_sin(x, y, iy) */
+  int *z; int *v; int *q; int *t; int *u;
+  z = TW + 20; v = TW + 22; q = TW + 24; t = TW + 26; u = TW + 28;
+  if ((x[1] & 2147483647) < 1044381696) { if (f64_to_int(x) == 0) { r[0] = x[0]; r[1] = x[1]; return 0; } }
+  f64_mul(z, x, x); f64_mul(v, z, x);
+  f64_mul(q, z, TRIG + 24); f64_add(q, TRIG + 22, q);
+  f64_mul(q, z, q); f64_add(q, TRIG + 20, q);
+  f64_mul(q, z, q); f64_add(q, TRIG + 18, q);
+  f64_mul(q, z, q); f64_add(q, TRIG + 16, q);                   /* r = S2+z*(S3+z*(S4+z*(S5+z*S6))) */
+  if (iy == 0) { f64_mul(t, z, q); f64_add(t, TRIG + 14, t); f64_mul(t, v, t); return f64_add(r, x, t); }
+  f64_mul(t, TRIG + 38, y); f64_mul(u, v, q); f64_sub(t, t, u);  /* half*y - v*r */
+  f64_mul(t, z, t); f64_sub(t, t, y);                            /* z*(..) - y */
+  f64_mul(u, v, TRIG + 14); f64_sub(t, t, u);                    /* (..) - v*S1 */
+  return f64_sub(r, x, t);
+}
+
+int dk_cos(int *r, int *x, int *y) {            /* fdlibm __kernel_cos(x, y) */
+  int *z; int *q; int *t; int *u; int *hz; int *qx; int ix;
+  z = TW + 30; q = TW + 32; t = TW + 34; u = TW + 36; hz = TW + 38; qx = TW + 40;
+  ix = x[1] & 2147483647;
+  if (ix < 1044381696) { if (f64_to_int(x) == 0) { r[0] = TRIG[40]; r[1] = TRIG[41]; return 0; } }
+  f64_mul(z, x, x);
+  f64_mul(q, z, TRIG + 36); f64_add(q, TRIG + 34, q);
+  f64_mul(q, z, q); f64_add(q, TRIG + 32, q);
+  f64_mul(q, z, q); f64_add(q, TRIG + 30, q);
+  f64_mul(q, z, q); f64_add(q, TRIG + 28, q);
+  f64_mul(q, z, q); f64_add(q, TRIG + 26, q);
+  f64_mul(q, z, q);                                              /* r = z*(C1+z*(C2+...+z*C6)) */
+  f64_mul(t, z, q); f64_mul(u, x, y); f64_sub(t, t, u);          /* z*r - x*y */
+  if (ix < 1070805811) {                                         /* |x| < 0.3 (0x3FD33333) */
+    f64_mul(u, TRIG + 38, z); f64_sub(u, u, t); return f64_sub(r, TRIG + 40, u);
+  }
+  if (ix > 1072234496) { qx[0] = TRIG[42]; qx[1] = TRIG[43]; }  /* 0x3fe90000: qx = 0.28125 */
+  else { qx[0] = 0; qx[1] = ix - 2097152; }                     /* x/4 */
+  f64_mul(hz, TRIG + 38, z); f64_sub(hz, hz, qx);
+  f64_sub(u, TRIG + 40, qx);                                     /* a = one - qx */
+  f64_sub(hz, hz, t);
+  return f64_sub(r, u, hz);
+}
+
+int f32_trig(int a, int want_cos) {             /* (float) cos(a) or sin(a), a binary32 */
+  int *x; int *y0; int *y1; int *r; int *w; int *fn; int *t; int *o; int hx; int ix; int n; int j; int i; int neg;
+  x = TW; y0 = TW + 2; y1 = TW + 4; r = TW + 6; w = TW + 8; fn = TW + 10; t = TW + 12; o = TW + 14;
+  f32_to_f64(x, a);
+  hx = x[1]; ix = hx & 2147483647;
+  if (ix >= 2146435072) return 2143289344;                       /* inf, NaN: NaN */
+  if (ix <= 1072243195) {                                        /* |x| <= pi/4 (0x3fe921fb) */
+    y1[0] = 0; y1[1] = 0;
+    if (want_cos) dk_cos(o, x, y1); else dk_sin(o, x, y1, 0);
+    return f64_to_f32(o);
+  }
+  if (ix > 1094263291) { printf("Cos/Sin: |x| >= 2^19 * pi/2 not supported\n"); exit(8); }   /* 0x413921fb */
+  neg = hx < 0;
+  t[0] = x[0]; t[1] = ix;                                        /* |x| */
+  f64_mul(w, t, TRIG + 0); f64_add(w, w, TRIG + 38); n = f64_to_int(w);
+  f64_from_int(fn, n);
+  f64_mul(w, fn, TRIG + 2); f64_sub(r, t, w);                    /* r = t - fn*pio2_1 (exact) */
+  f64_mul(w, fn, TRIG + 4);                                      /* w = fn*pio2_1t */
+  j = ix >> 20;
+  f64_sub(y0, r, w);
+  i = j - ((y0[1] >> 20) & 2047);
+  if (i > 16) {                                                  /* 2nd iteration, good to 118 bits */
+    t[0] = r[0]; t[1] = r[1];
+    f64_mul(w, fn, TRIG + 6); f64_sub(r, t, w);
+    f64_sub(o, t, r); f64_sub(o, o, w); f64_mul(w, fn, TRIG + 8); f64_sub(w, w, o);
+    f64_sub(y0, r, w);
+    i = j - ((y0[1] >> 20) & 2047);
+    if (i > 49) {                                                /* 3rd iteration, 151 bits */
+      t[0] = r[0]; t[1] = r[1];
+      f64_mul(w, fn, TRIG + 10); f64_sub(r, t, w);
+      f64_sub(o, t, r); f64_sub(o, o, w); f64_mul(w, fn, TRIG + 12); f64_sub(w, w, o);
+      f64_sub(y0, r, w);
+    }
+  }
+  f64_sub(y1, r, y0); f64_sub(y1, y1, w);
+  if (neg) { y0[1] = y0[1] ^ F_SIGN; y1[1] = y1[1] ^ F_SIGN; n = 0 - n; }
+  n = n & 3;
+  if (want_cos) {
+    if (n == 0) dk_cos(o, y0, y1);
+    else if (n == 1) { dk_sin(o, y0, y1, 1); o[1] = o[1] ^ F_SIGN; }
+    else if (n == 2) { dk_cos(o, y0, y1); o[1] = o[1] ^ F_SIGN; }
+    else dk_sin(o, y0, y1, 1);
+  } else {
+    if (n == 0) dk_sin(o, y0, y1, 1);
+    else if (n == 1) dk_cos(o, y0, y1);
+    else if (n == 2) { dk_sin(o, y0, y1, 1); o[1] = o[1] ^ F_SIGN; }
+    else { dk_cos(o, y0, y1); o[1] = o[1] ^ F_SIGN; }
+  }
+  return f64_to_f32(o);
+}
+
 /* ------------------------------------------------------------------ input bytes ----- */
 char *IN; int IN_LEN;
 int rd_u32(int p) {
@@ -116,6 +267,7 @@ int MAXT; int NT;
 int *t_nptr; int *t_nlen;          /* name: pointer into IN (as int) and length */
 int *t_dtype; int *t_rank; int *t_d0; int *t_d1; int *t_data;
 int *t_sp; int *t_nnz; int *t_spk; int *t_spj; int *t_spv;  /* sparse constant: row k, col j, value */
+int *t_sorted;                     /* sparse constant whose entries are in row-major order (row lookup by bisection) */
 int *t_const;
 int HB; int *hash_t;
 
@@ -191,6 +343,7 @@ int *n_op; int *n_nin; int *n_in; int *n_out; int *n_axis; int *n_keep; int *n_t
 int OP_ADD; int OP_SUB; int OP_MUL; int OP_DIV; int OP_MAX; int OP_MIN; int OP_MOD; int OP_NEG;
 int OP_EXP; int OP_SIG; int OP_RELU; int OP_MATMUL; int OP_TRANS; int OP_GATHER; int OP_CONCAT;
 int OP_UNSQ; int OP_CAST; int OP_WHERE; int OP_GE; int OP_RMAX; int OP_RSUM; int OP_ARGMAX; int OP_ID;
+int OP_SQRT; int OP_COS; int OP_SIN;
 
 int streq_in(int p, int n, char *s) {
   int i;
@@ -223,6 +376,9 @@ int op_code(int p, int n) {
   if (streq_in(p, n, "ReduceSum")) return OP_RSUM;
   if (streq_in(p, n, "ArgMax")) return OP_ARGMAX;
   if (streq_in(p, n, "Identity")) return OP_ID;
+  if (streq_in(p, n, "Sqrt")) return OP_SQRT;
+  if (streq_in(p, n, "Cos")) return OP_COS;
+  if (streq_in(p, n, "Sin")) return OP_SIN;
   printf("unsupported op: ");
   while (n > 0) { printf("%c", IN[p]); p = p + 1; n = n - 1; }
   printf("\n");
@@ -311,6 +467,8 @@ int parse_sparse(int end) {
     i = i + 1;
   }
   t_data[vals] = 0;
+  t_sorted[vals] = 1; i = 1;
+  while (i < n) { if (((int *)t_spk[vals])[i] < ((int *)t_spk[vals])[i - 1]) t_sorted[vals] = 0; i = i + 1; }
 }
 
 int *NODE_IN_POOL; int NIP;
@@ -351,6 +509,17 @@ int parse_node(int end) {
   if (n_op[k] == OP_ARGMAX) { if (n_keep[k] == 1) { printf("ArgMax keepdims=1 unsupported\n"); exit(6); } }
 }
 
+int parse_input(int end) {          /* GraphProto.input ValueInfoProto: register the name (an input no node reads) */
+  int f; int wt; int len;
+  while (PB_POS < end) {
+    f = pb_varint(); wt = f & 7; f = lsr(f, 3);
+    if (wt == 2) { len = pb_varint(); if (f == 1) get_tensor(PB_POS, len); PB_POS = PB_POS + len; }
+    else if (wt == 0) pb_varint();
+    else if (wt == 5) PB_POS = PB_POS + 4;
+    else if (wt == 1) PB_POS = PB_POS + 8;
+  }
+}
+
 int parse_graph(int end) {
   int f; int wt; int len; int sub;
   while (PB_POS < end) {
@@ -358,6 +527,7 @@ int parse_graph(int end) {
     if (wt == 2) {
       len = pb_varint(); sub = PB_POS + len;
       if (f == 1) parse_node(sub);
+      else if (f == 11) parse_input(sub);
       else if (f == 5) parse_tensor(sub, -1);
       else if (f == 15) parse_sparse(sub);
       PB_POS = sub;
@@ -370,8 +540,28 @@ int parse_graph(int end) {
 /* metadata_props "c4onnx.head_select" = "f0 g0 f1 g1 ..." (decimal; flag lane and dominance gap
  * per head, graph order): the host-side row-selection data, carried in the model file. */
 int MD_N; int *MD_V;
+/* metadata_props "c4onnx.qwen05b" = "readout_layer readout_group vbase anchor_base n_anchors w_tail":
+ * the step graph is llmvm-qwen2.5-0.5b (export_qwen05b.py); the driver then builds the v5 prompt and
+ * applies the v5 eviction policy (q5_* below). */
+int Q5N; int *Q5V;
+int parse_ints(int vp, int vn, int *out) {
+  int q; int n; int neg; int v; int c;
+  n = 0; q = 0;
+  while (q < vn) {
+    while (q < vn && IN[vp + q] == ' ') q = q + 1;
+    if (q < vn) {
+      neg = 0; v = 0;
+      if (IN[vp + q] == '-') { neg = 1; q = q + 1; }
+      c = IN[vp + q];
+      while (q < vn && c >= '0' && c <= '9') { v = v * 10 + (c - '0'); q = q + 1; if (q < vn) c = IN[vp + q]; }
+      if (neg) v = -v;
+      out[n] = v; n = n + 1;
+    }
+  }
+  return n;
+}
 int parse_meta(int end) {
-  int f; int wt; int len; int kp; int kn; int vp; int vn; int q; int neg; int v; int c;
+  int f; int wt; int len; int kp; int kn; int vp; int vn;
   kp = 0; kn = 0; vp = 0; vn = 0;
   while (PB_POS < end) {
     f = pb_varint(); wt = f & 7; f = lsr(f, 3);
@@ -382,25 +572,14 @@ int parse_meta(int end) {
       PB_POS = PB_POS + len;
     } else if (wt == 0) pb_varint();
   }
-  if (!streq_in(kp, kn, "c4onnx.head_select")) return 0;
-  MD_V = malloc(4 * vn + 4); MD_N = 0; q = 0;
-  while (q < vn) {
-    while (q < vn && IN[vp + q] == ' ') q = q + 1;
-    if (q < vn) {
-      neg = 0; v = 0;
-      if (IN[vp + q] == '-') { neg = 1; q = q + 1; }
-      c = IN[vp + q];
-      while (q < vn && c >= '0' && c <= '9') { v = v * 10 + (c - '0'); q = q + 1; if (q < vn) c = IN[vp + q]; }
-      if (neg) v = -v;
-      MD_V[MD_N] = v; MD_N = MD_N + 1;
-    }
-  }
+  if (streq_in(kp, kn, "c4onnx.head_select")) { MD_V = malloc(4 * vn + 4); MD_N = parse_ints(vp, vn, MD_V); }
+  if (streq_in(kp, kn, "c4onnx.qwen05b")) { Q5V = malloc(4 * vn + 4); Q5N = parse_ints(vp, vn, Q5V); }
   return 0;
 }
 
 int parse_model(int start, int end) {
   int f; int wt; int len; int sub;
-  PB_POS = start; MD_N = 0;
+  PB_POS = start; MD_N = 0; Q5N = 0;
   while (PB_POS < end) {
     f = pb_varint(); wt = f & 7; f = lsr(f, 3);
     if (wt == 2) {
@@ -495,6 +674,10 @@ int run_unary(int k, int a, int o) {
     else if (op == OP_EXP) fe_exp(O + i * w, A + i * w);
     else if (op == OP_SIG) fe_sig(O + i * w, A + i * w);
     else if (op == OP_RELU) fe_relu(O + i * w, A + i * w);
+    else if (op == OP_SQRT || op == OP_COS || op == OP_SIN) {
+      if (FD) { printf("Sqrt/Cos/Sin: binary32 graphs only\n"); exit(8); }
+      if (op == OP_SQRT) O[i] = f32_sqrt(A[i]); else O[i] = f32_trig(A[i], op == OP_COS);
+    }
     else { printf("bad unary\n"); exit(8); }
     i = i + 1;
   }
@@ -568,8 +751,14 @@ int run_gather(int k, int a, int b, int o) {
       SK = (int *)t_spk[a]; SJ = (int *)t_spj[a]; SV = (int *)t_spv[a];
       i = 0;
       while (i < ni) {
-        q = 0;
-        while (q < t_nnz[a]) { if (SK[q] == I[i]) cpy(O + (i * c + SJ[q]) * w, SV + q * w, w); q = q + 1; }
+        if (t_sorted[a]) {          /* first entry of row I[i] by bisection; same entries, same result */
+          q = 0; j = t_nnz[a];
+          while (q < j) { r = (q + j) / 2; if (SK[r] < I[i]) q = r + 1; else j = r; }
+          while (q < t_nnz[a] && SK[q] == I[i]) { cpy(O + (i * c + SJ[q]) * w, SV + q * w, w); q = q + 1; }
+        } else {
+          q = 0;
+          while (q < t_nnz[a]) { if (SK[q] == I[i]) cpy(O + (i * c + SJ[q]) * w, SV + q * w, w); q = q + 1; }
+        }
         i = i + 1;
       }
       return 0;
@@ -715,7 +904,8 @@ int run_graph() {
     else if (op == OP_WHERE) run_where(a, b, NODE_IN_POOL[n_in[k] + 2], o);
     else if (op == OP_RMAX || op == OP_RSUM) run_reduce(k, a, o);
     else if (op == OP_ARGMAX) run_argmax(a, o);
-    else if (op == OP_NEG || op == OP_EXP || op == OP_SIG || op == OP_RELU || op == OP_CAST || op == OP_ID) run_unary(k, a, o);
+    else if (op == OP_NEG || op == OP_EXP || op == OP_SIG || op == OP_RELU || op == OP_CAST || op == OP_ID
+             || op == OP_SQRT || op == OP_COS || op == OP_SIN) run_unary(k, a, o);
     else run_binary(k, a, b, o);
     k = k + 1;
   }
@@ -869,6 +1059,124 @@ int init_consts() {
   OP_ADD = 1; OP_SUB = 2; OP_MUL = 3; OP_DIV = 4; OP_MAX = 5; OP_MIN = 6; OP_MOD = 7; OP_NEG = 8;
   OP_EXP = 9; OP_SIG = 10; OP_RELU = 11; OP_MATMUL = 12; OP_TRANS = 13; OP_GATHER = 14; OP_CONCAT = 15;
   OP_UNSQ = 16; OP_CAST = 17; OP_WHERE = 18; OP_GE = 19; OP_RMAX = 20; OP_RSUM = 21; OP_ARGMAX = 22; OP_ID = 23;
+  OP_SQRT = 24; OP_COS = 25; OP_SIN = 26;
+  init_trig();
+}
+
+/* ------------------------------------------------------------------ the 0.5B v5 driver -------- */
+/* llmvm-qwen2.5-0.5b (export_qwen05b.py; metadata c4onnx.qwen05b).  Vocabulary ids are VB + the frame
+ * networks' local ids (BOS 256, END 257, markers 258..262, MEM store 263 / no store 264, MIN 265, opcode
+ * 266 + op, SEED 306, HALT 307).  The v5 prompt adds the 32 anchor tokens VB + ABASE + j after BOS.
+ * Row selection is the v5 eviction policy of c4_min/unbounded_qwen05b.BoundedVM (plain greedy loop, no
+ * I/O section; row id == position here), applied after every frame END row and, for the memory CAM
+ * group L22 g1, at the SI / SC early-key rows:
+ *   every group: rows at most W_TAIL positions old; BOS while the run is within 70 rows of the prompt;
+ *   L9 g0: the anchors only; readout group: + the anchors; L2: + the instruction entry rows;
+ *   L22 g1: (tail rows that are not superseded store keys) + the latest store key of every written byte.
+ * The latest-writer map is kept from the emitted tokens (store frames' address and value rows), as the
+ * Python host does.  The host computes no value; it only chooses which cached rows stay. */
+int VB; int Q5; int Q5_P; int Q5_SEED0; int *Q5_OP; int Q5_NCODE; int *Q5_ST; int Q5_NA; int Q5_WT; int Q5_RL; int Q5_RG;
+int *HM_K; int *HM_V; int *HM_U; int HM_CAP; int HM_N;
+
+int q5_tok(int r) { if (r < NPR) return PR[r]; return EM[r - NPR]; }
+int q5_byte(int r) { return q5_tok(r) - VB; }
+int q5_word(int r) { return q5_byte(r) | (q5_byte(r + 1) << 8) | (q5_byte(r + 2) << 16) | (q5_byte(r + 3) << 24); }
+int q5_fstart(int f) { if (f <= 0) return Q5_SEED0 + 1; return Q5_P + (f - 1) * 35; }
+int q5_op(int f) {                 /* opcode frame f executes: code[PC of frame f - 1 (or the seed)] */
+  int pc;
+  pc = q5_word(q5_fstart(f - 1) + 1) & 65535;
+  if (pc < Q5_NCODE) return Q5_OP[pc];
+  return -1;
+}
+
+int hm_find(int a) {               /* slot of address a, or -1 - (free slot) */
+  int h;
+  h = lsr(a * 1640531527, 7) & (HM_CAP - 1);
+  while (HM_U[h]) { if (HM_K[h] == a) return h; h = (h + 1) & (HM_CAP - 1); }
+  return -1 - h;
+}
+int hm_init(int cap) {
+  int i;
+  HM_CAP = cap; HM_N = 0;
+  HM_K = malloc(4 * cap); HM_V = malloc(4 * cap); HM_U = malloc(4 * cap);
+  i = 0; while (i < cap) { HM_U[i] = 0; i = i + 1; }
+}
+int hm_put(int a, int r) {         /* map a -> r; returns the previous row or -1 */
+  int h; int *K; int *V; int *U; int cap; int i;
+  if (2 * (HM_N + 1) > HM_CAP) {
+    K = HM_K; V = HM_V; U = HM_U; cap = HM_CAP;
+    hm_init(2 * cap);
+    i = 0;
+    while (i < cap) { if (U[i]) { h = -1 - hm_find(K[i]); HM_U[h] = 1; HM_K[h] = K[i]; HM_V[h] = V[i]; HM_N = HM_N + 1; } i = i + 1; }
+  }
+  h = hm_find(a);
+  if (h >= 0) { i = HM_V[h]; HM_V[h] = r; return i; }
+  h = -1 - h; HM_U[h] = 1; HM_K[h] = a; HM_V[h] = r; HM_N = HM_N + 1;
+  return -1;
+}
+int q5_key(int a, int r) {         /* row r becomes the latest key of byte a; the previous one is superseded */
+  int old;
+  old = hm_put(a, r);
+  if (old >= 0) Q5_ST[old] = 2;
+  Q5_ST[r] = 1;
+}
+
+int q5_keep(int i, int r, int now, int mode) {
+  int L; int g; int k; int st;
+  L = i / 2; g = i - 2 * L; st = Q5_ST[r];
+  k = now - r <= Q5_WT;
+  if (mode == 1) return (k && st != 2) || st == 1;           /* early-key prune of L22 g1 */
+  if (now <= Q5_P + 70) k = k || r == 0;
+  if (L == 9 && g == 0) return r >= 1 && r <= Q5_NA;
+  if (L == Q5_RL && g == Q5_RG) return k || (r >= 1 && r <= Q5_NA);
+  if (L == 2) return k || (r >= 1 + Q5_NA && r < 1 + Q5_NA + 8 * Q5_NCODE && (r - 1 - Q5_NA) % 8 == 7);
+  if (L == 22 && g == 1) return (k && st != 2) || st == 1;
+  return k;
+}
+int q5_compact(int i, int now, int mode) {
+  int r; int w; int j; int dk; int dv; int *K; int *V; int *P;
+  K = (int *)c_k[i]; V = (int *)c_v[i]; P = (int *)c_pos[i];
+  dk = h_dk[i] * W; dv = h_dv[i] * W;
+  r = 0; w = 0;
+  while (r < c_n[i]) {
+    if (q5_keep(i, P[r], now, mode)) {
+      if (w != r) {
+        P[w] = P[r];
+        j = 0; while (j < dk) { K[w * dk + j] = K[r * dk + j]; j = j + 1; }
+        j = 0; while (j < dv) { V[w * dv + j] = V[r * dv + j]; j = j + 1; }
+      }
+      w = w + 1;
+    }
+    r = r + 1;
+  }
+  c_n[i] = w;
+}
+int Q5_MAXC;
+int q5_after_row(int r) {          /* row r (a generated row) has just been fed */
+  int g; int f; int off; int op; int width; int k; int s; int stk; int i; int tot;
+  g = r - Q5_P;
+  if (g < 0) return 0;
+  f = g / 35 + 1; off = g - (f - 1) * 35;
+  op = q5_op(f);
+  if ((op == 11 && off == 9) || (op == 12 && off == 6)) {   /* SI / SC early keys: rows 6.. carry STK + k */
+    width = 4; if (op == 12) width = 1;
+    stk = q5_word(q5_fstart(f - 1) + 21);
+    s = q5_fstart(f);
+    k = 0; while (k < width) { q5_key(stk + k, s + 6 + k); k = k + 1; }
+    q5_compact(45, r, 1);
+  }
+  if (off == 34) {                                          /* frame END: latest-writer map, then evict */
+    s = q5_fstart(f);
+    if (q5_tok(s + 25) == VB + 263) {
+      width = 4; if (op == 12) width = 1;
+      stk = q5_word(s + 26);
+      k = 0; while (k < width) { q5_key(stk + k, s + 30 + k); k = k + 1; }
+    }
+    i = 0; tot = 0;
+    while (i < NH) { q5_compact(i, r, 0); tot = tot + c_n[i]; i = i + 1; }
+    if (tot > Q5_MAXC) Q5_MAXC = tot;
+  }
+  return 0;
 }
 
 int run_payload(int max_override) {
@@ -882,7 +1190,8 @@ int run_payload(int max_override) {
   t_nptr = malloc(4 * MAXT); t_nlen = malloc(4 * MAXT); t_dtype = malloc(4 * MAXT); t_rank = malloc(4 * MAXT);
   t_d0 = malloc(4 * MAXT); t_d1 = malloc(4 * MAXT); t_data = malloc(4 * MAXT); t_sp = malloc(4 * MAXT);
   t_nnz = malloc(4 * MAXT); t_spk = malloc(4 * MAXT); t_spj = malloc(4 * MAXT); t_spv = malloc(4 * MAXT);
-  t_const = malloc(4 * MAXT);
+  t_const = malloc(4 * MAXT); t_sorted = malloc(4 * MAXT);
+  i = 0; while (i < MAXT) { t_sorted[i] = 0; i = i + 1; }
   hash_t = malloc(4 * HB); i = 0; while (i < HB) { hash_t[i] = -1; i = i + 1; }
   n_op = malloc(4 * MAXN); n_nin = malloc(4 * MAXN); n_in = malloc(4 * MAXN); n_out = malloc(4 * MAXN);
   n_axis = malloc(4 * MAXN); n_keep = malloc(4 * MAXN); n_to = malloc(4 * MAXN); n_axes = malloc(4 * MAXN);
@@ -895,21 +1204,31 @@ int run_payload(int max_override) {
   if (flags & 16) printf("PARSED tensors=%d nodes=%d\n", NT, NN);
   setup_io();
   AR_CAP = 1 << 26; AR = malloc(4 * AR_CAP); AR_TOP = 0;
-  /* prompt: BOS, program, input section, SEED, seed frame */
+  /* prompt: BOS, (0.5B: 32 anchors,) program, input section, SEED, seed frame */
   PR = malloc(4 * (4194304 + XDN)); NPR = 0;
   p = 20 + olen; ncode = rd_u32(p); p = p + 4;
   nb = 2; if (flags & 1) nb = 3;
-  emit(256);
+  Q5 = Q5N >= 6; VB = 0;
+  if (Q5) {
+    Q5_RL = Q5V[0]; Q5_RG = Q5V[1]; VB = Q5V[2]; Q5_NA = Q5V[4]; Q5_WT = Q5V[5];
+    if (flags & 1) { printf("0.5B: 16-bit instruction index only\n"); exit(14); }
+    if (ncode > 65536) { printf("0.5B: more than 65,536 instructions needs code paging (not in this driver)\n"); exit(14); }
+    Q5_NCODE = ncode; Q5_OP = malloc(4 * ncode + 4);
+  }
+  emit(VB + 256);
+  if (Q5) { i = 0; while (i < Q5_NA) { emit(VB + Q5V[3] + i); i = i + 1; } }
   i = 0;
   while (i < ncode) {
     op = rd_u32(p); imm = rd_u32(p + 4); p = p + 8;
-    emit(265);
-    j = 0; while (j < nb) { emit(lsr(i, 8 * j) & 255); j = j + 1; }
-    emit(op_tok(op));
-    j = 0; while (j < 4) { emit(lsr(imm, 8 * j) & 255); j = j + 1; }
+    emit(VB + 265);
+    j = 0; while (j < nb) { emit(VB + (lsr(i, 8 * j) & 255)); j = j + 1; }
+    if (Q5) { if (op < 0 || op >= 40) { printf("0.5B: opcode %d has no token in this driver\n", op); exit(14); } Q5_OP[i] = op; emit(VB + 266 + op); }
+    else emit(op_tok(op));
+    j = 0; while (j < 4) { emit(VB + (lsr(imm, 8 * j) & 255)); j = j + 1; }
     i = i + 1;
   }
   ndata = rd_u32(p); p = p + 4;
+  if (Q5 && (ndata || XDN || (flags & 2))) { printf("0.5B: the input section (I/O builds) is not in this driver\n"); exit(14); }
   i = 0; while (i < ndata) { emit(320 + (IN[p + i] & 255)); i = i + 1; }
   p = p + ndata;
   i = 0; while (i < XDN) { emit(320 + (XD[i] & 255)); i = i + 1; }
@@ -931,16 +1250,23 @@ int run_payload(int max_override) {
     j = 0; while (j < NH) { h_flag[j] = MD_V[2 * j]; h_gap[j] = MD_V[2 * j + 1]; j = j + 1; }
   }
   if (flags & 16) printf("POLICY %d heads %d\n", POLICY, NH);
-  emit(306);
+  Q5_SEED0 = NPR;
+  emit(VB + 306);
   sp = 65536;
   i = 0;
   while (i < 5) {
-    emit(258 + i);
-    if (i == 2 || i == 3) { emit(0); emit(0); emit(1); emit(0); }
-    else { emit(0); emit(0); emit(0); emit(0); }
+    emit(VB + 258 + i);
+    if (i == 2 || i == 3) { emit(VB); emit(VB); emit(VB + 1); emit(VB); }
+    else { emit(VB); emit(VB); emit(VB); emit(VB); }
     i = i + 1;
   }
-  emit(264); i = 0; while (i < 8) { emit(0); i = i + 1; } emit(306);
+  emit(VB + 264); i = 0; while (i < 8) { emit(VB); i = i + 1; } emit(VB + 306);
+  if (Q5) {
+    if (POLICY) { printf("0.5B: head_select row selection does not apply\n"); exit(14); }
+    Q5_P = NPR; Q5_MAXC = 0;
+    Q5_ST = malloc(4 * (NPR + maxtok + 64)); i = 0; while (i < NPR + maxtok + 64) { Q5_ST[i] = 0; i = i + 1; }
+    hm_init(1024);
+  }
   /* prefill, then greedy decode */
   POS = 0; i = 0; nxt = 0;
   while (i < NPR) { nxt = step(PR[i]); i = i + 1; if (flags & 16) printf("P%d ", i); }
@@ -956,13 +1282,17 @@ int run_payload(int max_override) {
       else if (tok == 579) vis = 0;
       else if (vis && tok < 256) printf("%c", tok);
     }
-    if (tok == 307) halted = 1;
-    else nxt = step(tok);
+    if (tok == VB + 307) halted = 1;
+    else {
+      nxt = step(tok);
+      if (Q5) q5_after_row(POS - 1);
+    }
   }
   if (flags & 4) printf("\nEND prompt=%d emitted=%d halted=%d\n", NPR, n_emit, halted);
+  if (Q5 && (flags & 4)) printf("Q5 max_cached_rows=%d live_bytes=%d\n", Q5_MAXC, HM_N);
   if (halted && n_emit >= 36 && (flags & 32)) {
     j = n_emit - 36;
-    j = EM[j + 6] | (EM[j + 7] << 8) | (EM[j + 8] << 16) | (EM[j + 9] << 24);
+    j = (EM[j + 6] - VB) | ((EM[j + 7] - VB) << 8) | ((EM[j + 8] - VB) << 16) | ((EM[j + 9] - VB) << 24);
     printf("EXIT %d\n", j);
     return j;
   }
