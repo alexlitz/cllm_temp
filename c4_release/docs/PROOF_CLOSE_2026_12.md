@@ -44,7 +44,7 @@ Local smoke, assembly only (all 4 sign cases × 2 b-cases × 4 lanes, plus side 
 | `fdoom-fp32-stepcore-z3-mod-r2` | as above, MOD | **PROVEN** (346 s) | 2026-12-17 |
 | `sdm-frames-fp32-stepcore-div-r2` | signed build, DIV, with negative controls | **PROVEN** (959 s; negative controls refuted) | 2026-12-17 |
 | `sdm-frames-fp32-stepcore-mod-r2` | signed build, MOD | **PROVEN** (950 s) | 2026-12-17 |
-| `fdoom-fp32-stepcore-z3-nodiv` | Doom fp32: the 38 other opcodes | __V_FD_NODIV__ | |
+| `fdoom-fp32-stepcore-z3-nodiv` | Doom fp32: the 38 other opcodes | **PROVEN** (3,823 s; timeout lowered 28,800 → 10,800 s in pending to schedule it) | 2026-12-17 |
 | `sdm-frames-fp32-stepcore-nodiv` | signed fp32: 28 other opcodes | **PROVEN** (2,381 s) | 2026-12-17 |
 | `fdoom-fp64-stepcore-z3` | Doom fp64 `cc937c27`: 40 opcodes, signed DIV/MOD | **PROVEN** (512 s) | 2026-12-17 |
 | `sdm-frames-fp64-stepcore` | signed fp64: 30 opcodes | **PROVEN** (388 s) | 2026-12-17 |
@@ -167,4 +167,29 @@ __L2_TOTAL__
 
 ## 5. Proposed FEATURE_MATRIX edits
 
-__MATRIX__
+These are proposals only. `FEATURE_MATRIX.md` is not edited on this branch.
+
+1. **Footnote `[^frames]`.** Replace "The fp32 step-core verdict is still running." with:
+   "fp32 step core PROVEN: `mpframes-fp32-stepcore-z3-r3` (28 opcodes; its DIV/MOD were
+   INCONCLUSIVE) + `mpframes-fp32-stepcore-z3-r5-divmod` (DIV, MOD)."
+2. **Footnote `[^sdiv]`, frame builds.** Add: "fp32 signed frames step core PROVEN:
+   `sdm-frames-fp32-stepcore-nodiv` + `sdm-frames-fp32-stepcore-{div,mod}-r2` (first run
+   INCONCLUSIVE on the signed assembly query, `PROOF_CLOSE_2026_12.md` §1). fp64:
+   `sdm-frames-fp64-stepcore` PROVEN."
+3. **Doom row, frame builds (fp64 and fp32 columns).** Add: "Doom variant `cc937c27` / `8b5d4fe1`
+   (opt-in, design change not approved): step core PROVEN fp64 (`fdoom-fp64-stepcore-z3`, 40
+   opcodes); fp32 DIV/MOD PROVEN (`fdoom-fp32-stepcore-z3-{div,mod}-r2`), other 38 opcodes PROVEN
+   (`fdoom-fp32-stepcore-z3-nodiv`). Gates PASS: corpus 1,096/1,096, battery 1,334/1,334, I/O gate,
+   io05b sets 6/6. Title boot→HALT IN PROGRESS (`FRAMES_DOOM.md` §7)."
+4. **New row "ONNX" (frame networks, fp64 and fp32 columns).** "Doom-variant frame network as a
+   standard-op ONNX graph, onnxruntime with optimisations off: corpus **1,096/1,096** every
+   emitted token (fp64 and fp32). 896 programs run through the dense graph; the 200 streams
+   over 3,000 tokens (up to 293,295) run through the streaming KV-cache export, where the host
+   selects the kept rows (support + proven-exact eviction) [^pclose]. TEST, not proof."
+5. **Footnote `[^p32]` or the mixed-precision row (if `DOOM_REALTIME_2.md` is merged).**
+   "`rt2-mixed-step-z3` PROVEN by shards s0..s3of4 (all opcodes except 34..37) +
+   `rt2-mixed-units`; fp exactness holds for any reduction order in `.sum`, and only for the
+   source order of explicit operation chains."
+6. **Footnote `[^sdiv]`, 0.5B v4+signed.** "L2 signed setup: __L2_MATRIX__ (`sdm-05b-l2-*of32`;
+   six 12-06 REFUTED records void, crash window, `PROOF_CLOSE_2026_12.md` §4)."
+7. New footnote `[^pclose]`: `PROOF_CLOSE_2026_12.md`.

@@ -20,7 +20,7 @@ nothing here changes the 0.5B codec.
 |---|---|---|
 | Doom variant build | `cc937c27` (3,192 stored / 6,303 unrolled weights, 22 layers, 56 heads) | `8b5d4fe1` (3,048 / 10,782, 111 layers, 56 heads) |
 | Doom title boot → HALT, every emitted token vs the reference | IN PROGRESS: 427,332,990 / 3,568,231,241 tokens (12.0%; 12,209,514 steps) exact, no mismatch, 18 requests served, at 2026-12-17 18:21 (§7) | IN PROGRESS: 469,625,310 / 3,568,231,241 tokens (13.2%; 13,417,866 steps) exact, no mismatch, 18 requests served, at 2026-12-17 18:21 (§7) |
-| proofs (queue) | heads, unbounded-check, recip-bound, embed-unembed-exh, stepcore-z3 (40 opcodes): **PROVEN 5/5** | heads, unbounded-check, embed-unembed-exh: **PROVEN 3/3**; step core: DIV/MOD first run INCONCLUSIVE (assembly query timeout), reruns `fdoom-fp32-stepcore-z3-{div,mod}-r2` and `-nodiv` queued (`PROOF_CLOSE_2026_12.md`) |
+| proofs (queue) | heads, unbounded-check, recip-bound, embed-unembed-exh, stepcore-z3 (40 opcodes): **PROVEN 5/5** | heads, unbounded-check, embed-unembed-exh, step core (40 opcodes: `-nodiv` + `-{div,mod}-r2`): **PROVEN** |
 | gates | all queue gates PASS (§5): I/O gate 1/1, batch_u 88/88, corpus 1,096/1,096, battery 1,334/1,334, rows 3×88/88, io05b sets 6/6 | all queue gates PASS (§5): same counts as fp64 |
 
 The reference stream for the title run (the frame protocol's reference VM on the translated
@@ -183,7 +183,7 @@ corpora.
 | `fdoom-fp64-recip-bound` | **PROVEN** |
 | `fdoom-{fp64,fp32}-embed-unembed-exh`: 856 embedding rows incl. the 4 new opcode tokens; role decode incl. (MIN,8) for every dist < 2^22; emission incl. PUTCHAR output frames; input-row keys for every index < 2^21 × 3 kinds × both index placements (wrap / no wrap) | **PROVEN 2/2** |
 | `fdoom-fp64-stepcore-z3`: 40 opcodes (incl. LSEEK FSTAT GETCHAR PUTCHAR) == reference step, signed DIV/MOD, float exact, negative controls | **PROVEN** (512 s) |
-| `fdoom-fp32-stepcore-z3-{divmod,nodiv}` | `-divmod` **INCONCLUSIVE** (2,511 s: the signed assembly goal, stated with div/mod over the 32-term quotient sum, timed out at 900 s for signs (0,0)); `-nodiv` queued. Reruns with the assembly goals restated linearly (`PROOF_CLOSE_2026_12.md` §1): `fdoom-fp32-stepcore-z3-{div,mod}-r2` queued |
+| `fdoom-fp32-stepcore-z3-nodiv` (38 opcodes) + `fdoom-fp32-stepcore-z3-{div,mod}-r2` (signed DIV/MOD; negative controls) | **PROVEN** (3,823 s; 409 s, 346 s). The first `-divmod` run was INCONCLUSIVE: the signed assembly goal, stated with div/mod over the 32-term quotient sum, timed out at 900 s. The `-r2` runs restate it linearly (`PROOF_CLOSE_2026_12.md` §1); the record of the first run is kept |
 
 ## 7. The Doom runs
 
@@ -215,9 +215,8 @@ verdict on the title run is claimed until the run reaches HALT.
 
 * The two title runs (§7) must reach HALT with every token equal; then stdout sha256 and the
   framebuffer line can be compared with c4vm32 (`f2a03561…`, `2e883404…`).
-* fp32 step core: `fdoom-fp32-stepcore-z3-{div,mod}-r2` and `-nodiv` (queued). Until they pass,
-  the fp32 Doom step core is BATTERY-level for DIV/MOD (1,334/1,334 battery, corpus 1,096).
-* ONNX of the Doom builds: 896/1,096 (fp64, 3,000-token cap) and 1,032/1,096 (fp32, 8,000 cap)
-  in onnxruntime. Streaming KV-cache export for the rest: `PROOF_CLOSE_2026_12.md` §3.
+* ONNX of the Doom builds: 1,096/1,096 for both fp64 and fp32 in onnxruntime. Of these, 896
+  ran through the dense graph and 200 through the streaming KV-cache export, where the host
+  selects the cached rows (`PROOF_CLOSE_2026_12.md` §3). This is a TEST, not a proof.
 * The design change (9-token entries, four opcode tokens, reserved input positions) still needs
   the owner's approval.
