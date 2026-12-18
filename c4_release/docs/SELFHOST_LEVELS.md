@@ -73,9 +73,9 @@ frame network. 0.5B column: `SELFHOST_05B_LEVELS.md` (branch `feat/selfhost-05b-
 |---|---|---|---|---|
 | **L1** compile a program | **PASS** 3/3 [^l1r] | **PASS** 3/3 [^l1r] | **PASS** 3/3 [^l1f] | **PASS** 3/3 [^l1f] |
 | **L2** compile the compiler | **PASS** 22,455,206 steps [^l2r] | **PASS** 22,455,206 steps [^l2r] | **PASS** (GPU verifier): 1,049,360,306 tokens / 29,981,723 steps exact, listing == compiler32 (sha `429054a9…`), 3,341 s, 314K tok/s [^l2fgpu] | bounded build: **FAIL at the fp32 position horizon** [^l2f32]; **unbounded build: PASS** (GPU verifier): 1,049,360,306 tokens exact, listing == compiler32 (sha `429054a9…`), 3,481 s, 301K tok/s [^l2fgpu] |
-| **L3a** machine-made C1 compiles programs | **PASS** 3/3 [^l3r] | **PASS** 3/3 [^l3r] | **PASS** 3/3 (GPU verifier): machine-made C1, linked with compiler32's symbol table (host assist) [^l2fgpu] | — (not run) |
-| **L3b** C1 compiles itself, C2 == C1 | **PASS** C2 == C1 [^l3r] | **PASS** C2 == C1, 22,455,206 steps, 14,865 s [^l3b32] | — [^l3f] | — |
-| **L4** no host compiler after the seed | **PASS** [^l4r] | **PASS** 3/3 [^l4r32] | — [^l3f] | — |
+| **L3a** machine-made C1 compiles programs | **PASS** 3/3 [^l3r] | **PASS** 3/3 [^l3r] | **PASS** 3/3 (GPU verifier), **no host link**: C1 from the network's own L2 listing (host-free seed, §12) [^hf]; earlier: 3/3 with compiler32's symbol table (host assist, §11.1) | **PASS** 3/3 (GPU verifier, unbounded build `b0b4387d`), no host link [^hf]; also 3/3 with compiler32's symbol table (host assist; C1 from a fp32 selfio L2, 1,152,598,896 tokens exact, §11.2) [^l3af32] |
+| **L3b** C1 compiles itself, C2 == C1 | **PASS** C2 == C1 [^l3r] | **PASS** C2 == C1, 22,455,206 steps, 14,865 s [^l3b32] | **PASS** (GPU verifier, unbounded build): 901,932,921 tokens exact, C2 == C1 == compiler32, 2,495 s [^hf] | **PASS** (GPU, unbounded): 901,932,921 tokens exact, C2 == C1 == compiler32, 2,568 s [^hf] |
+| **L4** no host compiler after the seed | **PASS** [^l4r] | **PASS** 3/3 [^l4r32] | **PASS** 3/3 (C2 compiles one-liner / if-else / loop, exits 42 / 10 / 45) [^hf] | **PASS** 3/3, exits 42 / 10 / 45 [^hf] |
 | **L5a** mechanism-form self-simulation, depth 1 | **PASS** 10 programs [^l5a] | **PASS** 8 programs [^l5a] | — not built [^l5a] | — not built |
 | **L5a** depth 2 | — not run [^l5a] | — | — | — |
 | **L5b** literal float forward | — | — | **PASS** fp64 on fp64, targets imm2 + addsi [^l5b] | **PASS** fp32 (unbounded build) on itself, imm2 + addsi [^l5b] |
@@ -104,7 +104,7 @@ frame network. 0.5B column: `SELFHOST_05B_LEVELS.md` (branch `feat/selfhost-05b-
     fp32 build's stated exact-position limit (`MINPARAM_35BYTE_FRAMES.md` §1). By design: the
     fp32 frame build cannot run a 1.05·10^9-token program without position re-basing / compaction.
     Log `results/logs/frames_l2_fp32.log`.
-[^l3f]: The frame path's compiler is linked by `io05b_link.compile_io`, which rewrites PRTF/READ
+[^l3f]: (Superseded by §12, which removes the link step.) The frame path's compiler is linked by `io05b_link.compile_io`, which rewrites PRTF/READ
     sites to the neural libc using **compiler32's symbol table** (function addresses of
     `__lib_printf`, `__raw_inreq`, `main`). The machine's listing has no symbol table, so a
     machine-made C1 cannot be linked for the frames without the host compiler. Options: the
@@ -171,6 +171,10 @@ diverges. Bounded builds unchanged: frames fp64 / fp32 one-liner re-run PROVEN, 
 [^l5b]: §6.2 (blockers), §6.3 (built: `SELFSIM_L5B.md`).
 
 [^l2fgpu]: *[draft — AI-written, pending review]* §11 (GPU frame verifier, 2026-12-17).
+[^l3af32]: *[draft — AI-written, pending review]* §11.2 (2026-12-18): fp32 selfio L2 on the c4-24bit libc
+    (1,152,598,896 tokens exact, listing == compiler32), then L3a with that C1: 816,411 / 3,439,381 /
+    3,933,756 tokens exact, listings == compiler32, exits 42 / 10 / 45.
+[^hf]: *[draft — AI-written, pending review]* §12 (2026-12-18): self-contained compiler source `selfhost_hostfree.c`; the host only loads the listing (c4 loader), feeds rows and parses stdout — no symbol table, site rewriting, DLEN patch or stdlib append. New seed, so L2 was re-run: 901,932,921 tokens exact, C1 == C0.
 
 ## 3. Verifier for the long runs (`analysis/selfhost_levels/chain_verify.py`)
 
@@ -460,14 +464,120 @@ fp64 frames and compiles the three programs.
 | if/else | 3,439,381 | == compiler32 | exit 10 |
 | loop | 3,933,756 | == compiler32 | exit 45 |
 
-**Not done:**
-* L3b and L4 on frames.
-* A link without compiler32's symbols. That needs the compiler to print its symbol table, or marker
-  immediates in the libc (as the placeholder already is).
-* fp32 L3a.
+**Not done here** (all superseded on fp64 by §12): L3b and L4 on frames; a link without compiler32's symbols
+(§12 removes the link step instead). fp32 L3a with this link: done, §11.2.
 
 The wall time is set by the Python reference draft (~11.8K steps/s), not by the network. The CPU
 driver's rate on the same run is 7K tok/s (1 thread).
+
+### 11.2 fp32 L3a (2026-12-18)
+
+*[draft — AI-written, pending review]* Branch `wave8/fp32-frames-l3a-e1m1`. Same driver, same flags as
+§11.1, on the fp32 **unbounded** I/O build `b0b4387d` (`--kind fp32 --unbounded --libc-c4`), cuda:1
+(RTX A5000; cuda:0 was busy with another job). Nothing in the driver or the build was changed.
+
+1. **fp32 selfio L2** (`results/frames_fp32_selfio_gpu_unb_libcc4.json`): the fp32 network runs the c4-24bit
+   seed C0 (7,183 instructions) on the compiler's own compile_io source. **PROVEN: 1,152,598,896 tokens /
+   32,931,397 steps, every token == reference**, HALT; the listing parsed from the network's stdout ==
+   compiler32 (7,174 words, 464 data bytes, listing sha `eb5629a4…`). Stream `d8a03149…`, the same as the
+   fp64 run (two exact runs of the same reference). 2,363 s wall, 488K tok/s (GPU 386 s, Python reference
+   draft 1,892 s, host 35 s); cache ≤ 136,982 rows, peak GPU 5.59 GiB.
+2. **fp32 L3a** (`results/frames_fp32_{oneliner,ifelse,loop}_gpu_unb_l3a.json`): `--compiler-from` that fp32
+   result, so C1 is the listing **the fp32 network printed**, decoded with the signed-24 rule. The link takes
+   the symbol table from compiler32 (**host assist**, recorded in `link_assist`). Linked C1 differs from
+   linked C0 in the one `IMM24` instruction, as on fp64.
+
+| program | tokens, every one == reference | steps | listing | compiled program (CPU `core.Runner`) | wall | stream hash |
+|---|---|---|---|---|---|---|
+| one-liner | 816,411 | 23,326 | == compiler32 (5 words) | exit 42 | 52.0 s (kernel build included) | `0d41b625…` |
+| if/else | 3,439,381 | 98,268 | == compiler32 (34 words) | exit 10 | 9.3 s | `5dd9645a…` |
+| loop | 3,933,756 | 112,393 | == compiler32 (39 words) | exit 45 | 10.7 s | `a8f5ad69…` |
+
+The three stream hashes and listing hashes equal the fp64 L3a runs' (§11.1). L3b and L4 on fp32 F were done
+without a host link in §12.
+
+## 12. Frames self-host without a host link (2026-12-18)
+
+*[draft — AI-written, pending review]* Branch `selfhost-frames-l3b-l4` (off `minflop-canonical` f0b41094b).
+This section removes the host assist of §11.1 item 3. It is a new seed, so L2 was run again.
+
+### 12.1 The compiler source needs no link step
+
+`c4_min/minparam_frames/selfhost_hostfree.py` writes `selfhost_hostfree.c` (39,416 bytes, sha256 `a3d01d75…`).
+It is `system_prompt.c` with five one-line edits, plus a short input library and the stdlib, all as C text:
+
+* **Input.** The two `read(0, …)` calls become `__lib_read(0, …)`. `__lib_read` is the read section of the
+  neural libc (`io05b_libc_neural.c`), with its I/O bases written as shifts. On the frame network, READ is an
+  input *request*, not a read. `__raw_inreq` is a plain C function that runs `read(0, 0, 0)`, i.e. a READ.
+* **Output.** `printf("%c", x)` becomes `printf(x)` (2 sites). On the frame network PRTF is the raw output
+  primitive: one byte, AX & 255, and AX holds x at the PRTF.
+* **Immediates.** `IMM24 = 16777215` becomes `65535 * 256 + 255`. No immediate is then outside c4's signed 24-bit
+  field, so every generation decodes to the same program.
+* **Stdlib.** `stdlib/memory.c4` is part of the source text. No host text append is needed.
+* **Data length.** The libc's input cursor starts at DLEN, the number of data-segment rows. Before, the host
+  patched DLEN into the code. Now the program computes it, from the address of its last global `__data_end`:
+  DLEN = (&__data_end − 0x10000)/4 + 4. This uses c4's data layout: all strings first, then each global at
+  DATA_BASE + 4·(data length so far), followed by 4 zero bytes. Checked against the listing (460 = 460).
+
+What the host still does, for every generation:
+* the c4 loader: split each listing word into op and signed 24-bit imm, then `abi.tag_syscalls` (syscall argc
+  fold; LEA/ENT/ADJ ÷ 4);
+* data bytes in as T_IB rows, the source in as T_IS rows + T_IEOF;
+* building the prompt; routing tokens; parsing the decimal listing from the network's stdout.
+
+That is the R form's loader role (§1.1). The host no longer uses: a symbol table, call-site rewriting, stubs,
+the DLEN patch, or the stdlib text append. The compiler that runs at generation g ≥ 1 is exactly the listing the
+network printed at generation g − 1. `frames_selfhost_gpu.py --hostfree` asserts this: it accepts
+`--compiler-from` only from a passing `--hostfree --src selfhf` result.
+
+Reference check (`hostfree_ref_check.py`, `results/hostfree_ref_check.json`): on `io05b_oracle`, the seed
+compiles the 3 programs, listing == compiler32 (code and data), and the programs exit 42 / 10 / 45.
+
+### 12.2 Results, fp64 unbounded build `958136bd` (GPU verifier, cuda:1)
+
+Setup:
+* Evaluator: `gpu_frames2.GpuFrameRunner2`, `check=True`, (D) + (Z) eviction.
+* Every emitted token is compared with the `io05b_oracle` reference; the stream hash is as in §11.
+* Chain driver: `analysis/selfhost_levels/hostfree_chain.sh fp64`. Checkpoints go under
+  `~/c4_runs/frames_selfhost_hostfree/` (none needed a resume).
+
+| level | compiler that runs | input | tokens (every one == reference) / steps | result | stream sha (chain1M) | wall |
+|---|---|---|---|---|---|---|
+| L1 | seed C0 (compiler32 compile of the source) | one-liner | 689,046 / 19,687 | listing == compiler32; exit 42 | `677f22c1…` | 54 s |
+| **L2** | C0 | its own source (39,416 B) | **901,932,921 / 25,769,512** | listing == compiler32 == C0 (6,544 words, 460 data bytes, listing sha `9b2ec30b…`): **C1 == C0** | `a7126324a9314a24…` | 2,371 s (380K tok/s; GPU 902 s, reference draft 1,455 s); cache ≤ 128,274 rows |
+| **L3a** | C1 = the network's L2 listing | one-liner / if-else / loop | 689,046 / 2,488,396 / 2,838,081 | listing == compiler32 (5 / 34 / 39 words); exits 42 / 10 / 45 (phase 2 on the frames, CPU, every token exact) | `677f22c1…` / `9e779e30…` / `9b880e79…` | 50 / 8 / 9 s (+ phase 2) |
+| **L3b** | C1 | its own source | **901,932,921 / 25,769,512** | listing sha `9b2ec30b…` = C1's: **C2 == C1** (== C0 == compiler32, code and data) | `a7126324a9314a24…` (== L2) | 2,495 s (361K tok/s); cache ≤ 128,274 rows |
+| **L4** | C2 = the network's L3b listing | one-liner / if-else / loop | 689,046 / 2,488,396 / 2,838,081 | listing == compiler32; exits 42 / 10 / 45 (phase 2 exact) | `677f22c1…` / `9e779e30…` / `9b880e79…` | 3 / 8 / 8 s (+ phase 2) |
+
+**L4 chain.** seed C0 (compiler32, once) → L2 → C1 (the network's stdout) → L3b → C2 (the network's stdout) →
+C2 compiles the three programs → the programs run on the frame network. compiler32 is used after the seed only as
+the independent check. The host roles are those of §12.1.
+
+**Stream comparison.**
+* The L3a and L4 stream hashes equal the generation-0 L1 runs' (`677f22c1…`, and the if-else and loop
+  hashes are the same in L3a and L4).
+* The L3b stream equals L2's.
+* All of this is expected: C2 == C1 == C0 word for word, so the loaded program, the prompt and the token
+  stream are identical at every generation. The three-generation equality of streams is a direct
+  consequence of the fixed point, checked token by token.
+* The L2 stream differs from §11's `9d324271…` because the compiler and its source differ (new seed).
+* No CPU re-run of these streams was made.
+
+**Rates and budget.** Measured prefix: 365–380K tok/s from the first 10M tokens. Each long run (L2, L3b) is
+0.90·10^9 tokens and took ~40 min. The reference draft (Python `io05b_oracle`) takes ~60% of the wall time.
+
+**fp32 (unbounded build).** Same chain on the fp32 unbounded build `b0b4387d` (`hostfree_chain.sh fp32`):
+* **L2**: 901,932,921 tokens exact, C1 == C0, 2,656 s (340K tok/s, cache ≤ 128,274 rows, peak GPU 1.97 GiB).
+* **L3a**: 3/3.
+* **L3b**: 901,932,921 tokens exact, C2 == C1, 2,568 s.
+* **L4**: 3/3, exits 42 / 10 / 45.
+
+The stream hashes are identical to fp64's at every stage (`a7126324…` for L2 / L3b; `677f22c1…`, `9e779e30…`,
+`9b880e79…` for the programs), as expected for two exact runs of the same programs. Positions reach
+9.0·10^8 > 2^24, on the unbounded build's positional lane mod 2^22, with no host rebasing. Results:
+`results/frames_fp32_*_gpu_hf_*.json`. This is independent of the host-assisted fp32 L3a (the §11.1 link), which is §11.2.
+
+Results files: `results/frames_fp64_*_gpu_hf_{l1,l2,l3a,l3b,l4}.json` (+ `.log`).
 
 ## 10. Files and commits
 

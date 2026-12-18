@@ -426,6 +426,7 @@ def setup(spec, fp32, op):
     nb = {f: [f"NB_{f}_{j}" for j in range(4)] for f in regs + ["MA", "MV"]}
     targets = [l for f in nb for l in nb[f]] + ["STORE", "HALT_NEXT"] + \
               [f"BP4_b{j}" for j in range(4)] + (["PRT", "REQ"] if IO_MODE[0] else [])
+    targets += [l for l in EXTRA_EXACT[0] if l not in targets]
     stop = {"Q0"} if a64(fp32) else set()
     if fp32 and DIV_CUT[0]:
         # exactness pass for fp32 DIV/MOD: the division rounds and assembly are checked in
@@ -497,6 +498,9 @@ def check_exactness(spec, fp32, mant, rlim, timeout):
 
 CHECK_EXACT = [True]
 DIV_CUT = [False]
+# opt-in (proofs/check_mixed_outside.py): extra step-row lanes whose slices join the per-opcode
+# float-exactness certificate (check_op_exactness).  Default empty: every existing run unchanged.
+EXTRA_EXACT = [[]]
 
 
 def satisfiable(cons, timeout=60):
@@ -533,6 +537,7 @@ def check_op_exactness(spec, fp32, op, mant, rlim, timeout, case=None):
     targets = [l for f in FIELDS.values() for l in ([f + "_lo", f + "_hi"] if fp32 else [f])]
     targets += ["STORE", "HALT_NEXT"] + [f"NB_{f}_{j}" for f in list(FIELDS) for j in range(4)]
     targets += [f"BP4_b{j}" for j in range(4)]
+    targets += [l for l in EXTRA_EXACT[0] if l not in targets]
     live, dead = S.live_units(model, targets)
     # bound facts for the integer products (each proven by itself, then assumed)
     PB = {"mul_half": 65535 * 65535, "mul_byte": 255 * 255, "square": 255 * 255}

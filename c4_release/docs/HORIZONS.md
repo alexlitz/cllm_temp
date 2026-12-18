@@ -186,7 +186,8 @@ path (`frame.io_key_flags`). There are no hand-written weights:
 | `iw-*-{neural,tool}-unbounded-check`: U1–U5. U2 is cell-for-cell equal to the bounded build except the dist detectors and `{in_wrap: 2, in_addr: 1}`. U3 proves INIDX == (P − PIN − 1) mod 2^22 for all 8,388,607 raw values | PROVEN ×2 | PROVEN ×2 | PROVEN ×2 |
 | `iw-*-{neural,tool}-heads`: 55 heads select exactly one row | PROVEN ×2 | PROVEN ×2 | PROVEN ×2 |
 | `iw-*-{neural,tool}-embed-unembed-exh` (dist < 2^22; E5: input keys for every index < 2^21, in both the no-wrap and the wrap placement) | PROVEN ×2 | PROVEN ×2 | PROVEN ×2 |
-| `iw-*-{neural,tool}-stepcore-z3` (36 opcodes incl. I/O, negative controls) | PROVEN ×2 | PROVEN ×2 | not run (the mixed Doom build's step-core Z3 jobs were INCONCLUSIVE on DIV/MOD at r2, CLOSEOUT §6) |
+| `iw-*-{neural,tool}-stepcore-z3` (36 opcodes incl. I/O, negative controls) | PROVEN ×2 | PROVEN ×2 | **PROVEN ×2 in both configurations** (2026-12-18, split as the r4 Doom runs: `mixcells-iw-{neural,tool}-stepcore-{plan,allfp64}-nodivmod` (34 opcodes, negative controls refuted, 1,256–1,322 s) + `-{plan,allfp64}-divmod` (DIV, MOD; unsigned builds, so no sign-case split was needed; 31 s), given `mixcells-iw-{neural,tool}-recip` PROVEN; LLMVM_MIXED §5.6) |
+| mixed only: the 153 fp32 cells outside the step-core slice, exact under the dtype plan | — | — | **PROVEN ×2** `mixcells-iw-{neural,tool}-outside` (LLMVM_MIXED §5.6) |
 
 **Owner decision.** The fix is opt-in, so the default I/O builds still need the start-at-a-multiple-of-2^22
 rule. Making `in_wrap=True` the default for unbounded I/O builds would change the six default unbounded I/O
