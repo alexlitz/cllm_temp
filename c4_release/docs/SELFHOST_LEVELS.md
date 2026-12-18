@@ -72,7 +72,7 @@ frame network. 0.5B column: `SELFHOST_05B_LEVELS.md` (branch `feat/selfhost-05b-
 | level | fp64 R | fp32 R | fp64 F | fp32 F |
 |---|---|---|---|---|
 | **L1** compile a program | **PASS** 3/3 [^l1r] | **PASS** 3/3 [^l1r] | **PASS** 3/3 [^l1f] | **PASS** 3/3 [^l1f] |
-| **L2** compile the compiler | **PASS** 22,455,206 steps [^l2r] | **PASS** 22,455,206 steps [^l2r] | — not finished (run killed by reboot): every token exact through 210,000,000 emitted tokens (6,000,000 steps) [^l2f64] | **FAIL at the fp32 position horizon** [^l2f32] |
+| **L2** compile the compiler | **PASS** 22,455,206 steps [^l2r] | **PASS** 22,455,206 steps [^l2r] | **PASS** (GPU verifier): 1,049,360,306 tokens / 29,981,723 steps exact, listing == compiler32 (sha `429054a9…`), 3,341 s, 314K tok/s [^l2fgpu] | bounded build: **FAIL at the fp32 position horizon** [^l2f32]; unbounded build: running on GPU [^l2fgpu] |
 | **L3a** machine-made C1 compiles programs | **PASS** 3/3 [^l3r] | **PASS** 3/3 [^l3r] | — blocked: no linker without the host compiler [^l3f] | — (L2 not reached) |
 | **L3b** C1 compiles itself, C2 == C1 | **PASS** C2 == C1 [^l3r] | **PASS** C2 == C1, 22,455,206 steps, 14,865 s [^l3b32] | — [^l3f] | — |
 | **L4** no host compiler after the seed | **PASS** [^l4r] | **PASS** 3/3 [^l4r32] | — [^l3f] | — |
@@ -169,6 +169,8 @@ the long_run program on the cam_dcap=2048 test builds exact with pruning and div
 diverges. Bounded builds unchanged: frames fp64 / fp32 one-liner re-run PROVEN, 810,951 tokens
 (`frames_*_oneliner_idcheck.json`).
 [^l5b]: §6.2.
+
+[^l2fgpu]: *[draft — AI-written, pending review]* §11 (GPU frame verifier, 2026-12-17).
 
 ## 3. Verifier for the long runs (`analysis/selfhost_levels/chain_verify.py`)
 
@@ -369,8 +371,41 @@ The plain shipped `step()` runs ~430 (fp64) / ~20 (fp32) steps/s
 | F6b / S4b | self-host L2, R | PASS fp64 and fp32: 22,455,206 verified steps, listing == host == seed | TEST (one run, every step verified) |
 | F6c | self-host L3a/L3b/L4, R fp64 | PASS | TEST |
 | S4c | self-host L3a/L3b/L4, R fp32 | PASS (L3b/L4 re-run 2026-12-17) | TEST |
-| F6d | self-host L2, F fp64 | not finished (run killed by reboot): 210,000,000 tokens exact (6,000,000 steps), no mismatch | TEST |
+| F6d | self-host L2, F fp64 | PASS (GPU teacher-forced verifier, every token == reference): 1,049,360,306 tokens, listing == compiler32 | TEST (one run) |
 | S4d | self-host L2, F fp32 | FAIL at token ~16.7M (2^24 positions), by design | — |
+
+## 11. Frames self-host on the GPU (2026-12-17)
+
+*[draft — AI-written, pending review]* Branch `feat/frames-selfhost-gpu`.
+Driver: `analysis/selfhost_levels/frames_selfhost_gpu.py`. The run is the same as `frames_selfhost.py`:
+* same prompt, same I/O (source as stdin rows + EOF);
+* same reference draft (`io05b_oracle.Machine`, stepped lazily);
+* same stream hash (sha256 chain over 2^20-token blocks of u32le ids).
+
+Only the evaluator differs: `gpu_frames2.GpuFrameRunner2` (DOOM_REAL_VERIFY.md §3), with `check=True`.
+* **What one pass does.** The verifier evaluates one causal chunk of ≤ 1,000,000 teacher-forced rows. The
+  draft is the reference, so a mismatch is a FAIL: there is no rollback. The cache holds only accepted
+  rows.
+* **Cache policy on bounded builds.** The same window prune as the CPU `BatchRunner.prune`: a support row
+  older than the latest row of its head (and cam key) by more than 800/ρ + 1 is never read again. There is
+  no (D)/(Z) eviction. A cam-hash group holding two different keys raises.
+* **Cache policy on unbounded builds.** (D) + (Z) as in the Doom GPU runs, plus the CPU evaluator's
+  past-the-cap rule for capped content heads.
+* **Summation order.** Sums run over non-zeros in an order different from numpy's. This is exact on the
+  dyadic sublayers; the log-sink reciprocal lanes are covered as in DOOM_REAL_VERIFY §3.2. The fp64 Doom
+  build's `fdoom-fp64-recip-bound` was not re-run on these I/O builds; every token is compared with the
+  reference instead.
+* **Hardware.** cuda:1 (RTX A5000), shared with other jobs.
+
+| run | build | result | rate |
+|---|---|---|---|
+| L1 gate, one-liner | fp64 bounded `74cb0371` | **PROVEN**: 810,951 tokens, stream `7bbfbb46…` == the CPU result (`frames_fp64_oneliner_idcheck.json`), listing == compiler32, phase 2 exit 42 (`results/frames_fp64_oneliner_gpu_gate.json`) | 0.6 s GPU for the decode |
+| **L2, compiler compiles itself** | fp64 bounded `74cb0371` | **PROVEN**: **1,049,360,306 tokens / 29,981,723 steps, every token == reference**, HALT; listing from the network's stdout == compiler32 (6,379 words, 456 data bytes, listing sha `429054a9…` == the R-form C1); stream `9d324271cd4c4f28…` (compare with the detached CPU run `~/c4_runs/selfhost_rerun/frames_fp64_l2` when it finishes); cache ≤ 146,305 rows, peak GPU 6.09 GiB (`results/frames_fp64_self_gpu.json`) | **3,341 s wall, 314K tok/s**; GPU 711 s (1.48M tok/s), Python reference draft 2,543 s, host 84 s |
+| L1 gate, one-liner | fp32 unbounded | **PROVEN**: 810,951 tokens, same stream hash, listing == compiler32, exit 42 (`results/frames_fp32_oneliner_gpu_unb_gate.json`) | 167 s wall (first-call kernel build included) |
+| L2 | fp32 unbounded | running (`~/c4_runs/frames_selfhost_gpu/run_fp32u_l2.sh`, checkpoint every 15 min) | — |
+
+The wall time is set by the Python reference draft (~11.8K steps/s), not by the network. The CPU
+driver's rate on the same run is 7K tok/s (1 thread).
 
 ## 10. Files and commits
 
