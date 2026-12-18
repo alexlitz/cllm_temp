@@ -24,7 +24,8 @@
  *   u32 n_meta, n_meta x (i32 flag lane, i32 dominance gap)   per head, for row selection (flag 64)
  * flags: 1 fetch24 (3 instruction-index bytes), 2 io build (input section present),
  *        4 print emitted token ids, 8 print the visible bytes (</think> BYTE <think>),
- *        16 progress, 32 print and return the exit code (AX of the last frame), 64 row selection
+ *        16 progress, 32 print and return the exit code (AX of the last frame), 64 row selection,
+ *        128 end the input section with T_IEOF
  * The runtime builds the prompt (BOS, program, input section, SEED, seed frame), then decodes
  * greedily, one token per graph run, carrying the KV cache from present_* to past_*.
  */
@@ -810,6 +811,7 @@ int op_tok(int op) {
 }
 
 int *PR; int NPR; int *EM;
+char *XD; int XDN;               /* extra data rows supplied by the caller (the quine) */
 int emit(int t) { PR[NPR] = t; NPR = NPR + 1; }
 
 int init_consts() {
@@ -842,7 +844,7 @@ int run_payload(int max_override) {
   setup_io();
   AR_CAP = 1 << 26; AR = malloc(4 * AR_CAP); AR_TOP = 0;
   /* prompt: BOS, program, input section, SEED, seed frame */
-  PR = malloc(4 * 4194304); NPR = 0;
+  PR = malloc(4 * (4194304 + XDN)); NPR = 0;
   p = 20 + olen; ncode = rd_u32(p); p = p + 4;
   nb = 2; if (flags & 1) nb = 3;
   emit(256);
@@ -858,10 +860,11 @@ int run_payload(int max_override) {
   ndata = rd_u32(p); p = p + 4;
   i = 0; while (i < ndata) { emit(320 + (IN[p + i] & 255)); i = i + 1; }
   p = p + ndata;
+  i = 0; while (i < XDN) { emit(320 + (XD[i] & 255)); i = i + 1; }
   nstd = rd_u32(p); p = p + 4;
   if (flags & 2) {
     i = 0; while (i < nstd) { emit(600 + (IN[p + i] & 255)); i = i + 1; }
-    emit(577);
+    if (flags & 128) emit(577);
   }
   p = p + nstd;
   POLICY = 0;

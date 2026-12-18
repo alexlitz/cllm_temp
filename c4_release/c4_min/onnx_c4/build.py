@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT))
 SF = ROOT / "c4_min/selfsim_l5b"
 BUILD = Path(os.environ.get("C4ONNX_BUILD", "/tmp/c4onnx_build"))
 
-F_FETCH24, F_IO, F_TOKENS, F_VISIBLE, F_PROGRESS, F_EXIT, F_SELECT = 1, 2, 4, 8, 16, 32, 64
+F_FETCH24, F_IO, F_TOKENS, F_VISIBLE, F_PROGRESS, F_EXIT, F_SELECT, F_IEOF = 1, 2, 4, 8, 16, 32, 64, 128
 
 
 def full_source(main_src: Path = HERE / "main_stdin.c") -> str:
@@ -70,8 +70,14 @@ def sparsify(model, density=0.5):
 def export_model(kind: str, variant: str, path: Path, dense_path: Path | None = None):
     import onnx
     from c4_min.minparam_frames import onnx_export as OX
-    from c4_min.minparam_frames.batch_u_check import get
-    spec, net = get(kind, variant)
+    if variant == "neural":          # the neural-stdout I/O build (</think> BYTE <think> output)
+        from c4_min.minparam_frames import fp32, fp64
+        M = fp64 if kind == "fp64" else fp32
+        spec = M.build(io="neural", signed_divmod=True, unbounded=True)
+        net = spec.compile()
+    else:
+        from c4_min.minparam_frames.batch_u_check import get
+        spec, net = get(kind, variant)
     tmp = Path(str(path) + ".dense.onnx") if dense_path is None else dense_path
     info = OX.export(net, tmp, kv=True)
     m = onnx.load(str(tmp))
