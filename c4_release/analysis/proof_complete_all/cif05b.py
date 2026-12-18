@@ -63,6 +63,76 @@ HARD_TINY = 2.0 ** -26
 THETA = 2.0 ** -100      # 'significant' magnitude threshold for the n_eff rounding counts     # total non-target softmax mass below which the target weight is exactly 1
 HID, NL, NH, NKV, HD = PM.HID, PM.NL, PM.NH, PM.NKV, PM.HD
 F32_MAX = float(np.finfo(np.float32).max)
+# Bounded-KV visibility (None = the plain causal cache): {layer: int64 [NKV, T]} = the last row index
+# computed while row j was still cached in (layer, kv group); np.iinfo(int64).max = never evicted.
+VIS = None
+# Lemma RDO (rebuild/05b-v5-mul; v5 anchor readouts): {layer: spec} (see rdo_override), None = off.
+RDO = None
+
+
+def rdo_override(sp, L, ids, pre, oC, oR, stats):
+    """Lemma RDO: the v5 anchor-readout head's o_proj output on its 16 out lanes, row t >= 33.
+
+    Imported fact (queue, EXH on the real weights): prove_readout.py --which <sp['which']> PROVEN over
+    N in [sp['nlo'], sp['nhi']) with E_robust <= sp['eps']: with the design query q (reads ONE only), the
+    32 anchor rows' keys/values = the real W_k/W_v of the anchor embedding rows at positions 1..32, every
+    other cached row a non-anchor row (key Kna, value 0 on the head's value dims, age <= 900,000) and fp32
+    RoPE as HF/torch computes it, the fp32 output on the out lanes is within E_robust (Euclidean, per
+    content pair n = 24..31) of (cos, sin)(fl32(inv_freq_n * fl32(N))), for ANY summation order of the
+    scores, max subtraction, exp (<= 2 ulp), softmax sum, value sums and o_proj (proof's robust tier).
+    The proof's tier has the softmax subtract the exact max (no online rescale) and uses torch's RoPE
+    values.  The certifier checks here, per row, that every precondition holds on the CIF boxes and
+    widens the box by a Lipschitz bound for what the proof does not cover:
+      * the query box (pre-RoPE) may differ from q by dq (norm radius): |d s_j| <= sum |dq||k_j| / 8;
+      * A6 (any cos/sin within EPS_TRIG of the fp32 angle's): |d s_j| <= 4 EPS_TRIG |q|_1 |k_j|_1 / 8;
+      * A4 online rescale (sp['k_online'] rescales of a term, each <= EPS_EXP relative) = a score shift
+        of <= k_online * EPS_EXP per term (only if sp['k_online'] > 0; 0 = the proof's exact-max tier);
+      the output is softmax-weighted, so per lane |d out| <= Lip * max_j |d s_j| with
+      Lip = sum_j p_j |(O v_j)_l - (O v-bar)_l| <= 2 p_up sum_j |(O v_j)_l|, p_up = e^{2 smax}/32.
+      * non-anchor rows: value exactly 0 on the head's value dims (R = 0) and key within the proof's
+        shift-check slack (the score moves by <= 1 nat), so they add only to the denominator, by a mass
+        <= n e^{-100} relative (added to the bound).
+    Rows failing a precondition keep the generic box."""
+    qC, qR, kC, kR, vC, vR = pre
+    h, g, sup, vd, out = sp["head"], sp["g"], sp["sup"], sp["vd"], sp["out"]
+    T = len(ids)
+    if T <= 33 or list(ids[1:33]) != list(sp["anchor_ids"]):
+        return oC, oR
+    # anchors: exact pre-RoPE K (support) and V (value dims) equal to the proof's extraction
+    A = np.arange(1, 33)
+    akr, avr = float(kR[A][:, g, sup].max()), float(vR[A][:, g, vd].max())     # subnormal slack of the linear rule
+    if not (np.array_equal(kC[A][:, g, sup], sp["K"][:, sup]) and akr <= 1e-20
+            and np.array_equal(vC[A][:, g, vd], sp["V"][:, vd]) and avr <= 1e-20):
+        stats["rdo_anchor_mismatch"] = stats.get("rdo_anchor_mismatch", 0) + 1
+        return oC, oR
+    # non-anchor rows: value 0 on vd exactly, key within slack of Kna on the support
+    na_v = (vC[:, g, vd] == 0).all(1) & (vR[:, g, vd] <= 1e-20).all(1)
+    dk = (np.abs(kC[:, g, sup] - sp["Kna"][sup][None, :]) + kR[:, g, sup]).max(1)
+    na_ok = na_v & (sp["q1"] * 2 * dk / 8 <= 1.0)
+    na_ok[A] = True
+    rows = np.arange(T)
+    vis = VIS[L][g] if (VIS is not None and L in VIS) else np.full(T, np.iinfo(np.int64).max)
+    bad_na = np.nonzero(~na_ok)[0]
+    # query perturbation (pre-RoPE)
+    dq = (np.abs(qC[:, h, :] - sp["q"][None, :]) + qR[:, h, :])                  # [T, 64]
+    ds_q = (dq @ sp["kabs"].T).max(1) / 8                                          # max over anchors
+    ds = ds_q + sp["ds_a6"] + sp["k_online"] * EPS_EXP + sp["q1"] * 2 * akr / 8
+    E = sp["eps"] + sp["lip"][None, :] * ds[:, None] * (1 + 1e-6) + sp["oabs"][None, :] * avr + 1e-30
+    n_done = 0
+    for t in range(max(33, sp["nlo"]), min(T, sp["nhi"])):
+        if vis[1:33].min() < t or ds[t] > 1e-3:
+            continue
+        if len(bad_na) and ((bad_na <= t) & (vis[bad_na] >= t)).any():
+            continue
+        Nf = np.float32(t)
+        ang = (Nf * sp["inv"]).astype(np.float32).astype(np.float64)              # fl32(inv * fl32(N)), n = 24..31
+        tgt = np.empty(16)
+        tgt[0::2], tgt[1::2] = np.cos(ang), np.sin(ang)
+        oC[t, out] = tgt
+        oR[t, out] = up64(E[t] + T * (np.exp(-100.0) + sp["oabs"] * float(vR[:, g, vd].max())))
+        n_done += 1
+    stats[f"rdo{L}"] = n_done
+    return oC, oR
 
 
 def gam(n):
@@ -467,6 +537,23 @@ class CIF:
                 ind += HD * ((np.where(qa > THETA, 0.0, qa) @ ka.T) + (qa @ np.where(ka > THETA, 0.0, ka).T)) / 8
                 qkr = (q_r @ kr.T) / 8                                     # q radius x k radius
                 mask = ar[None, :] > (ar[s:e_])[:, None]
+                if VIS is not None and L in VIS:
+                    # bounded KV (v5, rebuild/05b-v5-mul): row j was evicted from (L, g) after row
+                    # VIS[L][g][j] was computed, so later queries do not see it (A8: an absent cache row is
+                    # an exactly-masked key).  HULL stays sound: its prefix hull contains the visible set.
+                    mask = mask | (VIS[L][g][None, :] < (ar[s:e_])[:, None])
+                # Row-local A4/A1 counts (rebuild/05b-v5-mul): row t's softmax has only the keys it sees, so the
+                # online-rescale count is <= min(ceil((t+1)/16) + 1, n_vis + 1) (blocks >= 16 over keys 0..t, or
+                # over the cached rows; a block with no visible key never raises the max) and the sums have
+                # n_vis terms.  The old global ceil(T/16) + 1 / T made early rows' bounds depend on the stream
+                # length (CIF_FR_GLOBAL=1 restores it).
+                nv = (~mask).sum(1).astype(np.float64)[:, None]
+                if os.environ.get("CIF_FR_GLOBAL"):
+                    FRr, nT = np.full((n_, 1), FR), np.full((n_, 1), float(T))
+                else:
+                    tt = (ar[s:e_] + 1).astype(np.float64)[:, None]
+                    FRr = (1 + EPS_EXP) ** np.minimum(np.ceil(tt / 16) + 1, nv + 1)
+                    nT = nv
                 # a query that sees an unbounded score gets an unbounded output
                 badrow = (~mask & ~(np.isfinite(c) & np.isfinite(ind) & np.isfinite(qkr))).any(1)
                 c = np.where(np.isfinite(c), c, 0.0)
@@ -508,12 +595,12 @@ class CIF:
                     print(f"DEBUG L{L} h{h} row {rr + s}: j*={jstar[rr]} mass={mass[rr]:.3g} hard={hard[rr]} "
                           f"closest {list(zip(o.tolist(), lowD[rr][o].tolist(), Dc[rr][o].tolist(), Dr[rr][o].tolist()))}", flush=True)
                 # hard rows (see module doc): numerator = 1*v* + tiny terms; denominator exactly 1
-                pn = up64(FR * (1 + U) ** (T + 1) * (tiny @ vabs) + (T + 2) * SUB)
+                pn = up64(FRr * (1 + U) ** (nT + 1) * (tiny @ vabs) + (nT + 2) * SUB)
                 vstar_c, vstar_r = vc[jstar], vr[jstar]
                 cb, ca = f32_cell(vstar_c)
                 snapv = (vstar_r == 0) & (vstar_c != 0) & (pn < np.minimum(cb, ca))
                 zerov = (vstar_r == 0) & (vstar_c == 0)
-                genR = up64(vstar_r + pn + gam(T + 1) * (np.abs(vstar_c) + vstar_r + pn) + SUB)
+                genR = up64(vstar_r + pn + gam(nT + 1) * (np.abs(vstar_c) + vstar_r + pn) + SUB)
                 hC = vstar_c.copy()
                 hR = np.where(snapv, 0.0, np.where(zerov, pn, genR))
                 if (~hard).any():
@@ -525,8 +612,9 @@ class CIF:
                     up_ = np.minimum(-Dc_s + Dr_s + sl_s, 60.0)
                     lo_ = -Dc_s - Dr_s - sl_s
                     big = np.exp(np.maximum(0.0, np.where(m_s, 0.0, up_)).max(1, keepdims=True))   # e_j*'s scale floor
-                    rl = np.where(m_s, 0.0, np.maximum(0.0, np.exp(np.maximum(lo_, -745)) / FR ** 2 * (1 - EPS_EXP) ** 2 - SUB * big))
-                    rh = np.where(m_s, 0.0, np.exp(up_) * FR ** 2 * (1 + EPS_EXP) ** 2 + SUB * big)
+                    FRs = FRr[idx]
+                    rl = np.where(m_s, 0.0, np.maximum(0.0, np.exp(np.maximum(lo_, -745)) / FRs ** 2 * (1 - EPS_EXP) ** 2 - SUB * big))
+                    rh = np.where(m_s, 0.0, np.exp(up_) * FRs ** 2 * (1 + EPS_EXP) ** 2 + SUB * big)
                     rl[np.arange(len(idx)), js] = 1.0
                     rh[np.arange(len(idx)), js] = 1.0
                     Sl, Sh = rl.sum(1, keepdims=True), rh.sum(1, keepdims=True)
@@ -549,8 +637,19 @@ class CIF:
                     a_ = vc[js]
                     dev = pc @ vc - pc.sum(1, keepdims=True) * a_
                     devr = pr @ np.abs(vc) + pr.sum(1, keepdims=True) * np.abs(a_)
-                    if pr.shape[0] * vc.shape[0] * HD < 4e7:
-                        devr = np.minimum(devr, np.einsum('kj,kjd->kd', pr, np.abs(vc[None, :, :] - a_[:, None, :])))
+                    # correlated value deviation sum_j p_j |v_j - a| (per row); in row blocks so that it is applied
+                    # at every stream length (rebuild/05b-v5-mul: the old "only if rows*T*HD < 4e7" made rows of
+                    # streams longer than ~790 tokens fall back to the loose bound -- the v4 "cascade from
+                    # position 41" class; CIF_EINSUM_CAP=1 restores the old behaviour)
+                    if os.environ.get("CIF_EINSUM_CAP"):
+                        if pr.shape[0] * vc.shape[0] * HD < 4e7:
+                            devr = np.minimum(devr, np.einsum('kj,kjd->kd', pr, np.abs(vc[None, :, :] - a_[:, None, :])))
+                    else:
+                        blk = max(1, int(4e7 // max(1, vc.shape[0] * HD)))
+                        for b0 in range(0, pr.shape[0], blk):
+                            b1 = min(pr.shape[0], b0 + blk)
+                            devr[b0:b1] = np.minimum(devr[b0:b1], np.einsum('kj,kjd->kd', pr[b0:b1],
+                                                                            np.abs(vc[None, :, :] - a_[b0:b1, None, :])))
                     hC[idx] = a_ + dev
                     hR[idx] = up64(devr + ph @ vr + gam(n_t + 3) * (ph @ vabs) + gam(n_t + 3) * np.abs(a_) + (n_t + 2) * SUB)
                     if eq.any() and not os.environ.get("CIF_NO_UNIFORM_EXACT"):
@@ -644,10 +743,13 @@ class CIF:
                     bC, bR = iv_mul(rC, rR, sC + 0 * xC, tr + 0 * xC)
                     return iv_add(aC, aR, bC, bR)
 
+                pre = (qC, qR, kC, kR, vC, vR)
                 qC, qR = san(*rope(qC, qR))
                 kC, kR = san(*rope(kC, kR))
                 aC, aR = san(*self.attention(L, d, (qC, qR), (kC, kR), (vC, vR), T, stats))
                 oC, oR = d["o_proj"](aC, aR, stats)
+                if RDO is not None and L in RDO:
+                    oC, oR = rdo_override(RDO[L], L, ids, pre, oC, oR, stats)
                 C, R = san(*iv_add(C, R, oC, oR))
             hC, hR = san(*rmsnorm(C, R, d["n2"]))
             nrC, nrR = rmsnorm.last
