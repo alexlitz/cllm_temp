@@ -7,7 +7,7 @@
   "vanilla_text": "if (litelevelscnt == sizeof(litelevels)/sizeof(int)) litelevelscnt = 0;",
   "port_line_committed": 1689,
   "port_text_committed": "litelevels = malloc((8) * sizeof(int));",
-  "port_line_fidelity": 2580,
+  "port_line_fidelity": 2628,
   "port_text_fidelity": "litelevels = malloc((8) * sizeof(int));",
   "reached": false,
   "status": "range:sizeof/struct-size division or bound: both operands small and non-negative"
@@ -20,7 +20,7 @@
   "vanilla_text": "FixedMul(*x,finecosine[a>>ANGLETOFINESHIFT])",
   "port_line_committed": 2084,
   "port_text_committed": "FixedMul(*x,finecosine[(((a) >> (19)) & (8191))])",
-  "port_line_fidelity": 2975,
+  "port_line_fidelity": 3023,
   "port_text_fidelity": "FixedMul(*x,finecosine[(((a) >> (19)) & (8191))])",
   "reached": false,
   "status": "idiom"
@@ -33,7 +33,7 @@
   "vanilla_text": "FixedMul(*x,finecosine[a>>ANGLETOFINESHIFT])",
   "port_line_committed": 2084,
   "port_text_committed": "FixedMul(*x,finecosine[(((a) >> (19)) & (8191))])",
-  "port_line_fidelity": 2975,
+  "port_line_fidelity": 3023,
   "port_text_fidelity": "FixedMul(*x,finecosine[(((a) >> (19)) & (8191))])",
   "reached": false,
   "status": "idiom"
@@ -46,7 +46,7 @@
   "vanilla_text": "- FixedMul(*y,finesine[a>>ANGLETOFINESHIFT]);",
   "port_line_committed": 2085,
   "port_text_committed": "- FixedMul(*y,finesine[(((a) >> (19)) & (8191))]);",
-  "port_line_fidelity": 2976,
+  "port_line_fidelity": 3024,
   "port_text_fidelity": "- FixedMul(*y,finesine[(((a) >> (19)) & (8191))]);",
   "reached": false,
   "status": "idiom"
@@ -59,7 +59,7 @@
   "vanilla_text": "- FixedMul(*y,finesine[a>>ANGLETOFINESHIFT]);",
   "port_line_committed": 2085,
   "port_text_committed": "- FixedMul(*y,finesine[(((a) >> (19)) & (8191))]);",
-  "port_line_fidelity": 2976,
+  "port_line_fidelity": 3024,
   "port_text_fidelity": "- FixedMul(*y,finesine[(((a) >> (19)) & (8191))]);",
   "reached": false,
   "status": "idiom"
@@ -72,7 +72,7 @@
   "vanilla_text": "FixedMul(*x,finesine[a>>ANGLETOFINESHIFT])",
   "port_line_committed": 2088,
   "port_text_committed": "FixedMul(*x,finesine[(((a) >> (19)) & (8191))])",
-  "port_line_fidelity": 2979,
+  "port_line_fidelity": 3027,
   "port_text_fidelity": "FixedMul(*x,finesine[(((a) >> (19)) & (8191))])",
   "reached": false,
   "status": "idiom"
@@ -85,7 +85,7 @@
   "vanilla_text": "FixedMul(*x,finesine[a>>ANGLETOFINESHIFT])",
   "port_line_committed": 2088,
   "port_text_committed": "FixedMul(*x,finesine[(((a) >> (19)) & (8191))])",
-  "port_line_fidelity": 2979,
+  "port_line_fidelity": 3027,
   "port_text_fidelity": "FixedMul(*x,finesine[(((a) >> (19)) & (8191))])",
   "reached": false,
   "status": "idiom"
@@ -98,7 +98,7 @@
   "vanilla_text": "+ FixedMul(*y,finecosine[a>>ANGLETOFINESHIFT]);",
   "port_line_committed": 2089,
   "port_text_committed": "+ FixedMul(*y,finecosine[(((a) >> (19)) & (8191))]);",
-  "port_line_fidelity": 2980,
+  "port_line_fidelity": 3028,
   "port_text_fidelity": "+ FixedMul(*y,finecosine[(((a) >> (19)) & (8191))]);",
   "reached": false,
   "status": "idiom"
@@ -111,7 +111,7 @@
   "vanilla_text": "+ FixedMul(*y,finecosine[a>>ANGLETOFINESHIFT]);",
   "port_line_committed": 2089,
   "port_text_committed": "+ FixedMul(*y,finecosine[(((a) >> (19)) & (8191))]);",
-  "port_line_fidelity": 2980,
+  "port_line_fidelity": 3028,
   "port_text_fidelity": "+ FixedMul(*y,finecosine[(((a) >> (19)) & (8191))]);",
   "reached": false,
   "status": "idiom"
@@ -124,7 +124,7 @@
   "vanilla_text": "(cheat_player_arrow, NUMCHEATPLYRLINES, 0,",
   "port_line_committed": 2175,
   "port_text_committed": "(cheat_player_arrow, ((16)), 0,",
-  "port_line_fidelity": 3066,
+  "port_line_fidelity": 3114,
   "port_text_fidelity": "(cheat_player_arrow, ((16)), 0,",
   "reached": false,
   "status": "unreached"
@@ -137,7 +137,7 @@
   "vanilla_text": "(player_arrow, NUMPLYRLINES, 0, plr->mo->angle,",
   "port_line_committed": 2179,
   "port_text_committed": "(player_arrow, ((7)), 0, ((int *)(plr[0]))[8],",
-  "port_line_fidelity": 3070,
+  "port_line_fidelity": 3118,
   "port_text_fidelity": "(player_arrow, ((7)), 0, ((int *)(plr[0]))[8],",
   "reached": false,
   "status": "unreached"
@@ -150,7 +150,7 @@
   "vanilla_text": "(player_arrow, NUMPLYRLINES, 0, p->mo->angle,",
   "port_line_committed": 2199,
   "port_text_committed": "(player_arrow, ((7)), 0, ((int *)(p[0]))[8],",
-  "port_line_fidelity": 3090,
+  "port_line_fidelity": 3138,
   "port_text_fidelity": "(player_arrow, ((7)), 0, ((int *)(p[0]))[8],",
   "reached": false,
   "status": "unreached"
@@ -163,7 +163,7 @@
   "vanilla_text": "(thintriangle_guy, NUMTHINTRIANGLEGUYLINES,",
   "port_line_committed": 2226,
   "port_text_committed": "(thintriangle_guy, ((3)),",
-  "port_line_fidelity": 3117,
+  "port_line_fidelity": 3165,
   "port_text_fidelity": "(thintriangle_guy, ((3)),",
   "reached": false,
   "status": "unreached"
@@ -176,7 +176,7 @@
   "vanilla_text": "return (int)&(((doomdata_t *)0)->cmds[netbuffer->numtics]);",
   "port_line_committed": 3610,
   "port_text_committed": "return (int)&(((((int *)(((int *)0))) + 5) + (netbuffer[4]) * 6));",
-  "port_line_fidelity": 4497,
+  "port_line_fidelity": 4545,
   "port_text_fidelity": "return (int)&(((((int *)(((int *)0))) + 5) + (netbuffer[4]) * 6));",
   "reached": false,
   "status": "word-storage"
@@ -241,7 +241,7 @@
   "vanilla_text": "realretrans = ExpandTics (netbuffer->retransmitfrom);",
   "port_line_committed": 3758,
   "port_text_committed": "realretrans = ExpandTics (netbuffer[1]);",
-  "port_line_fidelity": 4645,
+  "port_line_fidelity": 4693,
   "port_text_fidelity": "realretrans = ExpandTics (netbuffer[1]);",
   "reached": false,
   "status": "word-storage"
@@ -254,7 +254,7 @@
   "vanilla_text": "ExpandTics(netbuffer->starttic),",
   "port_line_committed": 3758,
   "port_text_committed": "realretrans = ExpandTics (netbuffer[1]);",
-  "port_line_fidelity": 4645,
+  "port_line_fidelity": 4693,
   "port_text_fidelity": "realretrans = ExpandTics (netbuffer[1]);",
   "reached": false,
   "status": "word-storage"
@@ -267,7 +267,7 @@
   "vanilla_text": "netbuffer->numtics, realretrans, doomcom->datalength);",
   "port_line_committed": 3765,
   "port_text_committed": "netbuffer[4], realretrans, doomcom[4]);",
-  "port_line_fidelity": 4652,
+  "port_line_fidelity": 4700,
   "port_text_fidelity": "netbuffer[4], realretrans, doomcom[4]);",
   "reached": false,
   "status": "word-storage"
@@ -280,7 +280,7 @@
   "vanilla_text": "fprintf (debugfile,\"%i \",((byte *)netbuffer)[i]);",
   "port_line_committed": 3769,
   "port_text_committed": "fprintf (debugfile,\"%i \",((char *)netbuffer)[i]);",
-  "port_line_fidelity": 4656,
+  "port_line_fidelity": 4704,
   "port_text_fidelity": "fprintf (debugfile,\"%i \",((char *)netbuffer)[i]);",
   "reached": false,
   "status": "unreached"
@@ -384,7 +384,7 @@
   "vanilla_text": "if (netbuffer->player != VERSION)",
   "port_line_committed": 3832,
   "port_text_committed": "if (__brk2 == 0 && __cont2 == 0) { if (netbuffer[0] & (0x20000000))",
-  "port_line_fidelity": 4719,
+  "port_line_fidelity": 4767,
   "port_text_fidelity": "if (__brk2 == 0 && __cont2 == 0) { if (netbuffer[0] & (0x20000000))",
   "reached": false,
   "status": "word-storage"
@@ -397,7 +397,7 @@
   "vanilla_text": "startskill = netbuffer->retransmitfrom & 15;",
   "port_line_committed": 3836,
   "port_text_committed": "startskill = netbuffer[1] & 15;",
-  "port_line_fidelity": 4723,
+  "port_line_fidelity": 4771,
   "port_text_fidelity": "startskill = netbuffer[1] & 15;",
   "reached": false,
   "status": "word-storage"
@@ -410,7 +410,7 @@
   "vanilla_text": "deathmatch = (netbuffer->retransmitfrom & 0xc0) >> 6;",
   "port_line_committed": 3837,
   "port_text_committed": "deathmatch = (netbuffer[1] & 0xc0) >> 6;",
-  "port_line_fidelity": 4724,
+  "port_line_fidelity": 4772,
   "port_text_fidelity": "deathmatch = (netbuffer[1] & 0xc0) >> 6;",
   "reached": false,
   "status": "idiom"
@@ -423,7 +423,7 @@
   "vanilla_text": "nomonsters = (netbuffer->retransmitfrom & 0x20) > 0;",
   "port_line_committed": 3838,
   "port_text_committed": "nomonsters = (netbuffer[1] & 0x20) > 0;",
-  "port_line_fidelity": 4725,
+  "port_line_fidelity": 4773,
   "port_text_fidelity": "nomonsters = (netbuffer[1] & 0x20) > 0;",
   "reached": false,
   "status": "idiom"
@@ -436,7 +436,7 @@
   "vanilla_text": "respawnparm = (netbuffer->retransmitfrom & 0x10) > 0;",
   "port_line_committed": 3839,
   "port_text_committed": "respawnparm = (netbuffer[1] & 0x10) > 0;",
-  "port_line_fidelity": 4726,
+  "port_line_fidelity": 4774,
   "port_text_fidelity": "respawnparm = (netbuffer[1] & 0x10) > 0;",
   "reached": false,
   "status": "idiom"
@@ -449,7 +449,7 @@
   "vanilla_text": "startmap = netbuffer->starttic & 0x3f;",
   "port_line_committed": 3840,
   "port_text_committed": "startmap = netbuffer[2] & 0x3f;",
-  "port_line_fidelity": 4727,
+  "port_line_fidelity": 4775,
   "port_text_fidelity": "startmap = netbuffer[2] & 0x3f;",
   "reached": false,
   "status": "idiom"
@@ -462,7 +462,7 @@
   "vanilla_text": "startepisode = netbuffer->starttic >> 6;",
   "port_line_committed": 3841,
   "port_text_committed": "startepisode = netbuffer[2] >> 6;",
-  "port_line_fidelity": 4728,
+  "port_line_fidelity": 4776,
   "port_text_fidelity": "startepisode = netbuffer[2] >> 6;",
   "reached": false,
   "status": "word-storage"
@@ -475,7 +475,7 @@
   "vanilla_text": "netbuffer->retransmitfrom |= (deathmatch<<6);",
   "port_line_committed": 3837,
   "port_text_committed": "deathmatch = (netbuffer[1] & 0xc0) >> 6;",
-  "port_line_fidelity": 4724,
+  "port_line_fidelity": 4772,
   "port_text_fidelity": "deathmatch = (netbuffer[1] & 0xc0) >> 6;",
   "reached": false,
   "status": "idiom"
@@ -488,7 +488,7 @@
   "vanilla_text": "netbuffer->retransmitfrom |= 0x20;",
   "port_line_committed": 3832,
   "port_text_committed": "if (__brk2 == 0 && __cont2 == 0) { if (netbuffer[0] & (0x20000000))",
-  "port_line_fidelity": 4719,
+  "port_line_fidelity": 4767,
   "port_text_fidelity": "if (__brk2 == 0 && __cont2 == 0) { if (netbuffer[0] & (0x20000000))",
   "reached": false,
   "status": "word-storage"
@@ -501,7 +501,7 @@
   "vanilla_text": "netbuffer->retransmitfrom |= 0x10;",
   "port_line_committed": 3832,
   "port_text_committed": "if (__brk2 == 0 && __cont2 == 0) { if (netbuffer[0] & (0x20000000))",
-  "port_line_fidelity": 4719,
+  "port_line_fidelity": 4767,
   "port_text_fidelity": "if (__brk2 == 0 && __cont2 == 0) { if (netbuffer[0] & (0x20000000))",
   "reached": false,
   "status": "word-storage"
@@ -514,7 +514,7 @@
   "vanilla_text": "if((netbuffer->player&0x7f) < MAXNETNODES)",
   "port_line_committed": 3832,
   "port_text_committed": "if (__brk2 == 0 && __cont2 == 0) { if (netbuffer[0] & (0x20000000))",
-  "port_line_fidelity": 4719,
+  "port_line_fidelity": 4767,
   "port_text_fidelity": "if (__brk2 == 0 && __cont2 == 0) { if (netbuffer[0] & (0x20000000))",
   "reached": false,
   "status": "word-storage"
@@ -527,7 +527,7 @@
   "vanilla_text": "gotinfo[netbuffer->player&0x7f] = true;",
   "port_line_committed": 3811,
   "port_text_committed": "int *gotinfo;",
-  "port_line_fidelity": 4698,
+  "port_line_fidelity": 4746,
   "port_text_fidelity": "int *gotinfo;",
   "reached": false,
   "status": "word-storage"
@@ -540,7 +540,7 @@
   "vanilla_text": "if (cmd->buttons & BT_SPECIAL)",
   "port_line_committed": 58865,
   "port_text_committed": "if (advancedemo)",
-  "port_line_fidelity": 59980,
+  "port_line_fidelity": 60056,
   "port_text_fidelity": "if (advancedemo)",
   "reached": false,
   "status": "word-storage"
@@ -553,7 +553,7 @@
   "vanilla_text": "if (!finalestage && finalecount>strlen (finaletext)*TEXTSPEED + TEXTWAIT)",
   "port_line_committed": 4859,
   "port_text_committed": "if ( (gamemode == 2)",
-  "port_line_fidelity": 5746,
+  "port_line_fidelity": 5794,
   "port_text_fidelity": "if ( (gamemode == 2)",
   "reached": false,
   "status": "range:strlen bound: i >= 0 and lengths < 2^31"
@@ -566,7 +566,7 @@
   "vanilla_text": "flip = (boolean)sprframe->flip[0];",
   "port_line_committed": 4618,
   "port_text_committed": "flip = (int)((sprframe + 9))[0];",
-  "port_line_fidelity": 5505,
+  "port_line_fidelity": 5553,
   "port_text_fidelity": "flip = (int)((sprframe + 9))[0];",
   "reached": false,
   "status": "word-storage"
@@ -579,7 +579,7 @@
   "vanilla_text": "while (column->topdelta != 0xff )",
   "port_line_committed": 4649,
   "port_text_committed": "while ((column[0] & 255) != 0xff )",
-  "port_line_fidelity": 5536,
+  "port_line_fidelity": 5584,
   "port_text_fidelity": "while ((column[0] & 255) != 0xff )",
   "reached": false,
   "status": "idiom"
@@ -592,7 +592,7 @@
   "vanilla_text": "dest = desttop + column->topdelta*SCREENWIDTH;",
   "port_line_committed": 4652,
   "port_text_committed": "dest = desttop + (column[0] & 255)*(320);",
-  "port_line_fidelity": 5539,
+  "port_line_fidelity": 5587,
   "port_text_fidelity": "dest = desttop + (column[0] & 255)*(320);",
   "reached": false,
   "status": "idiom"
@@ -605,7 +605,7 @@
   "vanilla_text": "count = column->length;",
   "port_line_committed": 4653,
   "port_text_committed": "count = (column[1] & 255);",
-  "port_line_fidelity": 5540,
+  "port_line_fidelity": 5588,
   "port_text_fidelity": "count = (column[1] & 255);",
   "reached": false,
   "status": "idiom"
@@ -618,7 +618,7 @@
   "vanilla_text": "*dest = *source++;",
   "port_line_committed": 4657,
   "port_text_committed": "*dest = *source ; source = source + 1 ;",
-  "port_line_fidelity": 5544,
+  "port_line_fidelity": 5592,
   "port_text_fidelity": "*dest = *source ; source = source + 1 ;",
   "reached": false,
   "status": "unreached"
@@ -631,7 +631,7 @@
   "vanilla_text": "column = (column_t *)(  (byte *)column + column->length + 4 );",
   "port_line_committed": 4633,
   "port_text_committed": "char *column;",
-  "port_line_fidelity": 5520,
+  "port_line_fidelity": 5568,
   "port_text_fidelity": "char *column;",
   "reached": false,
   "status": "unreached"
@@ -644,7 +644,7 @@
   "vanilla_text": "if (*w != *e)",
   "port_line_committed": 4980,
   "port_text_committed": "if (*w != *e)",
-  "port_line_fidelity": 5867,
+  "port_line_fidelity": 5915,
   "port_text_fidelity": "if (*w != *e)",
   "reached": false,
   "status": "unreached"
@@ -657,7 +657,7 @@
   "vanilla_text": "if (*w > *e)",
   "port_line_committed": 4980,
   "port_text_committed": "if (*w != *e)",
-  "port_line_fidelity": 5867,
+  "port_line_fidelity": 5915,
   "port_text_fidelity": "if (*w != *e)",
   "reached": false,
   "status": "unreached"
@@ -670,7 +670,7 @@
   "vanilla_text": "newval = *w - ticks;",
   "port_line_committed": 4984,
   "port_text_committed": "newval = *w - ticks;",
-  "port_line_fidelity": 5871,
+  "port_line_fidelity": 5919,
   "port_text_fidelity": "newval = *w - ticks;",
   "reached": false,
   "status": "unreached"
@@ -683,7 +683,7 @@
   "vanilla_text": "if (newval < *e)",
   "port_line_committed": 4985,
   "port_text_committed": "if (newval < *e)",
-  "port_line_fidelity": 5872,
+  "port_line_fidelity": 5920,
   "port_text_fidelity": "if (newval < *e)",
   "reached": false,
   "status": "unreached"
@@ -696,7 +696,7 @@
   "vanilla_text": "*w = *e;",
   "port_line_committed": 4980,
   "port_text_committed": "if (*w != *e)",
-  "port_line_fidelity": 5867,
+  "port_line_fidelity": 5915,
   "port_text_fidelity": "if (*w != *e)",
   "reached": false,
   "status": "unreached"
@@ -709,7 +709,7 @@
   "vanilla_text": "else if (*w < *e)",
   "port_line_committed": 4991,
   "port_text_committed": "else if (*w < *e)",
-  "port_line_fidelity": 5878,
+  "port_line_fidelity": 5926,
   "port_text_fidelity": "else if (*w < *e)",
   "reached": false,
   "status": "unreached"
@@ -722,7 +722,7 @@
   "vanilla_text": "newval = *w + ticks;",
   "port_line_committed": 4984,
   "port_text_committed": "newval = *w - ticks;",
-  "port_line_fidelity": 5871,
+  "port_line_fidelity": 5919,
   "port_text_fidelity": "newval = *w - ticks;",
   "reached": false,
   "status": "unreached"
@@ -735,7 +735,7 @@
   "vanilla_text": "if (newval > *e)",
   "port_line_committed": 4985,
   "port_text_committed": "if (newval < *e)",
-  "port_line_fidelity": 5872,
+  "port_line_fidelity": 5920,
   "port_text_fidelity": "if (newval < *e)",
   "reached": false,
   "status": "unreached"
@@ -748,7 +748,7 @@
   "vanilla_text": "*w = *e;",
   "port_line_committed": 4980,
   "port_text_committed": "if (*w != *e)",
-  "port_line_fidelity": 5867,
+  "port_line_fidelity": 5915,
   "port_text_fidelity": "if (*w != *e)",
   "reached": false,
   "status": "unreached"
@@ -761,7 +761,7 @@
   "vanilla_text": "for (i=0 ; i< sizeof(*cmd)/4 - 1 ; i++)",
   "port_line_committed": 5411,
   "port_text_committed": "while (i< (6 * sizeof(int))/4 - 1) {",
-  "port_line_fidelity": 6298,
+  "port_line_fidelity": 6346,
   "port_text_fidelity": "while (i< (6 * sizeof(int))/4 - 1) {",
   "reached": false,
   "status": "range:sizeof/struct-size division or bound: both operands small and non-negative"
@@ -774,7 +774,7 @@
   "vanilla_text": "for (i=0 ; i< sizeof(*cmd)/4 - 1 ; i++)",
   "port_line_committed": 5411,
   "port_text_committed": "while (i< (6 * sizeof(int))/4 - 1) {",
-  "port_line_fidelity": 6298,
+  "port_line_fidelity": 6346,
   "port_text_fidelity": "while (i< (6 * sizeof(int))/4 - 1) {",
   "reached": false,
   "status": "range:sizeof/struct-size division or bound: both operands small and non-negative"
@@ -787,7 +787,7 @@
   "vanilla_text": "cmd->buttons |= BT_ATTACK;",
   "port_line_committed": 5419,
   "port_text_committed": "int G_BuildTiccmd (int * cmd)",
-  "port_line_fidelity": 6306,
+  "port_line_fidelity": 6354,
   "port_text_fidelity": "int G_BuildTiccmd (int * cmd)",
   "reached": true,
   "status": "word-storage"
@@ -800,7 +800,7 @@
   "vanilla_text": "cmd->buttons |= BT_USE;",
   "port_line_committed": 5419,
   "port_text_committed": "int G_BuildTiccmd (int * cmd)",
-  "port_line_fidelity": 6306,
+  "port_line_fidelity": 6354,
   "port_text_fidelity": "int G_BuildTiccmd (int * cmd)",
   "reached": true,
   "status": "word-storage"
@@ -813,7 +813,7 @@
   "vanilla_text": "cmd->buttons |= BT_CHANGE;",
   "port_line_committed": 5419,
   "port_text_committed": "int G_BuildTiccmd (int * cmd)",
-  "port_line_fidelity": 6306,
+  "port_line_fidelity": 6354,
   "port_text_fidelity": "int G_BuildTiccmd (int * cmd)",
   "reached": true,
   "status": "word-storage"
@@ -826,7 +826,7 @@
   "vanilla_text": "cmd->buttons |= i<<BT_WEAPONSHIFT;",
   "port_line_committed": 5541,
   "port_text_committed": "if (__brk0 == 0 && __cont0 == 0) { cmd[5] = (cmd[5]) | (i<<3); }",
-  "port_line_fidelity": 6428,
+  "port_line_fidelity": 6476,
   "port_text_fidelity": "if (__brk0 == 0 && __cont0 == 0) { cmd[5] = (cmd[5]) | (i<<3); }",
   "reached": true,
   "status": "word-storage"
@@ -839,7 +839,7 @@
   "vanilla_text": "cmd->buttons |= BT_USE;",
   "port_line_committed": 5419,
   "port_text_committed": "int G_BuildTiccmd (int * cmd)",
-  "port_line_fidelity": 6306,
+  "port_line_fidelity": 6354,
   "port_text_fidelity": "int G_BuildTiccmd (int * cmd)",
   "reached": true,
   "status": "word-storage"
@@ -852,7 +852,7 @@
   "vanilla_text": "cmd->buttons |= BT_USE;",
   "port_line_committed": 5419,
   "port_text_committed": "int G_BuildTiccmd (int * cmd)",
-  "port_line_fidelity": 6306,
+  "port_line_fidelity": 6354,
   "port_text_fidelity": "int G_BuildTiccmd (int * cmd)",
   "reached": true,
   "status": "word-storage"
@@ -865,7 +865,7 @@
   "vanilla_text": "if (players[i].cmd.buttons & BT_SPECIAL)",
   "port_line_committed": 6887,
   "port_text_committed": "if (playeringame[i] && (players + (i) * 74)[1] == 2)",
-  "port_line_fidelity": 7774,
+  "port_line_fidelity": 7824,
   "port_text_fidelity": "if (playeringame[i] && (players + (i) * 74)[1] == 2)",
   "reached": true,
   "status": "word-storage"
@@ -878,7 +878,7 @@
   "vanilla_text": "switch (players[i].cmd.buttons & BT_SPECIALMASK)",
   "port_line_committed": 6887,
   "port_text_committed": "if (playeringame[i] && (players + (i) * 74)[1] == 2)",
-  "port_line_fidelity": 7774,
+  "port_line_fidelity": 7824,
   "port_text_fidelity": "if (playeringame[i] && (players + (i) * 74)[1] == 2)",
   "reached": true,
   "status": "word-storage"
@@ -891,7 +891,7 @@
   "vanilla_text": "(players[i].cmd.buttons & BTS_SAVEMASK)>>BTS_SAVESHIFT;",
   "port_line_committed": 6887,
   "port_text_committed": "if (playeringame[i] && (players + (i) * 74)[1] == 2)",
-  "port_line_fidelity": 7774,
+  "port_line_fidelity": 7824,
   "port_text_fidelity": "if (playeringame[i] && (players + (i) * 74)[1] == 2)",
   "reached": true,
   "status": "word-storage"
@@ -904,7 +904,7 @@
   "vanilla_text": "mo = P_SpawnMobj (x+20*finecosine[an], y+20*finesine[an]",
   "port_line_committed": 5913,
   "port_text_committed": "mo = P_SpawnMobj (x+20*finecosine[an], y+20*finesine[an]",
-  "port_line_fidelity": 6800,
+  "port_line_fidelity": 6848,
   "port_text_fidelity": "mo = P_SpawnMobj (x+20*finecosine[an], y+20*finesine[an]",
   "reached": false,
   "status": "range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)"
@@ -917,7 +917,7 @@
   "vanilla_text": "selections = deathmatch_p - deathmatchstarts;",
   "port_line_committed": 5933,
   "port_text_committed": "selections = deathmatch_p - deathmatchstarts;",
-  "port_line_fidelity": 6820,
+  "port_line_fidelity": 6868,
   "port_text_fidelity": "selections = deathmatch_p - deathmatchstarts;",
   "reached": false,
   "status": "unreached"
@@ -930,7 +930,7 @@
   "vanilla_text": "gameskill = *save_p++;",
   "port_line_committed": 6785,
   "port_text_committed": "gameskill = *save_p++;",
-  "port_line_fidelity": 7672,
+  "port_line_fidelity": 7720,
   "port_text_fidelity": "gameskill = *save_p++;",
   "reached": false,
   "status": "unreached"
@@ -943,7 +943,7 @@
   "vanilla_text": "gameepisode = *save_p++;",
   "port_line_committed": 6786,
   "port_text_committed": "gameepisode = *save_p++;",
-  "port_line_fidelity": 7673,
+  "port_line_fidelity": 7721,
   "port_text_fidelity": "gameepisode = *save_p++;",
   "reached": false,
   "status": "unreached"
@@ -956,7 +956,7 @@
   "vanilla_text": "gamemap = *save_p++;",
   "port_line_committed": 6787,
   "port_text_committed": "gamemap = *save_p++;",
-  "port_line_fidelity": 7674,
+  "port_line_fidelity": 7722,
   "port_text_fidelity": "gamemap = *save_p++;",
   "reached": false,
   "status": "unreached"
@@ -969,7 +969,7 @@
   "vanilla_text": "playeringame[i] = *save_p++;",
   "port_line_committed": 6790,
   "port_text_committed": "playeringame[i] = *save_p++;",
-  "port_line_fidelity": 7677,
+  "port_line_fidelity": 7725,
   "port_text_fidelity": "playeringame[i] = *save_p++;",
   "reached": false,
   "status": "unreached"
@@ -982,7 +982,7 @@
   "vanilla_text": "a = *save_p++;",
   "port_line_committed": 6798,
   "port_text_committed": "a = *save_p++;",
-  "port_line_fidelity": 7685,
+  "port_line_fidelity": 7733,
   "port_text_fidelity": "a = *save_p++;",
   "reached": false,
   "status": "unreached"
@@ -995,7 +995,7 @@
   "vanilla_text": "b = *save_p++;",
   "port_line_committed": 6799,
   "port_text_committed": "b = *save_p++;",
-  "port_line_fidelity": 7686,
+  "port_line_fidelity": 7734,
   "port_text_fidelity": "b = *save_p++;",
   "reached": false,
   "status": "unreached"
@@ -1008,7 +1008,7 @@
   "vanilla_text": "c = *save_p++;",
   "port_line_committed": 6800,
   "port_text_committed": "c = *save_p++;",
-  "port_line_fidelity": 7687,
+  "port_line_fidelity": 7735,
   "port_text_fidelity": "c = *save_p++;",
   "reached": false,
   "status": "unreached"
@@ -1021,7 +1021,7 @@
   "vanilla_text": "if (*save_p != 0x1d)",
   "port_line_committed": 6781,
   "port_text_committed": "if (strcmp (save_p, vcheck))",
-  "port_line_fidelity": 7668,
+  "port_line_fidelity": 7716,
   "port_text_fidelity": "if (strcmp (save_p, vcheck))",
   "reached": false,
   "status": "unreached"
@@ -1034,7 +1034,7 @@
   "vanilla_text": "if (*demo_p == DEMOMARKER)",
   "port_line_committed": 6839,
   "port_text_committed": "if (*demo_p == (0x80))",
-  "port_line_fidelity": 7726,
+  "port_line_fidelity": 7774,
   "port_text_fidelity": "if (*demo_p == (0x80))",
   "reached": false,
   "status": "unreached"
@@ -1047,7 +1047,7 @@
   "vanilla_text": "cmd->forwardmove = ((signed char)*demo_p++);",
   "port_line_committed": 6845,
   "port_text_committed": "cmd[0] = ((int)*demo_p++);",
-  "port_line_fidelity": 7732,
+  "port_line_fidelity": 7780,
   "port_text_fidelity": "cmd[0] = ((int)*demo_p++);",
   "reached": false,
   "status": "unreached"
@@ -1060,7 +1060,7 @@
   "vanilla_text": "cmd->sidemove = ((signed char)*demo_p++);",
   "port_line_committed": 6845,
   "port_text_committed": "cmd[0] = ((int)*demo_p++);",
-  "port_line_fidelity": 7732,
+  "port_line_fidelity": 7780,
   "port_text_fidelity": "cmd[0] = ((int)*demo_p++);",
   "reached": false,
   "status": "unreached"
@@ -1073,7 +1073,7 @@
   "vanilla_text": "cmd->angleturn = ((unsigned char)*demo_p++)<<8;",
   "port_line_committed": 6845,
   "port_text_committed": "cmd[0] = ((int)*demo_p++);",
-  "port_line_fidelity": 7732,
+  "port_line_fidelity": 7780,
   "port_text_fidelity": "cmd[0] = ((int)*demo_p++);",
   "reached": false,
   "status": "unreached"
@@ -1086,7 +1086,7 @@
   "vanilla_text": "cmd->angleturn = ((unsigned char)*demo_p++)<<8;",
   "port_line_committed": 6845,
   "port_text_committed": "cmd[0] = ((int)*demo_p++);",
-  "port_line_fidelity": 7732,
+  "port_line_fidelity": 7780,
   "port_text_fidelity": "cmd[0] = ((int)*demo_p++);",
   "reached": false,
   "status": "unreached"
@@ -1099,7 +1099,7 @@
   "vanilla_text": "cmd->buttons = (unsigned char)*demo_p++;",
   "port_line_committed": 6845,
   "port_text_committed": "cmd[0] = ((int)*demo_p++);",
-  "port_line_fidelity": 7732,
+  "port_line_fidelity": 7780,
   "port_text_fidelity": "cmd[0] = ((int)*demo_p++);",
   "reached": false,
   "status": "unreached"
@@ -1112,7 +1112,7 @@
   "vanilla_text": "cmd->buttons = (unsigned char)*demo_p++;",
   "port_line_committed": 6845,
   "port_text_committed": "cmd[0] = ((int)*demo_p++);",
-  "port_line_fidelity": 7732,
+  "port_line_fidelity": 7780,
   "port_text_fidelity": "cmd[0] = ((int)*demo_p++);",
   "reached": false,
   "status": "unreached"
@@ -1125,7 +1125,7 @@
   "vanilla_text": "*demo_p++ = cmd->buttons;",
   "port_line_committed": 6855,
   "port_text_committed": "*demo_p++ = cmd[0];",
-  "port_line_fidelity": 7742,
+  "port_line_fidelity": 7790,
   "port_text_fidelity": "*demo_p++ = cmd[0];",
   "reached": false,
   "status": "word-storage"
@@ -1138,7 +1138,7 @@
   "vanilla_text": "if ( *demo_p++ != VERSION)",
   "port_line_committed": 6522,
   "port_text_committed": "if ( *demo_p++ != 110)",
-  "port_line_fidelity": 7409,
+  "port_line_fidelity": 7457,
   "port_text_fidelity": "if ( *demo_p++ != 110)",
   "reached": false,
   "status": "unreached"
@@ -1151,7 +1151,7 @@
   "vanilla_text": "skill = *demo_p++;",
   "port_line_committed": 6529,
   "port_text_committed": "skill = *demo_p++;",
-  "port_line_fidelity": 7416,
+  "port_line_fidelity": 7464,
   "port_text_fidelity": "skill = *demo_p++;",
   "reached": false,
   "status": "unreached"
@@ -1164,7 +1164,7 @@
   "vanilla_text": "episode = *demo_p++;",
   "port_line_committed": 6530,
   "port_text_committed": "episode = *demo_p++;",
-  "port_line_fidelity": 7417,
+  "port_line_fidelity": 7465,
   "port_text_fidelity": "episode = *demo_p++;",
   "reached": false,
   "status": "unreached"
@@ -1177,7 +1177,7 @@
   "vanilla_text": "map = *demo_p++;",
   "port_line_committed": 6531,
   "port_text_committed": "map = *demo_p++;",
-  "port_line_fidelity": 7418,
+  "port_line_fidelity": 7466,
   "port_text_fidelity": "map = *demo_p++;",
   "reached": false,
   "status": "unreached"
@@ -1190,7 +1190,7 @@
   "vanilla_text": "deathmatch = *demo_p++;",
   "port_line_committed": 6532,
   "port_text_committed": "deathmatch = *demo_p++;",
-  "port_line_fidelity": 7419,
+  "port_line_fidelity": 7467,
   "port_text_fidelity": "deathmatch = *demo_p++;",
   "reached": false,
   "status": "unreached"
@@ -1203,7 +1203,7 @@
   "vanilla_text": "respawnparm = *demo_p++;",
   "port_line_committed": 6533,
   "port_text_committed": "respawnparm = *demo_p++;",
-  "port_line_fidelity": 7420,
+  "port_line_fidelity": 7468,
   "port_text_fidelity": "respawnparm = *demo_p++;",
   "reached": false,
   "status": "unreached"
@@ -1216,7 +1216,7 @@
   "vanilla_text": "fastparm = *demo_p++;",
   "port_line_committed": 6534,
   "port_text_committed": "fastparm = *demo_p++;",
-  "port_line_fidelity": 7421,
+  "port_line_fidelity": 7469,
   "port_text_fidelity": "fastparm = *demo_p++;",
   "reached": false,
   "status": "unreached"
@@ -1229,7 +1229,7 @@
   "vanilla_text": "nomonsters = *demo_p++;",
   "port_line_committed": 6535,
   "port_text_committed": "nomonsters = *demo_p++;",
-  "port_line_fidelity": 7422,
+  "port_line_fidelity": 7470,
   "port_text_fidelity": "nomonsters = *demo_p++;",
   "reached": false,
   "status": "unreached"
@@ -1242,7 +1242,7 @@
   "vanilla_text": "consoleplayer = *demo_p++;",
   "port_line_committed": 6536,
   "port_text_committed": "consoleplayer = *demo_p++;",
-  "port_line_fidelity": 7423,
+  "port_line_fidelity": 7471,
   "port_text_fidelity": "consoleplayer = *demo_p++;",
   "reached": false,
   "status": "unreached"
@@ -1255,7 +1255,7 @@
   "vanilla_text": "playeringame[i] = *demo_p++;",
   "port_line_committed": 6540,
   "port_text_committed": "playeringame[i] = *demo_p++;",
-  "port_line_fidelity": 7427,
+  "port_line_fidelity": 7475,
   "port_text_fidelity": "playeringame[i] = *demo_p++;",
   "reached": false,
   "status": "unreached"
@@ -1268,7 +1268,7 @@
   "vanilla_text": "if (c != ' '",
   "port_line_committed": null,
   "port_text_committed": null,
-  "port_line_fidelity": 7996,
+  "port_line_fidelity": 8046,
   "port_text_fidelity": "if (c != ' ' && c >= l[3] && c <= '_') {",
   "reached": true,
   "status": "word-storage"
@@ -1281,7 +1281,7 @@
   "vanilla_text": "&& c >= l->sc",
   "port_line_committed": null,
   "port_text_committed": null,
-  "port_line_fidelity": 7996,
+  "port_line_fidelity": 8046,
   "port_text_fidelity": "if (c != ' ' && c >= l[3] && c <= '_') {",
   "reached": true,
   "status": "word-storage"
@@ -1294,7 +1294,7 @@
   "vanilla_text": "&& c <= '_')",
   "port_line_committed": null,
   "port_text_committed": null,
-  "port_line_fidelity": 7996,
+  "port_line_fidelity": 8046,
   "port_text_fidelity": "if (c != ' ' && c >= l[3] && c <= '_') {",
   "reached": true,
   "status": "word-storage"
@@ -1307,7 +1307,7 @@
   "vanilla_text": "w = SHORT(l->f[c - l->sc]->width);",
   "port_line_committed": null,
   "port_text_committed": null,
-  "port_line_fidelity": 7997,
+  "port_line_fidelity": 8047,
   "port_text_fidelity": "w = __rd16s((char *)f[c - l[3]], 0);",
   "reached": true,
   "status": "word-storage"
@@ -1320,7 +1320,7 @@
   "vanilla_text": "V_DrawPatchDirect(x, l->y, FG, l->f[c - l->sc]);",
   "port_line_committed": null,
   "port_text_committed": null,
-  "port_line_fidelity": 8001,
+  "port_line_fidelity": 8051,
   "port_text_fidelity": "V_DrawPatchDirect(x, l[1], 0, f[c - l[3]]);",
   "reached": true,
   "status": "word-storage"
@@ -1333,7 +1333,7 @@
   "vanilla_text": "if (ch >= ' ' && ch <= '_')",
   "port_line_committed": null,
   "port_text_committed": null,
-  "port_line_fidelity": 8145,
+  "port_line_fidelity": 8195,
   "port_text_fidelity": "if (ch >= ' ' && ch <= '_')",
   "reached": false,
   "status": "word-storage"
@@ -1346,7 +1346,7 @@
   "vanilla_text": "HUlib_addCharToTextLine(&it->l, (char) ch);",
   "port_line_committed": null,
   "port_text_committed": null,
-  "port_line_fidelity": 8146,
+  "port_line_fidelity": 8196,
   "port_text_fidelity": "HUlib_addCharToTextLine(it, ch);",
   "reached": false,
   "status": "word-storage"
@@ -1359,7 +1359,7 @@
   "vanilla_text": "if (ch == KEY_BACKSPACE)",
   "port_line_committed": null,
   "port_text_committed": null,
-  "port_line_fidelity": 8145,
+  "port_line_fidelity": 8195,
   "port_text_fidelity": "if (ch >= ' ' && ch <= '_')",
   "reached": false,
   "status": "word-storage"
@@ -1372,7 +1372,7 @@
   "vanilla_text": "if (ch != KEY_ENTER)",
   "port_line_committed": null,
   "port_text_committed": null,
-  "port_line_fidelity": 8145,
+  "port_line_fidelity": 8195,
   "port_text_fidelity": "if (ch >= ' ' && ch <= '_')",
   "reached": false,
   "status": "word-storage"
@@ -1385,7 +1385,7 @@
   "vanilla_text": "return ch < 128 ? frenchKeyMap[ch] : ch;",
   "port_line_committed": 7106,
   "port_text_committed": "return ch < 128 ? frenchKeyMap[ch] : ch;",
-  "port_line_fidelity": 8215,
+  "port_line_fidelity": 8265,
   "port_text_fidelity": "return ch < 128 ? frenchKeyMap[ch] : ch;",
   "reached": false,
   "status": "word-storage"
@@ -1398,7 +1398,7 @@
   "vanilla_text": "&& (c = players[i].cmd.chatchar))",
   "port_line_committed": 7270,
   "port_text_committed": "&& (c = (players + (i) * 74)[6]))",
-  "port_line_fidelity": 8379,
+  "port_line_fidelity": 8429,
   "port_text_fidelity": "&& (c = (players + (i) * 74)[6]))",
   "reached": true,
   "status": "word-storage"
@@ -1411,7 +1411,7 @@
   "vanilla_text": "c = (char) shiftxform[(unsigned char) c];",
   "port_line_committed": 7277,
   "port_text_committed": "c = (char) shiftxform[(int) c];",
-  "port_line_fidelity": 8386,
+  "port_line_fidelity": 8436,
   "port_text_fidelity": "c = (char) shiftxform[(int) c];",
   "reached": true,
   "status": "unreached:netgame chat path (inside `if (netgame)`)"
@@ -1424,7 +1424,7 @@
   "vanilla_text": "c = c - '0';",
   "port_line_committed": 7349,
   "port_text_committed": "int c;",
-  "port_line_fidelity": 8458,
+  "port_line_fidelity": 8510,
   "port_text_fidelity": "int c;",
   "reached": true,
   "status": "word-storage"
@@ -1437,7 +1437,7 @@
   "vanilla_text": "if (c > 9)",
   "port_line_committed": 7349,
   "port_text_committed": "int c;",
-  "port_line_fidelity": 8458,
+  "port_line_fidelity": 8510,
   "port_text_fidelity": "int c;",
   "reached": true,
   "status": "word-storage"
@@ -1450,7 +1450,7 @@
   "vanilla_text": "macromessage = chat_macros[c];",
   "port_line_committed": 7345,
   "port_text_committed": "char *macromessage;",
-  "port_line_fidelity": 8454,
+  "port_line_fidelity": 8506,
   "port_text_fidelity": "char *macromessage;",
   "reached": true,
   "status": "word-storage"
@@ -1463,7 +1463,7 @@
   "vanilla_text": "strcpy(lastmessage, chat_macros[c]);",
   "port_line_committed": 7349,
   "port_text_committed": "int c;",
-  "port_line_fidelity": 8458,
+  "port_line_fidelity": 8510,
   "port_text_fidelity": "int c;",
   "reached": true,
   "status": "word-storage"
@@ -1476,7 +1476,7 @@
   "vanilla_text": "c = ForeignTranslation(c);",
   "port_line_committed": 7349,
   "port_text_committed": "int c;",
-  "port_line_fidelity": 8458,
+  "port_line_fidelity": 8510,
   "port_text_fidelity": "int c;",
   "reached": true,
   "status": "word-storage"
@@ -1489,7 +1489,7 @@
   "vanilla_text": "if (shiftdown || (c >= 'a' && c <= 'z'))",
   "port_line_committed": 7347,
   "port_text_committed": "int shiftdown;",
-  "port_line_fidelity": 8456,
+  "port_line_fidelity": 8508,
   "port_text_fidelity": "int shiftdown;",
   "reached": true,
   "status": "word-storage"
@@ -1502,7 +1502,7 @@
   "vanilla_text": "c = shiftxform[c];",
   "port_line_committed": 7349,
   "port_text_committed": "int c;",
-  "port_line_fidelity": 8458,
+  "port_line_fidelity": 8510,
   "port_text_fidelity": "int c;",
   "reached": true,
   "status": "word-storage"
@@ -1515,7 +1515,7 @@
   "vanilla_text": "eatkey = HUlib_keyInIText(&w_chat, c);",
   "port_line_committed": 7346,
   "port_text_committed": "int eatkey;",
-  "port_line_fidelity": 8455,
+  "port_line_fidelity": 8507,
   "port_text_fidelity": "int eatkey;",
   "reached": true,
   "status": "word-storage"
@@ -1528,7 +1528,7 @@
   "vanilla_text": "HU_queueChatChar(c);",
   "port_line_committed": 7349,
   "port_text_committed": "int c;",
-  "port_line_fidelity": 8458,
+  "port_line_fidelity": 8510,
   "port_text_fidelity": "int c;",
   "reached": true,
   "status": "word-storage"
@@ -1541,7 +1541,7 @@
   "vanilla_text": "if (c == KEY_ENTER)",
   "port_line_committed": 7349,
   "port_text_committed": "int c;",
-  "port_line_fidelity": 8458,
+  "port_line_fidelity": 8510,
   "port_text_fidelity": "int c;",
   "reached": true,
   "status": "word-storage"
@@ -1554,7 +1554,7 @@
   "vanilla_text": "else if (c == KEY_ESCAPE)",
   "port_line_committed": 7388,
   "port_text_committed": "else if (ev[1] == ((0x80+0x38)) || ev[1] == ((0x80+0x38)))",
-  "port_line_fidelity": 8497,
+  "port_line_fidelity": 8551,
   "port_text_fidelity": "else if (ev[1] == ((0x80+0x38)) || ev[1] == ((0x80+0x38)))",
   "reached": true,
   "status": "word-storage"
@@ -1567,7 +1567,7 @@
   "vanilla_text": "if (*cht->p == 0)",
   "port_line_committed": 18648,
   "port_text_committed": "if (((cht[1]) == 0))",
-  "port_line_fidelity": 19754,
+  "port_line_fidelity": 19808,
   "port_text_fidelity": "if (((cht[1]) == 0))",
   "reached": true,
   "status": "fixed:cheats"
@@ -1580,7 +1580,7 @@
   "vanilla_text": "(cheat_xlate_table[(unsigned char)key] == *cht->p) cht->p++;",
   "port_line_committed": 18654,
   "port_text_committed": "(cheat_xlate_table[(int)key] == *cht[1]) cht[1]++;",
-  "port_line_fidelity": 19761,
+  "port_line_fidelity": 19815,
   "port_text_fidelity": "else if (cheat_xlate_table[key & 255] == p[0])",
   "reached": true,
   "status": "fixed:cheats"
@@ -1593,7 +1593,7 @@
   "vanilla_text": "(cheat_xlate_table[(unsigned char)key] == *cht->p) cht->p++;",
   "port_line_committed": 18654,
   "port_text_committed": "(cheat_xlate_table[(int)key] == *cht[1]) cht[1]++;",
-  "port_line_fidelity": 19761,
+  "port_line_fidelity": 19815,
   "port_text_fidelity": "else if (cheat_xlate_table[key & 255] == p[0])",
   "reached": true,
   "status": "fixed:cheats"
@@ -1606,7 +1606,7 @@
   "vanilla_text": "if (*cht->p == 1)",
   "port_line_committed": 18648,
   "port_text_committed": "if (((cht[1]) == 0))",
-  "port_line_fidelity": 19754,
+  "port_line_fidelity": 19808,
   "port_text_fidelity": "if (((cht[1]) == 0))",
   "reached": true,
   "status": "fixed:cheats"
@@ -1619,7 +1619,7 @@
   "vanilla_text": "else if (*cht->p == 0xff) // end of sequence character",
   "port_line_committed": 18660,
   "port_text_committed": "else if (*cht[1] == 0xff)",
-  "port_line_fidelity": 19761,
+  "port_line_fidelity": 19815,
   "port_text_fidelity": "else if (cheat_xlate_table[key & 255] == p[0])",
   "reached": true,
   "status": "fixed:cheats"
@@ -1632,7 +1632,7 @@
   "vanilla_text": "while (*(p++) != 1);",
   "port_line_committed": 18683,
   "port_text_committed": "while (*(p++) != 1);",
-  "port_line_fidelity": 19784,
+  "port_line_fidelity": 19838,
   "port_text_fidelity": "while (p[0] != 1)",
   "reached": false,
   "status": "fixed:cheats"
@@ -1645,7 +1645,7 @@
   "vanilla_text": "while (c && *p!=0xff );",
   "port_line_committed": 18686,
   "port_text_committed": "while (__do_once0 || (c && *p!=0xff)) { __do_once0 = 0;",
-  "port_line_fidelity": 19784,
+  "port_line_fidelity": 19838,
   "port_text_fidelity": "while (p[0] != 1)",
   "reached": false,
   "status": "fixed:cheats"
@@ -1658,7 +1658,7 @@
   "vanilla_text": "while (c && *p!=0xff );",
   "port_line_committed": 18686,
   "port_text_committed": "while (__do_once0 || (c && *p!=0xff)) { __do_once0 = 0;",
-  "port_line_fidelity": 19784,
+  "port_line_fidelity": 19838,
   "port_text_fidelity": "while (p[0] != 1)",
   "reached": false,
   "status": "fixed:cheats"
@@ -1671,7 +1671,7 @@
   "vanilla_text": "c = *p;",
   "port_line_committed": 18686,
   "port_text_committed": "while (__do_once0 || (c && *p!=0xff)) { __do_once0 = 0;",
-  "port_line_fidelity": 19789,
+  "port_line_fidelity": 19843,
   "port_text_fidelity": "c = p[0];",
   "reached": false,
   "status": "fixed:cheats"
@@ -1684,7 +1684,7 @@
   "vanilla_text": "*(buffer++) = c;",
   "port_line_committed": 18689,
   "port_text_committed": "*(buffer = buffer + 1) = c;",
-  "port_line_fidelity": 19790,
+  "port_line_fidelity": 19844,
   "port_text_fidelity": "*buffer = c;",
   "reached": false,
   "status": "fixed:cheats"
@@ -1697,7 +1697,7 @@
   "vanilla_text": "if (*p==0xff)",
   "port_line_committed": 18675,
   "port_text_committed": "int *p;",
-  "port_line_fidelity": 19794,
+  "port_line_fidelity": 19848,
   "port_text_fidelity": "if (p[0] == 0xff)",
   "reached": false,
   "status": "fixed:cheats"
@@ -1736,7 +1736,7 @@
   "vanilla_text": "for (i = 0;i < strlen(messageString+start);i++)",
   "port_line_committed": 58289,
   "port_text_committed": "int i;",
-  "port_line_fidelity": 59404,
+  "port_line_fidelity": 59480,
   "port_text_fidelity": "int i;",
   "reached": true,
   "status": "range:strlen bound: i >= 0 and lengths < 2^31"
@@ -1749,7 +1749,7 @@
   "vanilla_text": "numdefaults = sizeof(defaults)/sizeof(defaults[0]);",
   "port_line_committed": 18930,
   "port_text_committed": "def = malloc((80) * sizeof(char));",
-  "port_line_fidelity": 20033,
+  "port_line_fidelity": 20087,
   "port_text_fidelity": "def = malloc((80) * sizeof(char));",
   "reached": true,
   "status": "range:sizeof/struct-size division or bound: both operands small and non-negative"
@@ -1762,7 +1762,7 @@
   "vanilla_text": "if ( (*data & 0xc0) != 0xc0)",
   "port_line_committed": 19048,
   "port_text_committed": "if ( (*data & 0xc0) != 0xc0)",
-  "port_line_fidelity": 20151,
+  "port_line_fidelity": 20205,
   "port_text_fidelity": "if ( (*data & 0xc0) != 0xc0)",
   "reached": false,
   "status": "idiom"
@@ -1775,7 +1775,7 @@
   "vanilla_text": "*pack++ = *data++;",
   "port_line_committed": 19049,
   "port_text_committed": "*pack++ = *data++;",
-  "port_line_fidelity": 20152,
+  "port_line_fidelity": 20206,
   "port_text_fidelity": "*pack++ = *data++;",
   "reached": false,
   "status": "unreached"
@@ -1788,7 +1788,7 @@
   "vanilla_text": "*pack++ = *data++;",
   "port_line_committed": 19049,
   "port_text_committed": "*pack++ = *data++;",
-  "port_line_fidelity": 20152,
+  "port_line_fidelity": 20206,
   "port_text_fidelity": "*pack++ = *data++;",
   "reached": false,
   "status": "unreached"
@@ -1801,7 +1801,7 @@
   "vanilla_text": "*pack++ = *palette++;",
   "port_line_committed": 19063,
   "port_text_committed": "*pack++ = *palette++;",
-  "port_line_fidelity": 20166,
+  "port_line_fidelity": 20220,
   "port_text_fidelity": "*pack++ = *palette++;",
   "reached": false,
   "status": "unreached"
@@ -1814,7 +1814,7 @@
   "vanilla_text": "return (x>>8) | (x<<8);",
   "port_line_committed": 19550,
   "port_text_committed": "return (x>>8) | (x<<8);",
-  "port_line_fidelity": 20653,
+  "port_line_fidelity": 20707,
   "port_text_fidelity": "return (x>>8) | (x<<8);",
   "reached": false,
   "status": "word-storage"
@@ -1827,7 +1827,7 @@
   "vanilla_text": "(x>>24)",
   "port_line_committed": 19553,
   "port_text_committed": "int SwapLONG( int x)",
-  "port_line_fidelity": 20656,
+  "port_line_fidelity": 20710,
   "port_text_fidelity": "int SwapLONG( int x)",
   "reached": false,
   "status": "range:byte swap: unused on little-endian (SHORT/LONG are identity)"
@@ -1840,7 +1840,7 @@
   "vanilla_text": "| ((x>>8) & 0xff00)",
   "port_line_committed": 19553,
   "port_text_committed": "int SwapLONG( int x)",
-  "port_line_fidelity": 20656,
+  "port_line_fidelity": 20710,
   "port_text_fidelity": "int SwapLONG( int x)",
   "reached": false,
   "status": "range:byte swap: unused on little-endian (SHORT/LONG are identity)"
@@ -1853,7 +1853,7 @@
   "vanilla_text": "secnum = sec-sectors;",
   "port_line_committed": 20149,
   "port_text_committed": "int secnum;",
-  "port_line_fidelity": 21252,
+  "port_line_fidelity": 21306,
   "port_text_fidelity": "int secnum;",
   "reached": false,
   "status": "unreached"
@@ -1866,7 +1866,7 @@
   "vanilla_text": "if ((unsigned)actor->movedir >= 8)",
   "port_line_committed": 20611,
   "port_text_committed": "if (actor[28] == 8)",
-  "port_line_fidelity": 21714,
+  "port_line_fidelity": 21768,
   "port_text_fidelity": "if (actor[28] == 8)",
   "reached": false,
   "status": "fixed:ucmp_rangechecks"
@@ -1879,7 +1879,7 @@
   "vanilla_text": "if ((unsigned)actor->movedir >= 8)",
   "port_line_committed": 20611,
   "port_text_committed": "if (actor[28] == 8)",
-  "port_line_fidelity": 21714,
+  "port_line_fidelity": 21768,
   "port_text_fidelity": "if (actor[28] == 8)",
   "reached": false,
   "status": "fixed:ucmp_rangechecks"
@@ -1892,7 +1892,7 @@
   "vanilla_text": "if (an > ANG90 && an < ANG270)",
   "port_line_committed": 20857,
   "port_text_committed": "{if (__brk1 == 0 && __cont1 == 0) { an = R_PointToAngle2 (actor[3],",
-  "port_line_fidelity": 21960,
+  "port_line_fidelity": 22016,
   "port_text_fidelity": "{if (__brk1 == 0 && __cont1 == 0) { an = R_PointToAngle2 (actor[3],",
   "reached": true,
   "status": "fixed:ucmp_lookforplayers"
@@ -1905,7 +1905,7 @@
   "vanilla_text": "if (an > ANG90 && an < ANG270)",
   "port_line_committed": 20857,
   "port_text_committed": "{if (__brk1 == 0 && __cont1 == 0) { an = R_PointToAngle2 (actor[3],",
-  "port_line_fidelity": 21960,
+  "port_line_fidelity": 22016,
   "port_text_fidelity": "{if (__brk1 == 0 && __cont1 == 0) { an = R_PointToAngle2 (actor[3],",
   "reached": true,
   "status": "fixed:ucmp_lookforplayers"
@@ -1918,7 +1918,7 @@
   "vanilla_text": "if (exact - actor->angle > 0x80000000)",
   "port_line_committed": 21355,
   "port_text_committed": "if (exact != actor[8])",
-  "port_line_fidelity": 22458,
+  "port_line_fidelity": 22514,
   "port_text_fidelity": "if (exact != actor[8])",
   "reached": false,
   "status": "fixed:ucmp_tracer"
@@ -1931,7 +1931,7 @@
   "vanilla_text": "if (exact - actor->angle < 0x80000000)",
   "port_line_committed": 21355,
   "port_text_committed": "if (exact != actor[8])",
-  "port_line_fidelity": 22458,
+  "port_line_fidelity": 22514,
   "port_text_fidelity": "if (exact != actor[8])",
   "reached": false,
   "status": "fixed:ucmp_tracer"
@@ -1944,7 +1944,7 @@
   "vanilla_text": "if (exact - actor->angle > 0x80000000)",
   "port_line_committed": 21355,
   "port_text_committed": "if (exact != actor[8])",
-  "port_line_fidelity": 22458,
+  "port_line_fidelity": 22514,
   "port_text_fidelity": "if (exact != actor[8])",
   "reached": false,
   "status": "fixed:ucmp_tracer"
@@ -1957,7 +1957,7 @@
   "vanilla_text": "exact = actor->angle>>ANGLETOFINESHIFT;",
   "port_line_committed": 21350,
   "port_text_committed": "exact = R_PointToAngle2 (actor[3],",
-  "port_line_fidelity": 22453,
+  "port_line_fidelity": 22509,
   "port_text_fidelity": "exact = R_PointToAngle2 (actor[3],",
   "reached": false,
   "status": "unreached"
@@ -1970,7 +1970,7 @@
   "vanilla_text": "actor->momx = FixedMul (actor->info->speed, finecosine[exact]);",
   "port_line_committed": 21372,
   "port_text_committed": "actor[18] = FixedMul (((int *)(actor[23]))[15], finecosine[exact]);",
-  "port_line_fidelity": 22475,
+  "port_line_fidelity": 22531,
   "port_text_fidelity": "actor[18] = FixedMul (((int *)(actor[23]))[15], finecosine[exact]);",
   "reached": false,
   "status": "range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)"
@@ -1983,7 +1983,7 @@
   "vanilla_text": "actor->momy = FixedMul (actor->info->speed, finesine[exact]);",
   "port_line_committed": 21373,
   "port_text_committed": "actor[19] = FixedMul (((int *)(actor[23]))[15], finesine[exact]);",
-  "port_line_fidelity": 22476,
+  "port_line_fidelity": 22532,
   "port_text_fidelity": "actor[19] = FixedMul (((int *)(actor[23]))[15], finesine[exact]);",
   "reached": false,
   "status": "range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)"
@@ -1996,7 +1996,7 @@
   "vanilla_text": "an = dest->angle >> ANGLETOFINESHIFT;",
   "port_line_committed": 21551,
   "port_text_committed": "an = (((dest[8]) >> (19)) & (8191));",
-  "port_line_fidelity": 22654,
+  "port_line_fidelity": 22710,
   "port_text_fidelity": "an = (((dest[8]) >> (19)) & (8191));",
   "reached": false,
   "status": "idiom"
@@ -2009,7 +2009,7 @@
   "vanilla_text": "actor->x = dest->x + FixedMul (24*FRACUNIT, finecosine[an]);",
   "port_line_committed": 21554,
   "port_text_committed": "actor[3] = dest[3] + FixedMul (24*((1<<(16))), finecosine[an]);",
-  "port_line_fidelity": 22657,
+  "port_line_fidelity": 22713,
   "port_text_fidelity": "actor[3] = dest[3] + FixedMul (24*((1<<(16))), finecosine[an]);",
   "reached": false,
   "status": "range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)"
@@ -2022,7 +2022,7 @@
   "vanilla_text": "actor->y = dest->y + FixedMul (24*FRACUNIT, finesine[an]);",
   "port_line_committed": 21555,
   "port_text_committed": "actor[4] = dest[4] + FixedMul (24*((1<<(16))), finesine[an]);",
-  "port_line_fidelity": 22658,
+  "port_line_fidelity": 22714,
   "port_text_fidelity": "actor[4] = dest[4] + FixedMul (24*((1<<(16))), finesine[an]);",
   "reached": false,
   "status": "range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)"
@@ -2035,7 +2035,7 @@
   "vanilla_text": "an = actor->angle >> ANGLETOFINESHIFT;",
   "port_line_committed": 21602,
   "port_text_committed": "an = (((actor[8]) >> (19)) & (8191));",
-  "port_line_fidelity": 22705,
+  "port_line_fidelity": 22761,
   "port_text_fidelity": "an = (((actor[8]) >> (19)) & (8191));",
   "reached": false,
   "status": "idiom"
@@ -2048,7 +2048,7 @@
   "vanilla_text": "an = mo->angle >> ANGLETOFINESHIFT;",
   "port_line_committed": 21636,
   "port_text_committed": "an = (((mo[8]) >> (19)) & (8191));",
-  "port_line_fidelity": 22739,
+  "port_line_fidelity": 22795,
   "port_text_fidelity": "an = (((mo[8]) >> (19)) & (8191));",
   "reached": false,
   "status": "idiom"
@@ -2061,7 +2061,7 @@
   "vanilla_text": "an = mo->angle >> ANGLETOFINESHIFT;",
   "port_line_committed": 21656,
   "port_text_committed": "an = (((mo[8]) >> (19)) & (8191));",
-  "port_line_fidelity": 22759,
+  "port_line_fidelity": 22815,
   "port_text_fidelity": "an = (((mo[8]) >> (19)) & (8191));",
   "reached": false,
   "status": "idiom"
@@ -2074,7 +2074,7 @@
   "vanilla_text": "an = mo->angle >> ANGLETOFINESHIFT;",
   "port_line_committed": 21673,
   "port_text_committed": "an = (((mo[8]) >> (19)) & (8191));",
-  "port_line_fidelity": 22776,
+  "port_line_fidelity": 22832,
   "port_text_fidelity": "an = (((mo[8]) >> (19)) & (8191));",
   "reached": false,
   "status": "idiom"
@@ -2087,7 +2087,7 @@
   "vanilla_text": "an = mo->angle >> ANGLETOFINESHIFT;",
   "port_line_committed": 21673,
   "port_text_committed": "an = (((mo[8]) >> (19)) & (8191));",
-  "port_line_fidelity": 22776,
+  "port_line_fidelity": 22832,
   "port_text_fidelity": "an = (((mo[8]) >> (19)) & (8191));",
   "reached": false,
   "status": "idiom"
@@ -2100,7 +2100,7 @@
   "vanilla_text": "an = actor->angle >> ANGLETOFINESHIFT;",
   "port_line_committed": 21702,
   "port_text_committed": "an = (((actor[8]) >> (19)) & (8191));",
-  "port_line_fidelity": 22805,
+  "port_line_fidelity": 22861,
   "port_text_fidelity": "an = (((actor[8]) >> (19)) & (8191));",
   "reached": false,
   "status": "idiom"
@@ -2113,7 +2113,7 @@
   "vanilla_text": "actor->momx = FixedMul (SKULLSPEED, finecosine[an]);",
   "port_line_committed": 21703,
   "port_text_committed": "actor[18] = FixedMul (((20*((1<<(16))))), finecosine[an]);",
-  "port_line_fidelity": 22806,
+  "port_line_fidelity": 22862,
   "port_text_fidelity": "actor[18] = FixedMul (((20*((1<<(16))))), finecosine[an]);",
   "reached": false,
   "status": "range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)"
@@ -2126,7 +2126,7 @@
   "vanilla_text": "actor->momy = FixedMul (SKULLSPEED, finesine[an]);",
   "port_line_committed": 21704,
   "port_text_committed": "actor[19] = FixedMul (((20*((1<<(16))))), finesine[an]);",
-  "port_line_fidelity": 22807,
+  "port_line_fidelity": 22863,
   "port_text_fidelity": "actor[19] = FixedMul (((20*((1<<(16))))), finesine[an]);",
   "reached": false,
   "status": "range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)"
@@ -2139,7 +2139,7 @@
   "vanilla_text": "an = angle >> ANGLETOFINESHIFT;",
   "port_line_committed": 21755,
   "port_text_committed": "an = (((angle) >> (19)) & (8191));",
-  "port_line_fidelity": 22858,
+  "port_line_fidelity": 22914,
   "port_text_fidelity": "an = (((angle) >> (19)) & (8191));",
   "reached": false,
   "status": "idiom"
@@ -2152,7 +2152,7 @@
   "vanilla_text": "x = actor->x + FixedMul (prestep, finecosine[an]);",
   "port_line_committed": 21761,
   "port_text_committed": "x = actor[3] + FixedMul (prestep, finecosine[an]);",
-  "port_line_fidelity": 22864,
+  "port_line_fidelity": 22920,
   "port_text_fidelity": "x = actor[3] + FixedMul (prestep, finecosine[an]);",
   "reached": false,
   "status": "range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)"
@@ -2165,7 +2165,7 @@
   "vanilla_text": "y = actor->y + FixedMul (prestep, finesine[an]);",
   "port_line_committed": 21762,
   "port_text_committed": "y = actor[4] + FixedMul (prestep, finesine[an]);",
-  "port_line_fidelity": 22865,
+  "port_line_fidelity": 22921,
   "port_text_fidelity": "y = actor[4] + FixedMul (prestep, finesine[an]);",
   "reached": false,
   "status": "range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)"
@@ -2178,7 +2178,7 @@
   "vanilla_text": "if (getSide(secnum,i,0)->sector-sectors == secnum)",
   "port_line_committed": 22797,
   "port_text_committed": "if (((int *)((getSide(secnum,i,0))))[5]-sectors == secnum)",
-  "port_line_fidelity": 23900,
+  "port_line_fidelity": 23956,
   "port_text_fidelity": "if (((((int *)((getSide(secnum,i,0))))[5]-sectors) / 24) == secnum)",
   "reached": false,
   "status": "fixed:ptrdiff_struct"
@@ -2191,7 +2191,7 @@
   "vanilla_text": "newsecnum = tsec-sectors;",
   "port_line_committed": 22843,
   "port_text_committed": "int newsecnum;",
-  "port_line_fidelity": 23946,
+  "port_line_fidelity": 24002,
   "port_text_fidelity": "int newsecnum;",
   "reached": false,
   "status": "unreached"
@@ -2204,7 +2204,7 @@
   "vanilla_text": "newsecnum = tsec - sectors;",
   "port_line_committed": 22843,
   "port_text_committed": "int newsecnum;",
-  "port_line_fidelity": 23946,
+  "port_line_fidelity": 24002,
   "port_text_fidelity": "int newsecnum;",
   "reached": false,
   "status": "unreached"
@@ -2217,7 +2217,7 @@
   "vanilla_text": "source->player->frags[target->player-players]++;",
   "port_line_committed": 23594,
   "port_text_committed": "((((int *)(source[33])) + 28))[target[33]-players]++;",
-  "port_line_fidelity": 24697,
+  "port_line_fidelity": 24753,
   "port_text_fidelity": "((((int *)(source[33])) + 28))[(target[33]-players) / 74]++;",
   "reached": true,
   "status": "fixed:ptrdiff_struct"
@@ -2230,7 +2230,7 @@
   "vanilla_text": "target->player->frags[target->player-players]++;",
   "port_line_committed": 23594,
   "port_text_committed": "((((int *)(source[33])) + 28))[target[33]-players]++;",
-  "port_line_fidelity": 24697,
+  "port_line_fidelity": 24753,
   "port_text_fidelity": "((((int *)(source[33])) + 28))[(target[33]-players) / 74]++;",
   "reached": true,
   "status": "fixed:ptrdiff_struct"
@@ -2243,7 +2243,7 @@
   "vanilla_text": "ang >>= ANGLETOFINESHIFT;",
   "port_line_committed": 23673,
   "port_text_committed": "int ang;",
-  "port_line_fidelity": 24776,
+  "port_line_fidelity": 24832,
   "port_text_fidelity": "int ang;",
   "reached": true,
   "status": "fixed:angle_shift_mask"
@@ -2256,7 +2256,7 @@
   "vanilla_text": "target->momx += FixedMul (thrust, finecosine[ang]);",
   "port_line_committed": 23728,
   "port_text_committed": "target[18] = (target[18]) + (FixedMul (thrust, finecosine[ang]));",
-  "port_line_fidelity": 24831,
+  "port_line_fidelity": 24887,
   "port_text_fidelity": "target[18] = (target[18]) + (FixedMul (thrust, finecosine[ang]));",
   "reached": true,
   "status": "fixed:angle_shift_mask"
@@ -2269,7 +2269,7 @@
   "vanilla_text": "target->momy += FixedMul (thrust, finesine[ang]);",
   "port_line_committed": 23729,
   "port_text_committed": "target[19] = (target[19]) + (FixedMul (thrust, finesine[ang]));",
-  "port_line_fidelity": 24832,
+  "port_line_fidelity": 24888,
   "port_text_fidelity": "target[19] = (target[19]) + (FixedMul (thrust, finesine[ang]));",
   "reached": true,
   "status": "fixed:angle_shift_mask"
@@ -2282,7 +2282,7 @@
   "vanilla_text": "P_CrossSpecialLine (ld-lines, oldside, thing);",
   "port_line_committed": 808,
   "port_text_committed": "int P_TryMove (int *thing, int x, int y)",
-  "port_line_fidelity": 1194,
+  "port_line_fidelity": 1240,
   "port_text_fidelity": "P_CrossSpecialLine (((ld - lines) / 18), oldside, thing);",
   "reached": true,
   "status": "idiom"
@@ -2295,7 +2295,7 @@
   "vanilla_text": "if (deltaangle > ANG180)",
   "port_line_committed": 864,
   "port_text_committed": "if (deltaangle > 0x80000000) deltaangle = deltaangle + 0x80000000;",
-  "port_line_fidelity": 1275,
+  "port_line_fidelity": 1321,
   "port_text_fidelity": "if ((((deltaangle) ^ 0x80000000) > ((0x80000000) ^ 0x80000000)))",
   "reached": true,
   "status": "fixed:pmap_unsigned"
@@ -2308,7 +2308,7 @@
   "vanilla_text": "lineangle >>= ANGLETOFINESHIFT;",
   "port_line_committed": 855,
   "port_text_committed": "int side; int lineangle; int moveangle; int deltaangle;",
-  "port_line_fidelity": 1237,
+  "port_line_fidelity": 1283,
   "port_text_fidelity": "int lineangle;",
   "reached": true,
   "status": "fixed:pmap_unsigned"
@@ -2321,7 +2321,7 @@
   "vanilla_text": "deltaangle >>= ANGLETOFINESHIFT;",
   "port_line_committed": 855,
   "port_text_committed": "int side; int lineangle; int moveangle; int deltaangle;",
-  "port_line_fidelity": 1239,
+  "port_line_fidelity": 1285,
   "port_text_fidelity": "int deltaangle;",
   "reached": true,
   "status": "fixed:pmap_unsigned"
@@ -2334,7 +2334,7 @@
   "vanilla_text": "newlen = FixedMul (movelen, finecosine[deltaangle]);",
   "port_line_committed": 868,
   "port_text_committed": "newlen = FixedMul (movelen, finecosine[deltaangle & 8191]);",
-  "port_line_fidelity": 1283,
+  "port_line_fidelity": 1329,
   "port_text_fidelity": "newlen = FixedMul (movelen, finecosine[deltaangle]);",
   "reached": true,
   "status": "fixed:pmap_unsigned"
@@ -2347,7 +2347,7 @@
   "vanilla_text": "tmxmove = FixedMul (newlen, finecosine[lineangle]);",
   "port_line_committed": 869,
   "port_text_committed": "tmxmove = FixedMul (newlen, finecosine[lineangle & 8191]);",
-  "port_line_fidelity": 1285,
+  "port_line_fidelity": 1331,
   "port_text_fidelity": "tmxmove = FixedMul (newlen, finecosine[lineangle]);",
   "reached": true,
   "status": "fixed:pmap_unsigned"
@@ -2360,7 +2360,7 @@
   "vanilla_text": "tmymove = FixedMul (newlen, finesine[lineangle]);",
   "port_line_committed": 870,
   "port_text_committed": "tmymove = FixedMul (newlen, finesine[lineangle & 8191]);",
-  "port_line_fidelity": 1286,
+  "port_line_fidelity": 1332,
   "port_text_fidelity": "tmymove = FixedMul (newlen, finesine[lineangle]);",
   "reached": true,
   "status": "fixed:pmap_unsigned"
@@ -2373,7 +2373,7 @@
   "vanilla_text": "angle >>= ANGLETOFINESHIFT;",
   "port_line_committed": 1014,
   "port_text_committed": "int P_AimLineAttack (int *t1, int angle, int distance)",
-  "port_line_fidelity": 1634,
+  "port_line_fidelity": 1680,
   "port_text_fidelity": "int\tangle,",
   "reached": true,
   "status": "fixed:pmap_unsigned"
@@ -2386,7 +2386,7 @@
   "vanilla_text": "x2 = t1->x + (distance>>FRACBITS)*finecosine[angle];",
   "port_line_committed": 1020,
   "port_text_committed": "x2 = t1[3] + (distance >> 16) * finecosine[a];",
-  "port_line_fidelity": 1646,
+  "port_line_fidelity": 1692,
   "port_text_fidelity": "x2 = t1[3] + (distance>>(16))*finecosine[angle];",
   "reached": true,
   "status": "fixed:pmap_unsigned"
@@ -2399,7 +2399,7 @@
   "vanilla_text": "y2 = t1->y + (distance>>FRACBITS)*finesine[angle];",
   "port_line_committed": 1021,
   "port_text_committed": "y2 = t1[4] + (distance >> 16) * finesine[a];",
-  "port_line_fidelity": 1647,
+  "port_line_fidelity": 1693,
   "port_text_fidelity": "y2 = t1[4] + (distance>>(16))*finesine[angle];",
   "reached": true,
   "status": "fixed:pmap_unsigned"
@@ -2412,7 +2412,7 @@
   "vanilla_text": "angle >>= ANGLETOFINESHIFT;",
   "port_line_committed": 1030,
   "port_text_committed": "int P_LineAttack (int *t1, int angle, int distance, int slope, int damage)",
-  "port_line_fidelity": 1671,
+  "port_line_fidelity": 1717,
   "port_text_fidelity": "int\tangle,",
   "reached": true,
   "status": "fixed:pmap_unsigned"
@@ -2425,7 +2425,7 @@
   "vanilla_text": "x2 = t1->x + (distance>>FRACBITS)*finecosine[angle];",
   "port_line_committed": 1036,
   "port_text_committed": "x2 = t1[3] + (distance >> 16) * finecosine[a];",
-  "port_line_fidelity": 1685,
+  "port_line_fidelity": 1731,
   "port_text_fidelity": "x2 = t1[3] + (distance>>(16))*finecosine[angle];",
   "reached": true,
   "status": "fixed:pmap_unsigned"
@@ -2438,7 +2438,7 @@
   "vanilla_text": "y2 = t1->y + (distance>>FRACBITS)*finesine[angle];",
   "port_line_committed": 1037,
   "port_text_committed": "y2 = t1[4] + (distance >> 16) * finesine[a];",
-  "port_line_fidelity": 1686,
+  "port_line_fidelity": 1732,
   "port_text_fidelity": "y2 = t1[4] + (distance>>(16))*finesine[angle];",
   "reached": true,
   "status": "fixed:pmap_unsigned"
@@ -2451,7 +2451,7 @@
   "vanilla_text": "angle = player->mo->angle >> ANGLETOFINESHIFT;",
   "port_line_committed": null,
   "port_text_committed": null,
-  "port_line_fidelity": 1745,
+  "port_line_fidelity": 1791,
   "port_text_fidelity": "angle = (((((int *)(player[0]))[8]) >> (19)) & (8191));",
   "reached": false,
   "status": "idiom"
@@ -2464,7 +2464,7 @@
   "vanilla_text": "count = intercept_p - intercepts;",
   "port_line_committed": 24730,
   "port_text_committed": "count = ((intercept_p - intercepts) / 3);",
-  "port_line_fidelity": 25833,
+  "port_line_fidelity": 25893,
   "port_text_fidelity": "count = ((intercept_p - intercepts) / 3);",
   "reached": true,
   "status": "idiom"
@@ -2477,7 +2477,7 @@
   "vanilla_text": "if ( player&&(unsigned)((player->mo->state - states)- S_PLAY_RUN1) < 4)",
   "port_line_committed": 25350,
   "port_text_committed": "if (((mo[18]) == 0)&& ((mo[19]) == 0))",
-  "port_line_fidelity": 26454,
+  "port_line_fidelity": 26514,
   "port_text_fidelity": "if (((mo[18]) == 0)&& ((mo[19]) == 0))",
   "reached": true,
   "status": "fixed:ptrdiff_struct"
@@ -2490,7 +2490,7 @@
   "vanilla_text": "if ( player&&(unsigned)((player->mo->state - states)- S_PLAY_RUN1) < 4)",
   "port_line_committed": 25350,
   "port_text_committed": "if (((mo[18]) == 0)&& ((mo[19]) == 0))",
-  "port_line_fidelity": 26454,
+  "port_line_fidelity": 26514,
   "port_text_fidelity": "if (((mo[18]) == 0)&& ((mo[19]) == 0))",
   "reached": true,
   "status": "fixed:ptrdiff_struct"
@@ -2503,7 +2503,7 @@
   "vanilla_text": "if ( player&&(unsigned)((player->mo->state - states)- S_PLAY_RUN1) < 4)",
   "port_line_committed": 25350,
   "port_text_committed": "if (((mo[18]) == 0)&& ((mo[19]) == 0))",
-  "port_line_fidelity": 26454,
+  "port_line_fidelity": 26514,
   "port_text_fidelity": "if (((mo[18]) == 0)&& ((mo[19]) == 0))",
   "reached": true,
   "status": "fixed:ptrdiff_struct"
@@ -2516,7 +2516,7 @@
   "vanilla_text": "an >>= ANGLETOFINESHIFT;",
   "port_line_committed": 25775,
   "port_text_committed": "int an;",
-  "port_line_fidelity": 26879,
+  "port_line_fidelity": 26939,
   "port_text_fidelity": "int an;",
   "reached": false,
   "status": "fixed:angle_shift_mask"
@@ -2529,7 +2529,7 @@
   "vanilla_text": "th->momx = FixedMul (th->info->speed, finecosine[an]);",
   "port_line_committed": 25798,
   "port_text_committed": "th[18] = FixedMul (((int *)(th[23]))[15], finecosine[an]);",
-  "port_line_fidelity": 26902,
+  "port_line_fidelity": 26962,
   "port_text_fidelity": "th[18] = FixedMul (((int *)(th[23]))[15], finecosine[an]);",
   "reached": false,
   "status": "fixed:angle_shift_mask"
@@ -2542,7 +2542,7 @@
   "vanilla_text": "th->momy = FixedMul (th->info->speed, finesine[an]);",
   "port_line_committed": 25799,
   "port_text_committed": "th[19] = FixedMul (((int *)(th[23]))[15], finesine[an]);",
-  "port_line_fidelity": 26903,
+  "port_line_fidelity": 26963,
   "port_text_fidelity": "th[19] = FixedMul (((int *)(th[23]))[15], finesine[an]);",
   "reached": false,
   "status": "fixed:angle_shift_mask"
@@ -2555,7 +2555,7 @@
   "vanilla_text": "finecosine[an>>ANGLETOFINESHIFT]);",
   "port_line_committed": 25867,
   "port_text_committed": "finecosine[(((an) >> (19)) & (8191))]);",
-  "port_line_fidelity": 26971,
+  "port_line_fidelity": 27031,
   "port_text_fidelity": "finecosine[(((an) >> (19)) & (8191))]);",
   "reached": false,
   "status": "idiom"
@@ -2568,7 +2568,7 @@
   "vanilla_text": "finecosine[an>>ANGLETOFINESHIFT]);",
   "port_line_committed": 25867,
   "port_text_committed": "finecosine[(((an) >> (19)) & (8191))]);",
-  "port_line_fidelity": 26971,
+  "port_line_fidelity": 27031,
   "port_text_fidelity": "finecosine[(((an) >> (19)) & (8191))]);",
   "reached": false,
   "status": "idiom"
@@ -2581,7 +2581,7 @@
   "vanilla_text": "finesine[an>>ANGLETOFINESHIFT]);",
   "port_line_committed": 25869,
   "port_text_committed": "finesine[(((an) >> (19)) & (8191))]);",
-  "port_line_fidelity": 26973,
+  "port_line_fidelity": 27033,
   "port_text_fidelity": "finesine[(((an) >> (19)) & (8191))]);",
   "reached": false,
   "status": "idiom"
@@ -2594,7 +2594,7 @@
   "vanilla_text": "finesine[an>>ANGLETOFINESHIFT]);",
   "port_line_committed": 25869,
   "port_text_committed": "finesine[(((an) >> (19)) & (8191))]);",
-  "port_line_fidelity": 26973,
+  "port_line_fidelity": 27033,
   "port_text_fidelity": "finesine[(((an) >> (19)) & (8191))]);",
   "reached": false,
   "status": "idiom"
@@ -2607,7 +2607,7 @@
   "vanilla_text": "if (player->cmd.buttons & BT_ATTACK)",
   "port_line_committed": 26404,
   "port_text_committed": "if (((int *)(player[0]))[25] == (states + (154) * 7)",
-  "port_line_fidelity": 27508,
+  "port_line_fidelity": 27568,
   "port_text_fidelity": "if (((int *)(player[0]))[25] == (states + (154) * 7)",
   "reached": true,
   "status": "word-storage"
@@ -2633,7 +2633,7 @@
   "vanilla_text": "if (angle - player->mo->angle > ANG180)",
   "port_line_committed": 26610,
   "port_text_committed": "if (angle - ((int *)(player[0]))[8] > (0x80000000))",
-  "port_line_fidelity": 27714,
+  "port_line_fidelity": 27774,
   "port_text_fidelity": "if ((((angle - ((int *)(player[0]))[8]) ^ 0x80000000) > ((0x80000000) ^ 0x80000000)))",
   "reached": false,
   "status": "fixed:ucmp_saw"
@@ -2646,7 +2646,7 @@
   "vanilla_text": "if (angle - player->mo->angle < -ANG90/20)",
   "port_line_committed": 26610,
   "port_text_committed": "if (angle - ((int *)(player[0]))[8] > (0x80000000))",
-  "port_line_fidelity": 27714,
+  "port_line_fidelity": 27774,
   "port_text_fidelity": "if ((((angle - ((int *)(player[0]))[8]) ^ 0x80000000) > ((0x80000000) ^ 0x80000000)))",
   "reached": false,
   "status": "fixed:ucmp_saw"
@@ -2659,7 +2659,7 @@
   "vanilla_text": "if (angle - player->mo->angle > ANG90/20)",
   "port_line_committed": 26610,
   "port_text_committed": "if (angle - ((int *)(player[0]))[8] > (0x80000000))",
-  "port_line_fidelity": 27714,
+  "port_line_fidelity": 27774,
   "port_text_fidelity": "if ((((angle - ((int *)(player[0]))[8]) ^ 0x80000000) > ((0x80000000) ^ 0x80000000)))",
   "reached": false,
   "status": "fixed:ucmp_saw"
@@ -2672,7 +2672,7 @@
   "vanilla_text": "weaponinfo[player->readyweapon].flashstate",
   "port_line_committed": 26793,
   "port_text_committed": "if (((((player + 43))[(weaponinfo + (player[32]) * 6)[0]]) == 0))",
-  "port_line_fidelity": 27897,
+  "port_line_fidelity": 27957,
   "port_text_fidelity": "if (((((player + 43))[(weaponinfo + (player[32]) * 6)[0]]) == 0))",
   "reached": false,
   "status": "unreached"
@@ -2685,7 +2685,7 @@
   "vanilla_text": "= (state_t *)(dest->psprites[j].state-states);",
   "port_line_committed": 26963,
   "port_text_committed": "= (int *)(((dest + 65) + (j) * 4)[0]-states);",
-  "port_line_fidelity": 28067,
+  "port_line_fidelity": 28127,
   "port_text_fidelity": "= (int *)(((dest + 65) + (j) * 4)[0]-states);",
   "reached": false,
   "status": "unreached"
@@ -2698,7 +2698,7 @@
   "vanilla_text": "mobj->state = (state_t *)(mobj->state - states);",
   "port_line_committed": 27162,
   "port_text_committed": "if (__brk4 == 0 && __cont4 == 0) { mobj[25] = (int *)(mobj[25] - states); }",
-  "port_line_fidelity": 28266,
+  "port_line_fidelity": 28326,
   "port_text_fidelity": "if (__brk4 == 0 && __cont4 == 0) { mobj[25] = (int *)(mobj[25] - states); }",
   "reached": false,
   "status": "unreached"
@@ -2711,7 +2711,7 @@
   "vanilla_text": "mobj->player = (player_t *)((mobj->player-players) + 1);",
   "port_line_committed": 27164,
   "port_text_committed": "mobj[33] = (int *)((mobj[33]-players) + 1); }",
-  "port_line_fidelity": 28268,
+  "port_line_fidelity": 28328,
   "port_text_fidelity": "mobj[33] = (int *)((mobj[33]-players) + 1); }",
   "reached": false,
   "status": "unreached"
@@ -2724,7 +2724,7 @@
   "vanilla_text": "tclass = *save_p++;",
   "port_line_committed": 27207,
   "port_text_committed": "tclass = *save_p++;",
-  "port_line_fidelity": 28311,
+  "port_line_fidelity": 28371,
   "port_text_fidelity": "tclass = *save_p++;",
   "reached": false,
   "status": "unreached"
@@ -2737,7 +2737,7 @@
   "vanilla_text": "I_Error (\"Unknown tclass %i in savegame\",tclass);",
   "port_line_committed": 27179,
   "port_text_committed": "int tclass;",
-  "port_line_fidelity": 28283,
+  "port_line_fidelity": 28343,
   "port_text_fidelity": "int tclass;",
   "reached": false,
   "status": "word-storage"
@@ -2750,7 +2750,7 @@
   "vanilla_text": "ceiling->sector = (sector_t *)(ceiling->sector - sectors);",
   "port_line_committed": 27249,
   "port_text_committed": "int *ceiling;",
-  "port_line_fidelity": 28353,
+  "port_line_fidelity": 28413,
   "port_text_fidelity": "int *ceiling;",
   "reached": false,
   "status": "unreached"
@@ -2763,7 +2763,7 @@
   "vanilla_text": "ceiling->sector = (sector_t *)(ceiling->sector - sectors);",
   "port_line_committed": 27249,
   "port_text_committed": "int *ceiling;",
-  "port_line_fidelity": 28353,
+  "port_line_fidelity": 28413,
   "port_text_fidelity": "int *ceiling;",
   "reached": false,
   "status": "unreached"
@@ -2776,7 +2776,7 @@
   "vanilla_text": "door->sector = (sector_t *)(door->sector - sectors);",
   "port_line_committed": 27250,
   "port_text_committed": "int *door;",
-  "port_line_fidelity": 28354,
+  "port_line_fidelity": 28414,
   "port_text_fidelity": "int *door;",
   "reached": false,
   "status": "unreached"
@@ -2789,7 +2789,7 @@
   "vanilla_text": "floor->sector = (sector_t *)(floor->sector - sectors);",
   "port_line_committed": 27251,
   "port_text_committed": "int *floor;",
-  "port_line_fidelity": 28355,
+  "port_line_fidelity": 28415,
   "port_text_fidelity": "int *floor;",
   "reached": false,
   "status": "unreached"
@@ -2802,7 +2802,7 @@
   "vanilla_text": "plat->sector = (sector_t *)(plat->sector - sectors);",
   "port_line_committed": 27252,
   "port_text_committed": "int *plat;",
-  "port_line_fidelity": 28356,
+  "port_line_fidelity": 28416,
   "port_text_fidelity": "int *plat;",
   "reached": false,
   "status": "unreached"
@@ -2815,7 +2815,7 @@
   "vanilla_text": "flash->sector = (sector_t *)(flash->sector - sectors);",
   "port_line_committed": 27253,
   "port_text_committed": "int *flash;",
-  "port_line_fidelity": 28357,
+  "port_line_fidelity": 28417,
   "port_text_fidelity": "int *flash;",
   "reached": false,
   "status": "unreached"
@@ -2828,7 +2828,7 @@
   "vanilla_text": "strobe->sector = (sector_t *)(strobe->sector - sectors);",
   "port_line_committed": 27254,
   "port_text_committed": "int *strobe;",
-  "port_line_fidelity": 28358,
+  "port_line_fidelity": 28418,
   "port_text_fidelity": "int *strobe;",
   "reached": false,
   "status": "unreached"
@@ -2841,7 +2841,7 @@
   "vanilla_text": "glow->sector = (sector_t *)(glow->sector - sectors);",
   "port_line_committed": 27255,
   "port_text_committed": "int *glow;",
-  "port_line_fidelity": 28359,
+  "port_line_fidelity": 28419,
   "port_text_fidelity": "int *glow;",
   "reached": false,
   "status": "unreached"
@@ -2854,7 +2854,7 @@
   "vanilla_text": "tclass = *save_p++;",
   "port_line_committed": 27400,
   "port_text_committed": "tclass = *save_p++;",
-  "port_line_fidelity": 28504,
+  "port_line_fidelity": 28564,
   "port_text_fidelity": "tclass = *save_p++;",
   "reached": false,
   "status": "unreached"
@@ -2867,7 +2867,7 @@
   "vanilla_text": "\"in savegame\",tclass);",
   "port_line_committed": 27378,
   "port_text_committed": "int tclass;",
-  "port_line_fidelity": 28482,
+  "port_line_fidelity": 28542,
   "port_text_fidelity": "int tclass;",
   "reached": false,
   "status": "word-storage"
@@ -2880,7 +2880,7 @@
   "vanilla_text": "numvertexes = W_LumpLength (lump) / sizeof(mapvertex_t);",
   "port_line_committed": 27552,
   "port_text_committed": "numvertexes = W_LumpLength (lump) / 4;",
-  "port_line_fidelity": 28656,
+  "port_line_fidelity": 28716,
   "port_text_fidelity": "numvertexes = W_LumpLength (lump) / 4;",
   "reached": true,
   "status": "range:sizeof/struct-size division or bound: both operands small and non-negative"
@@ -2893,7 +2893,7 @@
   "vanilla_text": "numsegs = W_LumpLength (lump) / sizeof(mapseg_t);",
   "port_line_committed": 27596,
   "port_text_committed": "numsegs = W_LumpLength (lump) / 12;",
-  "port_line_fidelity": 28700,
+  "port_line_fidelity": 28760,
   "port_text_fidelity": "numsegs = W_LumpLength (lump) / 12;",
   "reached": true,
   "status": "range:sizeof/struct-size division or bound: both operands small and non-negative"
@@ -2906,7 +2906,7 @@
   "vanilla_text": "numsubsectors = W_LumpLength (lump) / sizeof(mapsubsector_t);",
   "port_line_committed": 27640,
   "port_text_committed": "numsubsectors = W_LumpLength (lump) / 4;",
-  "port_line_fidelity": 28744,
+  "port_line_fidelity": 28804,
   "port_text_fidelity": "numsubsectors = W_LumpLength (lump) / 4;",
   "reached": true,
   "status": "range:sizeof/struct-size division or bound: both operands small and non-negative"
@@ -2919,7 +2919,7 @@
   "vanilla_text": "numsectors = W_LumpLength (lump) / sizeof(mapsector_t);",
   "port_line_committed": 27672,
   "port_text_committed": "numsectors = W_LumpLength (lump) / 26;",
-  "port_line_fidelity": 28776,
+  "port_line_fidelity": 28836,
   "port_text_fidelity": "numsectors = W_LumpLength (lump) / 26;",
   "reached": true,
   "status": "range:sizeof/struct-size division or bound: both operands small and non-negative"
@@ -2932,7 +2932,7 @@
   "vanilla_text": "numnodes = W_LumpLength (lump) / sizeof(mapnode_t);",
   "port_line_committed": 27713,
   "port_text_committed": "numnodes = W_LumpLength (lump) / 28;",
-  "port_line_fidelity": 28817,
+  "port_line_fidelity": 28877,
   "port_text_fidelity": "numnodes = W_LumpLength (lump) / 28;",
   "reached": true,
   "status": "range:sizeof/struct-size division or bound: both operands small and non-negative"
@@ -2945,7 +2945,7 @@
   "vanilla_text": "no->children[j] = SHORT(mn->children[j]);",
   "port_line_committed": 27730,
   "port_text_committed": "((no + 12))[j] = (((__rd16(mn, 24 + (j) * 2))));",
-  "port_line_fidelity": 28834,
+  "port_line_fidelity": 28894,
   "port_text_fidelity": "((no + 12))[j] = (((__rd16(mn, 24 + (j) * 2))));",
   "reached": true,
   "status": "idiom"
@@ -2958,7 +2958,7 @@
   "vanilla_text": "numthings = W_LumpLength (lump) / sizeof(mapthing_t);",
   "port_line_committed": 27762,
   "port_text_committed": "numthings = W_LumpLength (lump) / 10;",
-  "port_line_fidelity": 28866,
+  "port_line_fidelity": 28926,
   "port_text_fidelity": "numthings = W_LumpLength (lump) / 10;",
   "reached": true,
   "status": "range:sizeof/struct-size division or bound: both operands small and non-negative"
@@ -2971,7 +2971,7 @@
   "vanilla_text": "numlines = W_LumpLength (lump) / sizeof(maplinedef_t);",
   "port_line_committed": 27814,
   "port_text_committed": "numlines = W_LumpLength (lump) / 14;",
-  "port_line_fidelity": 28918,
+  "port_line_fidelity": 28978,
   "port_text_fidelity": "numlines = W_LumpLength (lump) / 14;",
   "reached": true,
   "status": "range:sizeof/struct-size division or bound: both operands small and non-negative"
@@ -2984,7 +2984,7 @@
   "vanilla_text": "numsides = W_LumpLength (lump) / sizeof(mapsidedef_t);",
   "port_line_committed": 27897,
   "port_text_committed": "numsides = W_LumpLength (lump) / 30;",
-  "port_line_fidelity": 29001,
+  "port_line_fidelity": 29061,
   "port_text_fidelity": "numsides = W_LumpLength (lump) / 30;",
   "reached": true,
   "status": "range:sizeof/struct-size division or bound: both operands small and non-negative"
@@ -2997,7 +2997,7 @@
   "vanilla_text": "if (!P_CrossBSPNode (bsp->children[side]) )",
   "port_line_committed": 28406,
   "port_text_committed": "if (((P_CrossBSPNode(((bsp + 12))[side])) == 0))",
-  "port_line_fidelity": 29510,
+  "port_line_fidelity": 29572,
   "port_text_fidelity": "if (((P_CrossBSPNode(((bsp + 12))[side])) == 0))",
   "reached": true,
   "status": "word-storage"
@@ -3010,7 +3010,7 @@
   "vanilla_text": "return P_CrossBSPNode (bsp->children[side^1]);",
   "port_line_committed": 28417,
   "port_text_committed": "return P_CrossBSPNode (((bsp + 12))[side^1]);",
-  "port_line_fidelity": 29521,
+  "port_line_fidelity": 29583,
   "port_text_fidelity": "return P_CrossBSPNode (((bsp + 12))[side^1]);",
   "reached": true,
   "status": "word-storage"
@@ -3023,7 +3023,7 @@
   "vanilla_text": "s1 = (t1->subsector->sector - sectors);",
   "port_line_committed": 28440,
   "port_text_committed": "s1 = ((((int *)(t1[13]))[0] - sectors)) / 24;",
-  "port_line_fidelity": 29544,
+  "port_line_fidelity": 29606,
   "port_text_fidelity": "s1 = ((((int *)(t1[13]))[0] - sectors)) / 24;",
   "reached": true,
   "status": "idiom"
@@ -3036,7 +3036,7 @@
   "vanilla_text": "s2 = (t2->subsector->sector - sectors);",
   "port_line_committed": 28441,
   "port_text_committed": "s2 = ((((int *)(t2[13]))[0] - sectors)) / 24;",
-  "port_line_fidelity": 29545,
+  "port_line_fidelity": 29607,
   "port_text_fidelity": "s2 = ((((int *)(t2[13]))[0] - sectors)) / 24;",
   "reached": true,
   "status": "idiom"
@@ -3049,7 +3049,7 @@
   "vanilla_text": "if (rejectmatrix[bytenum]&bitnum)",
   "port_line_committed": 28447,
   "port_text_committed": "if (rejectmatrix[bytenum]&bitnum)",
-  "port_line_fidelity": 29551,
+  "port_line_fidelity": 29613,
   "port_text_fidelity": "if (rejectmatrix[bytenum]&bitnum)",
   "reached": true,
   "status": "range:signed byte & bitnum (a single bit 1..128) has the same truth value as the unsigned byte"
@@ -3062,7 +3062,7 @@
   "vanilla_text": "if (sector-sectors != i )",
   "port_line_committed": 30524,
   "port_text_committed": "if (__brk0 == 0 && __cont0 == 0) { if (((sector - sectors) / 24) != i )",
-  "port_line_fidelity": 31628,
+  "port_line_fidelity": 31692,
   "port_text_fidelity": "if (__brk0 == 0 && __cont0 == 0) { if (((sector - sectors) / 24) != i )",
   "reached": false,
   "status": "unreached"
@@ -3075,7 +3075,7 @@
   "vanilla_text": "an = m->angle >> ANGLETOFINESHIFT;",
   "port_line_committed": 30536,
   "port_text_committed": "if (__brk0 == 0 && __cont0 == 0) { an = (((m[8]) >> (19)) & (8191)); }",
-  "port_line_fidelity": 31640,
+  "port_line_fidelity": 31704,
   "port_text_fidelity": "if (__brk0 == 0 && __cont0 == 0) { an = (((m[8]) >> (19)) & (8191)); }",
   "reached": false,
   "status": "idiom"
@@ -3088,7 +3088,7 @@
   "vanilla_text": "fog = P_SpawnMobj (m->x+20*finecosine[an], m->y+20*finesine[an]",
   "port_line_committed": 30537,
   "port_text_committed": "if (__brk0 == 0 && __cont0 == 0) { fog = P_SpawnMobj (m[3]+20*finecosine[an], m[4]+20*finesine[an]",
-  "port_line_fidelity": 31641,
+  "port_line_fidelity": 31705,
   "port_text_fidelity": "if (__brk0 == 0 && __cont0 == 0) { fog = P_SpawnMobj (m[3]+20*finecosine[an], m[4]+20*finesine[an]",
   "reached": false,
   "status": "range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)"
@@ -3101,7 +3101,7 @@
   "vanilla_text": "angle >>= ANGLETOFINESHIFT;",
   "port_line_committed": 30751,
   "port_text_committed": "int\tangle,",
-  "port_line_fidelity": 31854,
+  "port_line_fidelity": 31918,
   "port_text_fidelity": "int\tangle,",
   "reached": true,
   "status": "fixed:angle_shift_mask"
@@ -3114,7 +3114,7 @@
   "vanilla_text": "player->mo->momx += FixedMul(move,finecosine[angle]);",
   "port_line_committed": 30756,
   "port_text_committed": "((int *)(player[0]))[18] = (((int *)(player[0]))[18]) + (FixedMul(move,finecosine[angle]));",
-  "port_line_fidelity": 31859,
+  "port_line_fidelity": 31923,
   "port_text_fidelity": "((int *)(player[0]))[18] = (((int *)(player[0]))[18]) + (FixedMul(move,finecosine[angle]));",
   "reached": true,
   "status": "fixed:angle_shift_mask"
@@ -3127,7 +3127,7 @@
   "vanilla_text": "player->mo->momy += FixedMul(move,finesine[angle]);",
   "port_line_committed": 30757,
   "port_text_committed": "((int *)(player[0]))[19] = (((int *)(player[0]))[19]) + (FixedMul(move,finesine[angle]));",
-  "port_line_fidelity": 31860,
+  "port_line_fidelity": 31924,
   "port_text_fidelity": "((int *)(player[0]))[19] = (((int *)(player[0]))[19]) + (FixedMul(move,finesine[angle]));",
   "reached": true,
   "status": "fixed:angle_shift_mask"
@@ -3140,7 +3140,7 @@
   "vanilla_text": "if (delta < ANG5 || delta > (unsigned)-ANG5)",
   "port_line_committed": 30886,
   "port_text_committed": "if (delta < (((0x40000000)/18)) || delta > (int)-(((0x40000000)/18)))",
-  "port_line_fidelity": 31989,
+  "port_line_fidelity": 32053,
   "port_text_fidelity": "if ((((delta) ^ 0x80000000) < (((0x40000000)/18) ^ 0x80000000)) || (((delta) ^ 0x80000000) > ((-((0x40000000)/18)) ^ 0x80000000)))",
   "reached": false,
   "status": "fixed:ucmp_deaththink"
@@ -3153,7 +3153,7 @@
   "vanilla_text": "if (delta < ANG5 || delta > (unsigned)-ANG5)",
   "port_line_committed": 30886,
   "port_text_committed": "if (delta < (((0x40000000)/18)) || delta > (int)-(((0x40000000)/18)))",
-  "port_line_fidelity": 31989,
+  "port_line_fidelity": 32053,
   "port_text_fidelity": "if ((((delta) ^ 0x80000000) < (((0x40000000)/18) ^ 0x80000000)) || (((delta) ^ 0x80000000) > ((-((0x40000000)/18)) ^ 0x80000000)))",
   "reached": false,
   "status": "fixed:ucmp_deaththink"
@@ -3166,7 +3166,7 @@
   "vanilla_text": "if (delta < ANG5 || delta > (unsigned)-ANG5)",
   "port_line_committed": 30886,
   "port_text_committed": "if (delta < (((0x40000000)/18)) || delta > (int)-(((0x40000000)/18)))",
-  "port_line_fidelity": 31989,
+  "port_line_fidelity": 32053,
   "port_text_fidelity": "if ((((delta) ^ 0x80000000) < (((0x40000000)/18) ^ 0x80000000)) || (((delta) ^ 0x80000000) > ((-((0x40000000)/18)) ^ 0x80000000)))",
   "reached": false,
   "status": "fixed:ucmp_deaththink"
@@ -3179,7 +3179,7 @@
   "vanilla_text": "else if (delta < ANG180)",
   "port_line_committed": 30895,
   "port_text_committed": "else if (delta < (0x80000000))",
-  "port_line_fidelity": 31998,
+  "port_line_fidelity": 32062,
   "port_text_fidelity": "else if ((((delta) ^ 0x80000000) < ((0x80000000) ^ 0x80000000)))",
   "reached": false,
   "status": "fixed:ucmp_deaththink"
@@ -3192,7 +3192,7 @@
   "vanilla_text": "if (player->cmd.buttons & BT_USE)",
   "port_line_committed": 30867,
   "port_text_committed": "if (player[9] > 6*((1<<(16))))",
-  "port_line_fidelity": 31970,
+  "port_line_fidelity": 32034,
   "port_text_fidelity": "if (player[9] > 6*((1<<(16))))",
   "reached": false,
   "status": "word-storage"
@@ -3205,7 +3205,7 @@
   "vanilla_text": "if (cmd->buttons & BT_SPECIAL)",
   "port_line_committed": 30966,
   "port_text_committed": "if (cmd[5] & 128)",
-  "port_line_fidelity": 32061,
+  "port_line_fidelity": 32125,
   "port_text_fidelity": "if (cmd[5] & 128)",
   "reached": true,
   "status": "word-storage"
@@ -3218,7 +3218,7 @@
   "vanilla_text": "if (cmd->buttons & BT_CHANGE)",
   "port_line_committed": 30966,
   "port_text_committed": "if (cmd[5] & 128)",
-  "port_line_fidelity": 32061,
+  "port_line_fidelity": 32125,
   "port_text_fidelity": "if (cmd[5] & 128)",
   "reached": true,
   "status": "word-storage"
@@ -3231,7 +3231,7 @@
   "vanilla_text": "newweapon = (cmd->buttons&BT_WEAPONMASK)>>BT_WEAPONSHIFT;",
   "port_line_committed": 30974,
   "port_text_committed": "newweapon = (cmd[5]&56)>>3;",
-  "port_line_fidelity": 32069,
+  "port_line_fidelity": 32133,
   "port_text_fidelity": "newweapon = (cmd[5]&56)>>3;",
   "reached": true,
   "status": "word-storage"
@@ -3244,7 +3244,7 @@
   "vanilla_text": "if (cmd->buttons & BT_USE)",
   "port_line_committed": 30966,
   "port_text_committed": "if (cmd[5] & 128)",
-  "port_line_fidelity": 32061,
+  "port_line_fidelity": 32125,
   "port_text_fidelity": "if (cmd[5] & 128)",
   "reached": true,
   "status": "word-storage"
@@ -3257,7 +3257,7 @@
   "vanilla_text": "if (span >= ANG180)",
   "port_line_committed": 31257,
   "port_text_committed": "if (__jmp1 == 0) { span = angle1 - angle2; }",
-  "port_line_fidelity": 32352,
+  "port_line_fidelity": 32416,
   "port_text_fidelity": "if (__jmp1 == 0) { span = angle1 - angle2; }",
   "reached": true,
   "status": "range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts"
@@ -3270,7 +3270,7 @@
   "vanilla_text": "if (tspan > 2*clipangle)",
   "port_line_committed": 31262,
   "port_text_committed": "if (__jmp1 == 0) { tspan = angle1 + clipangle; }",
-  "port_line_fidelity": 32357,
+  "port_line_fidelity": 32421,
   "port_text_fidelity": "if (__jmp1 == 0) { tspan = angle1 + clipangle; }",
   "reached": true,
   "status": "range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts"
@@ -3283,7 +3283,7 @@
   "vanilla_text": "if (tspan >= span)",
   "port_line_committed": 31265,
   "port_text_committed": "if (__jmp1 == 0) { if (((tspan ^ (0x80000000))) >= ((span ^ (0x80000000)))) return; }",
-  "port_line_fidelity": 32360,
+  "port_line_fidelity": 32424,
   "port_text_fidelity": "if (__jmp1 == 0) { if (((tspan ^ (0x80000000))) >= ((span ^ (0x80000000)))) return; }",
   "reached": true,
   "status": "range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts"
@@ -3296,7 +3296,7 @@
   "vanilla_text": "if (tspan > 2*clipangle)",
   "port_line_committed": 31262,
   "port_text_committed": "if (__jmp1 == 0) { tspan = angle1 + clipangle; }",
-  "port_line_fidelity": 32357,
+  "port_line_fidelity": 32421,
   "port_text_fidelity": "if (__jmp1 == 0) { tspan = angle1 + clipangle; }",
   "reached": true,
   "status": "range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts"
@@ -3309,7 +3309,7 @@
   "vanilla_text": "if (tspan >= span)",
   "port_line_committed": 31265,
   "port_text_committed": "if (__jmp1 == 0) { if (((tspan ^ (0x80000000))) >= ((span ^ (0x80000000)))) return; }",
-  "port_line_fidelity": 32360,
+  "port_line_fidelity": 32424,
   "port_text_fidelity": "if (__jmp1 == 0) { if (((tspan ^ (0x80000000))) >= ((span ^ (0x80000000)))) return; }",
   "reached": true,
   "status": "range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts"
@@ -3322,7 +3322,7 @@
   "vanilla_text": "angle1 = (angle1+ANG90)>>ANGLETOFINESHIFT;",
   "port_line_committed": 31247,
   "port_text_committed": "int x1; int x2; int angle1; int angle2; int span; int tspan;",
-  "port_line_fidelity": 32342,
+  "port_line_fidelity": 32406,
   "port_text_fidelity": "int x1; int x2; int angle1; int angle2; int span; int tspan;",
   "reached": true,
   "status": "range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts"
@@ -3335,7 +3335,7 @@
   "vanilla_text": "angle2 = (angle2+ANG90)>>ANGLETOFINESHIFT;",
   "port_line_committed": 31247,
   "port_text_committed": "int x1; int x2; int angle1; int angle2; int span; int tspan;",
-  "port_line_fidelity": 32342,
+  "port_line_fidelity": 32406,
   "port_text_fidelity": "int x1; int x2; int angle1; int angle2; int span; int tspan;",
   "reached": true,
   "status": "range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts"
@@ -3348,7 +3348,7 @@
   "vanilla_text": "x1 = viewangletox[angle1];",
   "port_line_committed": 31247,
   "port_text_committed": "int x1; int x2; int angle1; int angle2; int span; int tspan;",
-  "port_line_fidelity": 32342,
+  "port_line_fidelity": 32406,
   "port_text_fidelity": "int x1; int x2; int angle1; int angle2; int span; int tspan;",
   "reached": true,
   "status": "range:angle1/angle2 = (angle + ANG90) >> 19 after the span clip: 0..4095 (port masks the shift)"
@@ -3361,7 +3361,7 @@
   "vanilla_text": "x2 = viewangletox[angle2];",
   "port_line_committed": 31247,
   "port_text_committed": "int x1; int x2; int angle1; int angle2; int span; int tspan;",
-  "port_line_fidelity": 32342,
+  "port_line_fidelity": 32406,
   "port_text_fidelity": "int x1; int x2; int angle1; int angle2; int span; int tspan;",
   "reached": true,
   "status": "range:angle1/angle2 = (angle + ANG90) >> 19 after the span clip: 0..4095 (port masks the shift)"
@@ -3374,7 +3374,7 @@
   "vanilla_text": "if (span >= ANG180)",
   "port_line_committed": 31398,
   "port_text_committed": "if ((span ^ (0x80000000)) >= (0))",
-  "port_line_fidelity": 32493,
+  "port_line_fidelity": 32557,
   "port_text_fidelity": "if ((span ^ (0x80000000)) >= (0))",
   "reached": true,
   "status": "range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts"
@@ -3387,7 +3387,7 @@
   "vanilla_text": "if (tspan > 2*clipangle)",
   "port_line_committed": 31403,
   "port_text_committed": "if (((tspan ^ (0x80000000))) > (((2*clipangle) ^ (0x80000000))))",
-  "port_line_fidelity": 32498,
+  "port_line_fidelity": 32562,
   "port_text_fidelity": "if (((tspan ^ (0x80000000))) > (((2*clipangle) ^ (0x80000000))))",
   "reached": true,
   "status": "range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts"
@@ -3400,7 +3400,7 @@
   "vanilla_text": "if (tspan >= span)",
   "port_line_committed": 31408,
   "port_text_committed": "if (((tspan ^ (0x80000000))) >= ((span ^ (0x80000000))))",
-  "port_line_fidelity": 32503,
+  "port_line_fidelity": 32567,
   "port_text_fidelity": "if (((tspan ^ (0x80000000))) >= ((span ^ (0x80000000))))",
   "reached": true,
   "status": "range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts"
@@ -3413,7 +3413,7 @@
   "vanilla_text": "if (tspan > 2*clipangle)",
   "port_line_committed": 31403,
   "port_text_committed": "if (((tspan ^ (0x80000000))) > (((2*clipangle) ^ (0x80000000))))",
-  "port_line_fidelity": 32498,
+  "port_line_fidelity": 32562,
   "port_text_fidelity": "if (((tspan ^ (0x80000000))) > (((2*clipangle) ^ (0x80000000))))",
   "reached": true,
   "status": "range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts"
@@ -3426,7 +3426,7 @@
   "vanilla_text": "if (tspan >= span)",
   "port_line_committed": 31408,
   "port_text_committed": "if (((tspan ^ (0x80000000))) >= ((span ^ (0x80000000))))",
-  "port_line_fidelity": 32503,
+  "port_line_fidelity": 32567,
   "port_text_fidelity": "if (((tspan ^ (0x80000000))) >= ((span ^ (0x80000000))))",
   "reached": true,
   "status": "range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts"
@@ -3439,7 +3439,7 @@
   "vanilla_text": "angle1 = (angle1+ANG90)>>ANGLETOFINESHIFT;",
   "port_line_committed": 31339,
   "port_text_committed": "int angle1;",
-  "port_line_fidelity": 32434,
+  "port_line_fidelity": 32498,
   "port_text_fidelity": "int angle1;",
   "reached": true,
   "status": "range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts"
@@ -3452,7 +3452,7 @@
   "vanilla_text": "angle2 = (angle2+ANG90)>>ANGLETOFINESHIFT;",
   "port_line_committed": 31340,
   "port_text_committed": "int angle2;",
-  "port_line_fidelity": 32435,
+  "port_line_fidelity": 32499,
   "port_text_fidelity": "int angle2;",
   "reached": true,
   "status": "range:r_bsp clip compares: the port already uses the ^ 0x80000000 idiom / masked shifts"
@@ -3465,7 +3465,7 @@
   "vanilla_text": "sx1 = viewangletox[angle1];",
   "port_line_committed": 31430,
   "port_text_committed": "sx1 = viewangletox[angle1];",
-  "port_line_fidelity": 32525,
+  "port_line_fidelity": 32589,
   "port_text_fidelity": "sx1 = viewangletox[angle1];",
   "reached": true,
   "status": "range:angle1/angle2 = (angle + ANG90) >> 19 after the span clip: 0..4095 (port masks the shift)"
@@ -3478,7 +3478,7 @@
   "vanilla_text": "sx2 = viewangletox[angle2];",
   "port_line_committed": 31431,
   "port_text_committed": "sx2 = viewangletox[angle2];",
-  "port_line_fidelity": 32526,
+  "port_line_fidelity": 32590,
   "port_text_fidelity": "sx2 = viewangletox[angle2];",
   "reached": true,
   "status": "range:angle1/angle2 = (angle + ANG90) >> 19 after the span clip: 0..4095 (port masks the shift)"
@@ -3491,7 +3491,7 @@
   "vanilla_text": "R_RenderBSPNode (bsp->children[side]);",
   "port_line_committed": 31525,
   "port_text_committed": "R_RenderBSPNode (((bsp + 12))[side]);",
-  "port_line_fidelity": 32620,
+  "port_line_fidelity": 32684,
   "port_text_fidelity": "R_RenderBSPNode (((bsp + 12))[side]);",
   "reached": true,
   "status": "word-storage"
@@ -3504,7 +3504,7 @@
   "vanilla_text": "R_RenderBSPNode (bsp->children[side^1]);",
   "port_line_committed": 31525,
   "port_text_committed": "R_RenderBSPNode (((bsp + 12))[side]);",
-  "port_line_fidelity": 32620,
+  "port_line_fidelity": 32684,
   "port_text_fidelity": "R_RenderBSPNode (((bsp + 12))[side]);",
   "reached": true,
   "status": "word-storage"
@@ -3517,7 +3517,7 @@
   "vanilla_text": "while (patch->topdelta != 0xff)",
   "port_line_committed": 31643,
   "port_text_committed": "while ((patch[0] & 255) != 0xff)",
-  "port_line_fidelity": 32738,
+  "port_line_fidelity": 32802,
   "port_text_fidelity": "while ((patch[0] & 255) != 0xff)",
   "reached": true,
   "status": "idiom"
@@ -3530,7 +3530,7 @@
   "vanilla_text": "count = patch->length;",
   "port_line_committed": 31646,
   "port_text_committed": "count = (patch[1] & 255);",
-  "port_line_fidelity": 32741,
+  "port_line_fidelity": 32805,
   "port_text_fidelity": "count = (patch[1] & 255);",
   "reached": true,
   "status": "idiom"
@@ -3543,7 +3543,7 @@
   "vanilla_text": "position = originy + patch->topdelta;",
   "port_line_committed": 31647,
   "port_text_committed": "position = originy + (patch[0] & 255);",
-  "port_line_fidelity": 32742,
+  "port_line_fidelity": 32806,
   "port_text_fidelity": "position = originy + (patch[0] & 255);",
   "reached": true,
   "status": "idiom"
@@ -3556,7 +3556,7 @@
   "vanilla_text": "patch = (column_t *)(  (byte *)patch + patch->length + 4);",
   "port_line_committed": 31626,
   "port_text_committed": "( char *\tpatch,",
-  "port_line_fidelity": 32721,
+  "port_line_fidelity": 32785,
   "port_text_fidelity": "( char *\tpatch,",
   "reached": true,
   "status": "idiom"
@@ -3569,7 +3569,7 @@
   "vanilla_text": "block + colofs[x],",
   "port_line_committed": 31728,
   "port_text_committed": "block + colofs[x],",
-  "port_line_fidelity": 32823,
+  "port_line_fidelity": 32887,
   "port_text_fidelity": "block + colofs[x],",
   "reached": true,
   "status": "word-storage"
@@ -3582,7 +3582,7 @@
   "vanilla_text": "if (!patchcount[x])",
   "port_line_committed": 31816,
   "port_text_committed": "if (((patchcount[x]) == 0))",
-  "port_line_fidelity": 32911,
+  "port_line_fidelity": 32975,
   "port_text_fidelity": "if (((patchcount[x]) == 0))",
   "reached": true,
   "status": "range:patchcount[x] counts the patches covering a column: 0..texture->patchcount < 128"
@@ -3595,7 +3595,7 @@
   "vanilla_text": "if (patchcount[x] > 1)",
   "port_line_committed": 31816,
   "port_text_committed": "if (((patchcount[x]) == 0))",
-  "port_line_fidelity": 32911,
+  "port_line_fidelity": 32975,
   "port_text_fidelity": "if (((patchcount[x]) == 0))",
   "reached": true,
   "status": "range:patchcount[x] counts the patches covering a column: 0..texture->patchcount < 128"
@@ -3608,7 +3608,7 @@
   "vanilla_text": "ofs = texturecolumnofs[tex][col];",
   "port_line_committed": 31856,
   "port_text_committed": "ofs = ((int *)texturecolumnofs[tex])[col];",
-  "port_line_fidelity": 32951,
+  "port_line_fidelity": 33015,
   "port_text_fidelity": "ofs = ((int *)texturecolumnofs[tex])[col];",
   "reached": true,
   "status": "word-storage"
@@ -3621,7 +3621,7 @@
   "vanilla_text": "if ((unsigned)dc_x >= SCREENWIDTH",
   "port_line_committed": 32458,
   "port_text_committed": "if ((int)dc_x >= (320)",
-  "port_line_fidelity": 33553,
+  "port_line_fidelity": 33617,
   "port_text_fidelity": "if ((((dc_x) ^ 0x80000000) >= ((320) ^ 0x80000000))",
   "reached": true,
   "status": "fixed:ucmp_rangechecks"
@@ -3634,7 +3634,7 @@
   "vanilla_text": "if ((unsigned)dc_x >= SCREENWIDTH",
   "port_line_committed": 32458,
   "port_text_committed": "if ((int)dc_x >= (320)",
-  "port_line_fidelity": 33553,
+  "port_line_fidelity": 33617,
   "port_text_fidelity": "if ((((dc_x) ^ 0x80000000) >= ((320) ^ 0x80000000))",
   "reached": true,
   "status": "fixed:ucmp_rangechecks"
@@ -3647,7 +3647,7 @@
   "vanilla_text": "*dest = dc_colormap[dc_source[(frac>>FRACBITS)&127]];",
   "port_line_committed": 32481,
   "port_text_committed": "*dest = dc_colormap[dc_source[(frac>>(16))&127] & 255];",
-  "port_line_fidelity": 33576,
+  "port_line_fidelity": 33640,
   "port_text_fidelity": "*dest = dc_colormap[dc_source[(frac>>(16))&127] & 255];",
   "reached": true,
   "status": "idiom"
@@ -3660,7 +3660,7 @@
   "vanilla_text": "if ((unsigned)dc_x >= SCREENWIDTH",
   "port_line_committed": 32512,
   "port_text_committed": "if ((int)dc_x >= (320)",
-  "port_line_fidelity": 33607,
+  "port_line_fidelity": 33671,
   "port_text_fidelity": "if ((((dc_x) ^ 0x80000000) >= ((320) ^ 0x80000000))",
   "reached": false,
   "status": "fixed:ucmp_rangechecks"
@@ -3673,7 +3673,7 @@
   "vanilla_text": "if ((unsigned)dc_x >= SCREENWIDTH",
   "port_line_committed": 32512,
   "port_text_committed": "if ((int)dc_x >= (320)",
-  "port_line_fidelity": 33607,
+  "port_line_fidelity": 33671,
   "port_text_fidelity": "if ((((dc_x) ^ 0x80000000) >= ((320) ^ 0x80000000))",
   "reached": false,
   "status": "fixed:ucmp_rangechecks"
@@ -3686,7 +3686,7 @@
   "vanilla_text": "*dest2 = *dest = dc_colormap[dc_source[(frac>>FRACBITS)&127]];",
   "port_line_committed": 32533,
   "port_text_committed": "*dest2 = *dest = dc_colormap[dc_source[(frac>>(16))&127] & 255];",
-  "port_line_fidelity": 33628,
+  "port_line_fidelity": 33692,
   "port_text_fidelity": "*dest2 = *dest = dc_colormap[dc_source[(frac>>(16))&127] & 255];",
   "reached": false,
   "status": "idiom"
@@ -3699,7 +3699,7 @@
   "vanilla_text": "if ((unsigned)dc_x >= SCREENWIDTH",
   "port_line_committed": 32571,
   "port_text_committed": "if ((int)dc_x >= (320)",
-  "port_line_fidelity": 33666,
+  "port_line_fidelity": 33730,
   "port_text_fidelity": "if ((((dc_x) ^ 0x80000000) >= ((320) ^ 0x80000000))",
   "reached": false,
   "status": "fixed:ucmp_rangechecks"
@@ -3712,7 +3712,7 @@
   "vanilla_text": "if ((unsigned)dc_x >= SCREENWIDTH",
   "port_line_committed": 32571,
   "port_text_committed": "if ((int)dc_x >= (320)",
-  "port_line_fidelity": 33666,
+  "port_line_fidelity": 33730,
   "port_text_fidelity": "if ((((dc_x) ^ 0x80000000) >= ((320) ^ 0x80000000))",
   "reached": false,
   "status": "fixed:ucmp_rangechecks"
@@ -3725,7 +3725,7 @@
   "vanilla_text": "*dest = colormaps[6*256+dest[fuzzoffset[fuzzpos]]];",
   "port_line_committed": 32600,
   "port_text_committed": "*dest = colormaps[6*256 + (dest[fuzzoffset[fuzzpos]] & 255)];",
-  "port_line_fidelity": 33695,
+  "port_line_fidelity": 33759,
   "port_text_fidelity": "*dest = colormaps[6*256 + (dest[fuzzoffset[fuzzpos]] & 255)];",
   "reached": false,
   "status": "idiom"
@@ -3738,7 +3738,7 @@
   "vanilla_text": "if ((unsigned)dc_x >= SCREENWIDTH",
   "port_line_committed": 32631,
   "port_text_committed": "if ((int)dc_x >= (320)",
-  "port_line_fidelity": 33726,
+  "port_line_fidelity": 33790,
   "port_text_fidelity": "if ((((dc_x) ^ 0x80000000) >= ((320) ^ 0x80000000))",
   "reached": false,
   "status": "fixed:ucmp_rangechecks"
@@ -3751,7 +3751,7 @@
   "vanilla_text": "if ((unsigned)dc_x >= SCREENWIDTH",
   "port_line_committed": 32631,
   "port_text_committed": "if ((int)dc_x >= (320)",
-  "port_line_fidelity": 33726,
+  "port_line_fidelity": 33790,
   "port_text_fidelity": "if ((((dc_x) ^ 0x80000000) >= ((320) ^ 0x80000000))",
   "reached": false,
   "status": "fixed:ucmp_rangechecks"
@@ -3764,7 +3764,7 @@
   "vanilla_text": "*dest = dc_colormap[dc_translation[dc_source[frac>>FRACBITS]]];",
   "port_line_committed": 32660,
   "port_text_committed": "*dest = dc_colormap[dc_translation[dc_source[frac>>(16)] & 255] & 255];",
-  "port_line_fidelity": 33755,
+  "port_line_fidelity": 33819,
   "port_text_fidelity": "*dest = dc_colormap[dc_translation[dc_source[frac>>(16)] & 255] & 255];",
   "reached": false,
   "status": "idiom"
@@ -3777,7 +3777,7 @@
   "vanilla_text": "|| (unsigned)ds_y>SCREENHEIGHT)",
   "port_line_committed": 32718,
   "port_text_committed": "|| (int)ds_y>(200))",
-  "port_line_fidelity": 33813,
+  "port_line_fidelity": 33877,
   "port_text_fidelity": "|| (((ds_y) ^ 0x80000000) > ((200) ^ 0x80000000)))",
   "reached": true,
   "status": "fixed:ucmp_rangechecks"
@@ -3790,7 +3790,7 @@
   "vanilla_text": "|| (unsigned)ds_y>SCREENHEIGHT)",
   "port_line_committed": 32718,
   "port_text_committed": "|| (int)ds_y>(200))",
-  "port_line_fidelity": 33813,
+  "port_line_fidelity": 33877,
   "port_text_fidelity": "|| (((ds_y) ^ 0x80000000) > ((200) ^ 0x80000000)))",
   "reached": true,
   "status": "fixed:ucmp_rangechecks"
@@ -3803,7 +3803,7 @@
   "vanilla_text": "*dest++ = ds_colormap[ds_source[spot]];",
   "port_line_committed": 32741,
   "port_text_committed": "*dest++ = ds_colormap[ds_source[spot] & 255];",
-  "port_line_fidelity": 33836,
+  "port_line_fidelity": 33900,
   "port_text_fidelity": "*dest++ = ds_colormap[ds_source[spot] & 255];",
   "reached": true,
   "status": "idiom"
@@ -3816,7 +3816,7 @@
   "vanilla_text": "|| (unsigned)ds_y>SCREENHEIGHT)",
   "port_line_committed": 32770,
   "port_text_committed": "|| (int)ds_y>(200))",
-  "port_line_fidelity": 33865,
+  "port_line_fidelity": 33929,
   "port_text_fidelity": "|| (((ds_y) ^ 0x80000000) > ((200) ^ 0x80000000)))",
   "reached": false,
   "status": "fixed:ucmp_rangechecks"
@@ -3829,7 +3829,7 @@
   "vanilla_text": "|| (unsigned)ds_y>SCREENHEIGHT)",
   "port_line_committed": 32770,
   "port_text_committed": "|| (int)ds_y>(200))",
-  "port_line_fidelity": 33865,
+  "port_line_fidelity": 33929,
   "port_text_fidelity": "|| (((ds_y) ^ 0x80000000) > ((200) ^ 0x80000000)))",
   "reached": false,
   "status": "fixed:ucmp_rangechecks"
@@ -3842,7 +3842,7 @@
   "vanilla_text": "*dest++ = ds_colormap[ds_source[spot]];",
   "port_line_committed": 32794,
   "port_text_committed": "*dest++ = ds_colormap[ds_source[spot] & 255];",
-  "port_line_fidelity": 33889,
+  "port_line_fidelity": 33953,
   "port_text_fidelity": "*dest++ = ds_colormap[ds_source[spot] & 255];",
   "reached": false,
   "status": "idiom"
@@ -3855,7 +3855,7 @@
   "vanilla_text": "*dest++ = ds_colormap[ds_source[spot]];",
   "port_line_committed": 32794,
   "port_text_committed": "*dest++ = ds_colormap[ds_source[spot] & 255];",
-  "port_line_fidelity": 33889,
+  "port_line_fidelity": 33953,
   "port_text_fidelity": "*dest++ = ds_colormap[ds_source[spot] & 255];",
   "reached": false,
   "status": "idiom"
@@ -3868,7 +3868,7 @@
   "vanilla_text": "angle = (tantoangle[ FixedDiv(dy,dx)>>DBITS ]+ANG90) >> ANGLETOFINESHIFT;",
   "port_line_committed": 33386,
   "port_text_committed": "angle = ((((tantoangle[ FixedDiv(dy,dx)>>(((16)-(11))) ]+(0x40000000))) >> (19)) & (8191));",
-  "port_line_fidelity": 34481,
+  "port_line_fidelity": 34545,
   "port_text_fidelity": "angle = ((((tantoangle[ FixedDiv(dy,dx)>>(((16)-(11))) ]+(0x40000000))) >> (19)) & (8191));",
   "reached": true,
   "status": "idiom"
@@ -3881,7 +3881,7 @@
   "vanilla_text": "cosadj = abs(finecosine[xtoviewangle[i]>>ANGLETOFINESHIFT]);",
   "port_line_committed": 33658,
   "port_text_committed": "cosadj = abs(finecosine[(((xtoviewangle[i]) >> (19)) & (8191))]);",
-  "port_line_fidelity": 34753,
+  "port_line_fidelity": 34817,
   "port_text_fidelity": "cosadj = abs(finecosine[(((xtoviewangle[i]) >> (19)) & (8191))]);",
   "reached": true,
   "status": "idiom"
@@ -3894,7 +3894,7 @@
   "vanilla_text": "cosadj = abs(finecosine[xtoviewangle[i]>>ANGLETOFINESHIFT]);",
   "port_line_committed": 33658,
   "port_text_committed": "cosadj = abs(finecosine[(((xtoviewangle[i]) >> (19)) & (8191))]);",
-  "port_line_fidelity": 34753,
+  "port_line_fidelity": 34817,
   "port_text_fidelity": "cosadj = abs(finecosine[(((xtoviewangle[i]) >> (19)) & (8191))]);",
   "reached": true,
   "status": "idiom"
@@ -3907,7 +3907,7 @@
   "vanilla_text": "nodenum = node->children[side];",
   "port_line_committed": 33736,
   "port_text_committed": "nodenum = ((node + 12))[side];",
-  "port_line_fidelity": 34831,
+  "port_line_fidelity": 34895,
   "port_text_fidelity": "nodenum = ((node + 12))[side];",
   "reached": true,
   "status": "word-storage"
@@ -3920,7 +3920,7 @@
   "vanilla_text": "viewsin = finesine[viewangle>>ANGLETOFINESHIFT];",
   "port_line_committed": 33757,
   "port_text_committed": "viewsin = finesine[(((viewangle) >> (19)) & (8191))];",
-  "port_line_fidelity": 34852,
+  "port_line_fidelity": 34916,
   "port_text_fidelity": "viewsin = finesine[(((viewangle) >> (19)) & (8191))];",
   "reached": true,
   "status": "idiom"
@@ -3933,7 +3933,7 @@
   "vanilla_text": "viewsin = finesine[viewangle>>ANGLETOFINESHIFT];",
   "port_line_committed": 33757,
   "port_text_committed": "viewsin = finesine[(((viewangle) >> (19)) & (8191))];",
-  "port_line_fidelity": 34852,
+  "port_line_fidelity": 34916,
   "port_text_fidelity": "viewsin = finesine[(((viewangle) >> (19)) & (8191))];",
   "reached": true,
   "status": "idiom"
@@ -3946,7 +3946,7 @@
   "vanilla_text": "viewcos = finecosine[viewangle>>ANGLETOFINESHIFT];",
   "port_line_committed": 33758,
   "port_text_committed": "viewcos = finecosine[(((viewangle) >> (19)) & (8191))];",
-  "port_line_fidelity": 34853,
+  "port_line_fidelity": 34917,
   "port_text_fidelity": "viewcos = finecosine[(((viewangle) >> (19)) & (8191))];",
   "reached": true,
   "status": "idiom"
@@ -3959,7 +3959,7 @@
   "vanilla_text": "viewcos = finecosine[viewangle>>ANGLETOFINESHIFT];",
   "port_line_committed": 33758,
   "port_text_committed": "viewcos = finecosine[(((viewangle) >> (19)) & (8191))];",
-  "port_line_fidelity": 34853,
+  "port_line_fidelity": 34917,
   "port_text_fidelity": "viewcos = finecosine[(((viewangle) >> (19)) & (8191))];",
   "reached": true,
   "status": "idiom"
@@ -3972,7 +3972,7 @@
   "vanilla_text": "|| (unsigned)y>viewheight)",
   "port_line_committed": 33875,
   "port_text_committed": "|| (int)y>viewheight)",
-  "port_line_fidelity": 34970,
+  "port_line_fidelity": 35034,
   "port_text_fidelity": "|| (((y) ^ 0x80000000) > ((viewheight) ^ 0x80000000)))",
   "reached": true,
   "status": "fixed:ucmp_rangechecks"
@@ -3985,7 +3985,7 @@
   "vanilla_text": "|| (unsigned)y>viewheight)",
   "port_line_committed": 33875,
   "port_text_committed": "|| (int)y>viewheight)",
-  "port_line_fidelity": 34970,
+  "port_line_fidelity": 35034,
   "port_text_fidelity": "|| (((y) ^ 0x80000000) > ((viewheight) ^ 0x80000000)))",
   "reached": true,
   "status": "fixed:ucmp_rangechecks"
@@ -3998,7 +3998,7 @@
   "vanilla_text": "angle = (viewangle + xtoviewangle[x1])>>ANGLETOFINESHIFT;",
   "port_line_committed": 33895,
   "port_text_committed": "angle = ((((viewangle + xtoviewangle[x1])) >> (19)) & (8191));",
-  "port_line_fidelity": 34990,
+  "port_line_fidelity": 35054,
   "port_text_fidelity": "angle = ((((viewangle + xtoviewangle[x1])) >> (19)) & (8191));",
   "reached": true,
   "status": "idiom"
@@ -4011,7 +4011,7 @@
   "vanilla_text": "ds_xfrac = viewx + FixedMul(finecosine[angle], length);",
   "port_line_committed": 33896,
   "port_text_committed": "ds_xfrac = viewx + FixedMul(finecosine[angle], length);",
-  "port_line_fidelity": 34991,
+  "port_line_fidelity": 35055,
   "port_text_fidelity": "ds_xfrac = viewx + FixedMul(finecosine[angle], length);",
   "reached": true,
   "status": "range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)"
@@ -4024,7 +4024,7 @@
   "vanilla_text": "ds_yfrac = -viewy - FixedMul(finesine[angle], length);",
   "port_line_committed": 33897,
   "port_text_committed": "ds_yfrac = -viewy - FixedMul(finesine[angle], length);",
-  "port_line_fidelity": 34992,
+  "port_line_fidelity": 35056,
   "port_text_fidelity": "ds_yfrac = -viewy - FixedMul(finesine[angle], length);",
   "reached": true,
   "status": "range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)"
@@ -4037,7 +4037,7 @@
   "vanilla_text": "if (index >= MAXLIGHTZ )",
   "port_line_committed": 33905,
   "port_text_committed": "if (index >= (128) )",
-  "port_line_fidelity": 35000,
+  "port_line_fidelity": 35064,
   "port_text_fidelity": "if (index >= (128) )",
   "reached": true,
   "status": "range:light index = non-negative scale >> shift, clamped below 48/128"
@@ -4050,7 +4050,7 @@
   "vanilla_text": "ds_colormap = planezlight[index];",
   "port_line_committed": 33908,
   "port_text_committed": "ds_colormap = planezlight[index];",
-  "port_line_fidelity": 35003,
+  "port_line_fidelity": 35067,
   "port_text_fidelity": "ds_colormap = planezlight[index];",
   "reached": true,
   "status": "range:light index = non-negative scale >> shift, clamped below 48/128"
@@ -4063,7 +4063,7 @@
   "vanilla_text": "angle = (viewangle-ANG90)>>ANGLETOFINESHIFT;",
   "port_line_committed": 33944,
   "port_text_committed": "angle = ((((viewangle-(0x40000000))) >> (19)) & (8191));",
-  "port_line_fidelity": 35039,
+  "port_line_fidelity": 35103,
   "port_text_fidelity": "angle = ((((viewangle-(0x40000000))) >> (19)) & (8191));",
   "reached": true,
   "status": "idiom"
@@ -4076,7 +4076,7 @@
   "vanilla_text": "basexscale = FixedDiv (finecosine[angle],centerxfrac);",
   "port_line_committed": 33947,
   "port_text_committed": "basexscale = FixedDiv (finecosine[angle],centerxfrac);",
-  "port_line_fidelity": 35042,
+  "port_line_fidelity": 35106,
   "port_text_fidelity": "basexscale = FixedDiv (finecosine[angle],centerxfrac);",
   "reached": true,
   "status": "range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)"
@@ -4089,7 +4089,7 @@
   "vanilla_text": "baseyscale = -FixedDiv (finesine[angle],centerxfrac);",
   "port_line_committed": 33948,
   "port_text_committed": "baseyscale = -FixedDiv (finesine[angle],centerxfrac);",
-  "port_line_fidelity": 35043,
+  "port_line_fidelity": 35107,
   "port_text_fidelity": "baseyscale = -FixedDiv (finesine[angle],centerxfrac);",
   "reached": true,
   "status": "range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)"
@@ -4102,7 +4102,7 @@
   "vanilla_text": "if (lastvisplane - visplanes == MAXVISPLANES)",
   "port_line_committed": 33963,
   "port_text_committed": "if (picnum == skyflatnum)",
-  "port_line_fidelity": 35058,
+  "port_line_fidelity": 35122,
   "port_text_fidelity": "if (picnum == skyflatnum)",
   "reached": true,
   "status": "idiom"
@@ -4115,7 +4115,7 @@
   "vanilla_text": "if (pl->top[x] != 0xff)",
   "port_line_committed": 34050,
   "port_text_committed": "if (__brk1 == 0 && __cont1 == 0) { if (((pl + 6))[x] != 0xff)",
-  "port_line_fidelity": 35145,
+  "port_line_fidelity": 35209,
   "port_text_fidelity": "if (__brk1 == 0 && __cont1 == 0) { if (((pl + 6))[x] != 0xff)",
   "reached": true,
   "status": "word-storage"
@@ -4128,7 +4128,7 @@
   "vanilla_text": "if (ds_p - drawsegs > MAXDRAWSEGS)",
   "port_line_committed": 34126,
   "port_text_committed": "if (((ds_p - drawsegs) / 12) > (256))",
-  "port_line_fidelity": 35221,
+  "port_line_fidelity": 35285,
   "port_text_fidelity": "if (((ds_p - drawsegs) / 12) > (256))",
   "reached": true,
   "status": "idiom"
@@ -4141,7 +4141,7 @@
   "vanilla_text": "ds_p - drawsegs);",
   "port_line_committed": 34126,
   "port_text_committed": "if (((ds_p - drawsegs) / 12) > (256))",
-  "port_line_fidelity": 35221,
+  "port_line_fidelity": 35285,
   "port_text_fidelity": "if (((ds_p - drawsegs) / 12) > (256))",
   "reached": true,
   "status": "idiom"
@@ -4154,7 +4154,7 @@
   "vanilla_text": "if (lastvisplane - visplanes > MAXVISPLANES)",
   "port_line_committed": 34130,
   "port_text_committed": "if (((lastvisplane - visplanes) / 649) > (128))",
-  "port_line_fidelity": 35225,
+  "port_line_fidelity": 35289,
   "port_text_fidelity": "if (((lastvisplane - visplanes) / 649) > (128))",
   "reached": true,
   "status": "idiom"
@@ -4167,7 +4167,7 @@
   "vanilla_text": "lastvisplane - visplanes);",
   "port_line_committed": 34130,
   "port_text_committed": "if (((lastvisplane - visplanes) / 649) > (128))",
-  "port_line_fidelity": 35225,
+  "port_line_fidelity": 35289,
   "port_text_fidelity": "if (((lastvisplane - visplanes) / 649) > (128))",
   "reached": true,
   "status": "idiom"
@@ -4180,7 +4180,7 @@
   "vanilla_text": "dc_yl = pl->top[x];",
   "port_line_committed": 34151,
   "port_text_committed": "dc_yl = ((pl + 6))[x];",
-  "port_line_fidelity": 35246,
+  "port_line_fidelity": 35310,
   "port_text_fidelity": "dc_yl = ((pl + 6))[x];",
   "reached": true,
   "status": "word-storage"
@@ -4193,7 +4193,7 @@
   "vanilla_text": "dc_yh = pl->bottom[x];",
   "port_line_committed": 34152,
   "port_text_committed": "dc_yh = ((pl + 328))[x];",
-  "port_line_fidelity": 35247,
+  "port_line_fidelity": 35311,
   "port_text_fidelity": "dc_yh = ((pl + 328))[x];",
   "reached": true,
   "status": "word-storage"
@@ -4206,7 +4206,7 @@
   "vanilla_text": "angle = (viewangle + xtoviewangle[x])>>ANGLETOSKYSHIFT;",
   "port_line_committed": 34156,
   "port_text_committed": "angle = (((viewangle + xtoviewangle[x]) >> (22)) & (1023));",
-  "port_line_fidelity": 35251,
+  "port_line_fidelity": 35315,
   "port_text_fidelity": "angle = (((viewangle + xtoviewangle[x]) >> (22)) & (1023));",
   "reached": true,
   "status": "idiom"
@@ -4219,7 +4219,7 @@
   "vanilla_text": "R_MakeSpans(x,pl->top[x-1],",
   "port_line_committed": 34183,
   "port_text_committed": "R_MakeSpans(x,((pl + 6))[x-1],",
-  "port_line_fidelity": 35278,
+  "port_line_fidelity": 35342,
   "port_text_fidelity": "R_MakeSpans(x,((pl + 6))[x-1],",
   "reached": true,
   "status": "word-storage"
@@ -4232,7 +4232,7 @@
   "vanilla_text": "pl->bottom[x-1],",
   "port_line_committed": 34148,
   "port_text_committed": "if (__brk2 == 0 && __cont2 == 0) { x=pl[3]; }",
-  "port_line_fidelity": 35243,
+  "port_line_fidelity": 35307,
   "port_text_fidelity": "if (__brk2 == 0 && __cont2 == 0) { x=pl[3]; }",
   "reached": true,
   "status": "word-storage"
@@ -4245,7 +4245,7 @@
   "vanilla_text": "pl->top[x],",
   "port_line_committed": 34148,
   "port_text_committed": "if (__brk2 == 0 && __cont2 == 0) { x=pl[3]; }",
-  "port_line_fidelity": 35243,
+  "port_line_fidelity": 35307,
   "port_text_fidelity": "if (__brk2 == 0 && __cont2 == 0) { x=pl[3]; }",
   "reached": true,
   "status": "word-storage"
@@ -4258,7 +4258,7 @@
   "vanilla_text": "pl->bottom[x]);",
   "port_line_committed": 34148,
   "port_text_committed": "if (__brk2 == 0 && __cont2 == 0) { x=pl[3]; }",
-  "port_line_fidelity": 35243,
+  "port_line_fidelity": 35307,
   "port_text_fidelity": "if (__brk2 == 0 && __cont2 == 0) { x=pl[3]; }",
   "reached": true,
   "status": "word-storage"
@@ -4271,7 +4271,7 @@
   "vanilla_text": "if (index >=  MAXLIGHTSCALE )",
   "port_line_committed": 34332,
   "port_text_committed": "if (index >=  (48) )",
-  "port_line_fidelity": 35427,
+  "port_line_fidelity": 35491,
   "port_text_fidelity": "if (index >=  (48) )",
   "reached": true,
   "status": "range:light index = non-negative scale >> shift, clamped below 48/128"
@@ -4284,7 +4284,7 @@
   "vanilla_text": "dc_colormap = walllights[index];",
   "port_line_committed": 34335,
   "port_text_committed": "dc_colormap = walllights[index];",
-  "port_line_fidelity": 35430,
+  "port_line_fidelity": 35494,
   "port_text_fidelity": "dc_colormap = walllights[index];",
   "reached": true,
   "status": "range:light index = non-negative scale >> shift, clamped below 48/128"
@@ -4297,7 +4297,7 @@
   "vanilla_text": "dc_iscale = 0xffffffffu / (unsigned)spryscale;",
   "port_line_committed": 34339,
   "port_text_committed": "dc_iscale = 0xffffffff / (int)spryscale;",
-  "port_line_fidelity": 35434,
+  "port_line_fidelity": 35498,
   "port_text_fidelity": "dc_iscale = __udiv32(0xffffffff, spryscale);",
   "reached": true,
   "status": "fixed:rsegs_iscale"
@@ -4310,7 +4310,7 @@
   "vanilla_text": "dc_iscale = 0xffffffffu / (unsigned)spryscale;",
   "port_line_committed": 34339,
   "port_text_committed": "dc_iscale = 0xffffffff / (int)spryscale;",
-  "port_line_fidelity": 35434,
+  "port_line_fidelity": 35498,
   "port_text_fidelity": "dc_iscale = __udiv32(0xffffffff, spryscale);",
   "reached": true,
   "status": "fixed:rsegs_iscale"
@@ -4323,7 +4323,7 @@
   "vanilla_text": "angle = (rw_centerangle + xtoviewangle[rw_x])>>ANGLETOFINESHIFT;",
   "port_line_committed": 34424,
   "port_text_committed": "angle = ((((rw_centerangle + xtoviewangle[rw_x])) >> (19)) & (8191));",
-  "port_line_fidelity": 35519,
+  "port_line_fidelity": 35583,
   "port_text_fidelity": "angle = ((((rw_centerangle + xtoviewangle[rw_x])) >> (19)) & (8191));",
   "reached": true,
   "status": "idiom"
@@ -4336,7 +4336,7 @@
   "vanilla_text": "texturecolumn = rw_offset-FixedMul(finetangent[angle],rw_distance);",
   "port_line_committed": 34425,
   "port_text_committed": "texturecolumn = rw_offset-FixedMul(finetangent[angle],rw_distance);",
-  "port_line_fidelity": 35520,
+  "port_line_fidelity": 35584,
   "port_text_fidelity": "texturecolumn = rw_offset-FixedMul(finetangent[angle],rw_distance);",
   "reached": true,
   "status": "range:table index produced by a masked >> ANGLETOFINESHIFT (in 0..8191)"
@@ -4349,7 +4349,7 @@
   "vanilla_text": "if (index >=  MAXLIGHTSCALE )",
   "port_line_committed": 34430,
   "port_text_committed": "if (index >=  (48) )",
-  "port_line_fidelity": 35525,
+  "port_line_fidelity": 35589,
   "port_text_fidelity": "if (index >=  (48) )",
   "reached": true,
   "status": "range:light index = non-negative scale >> shift, clamped below 48/128"
@@ -4362,7 +4362,7 @@
   "vanilla_text": "dc_colormap = walllights[index];",
   "port_line_committed": 34433,
   "port_text_committed": "dc_colormap = walllights[index];",
-  "port_line_fidelity": 35528,
+  "port_line_fidelity": 35592,
   "port_text_fidelity": "dc_colormap = walllights[index];",
   "reached": true,
   "status": "range:light index = non-negative scale >> shift, clamped below 48/128"
@@ -4375,7 +4375,7 @@
   "vanilla_text": "dc_iscale = 0xffffffffu / (unsigned)rw_scale;",
   "port_line_committed": 34435,
   "port_text_committed": "dc_iscale = 0xffffffff / (int)rw_scale;",
-  "port_line_fidelity": 35530,
+  "port_line_fidelity": 35594,
   "port_text_fidelity": "dc_iscale = __udiv32(0xffffffff, rw_scale);",
   "reached": true,
   "status": "fixed:rsegs_iscale"
@@ -4388,7 +4388,7 @@
   "vanilla_text": "dc_iscale = 0xffffffffu / (unsigned)rw_scale;",
   "port_line_committed": 34435,
   "port_text_committed": "dc_iscale = 0xffffffff / (int)rw_scale;",
-  "port_line_fidelity": 35530,
+  "port_line_fidelity": 35594,
   "port_text_fidelity": "dc_iscale = __udiv32(0xffffffff, rw_scale);",
   "reached": true,
   "status": "fixed:rsegs_iscale"
@@ -4401,7 +4401,7 @@
   "vanilla_text": "if (offsetangle > ANG90)",
   "port_line_committed": 34562,
   "port_text_committed": "if (offsetangle > (0x40000000))",
-  "port_line_fidelity": 35657,
+  "port_line_fidelity": 35721,
   "port_text_fidelity": "if ((((offsetangle) ^ 0x80000000) > ((0x40000000) ^ 0x80000000)))",
   "reached": true,
   "status": "fixed:ucmp_storewallrange"
@@ -4414,7 +4414,7 @@
   "vanilla_text": "sineval = finesine[distangle>>ANGLETOFINESHIFT];",
   "port_line_committed": 34567,
   "port_text_committed": "sineval = finesine[(((distangle) >> (19)) & (8191))];",
-  "port_line_fidelity": 35662,
+  "port_line_fidelity": 35726,
   "port_text_fidelity": "sineval = finesine[(((distangle) >> (19)) & (8191))];",
   "reached": true,
   "status": "idiom"
@@ -4427,7 +4427,7 @@
   "vanilla_text": "sineval = finesine[distangle>>ANGLETOFINESHIFT];",
   "port_line_committed": 34567,
   "port_text_committed": "sineval = finesine[(((distangle) >> (19)) & (8191))];",
-  "port_line_fidelity": 35662,
+  "port_line_fidelity": 35726,
   "port_text_fidelity": "sineval = finesine[(((distangle) >> (19)) & (8191))];",
   "reached": true,
   "status": "idiom"
@@ -4440,7 +4440,7 @@
   "vanilla_text": "if (offsetangle > ANG180)",
   "port_line_committed": 34562,
   "port_text_committed": "if (offsetangle > (0x40000000))",
-  "port_line_fidelity": 35657,
+  "port_line_fidelity": 35721,
   "port_text_fidelity": "if ((((offsetangle) ^ 0x80000000) > ((0x40000000) ^ 0x80000000)))",
   "reached": true,
   "status": "fixed:ucmp_storewallrange"
@@ -4453,7 +4453,7 @@
   "vanilla_text": "if (offsetangle > ANG90)",
   "port_line_committed": 34562,
   "port_text_committed": "if (offsetangle > (0x40000000))",
-  "port_line_fidelity": 35657,
+  "port_line_fidelity": 35721,
   "port_text_fidelity": "if ((((offsetangle) ^ 0x80000000) > ((0x40000000) ^ 0x80000000)))",
   "reached": true,
   "status": "fixed:ucmp_storewallrange"
@@ -4466,7 +4466,7 @@
   "vanilla_text": "sineval = finesine[offsetangle >>ANGLETOFINESHIFT];",
   "port_line_committed": 34773,
   "port_text_committed": "sineval = finesine[(((offsetangle) >> (19)) & (8191))];",
-  "port_line_fidelity": 35868,
+  "port_line_fidelity": 35932,
   "port_text_fidelity": "sineval = finesine[(((offsetangle) >> (19)) & (8191))];",
   "reached": true,
   "status": "idiom"
@@ -4479,7 +4479,7 @@
   "vanilla_text": "sineval = finesine[offsetangle >>ANGLETOFINESHIFT];",
   "port_line_committed": 34773,
   "port_text_committed": "sineval = finesine[(((offsetangle) >> (19)) & (8191))];",
-  "port_line_fidelity": 35868,
+  "port_line_fidelity": 35932,
   "port_text_fidelity": "sineval = finesine[(((offsetangle) >> (19)) & (8191))];",
   "reached": true,
   "status": "idiom"
@@ -4492,7 +4492,7 @@
   "vanilla_text": "if (rw_normalangle-rw_angle1 < ANG180)",
   "port_line_committed": 34776,
   "port_text_committed": "if (rw_normalangle-rw_angle1 < (0x80000000))",
-  "port_line_fidelity": 35871,
+  "port_line_fidelity": 35935,
   "port_text_fidelity": "if ((((rw_normalangle-rw_angle1) ^ 0x80000000) < ((0x80000000) ^ 0x80000000)))",
   "reached": true,
   "status": "fixed:ucmp_storewallrange"
@@ -4505,7 +4505,7 @@
   "vanilla_text": "if (frame >= 29 || rotation > 8)",
   "port_line_committed": 34943,
   "port_text_committed": "if (frame >= 29 || rotation > 8)",
-  "port_line_fidelity": 36038,
+  "port_line_fidelity": 36102,
   "port_text_fidelity": "if (frame >= 29 || rotation > 8)",
   "reached": true,
   "status": "range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8"
@@ -4518,7 +4518,7 @@
   "vanilla_text": "if (frame >= 29 || rotation > 8)",
   "port_line_committed": 34943,
   "port_text_committed": "if (frame >= 29 || rotation > 8)",
-  "port_line_fidelity": 36038,
+  "port_line_fidelity": 36102,
   "port_text_fidelity": "if (frame >= 29 || rotation > 8)",
   "reached": true,
   "status": "range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8"
@@ -4531,7 +4531,7 @@
   "vanilla_text": "if ((int)frame > maxframe)",
   "port_line_committed": 34946,
   "port_text_committed": "if ((int)frame > maxframe)",
-  "port_line_fidelity": 36041,
+  "port_line_fidelity": 36105,
   "port_text_fidelity": "if ((int)frame > maxframe)",
   "reached": true,
   "status": "range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8"
@@ -4544,7 +4544,7 @@
   "vanilla_text": "if (sprtemp[frame].rotate == false)",
   "port_line_committed": 34952,
   "port_text_committed": "if ((sprtemp + (frame) * 17)[0] == 0)",
-  "port_line_fidelity": 36047,
+  "port_line_fidelity": 36111,
   "port_text_fidelity": "if ((sprtemp + (frame) * 17)[0] == 0)",
   "reached": true,
   "status": "range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8"
@@ -4557,7 +4557,7 @@
   "vanilla_text": "if (sprtemp[frame].rotate == true)",
   "port_line_committed": 34952,
   "port_text_committed": "if ((sprtemp + (frame) * 17)[0] == 0)",
-  "port_line_fidelity": 36047,
+  "port_line_fidelity": 36111,
   "port_text_fidelity": "if ((sprtemp + (frame) * 17)[0] == 0)",
   "reached": true,
   "status": "range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8"
@@ -4570,7 +4570,7 @@
   "vanilla_text": "sprtemp[frame].rotate = false;",
   "port_line_committed": 34952,
   "port_text_committed": "if ((sprtemp + (frame) * 17)[0] == 0)",
-  "port_line_fidelity": 36047,
+  "port_line_fidelity": 36111,
   "port_text_fidelity": "if ((sprtemp + (frame) * 17)[0] == 0)",
   "reached": true,
   "status": "range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8"
@@ -4583,7 +4583,7 @@
   "vanilla_text": "sprtemp[frame].lump[r] = lump - firstspritelump;",
   "port_line_committed": 34962,
   "port_text_committed": "(((sprtemp + (frame) * 17) + 1))[r] = lump - firstspritelump;",
-  "port_line_fidelity": 36057,
+  "port_line_fidelity": 36121,
   "port_text_fidelity": "(((sprtemp + (frame) * 17) + 1))[r] = lump - firstspritelump;",
   "reached": true,
   "status": "range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8"
@@ -4596,7 +4596,7 @@
   "vanilla_text": "sprtemp[frame].flip[r] = (byte)flipped;",
   "port_line_committed": 34963,
   "port_text_committed": "(((sprtemp + (frame) * 17) + 9))[r] = (int)flipped;",
-  "port_line_fidelity": 36058,
+  "port_line_fidelity": 36122,
   "port_text_fidelity": "(((sprtemp + (frame) * 17) + 9))[r] = (int)flipped;",
   "reached": true,
   "status": "range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8"
@@ -4609,7 +4609,7 @@
   "vanilla_text": "if (sprtemp[frame].rotate == false)",
   "port_line_committed": 34952,
   "port_text_committed": "if ((sprtemp + (frame) * 17)[0] == 0)",
-  "port_line_fidelity": 36047,
+  "port_line_fidelity": 36111,
   "port_text_fidelity": "if ((sprtemp + (frame) * 17)[0] == 0)",
   "reached": true,
   "status": "range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8"
@@ -4622,7 +4622,7 @@
   "vanilla_text": "sprtemp[frame].rotate = true;",
   "port_line_committed": 34952,
   "port_text_committed": "if ((sprtemp + (frame) * 17)[0] == 0)",
-  "port_line_fidelity": 36047,
+  "port_line_fidelity": 36111,
   "port_text_fidelity": "if ((sprtemp + (frame) * 17)[0] == 0)",
   "reached": true,
   "status": "range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8"
@@ -4635,7 +4635,7 @@
   "vanilla_text": "if (sprtemp[frame].lump[rotation] != -1)",
   "port_line_committed": 34978,
   "port_text_committed": "if ((((sprtemp + (frame) * 17) + 1))[rotation] != -1)",
-  "port_line_fidelity": 36073,
+  "port_line_fidelity": 36137,
   "port_text_fidelity": "if ((((sprtemp + (frame) * 17) + 1))[rotation] != -1)",
   "reached": true,
   "status": "range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8"
@@ -4648,7 +4648,7 @@
   "vanilla_text": "sprtemp[frame].lump[rotation] = lump - firstspritelump;",
   "port_line_committed": 34982,
   "port_text_committed": "(((sprtemp + (frame) * 17) + 1))[rotation] = lump - firstspritelump;",
-  "port_line_fidelity": 36077,
+  "port_line_fidelity": 36141,
   "port_text_fidelity": "(((sprtemp + (frame) * 17) + 1))[rotation] = lump - firstspritelump;",
   "reached": true,
   "status": "range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8"
@@ -4661,7 +4661,7 @@
   "vanilla_text": "sprtemp[frame].flip[rotation] = (byte)flipped;",
   "port_line_committed": 34983,
   "port_text_committed": "(((sprtemp + (frame) * 17) + 9))[rotation] = (int)flipped;",
-  "port_line_fidelity": 36078,
+  "port_line_fidelity": 36142,
   "port_text_fidelity": "(((sprtemp + (frame) * 17) + 9))[rotation] = (int)flipped;",
   "reached": true,
   "status": "range:frame = name[4]-'A', rotation = name[5]-'0': 0..28 / 0..8"
@@ -4674,7 +4674,7 @@
   "vanilla_text": "for ( ; column->topdelta != 0xff ; )",
   "port_line_committed": 35141,
   "port_text_committed": "int R_DrawMaskedColumn (char * column)",
-  "port_line_fidelity": 36236,
+  "port_line_fidelity": 36300,
   "port_text_fidelity": "int R_DrawMaskedColumn (char * column)",
   "reached": true,
   "status": "idiom"
@@ -4687,7 +4687,7 @@
   "vanilla_text": "topscreen = sprtopscreen + spryscale*column->topdelta;",
   "port_line_committed": 35158,
   "port_text_committed": "topscreen = sprtopscreen + spryscale*(column[0] & 255);",
-  "port_line_fidelity": 36253,
+  "port_line_fidelity": 36317,
   "port_text_fidelity": "topscreen = sprtopscreen + spryscale*(column[0] & 255);",
   "reached": true,
   "status": "idiom"
@@ -4700,7 +4700,7 @@
   "vanilla_text": "bottomscreen = topscreen + spryscale*column->length;",
   "port_line_committed": 35159,
   "port_text_committed": "bottomscreen = topscreen + spryscale*(column[1] & 255);",
-  "port_line_fidelity": 36254,
+  "port_line_fidelity": 36318,
   "port_text_fidelity": "bottomscreen = topscreen + spryscale*(column[1] & 255);",
   "reached": true,
   "status": "idiom"
@@ -4713,7 +4713,7 @@
   "vanilla_text": "dc_texturemid = basetexturemid - (column->topdelta<<FRACBITS);",
   "port_line_committed": 35172,
   "port_text_committed": "dc_texturemid = basetexturemid - ((column[0] & 255)<<(16));",
-  "port_line_fidelity": 36267,
+  "port_line_fidelity": 36331,
   "port_text_fidelity": "dc_texturemid = basetexturemid - ((column[0] & 255)<<(16));",
   "reached": true,
   "status": "idiom"
@@ -4726,7 +4726,7 @@
   "vanilla_text": "column = (column_t *)(  (byte *)column + column->length + 4);",
   "port_line_committed": 35141,
   "port_text_committed": "int R_DrawMaskedColumn (char * column)",
-  "port_line_fidelity": 36236,
+  "port_line_fidelity": 36300,
   "port_text_fidelity": "int R_DrawMaskedColumn (char * column)",
   "reached": true,
   "status": "idiom"
@@ -4739,7 +4739,7 @@
   "vanilla_text": "if ((unsigned)thing->sprite >= numsprites)",
   "port_line_committed": 35315,
   "port_text_committed": "if ((int)thing[9] >= numsprites)",
-  "port_line_fidelity": 36410,
+  "port_line_fidelity": 36474,
   "port_text_fidelity": "if ((((thing[9]) ^ 0x80000000) >= ((numsprites) ^ 0x80000000)))",
   "reached": true,
   "status": "fixed:ucmp_rangechecks"
@@ -4752,7 +4752,7 @@
   "vanilla_text": "rot = (ang-thing->angle+(unsigned)(ANG45/2)*9)>>29;",
   "port_line_committed": 35328,
   "port_text_committed": "rot = (ang-thing[8]+(int)((0x20000000)/2)*9)>>29;",
-  "port_line_fidelity": 36423,
+  "port_line_fidelity": 36487,
   "port_text_fidelity": "rot = ((ang-thing[8]+(int)((0x20000000)/2)*9)>>29) & 7;",
   "reached": true,
   "status": "fixed:sprite_rot"
@@ -4765,7 +4765,7 @@
   "vanilla_text": "rot = (ang-thing->angle+(unsigned)(ANG45/2)*9)>>29;",
   "port_line_committed": 35328,
   "port_text_committed": "rot = (ang-thing[8]+(int)((0x20000000)/2)*9)>>29;",
-  "port_line_fidelity": 36423,
+  "port_line_fidelity": 36487,
   "port_text_fidelity": "rot = ((ang-thing[8]+(int)((0x20000000)/2)*9)>>29) & 7;",
   "reached": true,
   "status": "fixed:sprite_rot"
@@ -4778,7 +4778,7 @@
   "vanilla_text": "lump = sprframe->lump[rot];",
   "port_line_committed": 35329,
   "port_text_committed": "lump = ((sprframe + 1))[rot];",
-  "port_line_fidelity": 36424,
+  "port_line_fidelity": 36488,
   "port_text_fidelity": "lump = ((sprframe + 1))[rot];",
   "reached": true,
   "status": "fixed:sprite_rot"
@@ -4791,7 +4791,7 @@
   "vanilla_text": "flip = (boolean)sprframe->flip[rot];",
   "port_line_committed": 35330,
   "port_text_committed": "flip = (int)((sprframe + 9))[rot];",
-  "port_line_fidelity": 36425,
+  "port_line_fidelity": 36489,
   "port_text_fidelity": "flip = (int)((sprframe + 9))[rot];",
   "reached": true,
   "status": "fixed:sprite_rot"
@@ -4804,7 +4804,7 @@
   "vanilla_text": "flip = (boolean)sprframe->flip[rot];",
   "port_line_committed": 35330,
   "port_text_committed": "flip = (int)((sprframe + 9))[rot];",
-  "port_line_fidelity": 36425,
+  "port_line_fidelity": 36489,
   "port_text_fidelity": "flip = (int)((sprframe + 9))[rot];",
   "reached": true,
   "status": "fixed:sprite_rot"
@@ -4817,7 +4817,7 @@
   "vanilla_text": "flip = (boolean)sprframe->flip[0];",
   "port_line_committed": 35330,
   "port_text_committed": "flip = (int)((sprframe + 9))[rot];",
-  "port_line_fidelity": 36425,
+  "port_line_fidelity": 36489,
   "port_text_fidelity": "flip = (int)((sprframe + 9))[rot];",
   "reached": true,
   "status": "word-storage"
@@ -4830,7 +4830,7 @@
   "vanilla_text": "if ( (unsigned)psp->state->sprite >= numsprites)",
   "port_line_committed": 35471,
   "port_text_committed": "if ( (int)((int *)(psp[0]))[0] >= numsprites)",
-  "port_line_fidelity": 36566,
+  "port_line_fidelity": 36632,
   "port_text_fidelity": "if ( (((((int *)(psp[0]))[0]) ^ 0x80000000) >= ((numsprites) ^ 0x80000000)))",
   "reached": true,
   "status": "fixed:ucmp_rangechecks"
@@ -4843,7 +4843,7 @@
   "vanilla_text": "flip = (boolean)sprframe->flip[0];",
   "port_line_committed": 35481,
   "port_text_committed": "flip = (int)((sprframe + 9))[0];",
-  "port_line_fidelity": 36576,
+  "port_line_fidelity": 36642,
   "port_text_fidelity": "flip = (int)((sprframe + 9))[0];",
   "reached": true,
   "status": "word-storage"
@@ -4856,7 +4856,7 @@
   "vanilla_text": "count = vissprite_p - vissprites;",
   "port_line_committed": 35604,
   "port_text_committed": "count = ((vissprite_p - vissprites) / 15);",
-  "port_line_fidelity": 36699,
+  "port_line_fidelity": 36767,
   "port_text_fidelity": "count = ((vissprite_p - vissprites) / 15);",
   "reached": true,
   "status": "idiom"
@@ -4869,7 +4869,7 @@
   "vanilla_text": "if (angle > listener->angle)",
   "port_line_committed": 36005,
   "port_text_committed": "if (angle > listener[8])",
-  "port_line_fidelity": 37103,
+  "port_line_fidelity": 37171,
   "port_text_fidelity": "if ((((angle) ^ 0x80000000) > ((listener[8]) ^ 0x80000000)))",
   "reached": true,
   "status": "fixed:ucmp_sound"
@@ -4882,7 +4882,7 @@
   "vanilla_text": "angle >>= ANGLETOFINESHIFT;",
   "port_line_committed": 35978,
   "port_text_committed": "int angle;",
-  "port_line_fidelity": 37076,
+  "port_line_fidelity": 37144,
   "port_text_fidelity": "int angle;",
   "reached": true,
   "status": "fixed:angle_shift_mask"
@@ -4895,7 +4895,7 @@
   "vanilla_text": "*sep = 128 - (FixedMul(S_STEREO_SWING,finesine[angle])>>FRACBITS);",
   "port_line_committed": 36013,
   "port_text_committed": "*sep = 128 - (FixedMul(((96*0x10000)),finesine[angle])>>(16));",
-  "port_line_fidelity": 37111,
+  "port_line_fidelity": 37179,
   "port_text_fidelity": "*sep = 128 - (FixedMul(((96*0x10000)),finesine[angle])>>(16));",
   "reached": true,
   "status": "fixed:angle_shift_mask"
@@ -4908,7 +4908,7 @@
   "vanilla_text": "if (badguyangle > plyr->mo->angle)",
   "port_line_committed": 38247,
   "port_text_committed": "if (badguyangle > ((int *)(plyr[0]))[8])",
-  "port_line_fidelity": 39342,
+  "port_line_fidelity": 39416,
   "port_text_fidelity": "if ((((badguyangle) ^ 0x80000000) > ((((int *)(plyr[0]))[8]) ^ 0x80000000)))",
   "reached": true,
   "status": "fixed:ucmp_stface"
@@ -4921,7 +4921,7 @@
   "vanilla_text": "i = diffang > ANG180;",
   "port_line_committed": 38251,
   "port_text_committed": "i = diffang > (0x80000000);",
-  "port_line_fidelity": 39346,
+  "port_line_fidelity": 39420,
   "port_text_fidelity": "i = (((diffang) ^ 0x80000000) > ((0x80000000) ^ 0x80000000));",
   "reached": true,
   "status": "fixed:ucmp_stface"
@@ -4934,7 +4934,7 @@
   "vanilla_text": "i = diffang <= ANG180;",
   "port_line_committed": 38251,
   "port_text_committed": "i = diffang > (0x80000000);",
-  "port_line_fidelity": 39346,
+  "port_line_fidelity": 39420,
   "port_text_fidelity": "i = (((diffang) ^ 0x80000000) > ((0x80000000) ^ 0x80000000));",
   "reached": true,
   "status": "fixed:ucmp_stface"
@@ -4947,7 +4947,7 @@
   "vanilla_text": "if (diffang < ANG45)",
   "port_line_committed": 38264,
   "port_text_committed": "if (diffang < (0x20000000))",
-  "port_line_fidelity": 39359,
+  "port_line_fidelity": 39433,
   "port_text_fidelity": "if ((((diffang) ^ 0x80000000) < ((0x20000000) ^ 0x80000000)))",
   "reached": true,
   "status": "fixed:ucmp_stface"
@@ -4960,7 +4960,7 @@
   "vanilla_text": "if (den < 512)",
   "port_line_committed": 39303,
   "port_text_committed": "if (den < 512)",
-  "port_line_fidelity": 40398,
+  "port_line_fidelity": 40471,
   "port_text_fidelity": "if ((((den) ^ 0x80000000) < ((512) ^ 0x80000000)))",
   "reached": true,
   "status": "fixed:slopediv"
@@ -4973,7 +4973,7 @@
   "vanilla_text": "ans = (num<<3)/(den>>8);",
   "port_line_committed": 39306,
   "port_text_committed": "ans = (num<<3)/(den>>8);",
-  "port_line_fidelity": 40401,
+  "port_line_fidelity": 40474,
   "port_text_fidelity": "ans = __udiv32(num<<3, (den>>8) & 0x00ffffff);",
   "reached": true,
   "status": "fixed:slopediv"
@@ -4986,7 +4986,7 @@
   "vanilla_text": "ans = (num<<3)/(den>>8);",
   "port_line_committed": 39306,
   "port_text_committed": "ans = (num<<3)/(den>>8);",
-  "port_line_fidelity": 40401,
+  "port_line_fidelity": 40474,
   "port_text_fidelity": "ans = __udiv32(num<<3, (den>>8) & 0x00ffffff);",
   "reached": true,
   "status": "fixed:slopediv"
@@ -4999,7 +4999,7 @@
   "vanilla_text": "return ans <= SLOPERANGE ? ans : SLOPERANGE;",
   "port_line_committed": 39308,
   "port_text_committed": "return ans <= (2048) ? ans : (2048);",
-  "port_line_fidelity": 40403,
+  "port_line_fidelity": 40476,
   "port_text_fidelity": "return (((ans) ^ 0x80000000) <= ((2048) ^ 0x80000000)) ? ans : (2048);",
   "reached": true,
   "status": "fixed:slopediv"
@@ -5012,7 +5012,7 @@
   "vanilla_text": "|| (unsigned)srcscrn>4",
   "port_line_committed": 55764,
   "port_text_committed": "int\t\tsrcscrn,",
-  "port_line_fidelity": 56859,
+  "port_line_fidelity": 56932,
   "port_text_fidelity": "int\t\tsrcscrn,",
   "reached": true,
   "status": "range:screen number is a constant 0..4 at every call (RANGECHECK guard)"
@@ -5025,7 +5025,7 @@
   "vanilla_text": "|| (unsigned)srcscrn>4",
   "port_line_committed": 55764,
   "port_text_committed": "int\t\tsrcscrn,",
-  "port_line_fidelity": 56859,
+  "port_line_fidelity": 56932,
   "port_text_fidelity": "int\t\tsrcscrn,",
   "reached": true,
   "status": "range:screen number is a constant 0..4 at every call (RANGECHECK guard)"
@@ -5038,7 +5038,7 @@
   "vanilla_text": "|| (unsigned)destscrn>4)",
   "port_line_committed": 55769,
   "port_text_committed": "int\t\tdestscrn )",
-  "port_line_fidelity": 56864,
+  "port_line_fidelity": 56937,
   "port_text_fidelity": "int\t\tdestscrn )",
   "reached": true,
   "status": "range:screen number is a constant 0..4 at every call (RANGECHECK guard)"
@@ -5051,7 +5051,7 @@
   "vanilla_text": "|| (unsigned)destscrn>4)",
   "port_line_committed": 55769,
   "port_text_committed": "int\t\tdestscrn )",
-  "port_line_fidelity": 56864,
+  "port_line_fidelity": 56937,
   "port_text_fidelity": "int\t\tdestscrn )",
   "reached": true,
   "status": "range:screen number is a constant 0..4 at every call (RANGECHECK guard)"
@@ -5064,7 +5064,7 @@
   "vanilla_text": "|| (unsigned)scrn>4)",
   "port_line_committed": 55810,
   "port_text_committed": "int\t\tscrn,",
-  "port_line_fidelity": 56905,
+  "port_line_fidelity": 56978,
   "port_text_fidelity": "int\t\tscrn,",
   "reached": true,
   "status": "range:screen number is a constant 0..4 at every call (RANGECHECK guard)"
@@ -5077,7 +5077,7 @@
   "vanilla_text": "|| (unsigned)scrn>4)",
   "port_line_committed": 55810,
   "port_text_committed": "int\t\tscrn,",
-  "port_line_fidelity": 56905,
+  "port_line_fidelity": 56978,
   "port_text_fidelity": "int\t\tscrn,",
   "reached": true,
   "status": "range:screen number is a constant 0..4 at every call (RANGECHECK guard)"
@@ -5090,7 +5090,7 @@
   "vanilla_text": "while (column->topdelta != 0xff )",
   "port_line_committed": 55859,
   "port_text_committed": "while ((column[0] & 255) != 0xff )",
-  "port_line_fidelity": 56954,
+  "port_line_fidelity": 57027,
   "port_text_fidelity": "while ((column[0] & 255) != 0xff )",
   "reached": true,
   "status": "idiom"
@@ -5103,7 +5103,7 @@
   "vanilla_text": "dest = desttop + column->topdelta*SCREENWIDTH;",
   "port_line_committed": 55862,
   "port_text_committed": "dest = desttop + (column[0] & 255)*(320);",
-  "port_line_fidelity": 56957,
+  "port_line_fidelity": 57030,
   "port_text_fidelity": "dest = desttop + (column[0] & 255)*(320);",
   "reached": true,
   "status": "idiom"
@@ -5116,7 +5116,7 @@
   "vanilla_text": "count = column->length;",
   "port_line_committed": 55863,
   "port_text_committed": "count = (column[1] & 255);",
-  "port_line_fidelity": 56958,
+  "port_line_fidelity": 57031,
   "port_text_fidelity": "count = (column[1] & 255);",
   "reached": true,
   "status": "idiom"
@@ -5129,7 +5129,7 @@
   "vanilla_text": "*dest = *source++;",
   "port_line_committed": 55867,
   "port_text_committed": "*dest = *source ; source = source + 1 ;",
-  "port_line_fidelity": 56962,
+  "port_line_fidelity": 57035,
   "port_text_fidelity": "*dest = *source ; source = source + 1 ;",
   "reached": true,
   "status": "range:screen number is a constant 0..4 at every call (RANGECHECK guard)"
@@ -5142,7 +5142,7 @@
   "vanilla_text": "column = (column_t *)(  (byte *)column + column->length",
   "port_line_committed": 55815,
   "port_text_committed": "char *column;",
-  "port_line_fidelity": 56910,
+  "port_line_fidelity": 56983,
   "port_text_fidelity": "char *column;",
   "reached": true,
   "status": "range:screen number is a constant 0..4 at every call (RANGECHECK guard)"
@@ -5155,7 +5155,7 @@
   "vanilla_text": "|| (unsigned)scrn>4)",
   "port_line_committed": 55882,
   "port_text_committed": "int\t\tscrn,",
-  "port_line_fidelity": 56977,
+  "port_line_fidelity": 57050,
   "port_text_fidelity": "int\t\tscrn,",
   "reached": false,
   "status": "range:screen number is a constant 0..4 at every call (RANGECHECK guard)"
@@ -5168,7 +5168,7 @@
   "vanilla_text": "|| (unsigned)scrn>4)",
   "port_line_committed": 55882,
   "port_text_committed": "int\t\tscrn,",
-  "port_line_fidelity": 56977,
+  "port_line_fidelity": 57050,
   "port_text_fidelity": "int\t\tscrn,",
   "reached": false,
   "status": "range:screen number is a constant 0..4 at every call (RANGECHECK guard)"
@@ -5181,7 +5181,7 @@
   "vanilla_text": "while (column->topdelta != 0xff )",
   "port_line_committed": 55929,
   "port_text_committed": "while ((column[0] & 255) != 0xff )",
-  "port_line_fidelity": 57024,
+  "port_line_fidelity": 57097,
   "port_text_fidelity": "while ((column[0] & 255) != 0xff )",
   "reached": false,
   "status": "idiom"
@@ -5194,7 +5194,7 @@
   "vanilla_text": "dest = desttop + column->topdelta*SCREENWIDTH;",
   "port_line_committed": 55932,
   "port_text_committed": "dest = desttop + (column[0] & 255)*(320);",
-  "port_line_fidelity": 57027,
+  "port_line_fidelity": 57100,
   "port_text_fidelity": "dest = desttop + (column[0] & 255)*(320);",
   "reached": false,
   "status": "idiom"
@@ -5207,7 +5207,7 @@
   "vanilla_text": "count = column->length;",
   "port_line_committed": 55933,
   "port_text_committed": "count = (column[1] & 255);",
-  "port_line_fidelity": 57028,
+  "port_line_fidelity": 57101,
   "port_text_fidelity": "count = (column[1] & 255);",
   "reached": false,
   "status": "idiom"
@@ -5220,7 +5220,7 @@
   "vanilla_text": "*dest = *source++;",
   "port_line_committed": 55937,
   "port_text_committed": "*dest = *source ; source = source + 1 ;",
-  "port_line_fidelity": 57032,
+  "port_line_fidelity": 57105,
   "port_text_fidelity": "*dest = *source ; source = source + 1 ;",
   "reached": false,
   "status": "range:screen number is a constant 0..4 at every call (RANGECHECK guard)"
@@ -5233,7 +5233,7 @@
   "vanilla_text": "column = (column_t *)(  (byte *)column + column->length",
   "port_line_committed": 55887,
   "port_text_committed": "char *column;",
-  "port_line_fidelity": 56982,
+  "port_line_fidelity": 57055,
   "port_text_fidelity": "char *column;",
   "reached": false,
   "status": "range:screen number is a constant 0..4 at every call (RANGECHECK guard)"
@@ -5246,7 +5246,7 @@
   "vanilla_text": "|| (unsigned)scrn>4 )",
   "port_line_committed": 55964,
   "port_text_committed": "int\t\tscrn,",
-  "port_line_fidelity": 57059,
+  "port_line_fidelity": 57132,
   "port_text_fidelity": "int\t\tscrn,",
   "reached": false,
   "status": "range:screen number is a constant 0..4 at every call (RANGECHECK guard)"
@@ -5259,7 +5259,7 @@
   "vanilla_text": "|| (unsigned)scrn>4 )",
   "port_line_committed": 55964,
   "port_text_committed": "int\t\tscrn,",
-  "port_line_fidelity": 57059,
+  "port_line_fidelity": 57132,
   "port_text_fidelity": "int\t\tscrn,",
   "reached": false,
   "status": "range:screen number is a constant 0..4 at every call (RANGECHECK guard)"
@@ -5272,7 +5272,7 @@
   "vanilla_text": "|| (unsigned)scrn>4 )",
   "port_line_committed": 55999,
   "port_text_committed": "int\t\tscrn,",
-  "port_line_fidelity": 57094,
+  "port_line_fidelity": 57167,
   "port_text_fidelity": "int\t\tscrn,",
   "reached": false,
   "status": "range:screen number is a constant 0..4 at every call (RANGECHECK guard)"
@@ -5285,7 +5285,7 @@
   "vanilla_text": "|| (unsigned)scrn>4 )",
   "port_line_committed": 55999,
   "port_text_committed": "int\t\tscrn,",
-  "port_line_fidelity": 57094,
+  "port_line_fidelity": 57167,
   "port_text_fidelity": "int\t\tscrn,",
   "reached": false,
   "status": "range:screen number is a constant 0..4 at every call (RANGECHECK guard)"
@@ -5298,7 +5298,7 @@
   "vanilla_text": "for (i=startlump ; i<numlumps ; i++,lump_p++, fileinfo++)",
   "port_line_committed": 58470,
   "port_text_committed": "startlump = numlumps;",
-  "port_line_fidelity": 59585,
+  "port_line_fidelity": 59661,
   "port_text_fidelity": "startlump = numlumps;",
   "reached": true,
   "status": "range:lump counters: non-negative"
@@ -5311,7 +5311,7 @@
   "vanilla_text": "i<reloadlump+lumpcount ;",
   "port_line_committed": 57453,
   "port_text_committed": "while (i<reloadlump+lumpcount) {",
-  "port_line_fidelity": 58548,
+  "port_line_fidelity": 58621,
   "port_text_fidelity": "while (i<reloadlump+lumpcount) {",
   "reached": true,
   "status": "range:lump counters: non-negative"
@@ -5324,7 +5324,7 @@
   "vanilla_text": "if (lumpcache[i])",
   "port_line_committed": 57455,
   "port_text_committed": "if (lumpcache[i])",
-  "port_line_fidelity": 58550,
+  "port_line_fidelity": 58623,
   "port_text_fidelity": "if (lumpcache[i])",
   "reached": true,
   "status": "range:lump counters: non-negative"
@@ -5337,7 +5337,7 @@
   "vanilla_text": "Z_Free (lumpcache[i]);",
   "port_line_committed": 57456,
   "port_text_committed": "Z_Free (lumpcache[i]);",
-  "port_line_fidelity": 58551,
+  "port_line_fidelity": 58624,
   "port_text_fidelity": "Z_Free (lumpcache[i]);",
   "reached": true,
   "status": "range:lump counters: non-negative"
@@ -5350,7 +5350,7 @@
   "vanilla_text": "return lump_p - lumpinfo;",
   "port_line_committed": 58580,
   "port_text_committed": "rec = lumpinfo + i * 11;",
-  "port_line_fidelity": 59695,
+  "port_line_fidelity": 59771,
   "port_text_fidelity": "rec = lumpinfo + i * 11;",
   "reached": true,
   "status": "replaced:the port's wad_reader.c W_CheckNumForName returns the lump index itself"
@@ -5363,7 +5363,7 @@
   "vanilla_text": "if ((unsigned)lump >= numlumps)",
   "port_line_committed": 58629,
   "port_text_committed": "if (lump >= numlumps)",
-  "port_line_fidelity": 59744,
+  "port_line_fidelity": 59820,
   "port_text_fidelity": "if (lump >= numlumps)",
   "reached": true,
   "status": "range:lump numbers from W_GetNumForName: 0..numlumps-1 (guard only)"
@@ -5376,7 +5376,7 @@
   "vanilla_text": "if ((unsigned)lump >= numlumps)",
   "port_line_committed": 58629,
   "port_text_committed": "if (lump >= numlumps)",
-  "port_line_fidelity": 59744,
+  "port_line_fidelity": 59820,
   "port_text_fidelity": "if (lump >= numlumps)",
   "reached": true,
   "status": "range:lump numbers from W_GetNumForName: 0..numlumps-1 (guard only)"
@@ -5454,7 +5454,7 @@
   "vanilla_text": "if (tag >= PU_PURGELEVEL && (unsigned)block->user < 0x100)",
   "port_line_committed": 58814,
   "port_text_committed": "if (tag >= 100 && blk[1] < 0x100)",
-  "port_line_fidelity": 59929,
+  "port_line_fidelity": 60005,
   "port_text_fidelity": "if (tag >= 100 && blk[1] < 0x100)",
   "reached": true,
   "status": "range:block->user is a pointer or NULL; VM addresses < 2^31"
