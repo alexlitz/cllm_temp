@@ -18,9 +18,9 @@ weight and no package file was changed.
 
 | item | old models (pre-canonical) | frame fp64 | frame fp32 | Qwen2.5-0.5B |
 |---|---|---|---|---|
-| (1) C4-C ONNX runtime runs the model | fixed-point runtimes over a custom binary format, not ONNX-faithful (§1) | **1,096/1,096** (native gcc build; §8) | **1,096/1,096** (native gcc build); reference c4 VM: program 100000 (§3.1) | not built (§6) |
-| (2) bundler, Python + C4 C | CHK4 container with a torch driver (§1) | **110/110** (every 10th program; §8) | **110/110**; bundle on the reference VM: program 100000, local, with the `__heap_ptr` preset (§8) | not built |
-| (3) quine | CHK5 bytecode quine (prints its 54-byte bytecode; no runtime or weights inside) | native, reference VM and frame network on GPU: output == source (§8) | same (§5) | not built |
+| (1) C4-C ONNX runtime runs the model | fixed-point runtimes over a custom binary format, not ONNX-faithful (§1) | **1,096/1,096** (native gcc build; §8) | **1,096/1,096** (native gcc build); reference c4 VM: program 100000 (§3.1) | *(wave 8, §9)* **1,096/1,096** (native gcc build, `7621d7b1`); reference c4 VM: see §9.3 |
+| (2) bundler, Python + C4 C | CHK4 container with a torch driver (§1) | **110/110** (every 10th program; §8) | **110/110**; bundle on the reference VM: program 100000, local, with the `__heap_ptr` preset (§8) | *(wave 8, §9)* every 10th program **110/110**; whole suite: §9.3 |
+| (3) quine | CHK5 bytecode quine (prints its 54-byte bytecode; no runtime or weights inside) | native, reference VM and frame network on GPU: output == source (§8) | same (§5) | *(wave 8, §9)* full size **not run**: does not fit the 0.5B's 1,024-row input section, and would take ~3.3·10^10 tokens (*derived*). The printer bytecode on the 0.5B, reduced data: exact (§9.3) |
 
 *Status updated 2026-12-18 from the queue records; the original 12-17 text is below. §8 has the final table.*
 
@@ -208,6 +208,11 @@ runtime for it needs:
    order and exp must be re-gated token by token. onnxruntime's agreement does not carry over.
    Matching torch's order, or proving margins, would be part of the job.
 
+*Update 2026-12-18 (wave 8, §9).* Built. A rank-2 export of the same function replaced the need for rank-3/4
+kernels; only Sqrt, Cos and Sin were added. The cost estimate above was too high: the native runtime runs
+70–110 tok/s, and the full corpus took 8 single-thread shards of ≤ 81 min. The token-by-token re-gate passed
+1,096/1,096 (the summation order is the runtime's own; the claim stays "tokens equal").
+
 **Bounded KV in the C runtime.** The runtime applies support selection and (D), not (Z) and not the
 capped-content rule. Programs past 2^24 positions on fp32 were not run through it.
 
@@ -215,9 +220,9 @@ capped-content rule. Programs past 2^24 positions on fp32 were not run through i
 
 | | **llmvm-qwen2.5-0.5b** | **llmvm-fp64** (frames) | **llmvm-fp32** (frames) |
 |---|---|---|---|
-| ONNX runtime in C4 C (checklist 7) | not built (§6) | *(2026-12-18)* binary64 path, corpus 1,096/1,096 (§8) | `c4onnx.c` reads the real `.onnx` (sparse initializers), 23 ops, soft binary32 (selfsim-l5b lib). Tokens == reference: every-40th 28/28 (dense rows); full 1096 **1,096/1,096** (§3.1); reference c4 VM program 100000 176/176 (§3.1) |
-| bundler, Python + C4 C (checklist 8) | not built | *(2026-12-18)* 110/110 (§8) | one C file = runtime + `.onnx` + bytecode. C4-C bundler == Python bundler byte for byte (also on the reference VM). Bundles: tokens and exit == reference, **110/110** (every 10th program; fp64 110/110 too) |
-| quine (checklist 9) | not built | *(2026-12-18)* native, reference VM and GPU frame network: output == source (§8) | `quine.c` (962 KB; runtime + weights + bytecode). Native and reference-VM output == source. Printed by the frame network itself on GPU: PASS, 826,677,006 tokens == reference, output == source, 3,322 s on one A5000. Through the C4-C runtime: reduced-data gate result not recorded; full size not run (§5) |
+| ONNX runtime in C4 C (checklist 7) | *(wave 8)* **1,096/1,096** native (§9) | *(2026-12-18)* binary64 path, corpus 1,096/1,096 (§8) | `c4onnx.c` reads the real `.onnx` (sparse initializers), 23 ops, soft binary32 (selfsim-l5b lib). Tokens == reference: every-40th 28/28 (dense rows); full 1096 **1,096/1,096** (§3.1); reference c4 VM program 100000 176/176 (§3.1) |
+| bundler, Python + C4 C (checklist 8) | *(wave 8)* 110/110 (§9) | *(2026-12-18)* 110/110 (§8) | one C file = runtime + `.onnx` + bytecode. C4-C bundler == Python bundler byte for byte (also on the reference VM). Bundles: tokens and exit == reference, **110/110** (every 10th program; fp64 110/110 too) |
+| quine (checklist 9) | *(wave 8)* printer on the 0.5B, reduced data, exact; full size infeasible (§9.4) | *(2026-12-18)* native, reference VM and GPU frame network: output == source (§8) | `quine.c` (962 KB; runtime + weights + bytecode). Native and reference-VM output == source. Printed by the frame network itself on GPU: PASS, 826,677,006 tokens == reference, output == source, 3,322 s on one A5000. Through the C4-C runtime: reduced-data gate result not recorded; full size not run (§5) |
 
 ### 5.2 Reference-VM layout note
 
@@ -317,12 +322,12 @@ smoke 12/12 (8,867 tokens, ~300 tok/s); full corpus: §9.5.
 | item | what runs | result |
 |---|---|---|
 | C4-C runtime, native, sample | `gate05b.py`: the native gcc `-m32` build reads the `.onnx`, builds the prompt, decodes greedily one graph run per token, evicts itself | every 100th corpus program **11/11** + base:func, base:si_li 2/2; 17,196 + 387 tokens == reference; 70–110 tok/s; max cached rows 3,458–3,530 (= the Python BoundedVM's) |
-| C4-C runtime, native, full corpus | queue `w8-c4onnx05b-native-c1096-{0..7}of8` | @C1096@ |
+| C4-C runtime, native, full corpus | queue `w8-c4onnx05b-native-c1096-{0..7}of8` | **1,096/1,096 PROVEN** (8 × 137 programs, 2,819,436 emitted tokens == reference incl. HALT, nothing skipped; 2,431–4,849 s per shard on 1 thread; max cached rows 3,711). `gates/c4onnx_native_c1096_{0..7}of8.json` |
 | C4-C runtime as bytecode on the reference c4 VM | `refvm05b.py`: compiler32 bytecode of the runtime on the package's Python c4 VM, loader `above_data` (the 10.6 MB payload and the 16 MB stdin buffer need the heap above the stack) | measured prefix: 3·10^9 VM steps = parse + setup + 9 graph runs, 1,480 s (2.03 M steps/s); so about 2.6·10^8 steps (~128 s) per graph run. Program 100000 (corpus 0) needs 284 graph runs, about 10 h (*derived*). Full run: queue `w8-c4onnx05b-refvm-c0`: @REFVM@ |
 | bundlers, every 10th program | `bundle_gate.py --q05b-model`: listing == compiler32; C4-C bundler == Python bundler byte for byte; bundle (gcc `-m32`, 37.8 MB C file, 10.7 MB executable) tokens and exit == reference | **110/110 PROVEN** (`w8-bundlers05b-every10-{0,1}of2`, 55 + 55; 185,050 tokens) |
 | bundlers, whole test_suite_1000 | queue `w8-bundlers05b-all-{0..5}of6` | @BALL@ |
-| C4-C bundler on the reference c4 VM | queue `w8-c4bundler05b-refvm-100000` | @BRV@ |
-| quine printer on the 0.5B, reduced data | `analysis/w8_05b_obq/quine05b_reduced.py`: `qprint.c` (the printer every `quine.c` carries, 322 instructions) on the neural-I/O build, plain AR loop (`BoundedVM.run`, CPU), data rows (nT, nP, T′ 32 B, P′ = first 24 B of the 0.5B quine payload) | @QRED@ |
+| C4-C bundler on the reference c4 VM | queue `w8-c4bundler05b-refvm-100000` | **not done**: `w8-c4bundler05b-refvm-100000` KILLED_MEMORY at the 5 GB cap after 581 s. The Python reference VM keeps one dict entry per byte, and the 10.8 MB container + 10.8 MB payload copy exceed the per-process memory limit of this wave (the frame-network bundler run, 888 KB, fit). Not retried |
+| quine printer on the 0.5B, reduced data | `analysis/w8_05b_obq/quine05b_reduced.py`: `qprint.c` (the printer every `quine.c` carries, 322 instructions) on the neural-I/O build, plain AR loop (`BoundedVM.run`, CPU), data rows (nT, nP, T′ 32 B, P′ = first 24 B of the 0.5B quine payload) | **PROVEN** `w8-quine05b-printer-reduced-plain`: 547,996 emitted tokens (15,657 VM steps) == the I/O reference; the 158 printed bytes == T′ with both holes filled; 4,553 s, 120 tok/s plain loop, max 2,360 cached rows. A reduced-size gate of the printer: not the full quine |
 
 ### 9.4 The full 0.5B quine: not run, infeasible at measured rates
 
@@ -339,7 +344,7 @@ A `quine.c` holding the 0.5B graph has exact sizes from `quine05b_size.py` (the 
 2. **Rate.** On the frame quine, the same printer took 24.5 VM steps per output byte (23,619,343 steps for
    962,428 B). At that ratio the 0.5B quine is about 9.3·10^8 steps, or 3.3·10^10 tokens (*derived*). The
    measured plain-loop rates are:
-   * 0.5B lean CPU loop on the printer: 105 tok/s (3,000-token prefix, exact);
+   * 0.5B lean CPU loop on the printer: 105 tok/s (reduced-data run, 547,996 tokens exact at 120 tok/s);
    * C4-C native runtime: 70–110 tok/s.
 
    At those rates the run would take about 10 years (*derived*). GPU was not free, and the GPU plain loop
