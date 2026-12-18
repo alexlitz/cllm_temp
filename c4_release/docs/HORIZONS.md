@@ -36,6 +36,9 @@ tested. It then pushes the tests to the int64 limit.
    * Proven over every int64 distance: `hz-int64-horizons`.
    * Only the literal full-cache network (no eviction) has a memory horizon. It fails for a
      word rewritten and then left untouched for more than cap − 1 rows. Eviction removes this.
+   * **Exception: the non-Doom unbounded I/O builds.** Their input-row index has no mod-2^22
+     wrap. A prompt whose input section straddles a multiple of 2^22 fails: 2/11 on fp64 and
+     on fp32 (§2.3). The Doom variants (fp64, fp32 and mixed = llmvm-mixed) wrap it and pass.
 3. **The bounded builds' horizons are pinned exactly, at token level:**
 
    | build | memory read | absolute position |
@@ -245,3 +248,23 @@ Local:
 | memory CAM, no recency | hit / zero sink | `05b-v5c-memcam` / `05b-v5hio-memcam`: margin ≥ 13,168 nats at every N < 2^24, every key age, every cache ≤ 2^40 rows satisfying the eviction invariant | — |
 | past 2^24 | host rebasing (re-rotates cached keys; needs an owner ruling) | — | jumps to 1.6·10^7, 10^8, 10^9, 4·10^9: 7/7 each; corpus sample 91/91 at 1.6·10^7 and 10^9; 1.02M-token run with 6 rebases. Run length is then bounded by slow-pair angle error at \|p\| ≈ 10^9 (estimate, not measured) |
 | delivery-relative input | per delivery ≤ N_MAX − DLEN rows; total unbounded | weights unchanged (v5i proofs) | §12.5 gates |
+
+## 7. What remains
+
+* **Non-Doom unbounded I/O builds.** Their INIDX wrap is not built in. Two options:
+  * port the Doom builds' two `in_wrap` relu cells plus the `NEGX` term, which changes the
+    fingerprints;
+  * or keep the stated start-at-a-multiple-of-2^22 rule.
+  The owner decides.
+* **The literal full-cache network** (no eviction) keeps the rewritten-word horizon (row 3).
+  It is a property of a T5-style distance cap with no recency beyond the cap. Eviction is the
+  intended decode path.
+* **Bounded builds.** Their horizons are real and now exact (rows 1, 4). No fix is proposed;
+  the unbounded builds supersede them.
+* **ONNX export.** It takes int64 positions. It was not re-run past the previously gated starts
+  here (the old rows reached 2^40). The arithmetic is the same min/cast as core.Runner.
+* **CUDA-extension path of gpu_frames2** (`splin.cu`, FFN only). Not re-run after the key fix.
+  The extension does not touch the lookup keys.
+* **Ageing tests move cache entries.** They model "this word was written D rows ago" without
+  running D rows. Absolute rows are separately covered by late starts, and the two compose in
+  the GPU cases (start = D + 1000).
