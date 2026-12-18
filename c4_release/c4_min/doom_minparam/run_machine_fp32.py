@@ -42,8 +42,24 @@ PACKAGE_ROOT = Path(os.environ.get('LLMVM_FP32_PACKAGE',
     str(WORKTREE_ROOT / 'hf_release/c4-vm-minflop-fp32')))
 if not PACKAGE_ROOT.is_dir() and 'LLMVM_FP32_PACKAGE' not in os.environ:
     PACKAGE_ROOT = REPO_ROOT / '.claude/worktrees/pkg-fp32/hf_release/c4-vm-minflop-fp32'
+# llmvm-mixed (docs/LLMVM_MIXED.md): LLMVM_RUNTIME=mixed runs the local variant package
+# hf_release/c4-vm-minflop-mixed (fp32 limbs + the fp64 package's MUL/SHR/DIV/MOD cells).  Its
+# module c4vm_minflop_mixed is registered under the fp32 package's module name, and
+# Fp32LimbFullISAVM is bound to its MixedFullISAVM (exactly what the package's api.py does).
+RUNTIME = os.environ.get('LLMVM_RUNTIME', 'fp32')
+if RUNTIME == 'mixed':
+    PACKAGE_ROOT = Path(os.environ.get('LLMVM_MIXED_PACKAGE',
+        str(WORKTREE_ROOT / 'hf_release/c4-vm-minflop-mixed')))
 sys.path.insert(0, HERE)
 sys.path.insert(0, str(PACKAGE_ROOT))
+if RUNTIME == 'mixed':
+    import importlib as _il
+    _mx = _il.import_module('c4vm_minflop_mixed')
+    sys.modules['c4vm_minflop_fp32'] = _mx
+    for _m in ('fp32_limb', 'isa', 'nibble_filesys', 'abi', 'vm_fullisa', 'mixed'):
+        sys.modules['c4vm_minflop_fp32.' + _m] = _il.import_module('c4vm_minflop_mixed.' + _m)
+    sys.modules['c4vm_minflop_fp32.fp32_limb'].Fp32LimbFullISAVM = \
+        sys.modules['c4vm_minflop_fp32.mixed'].MixedFullISAVM
 
 from translate import translate_doom  # noqa: E402
 import m3_translate_check as M3M      # noqa: E402

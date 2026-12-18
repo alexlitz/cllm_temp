@@ -52,31 +52,125 @@ are unchanged.
 |---|---|---|
 | `rt2-mixed-units` | **PROVEN** | MIXMUL, MIXDIV, MIXSHR: the research copy's (`c4_min/mixed_precision/machine.py`) three producers equal the MUL32 / DIV32 / SHR32 specifications for all half inputs (shift counts 0..63), every fp64 join/split op exact, halves fp32-exact; FOLD at 24 bits; a seeded split defect refuted; given MUL64 / DIV64 / SHIFT64 (`ca-mpstep-units`) |
 | `rt2-mixed-step-z3-s{0..3}of4` | **PROVEN** | composed step == the package reference loop body, opcodes 0–33, 38, 39, every control case, every state with halves in [0, 2^16), every imm, I/O argc 0..7; every fp32 op exact at 24 bits **in the code's evaluation order** |
-| `mixed-pkg-units` | queued | the same unit lemmas run on the PACKAGE's `mixed.py` (vendored cells); local run PROVEN |
+| `mixed-pkg-units` | **PROVEN** | the same unit lemmas run on the PACKAGE's `mixed.py` (vendored cells) |
 
 The step proof stubs the three producers with the lemma specifications and executes everything
 else; that code is byte-identical (modulo the module name) between the research copy, llmvm-fp32
 and this package.
 
-## 4. Capability rows so far
+## 4. Capability rows
 
 | row | form | result |
 |---|---|---|
 | corpus sample 88 | runtime package | 88/88 |
-| port battery (Rust / CUDA ports of the step) | **port** | 0 / 200,000 mismatches, bit-identical Rust == CUDA |
-| E1M1 12 frames | **port verifier** (doom_realtime, not the network) | 12/12 == committed |
-| GPU port-verifier kernel, E1M1 | **port** | 822M accepted steps/s in-kernel (fp64 port 182M, fp32 port 892M) |
+| self-host L1 (C0 compiles one-liner / if-else / loop; listing == host; program runs) | runtime package, windowed sound verifier (`levels.py l1 --machine fp32`, `LLMVM_RUNTIME=mixed`; lane class recorded `MixedFullISAVM`) | **3/3 PROVEN (TEST)**: one-liner 17,744 / if-else 65,216 / loop 74,602 accepted steps; code and data == host; exits 42 / 10 / 45 (`analysis/selfhost_levels/results/fp32_l1_mixed.json`) |
+| Doom title boot→HALT | runtime package, fixed sound verifier (`runtime_doom.py boot`) | queued `rmixed-doom-boot-halt` |
+| Doom E1M1 12 frames | runtime package, fixed sound verifier (`runtime_doom.py e1m1`) | queued `rmixed-e1m1-12frames` |
+| port battery (Rust / CUDA ports of the step) | **PORT** | 0 / 200,000 mismatches, bit-identical Rust == CUDA |
+| E1M1 12 frames | **PORT verifier** (doom_realtime, not the network, not the package) | 12/12 == committed |
+| GPU port-verifier kernel, E1M1 | **PORT** | 822M accepted steps/s in-kernel (fp64 port 182M, fp32 port 892M) |
 
-"Verified by the network" applies only to the frame-network form (§5, in progress).
+`LLMVM_RUNTIME=mixed` (in `c4_min/doom_minparam/run_machine_fp32.py` and
+`analysis/specdecode/tier2_core.py`) serves the package `c4vm_minflop_mixed` under the fp32
+package's module name and binds `Fp32LimbFullISAVM` to `MixedFullISAVM`, as the package's own
+`api.py` does; the result files record `runtime: mixed` and the lane class.
 
-## 5. Frame network (day 2, in progress)
+"Verified by the network" applies only to the frame-network form (§5).
 
-Target: an opt-in `kind="mixed"` frame build in `c4_min/minparam_frames`: the fp32 frame build
-with its DIV/MOD long-division rounds and limb MUL replaced by fp64 sublayers, everything else
-fp32. Per-sublayer dtype plan and what each fp32 sublayer must prove: §5.1 (to be filled).
+## 5. Frame network: `kind="mixed"` (`c4_min/minparam_frames/mixed.py`)
 
-## 6. Proposed FEATURE_MATRIX text (for the matrix agent's day-2 pass; not applied)
+The fp32 frame build (35-byte-token frames, attention memory, eviction, I/O protocol, signed
+DIV/MOD, unbounded positions) with its MUL limb chain and its DIV/MOD restoring rounds replaced by
+the fp64 frame build's cells: words W_STK / W_AX from bytes, half products P_LL / P_MID and the
+2^32 wrap; the log-sink reciprocal (LOGK, RECIP, QY), Q0, the ±1 corrector and the signed
+magnitudes. Their results are split back to halves (`split_id`, `split_q`: floor(x/2^16)). Spec
+dtype float64, fp64 head constants (HEADS64, unbounded caps as fp64), round constant 1.5·2^52.
+Registered as an opt-in kind in every runner, gate and proof (`--kind mixed`).
 
-New column "mixed R" (runtime): corpus sample 88/88 (package); step PROVEN (rt2-mixed-step-z3-s0..3,
-rt2-mixed-units); Doom: port verifier only (E1M1 12/12, not the network); fits/HF: not uploaded.
-"mixed F" column to be added when the frame network lands.
+### 5.1 Size and depth (Doom variant: io=tool, signed, unbounded, fetch24, ext_io; measured)
+
+| build | fingerprint | sublayers | heads | FFN cells | lanes | weights unrolled / stored |
+|---|---|---|---|---|---|---|
+| fp64 F | `cc937c27` | 44 | 56 | 766 | 659 | 6,303 / 3,192 |
+| **mixed F** | `ec3f93d1` | **44** | 56 | 1,245 | 1,076 | 9,584 / 3,048 |
+| fp32 F | `8b5d4fe1` | 222 | 56 | 1,455 | 1,261 | 10,782 / 3,048 |
+
+Depth equals fp64 F: the 32 restoring rounds that make fp32 F 222 sublayers deep are gone.
+(`analysis/llmvm_mixed/census_doom.json`.)
+
+### 5.2 dtype plan (`mixed.cell_plan` / `dtype_plan`; `analysis/llmvm_mixed/dtype_plan_doom.json`)
+
+- Residual stream and every attention sublayer: **fp64** (positions, distances and memory keys
+  exceed 2^24; fp64 head constants).
+- FFN cells: **fp64** if the cell is an fp64 island (MUL words / half products / wrap, the
+  log-sink reciprocal and corrector, signed magnitudes, the splits; `FP64_ROLES` and their
+  derived `_id/_q/a/b` roles, kind `sink`) or a frame/position/emission cell (`FRAME_ROLES`:
+  marker, distance detectors, role decode, gathers, fetch, memory, address squares, emission,
+  input addressing). Everything else: **fp32**.
+- Per cell: 864 fp32 cells (4,722 non-zeros) vs 381 fp64 cells (1,281 FFN non-zeros).
+- Per whole sublayer (a sublayer is fp32 only if all its cells are): **3 of 22 FFN sublayers
+  fp32** (31 non-zeros); 19 FFN + 22 attention sublayers fp64. The scheduler packs islands,
+  frame cells and halves cells into the same sublayers, so a per-sublayer plan gains almost
+  nothing; the useful form is an fp32 block inside each sublayer (per-cell plan).
+
+**What each fp32 cell must prove, and what is proven.** An fp32 cell's inputs are cast from the
+fp64 residual, it evaluates in fp32 (round cells with the fp32 constant 1.5·2^23) and its output
+is added to the residual. It is exact **in any summation order** if every input is an integer
+(or dyadic on a known grid g) with |x|/g < 2^(24 − mantissa bits of its weight), every product and
+the sum of absolute terms of every dot product stays below 2^24·g, and every round argument stays
+below 2^22. `proofs/check_alu.py --kind mixed` now checks exactly this per cell
+(`symbolic.py`'s `mant_of`: fp32 cells at mant 24 / round range 2^22, fp64 cells at 53; a lane
+written by an fp32 cell is accumulated at 24). Local smoke on the Doom build: ADD, MUL, LT PROVEN
+under the plan. The checker bites: with the `wrap32_id/_q` island cells mislabelled fp32 it
+returned a counterexample on `wrap32_id` (its product P_LL·1.0 exceeds the 24-bit bound). Full run: queue `fmixed-stepcore-z3-plan`
+(and `fmixed-stepcore-z3-allfp64`, every cell at fp64).
+Coverage: 711 of the 864 fp32 cells lie in the step-core slice of the next-frame bytes; the other
+153 (byte splits of I/O words, `norm`, key words, I/O flags) are not covered by the 24-bit
+certificate yet — they would need the same check on their own slice, or stay fp64.
+Not done: an evaluator that actually runs the fp32 cells in float32. Every measured run below
+evaluates the whole network in fp64; the plan is a proven-exact *option*, not what ran.
+
+### 5.3 Gates and proofs (Doom variant `ec3f93d1` unless noted)
+
+| item | form | result |
+|---|---|---|
+| corpus88, dense `Runner` + fast path, base build | network | **88/88 pass, fast == dense on every program** (`analysis/llmvm_mixed/c88_both.json`) |
+| step core, Z3 (`check_alu --kind mixed`), smoke | proof | ADD, MUL, DIV, MOD, SHL, SHR, LT, AND **PROVEN** locally (base build; DIV needed the linear fact q ≤ a, added in mixed mode) |
+| heads (`check_heads --doom`) | proof | **PROVEN** locally: all 56 heads select exactly one row (U = 747.7); queue `fmixed-heads` |
+| unbounded U1–U5 (`check_unbounded --doom`) | proof | **PROVEN** locally; queue `fmixed-unbounded-check` |
+| step core, all opcodes + I/O + Doom ext + negative controls | proof | queued `fmixed-stepcore-z3-plan`, `-allfp64` |
+| embed / unembed exhaustive | proof | queued `fmixed-embed-unembed-exh` |
+| corpus 1,096 (eviction, drafts honest + flip97) | network | queued `fmixed-c1096-{0..3}of4` |
+| battery | network | queued `fmixed-battery` |
+| I/O sets (tool: asm + tool + argv) / Doom-ABI I/O program | network | queued `fmixed-iosets-tool`, `fmixed-io-gate` |
+| corpus88 from late rows 16,773,216 / 2,147,483,653 / 1,099,511,627,783 | network | queued `fmixed-c88-row{16773216,2147483653,1099511627783}` |
+| BatchRunner == Runner (corpus88) | network | queued `fmixed-batchu-c88-{0..3}of4` |
+| ONNX export (all-double graph), corpus 1,096 ≤ 3,000 tokens | network | queued `fmixed-onnx-c1096-{0..3}of4` |
+
+### 5.4 GPU frame evaluator (measured, `analysis/llmvm_mixed/gpu_tokps.py`, `gpu/*.json`)
+
+Workload, identical for the three builds: Doom title from boot (7,800,356 prompt rows fed through
+the GPU runner), then 4 × 700,000 teacher-forced tokens; every prediction == reference (gate
+PASS for all runs). `GpuFrameRunner2` + fused kernels, cuda:1, **shared with other jobs (91–95%
+utilisation from others at the start), so the spread is contention, not the build**.
+
+| build | sublayers | tok/s per chunk | peak GPU memory |
+|---|---|---|---|
+| fp64 F `cc937c27` | 44 | 1.42M, 1.52M, 1.60M, 1.32M | 5.0 GiB |
+| mixed F `ec3f93d1` (run 1 / run 2) | 44 | 1.09M, 1.23M, 1.57M, 1.25M / 0.89M, 1.28M, 1.33M, 1.44M | 7.2 GiB |
+| fp32 F `8b5d4fe1` | 222 | 1.02M, 1.08M, 1.24M, 1.41M | 4.8 GiB |
+
+On this contended GPU the three are within the noise of each other; mixed F has fp64 F's depth
+but ~1.6× its lanes and FFN cells.
+
+## 6. Proposed FEATURE_MATRIX text (for the matrix agent; not applied)
+
+New column pair for the variant, kept apart from llmvm-fp64:
+- "mixed R" (runtime package): corpus sample 88/88; step PROVEN (rt2-mixed-step-z3-s0..3,
+  rt2-mixed-units, mixed-pkg-units); self-host L1 3/3; Doom title and E1M1 on the runtime:
+  pending `rmixed-*`; Doom realtime numbers are PORT only.
+- "mixed F" (frame network `ec3f93d1`, 44 sublayers vs fp64 F 44 / fp32 F 222): corpus88 88/88
+  dense == fast; heads + unbounded PROVEN (local); step core smoke PROVEN; the 1,096 / battery /
+  I/O / late-row / batch / ONNX gates and the full step proof pending on the queue. "Verified by
+  the network" only for this column. dtype plan: fp64 residual + attention, 864/1,245 FFN cells
+  fp32-provable (3/22 whole FFN sublayers).

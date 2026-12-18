@@ -59,7 +59,7 @@ def programs(corpus: str):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--corpus", choices=["88", "1096"], default="88")
-    ap.add_argument("--kind", choices=["fp64", "fp32"], default="fp64")
+    ap.add_argument("--kind", choices=["fp64", "fp32", "mixed"], default="fp64")
     ap.add_argument("--mode", choices=["fast", "dense", "both"], default="fast")
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--max-steps", type=int, default=100000)

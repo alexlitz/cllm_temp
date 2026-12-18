@@ -1,0 +1,42 @@
+{
+ "kind": "mixed",
+ "fingerprint": "ec3f93d1",
+ "layers": 44,
+ "chunk": 700000,
+ "prefill_rows": 7800356,
+ "prefill_s": 5.4,
+ "chunks": [
+  {
+   "chunk": 0,
+   "tokens": 700000,
+   "s": 0.645,
+   "tok_s": 1085800,
+   "equal": true
+  },
+  {
+   "chunk": 1,
+   "tokens": 700000,
+   "s": 0.568,
+   "tok_s": 1232524,
+   "equal": true
+  },
+  {
+   "chunk": 2,
+   "tokens": 700000,
+   "s": 0.447,
+   "tok_s": 1565980,
+   "equal": true
+  },
+  {
+   "chunk": 3,
+   "tokens": 700000,
+   "s": 0.559,
+   "tok_s": 1251517,
+   "equal": true
+  }
+ ],
+ "gate": "PASS",
+ "dev": "cuda:1",
+ "gpu_peak_gib": 7.22,
+ "note": "GPU shared with other jobs during the run (contended); same workload for all kinds"
+}

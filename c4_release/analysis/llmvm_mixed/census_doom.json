@@ -1,0 +1,29 @@
+{
+ "mixed": {
+  "fp": "ec3f93d1",
+  "sublayers": 44,
+  "unrolled": 9584,
+  "stored": 3048,
+  "lanes": 1076,
+  "heads": 56,
+  "ffn_units": 1245
+ },
+ "fp64": {
+  "fp": "cc937c27",
+  "sublayers": 44,
+  "unrolled": 6303,
+  "stored": 3192,
+  "lanes": 659,
+  "heads": 56,
+  "ffn_units": 766
+ },
+ "fp32": {
+  "fp": "8b5d4fe1",
+  "sublayers": 222,
+  "unrolled": 10782,
+  "stored": 3048,
+  "lanes": 1261,
+  "heads": 56,
+  "ffn_units": 1455
+ }
+}

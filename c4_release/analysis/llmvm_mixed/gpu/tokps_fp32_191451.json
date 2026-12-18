@@ -1,0 +1,42 @@
+{
+ "kind": "fp32",
+ "fingerprint": "8b5d4fe1",
+ "layers": 222,
+ "chunk": 700000,
+ "prefill_rows": 7800356,
+ "prefill_s": 5.5,
+ "chunks": [
+  {
+   "chunk": 0,
+   "tokens": 700000,
+   "s": 0.685,
+   "tok_s": 1022504,
+   "equal": true
+  },
+  {
+   "chunk": 1,
+   "tokens": 700000,
+   "s": 0.647,
+   "tok_s": 1082127,
+   "equal": true
+  },
+  {
+   "chunk": 2,
+   "tokens": 700000,
+   "s": 0.567,
+   "tok_s": 1235354,
+   "equal": true
+  },
+  {
+   "chunk": 3,
+   "tokens": 700000,
+   "s": 0.497,
+   "tok_s": 1408764,
+   "equal": true
+  }
+ ],
+ "gate": "PASS",
+ "dev": "cuda:1",
+ "gpu_peak_gib": 4.75,
+ "note": "GPU shared with other jobs during the run (contended); same workload for all kinds"
+}

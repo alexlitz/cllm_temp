@@ -81,7 +81,7 @@ def live_words(exp, upto_frames, state):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", default="fp64", choices=["fp64", "fp32"])
+    ap.add_argument("--kind", default="fp64", choices=["fp64", "fp32", "mixed"])
     ap.add_argument("--iters", type=int, default=3000)
     ap.add_argument("--start-pos", type=int, default=0)
     ap.add_argument("--no-evict", action="store_true")
@@ -96,6 +96,8 @@ def main():
     from c4_min.minparam_frames.core import Runner
     if args.kind == "fp64":
         from c4_min.minparam_frames import fp64 as M
+    elif args.kind == "mixed":
+        from c4_min.minparam_frames import mixed as M
     else:
         from c4_min.minparam_frames import fp32 as M
     spec = M.build() if args.base else M.build(unbounded=True, cam_dcap=args.cam_dcap)

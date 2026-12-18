@@ -1,0 +1,359 @@
+{
+ "per_cell_plan": {
+  "fp32_cells": 864,
+  "fp64_cells": 381,
+  "fp32_nonzeros": 4722,
+  "fp64_ffn_nonzeros": 1281,
+  "fp32_cells_in_stepcore_slice": 711,
+  "fp32_cells_outside_slice": {
+   "norm_id": 45,
+   "and": 6,
+   "joff": 1,
+   "half": 2,
+   "norm_q": 30,
+   "io_flag": 2,
+   "and3": 3,
+   "bytes_id": 28,
+   "bytes_q": 28,
+   "keyflag": 1,
+   "keyword": 4,
+   "andn2": 1,
+   "andn": 2
+  }
+ },
+ "build": "doom",
+ "fingerprint": "ec3f93d1",
+ "sublayers": 44,
+ "counts": {
+  "attn_fp64": 22,
+  "ffn_fp32": 3,
+  "ffn_fp64": 19
+ },
+ "nonzeros": {
+  "fp32": 31,
+  "fp64": 6910
+ },
+ "fp32_units": 10,
+ "fp32_units_in_stepcore_slice": 8,
+ "fp32_units_outside_slice": {
+  "and": 1,
+  "andn": 1
+ },
+ "fp32_roles": {
+  "dispatch": 4,
+  "bytes_id": 2,
+  "bytes_q": 2,
+  "and": 1,
+  "andn": 1
+ },
+ "rows": [
+  {
+   "sublayer": 0,
+   "kind": "attn",
+   "dtype": "fp64",
+   "cells": 1,
+   "nonzeros": 30
+  },
+  {
+   "sublayer": 1,
+   "kind": "ffn",
+   "dtype": "fp64",
+   "cells": 55,
+   "nonzeros": 218
+  },
+  {
+   "sublayer": 2,
+   "kind": "attn",
+   "dtype": "fp64",
+   "cells": 0,
+   "nonzeros": 0
+  },
+  {
+   "sublayer": 3,
+   "kind": "ffn",
+   "dtype": "fp64",
+   "cells": 44,
+   "nonzeros": 174
+  },
+  {
+   "sublayer": 4,
+   "kind": "attn",
+   "dtype": "fp64",
+   "cells": 35,
+   "nonzeros": 296
+  },
+  {
+   "sublayer": 5,
+   "kind": "ffn",
+   "dtype": "fp64",
+   "cells": 107,
+   "nonzeros": 382
+  },
+  {
+   "sublayer": 6,
+   "kind": "attn",
+   "dtype": "fp64",
+   "cells": 1,
+   "nonzeros": 116
+  },
+  {
+   "sublayer": 7,
+   "kind": "ffn",
+   "dtype": "fp64",
+   "cells": 196,
+   "nonzeros": 797
+  },
+  {
+   "sublayer": 8,
+   "kind": "attn",
+   "dtype": "fp64",
+   "cells": 1,
+   "nonzeros": 6
+  },
+  {
+   "sublayer": 9,
+   "kind": "ffn",
+   "dtype": "fp64",
+   "cells": 169,
+   "nonzeros": 730
+  },
+  {
+   "sublayer": 10,
+   "kind": "attn",
+   "dtype": "fp64",
+   "cells": 0,
+   "nonzeros": 0
+  },
+  {
+   "sublayer": 11,
+   "kind": "ffn",
+   "dtype": "fp64",
+   "cells": 264,
+   "nonzeros": 1120
+  },
+  {
+   "sublayer": 12,
+   "kind": "attn",
+   "dtype": "fp64",
+   "cells": 0,
+   "nonzeros": 0
+  },
+  {
+   "sublayer": 13,
+   "kind": "ffn",
+   "dtype": "fp64",
+   "cells": 107,
+   "nonzeros": 739
+  },
+  {
+   "sublayer": 14,
+   "kind": "attn",
+   "dtype": "fp64",
+   "cells": 0,
+   "nonzeros": 0
+  },
+  {
+   "sublayer": 15,
+   "kind": "ffn",
+   "dtype": "fp64",
+   "cells": 103,
+   "nonzeros": 800
+  },
+  {
+   "sublayer": 16,
+   "kind": "attn",
+   "dtype": "fp64",
+   "cells": 0,
+   "nonzeros": 0
+  },
+  {
+   "sublayer": 17,
+   "kind": "ffn",
+   "dtype": "fp64",
+   "cells": 25,
+   "nonzeros": 451
+  },
+  {
+   "sublayer": 18,
+   "kind": "attn",
+   "dtype": "fp64",
+   "cells": 0,
+   "nonzeros": 0
+  },
+  {
+   "sublayer": 19,
+   "kind": "ffn",
+   "dtype": "fp64",
+   "cells": 34,
+   "nonzeros": 98
+  },
+  {
+   "sublayer": 20,
+   "kind": "attn",
+   "dtype": "fp64",
+   "cells": 13,
+   "nonzeros": 338
+  },
+  {
+   "sublayer": 21,
+   "kind": "ffn",
+   "dtype": "fp64",
+   "cells": 24,
+   "nonzeros": 79
+  },
+  {
+   "sublayer": 22,
+   "kind": "attn",
+   "dtype": "fp64",
+   "cells": 3,
+   "nonzeros": 78
+  },
+  {
+   "sublayer": 23,
+   "kind": "ffn",
+   "dtype": "fp64",
+   "cells": 26,
+   "nonzeros": 95
+  },
+  {
+   "sublayer": 24,
+   "kind": "attn",
+   "dtype": "fp64",
+   "cells": 0,
+   "nonzeros": 0
+  },
+  {
+   "sublayer": 25,
+   "kind": "ffn",
+   "dtype": "fp64",
+   "cells": 31,
+   "nonzeros": 108
+  },
+  {
+   "sublayer": 26,
+   "kind": "attn",
+   "dtype": "fp64",
+   "cells": 0,
+   "nonzeros": 0
+  },
+  {
+   "sublayer": 27,
+   "kind": "ffn",
+   "dtype": "fp64",
+   "cells": 2,
+   "nonzeros": 6
+  },
+  {
+   "sublayer": 28,
+   "kind": "attn",
+   "dtype": "fp64",
+   "cells": 0,
+   "nonzeros": 0
+  },
+  {
+   "sublayer": 29,
+   "kind": "ffn",
+   "dtype": "fp64",
+   "cells": 4,
+   "nonzeros": 12
+  },
+  {
+   "sublayer": 30,
+   "kind": "attn",
+   "dtype": "fp64",
+   "cells": 0,
+   "nonzeros": 0
+  },
+  {
+   "sublayer": 31,
+   "kind": "ffn",
+   "dtype": "fp64",
+   "cells": 4,
+   "nonzeros": 10
+  },
+  {
+   "sublayer": 32,
+   "kind": "attn",
+   "dtype": "fp64",
+   "cells": 0,
+   "nonzeros": 0
+  },
+  {
+   "sublayer": 33,
+   "kind": "ffn",
+   "dtype": "fp64",
+   "cells": 2,
+   "nonzeros": 6
+  },
+  {
+   "sublayer": 34,
+   "kind": "attn",
+   "dtype": "fp64",
+   "cells": 0,
+   "nonzeros": 0
+  },
+  {
+   "sublayer": 35,
+   "kind": "ffn",
+   "dtype": "fp64",
+   "cells": 4,
+   "nonzeros": 12
+  },
+  {
+   "sublayer": 36,
+   "kind": "attn",
+   "dtype": "fp64",
+   "cells": 0,
+   "nonzeros": 0
+  },
+  {
+   "sublayer": 37,
+   "kind": "ffn",
+   "dtype": "fp32",
+   "cells": 4,
+   "nonzeros": 12
+  },
+  {
+   "sublayer": 38,
+   "kind": "attn",
+   "dtype": "fp64",
+   "cells": 0,
+   "nonzeros": 0
+  },
+  {
+   "sublayer": 39,
+   "kind": "ffn",
+   "dtype": "fp32",
+   "cells": 4,
+   "nonzeros": 12
+  },
+  {
+   "sublayer": 40,
+   "kind": "attn",
+   "dtype": "fp64",
+   "cells": 1,
+   "nonzeros": 68
+  },
+  {
+   "sublayer": 41,
+   "kind": "ffn",
+   "dtype": "fp64",
+   "cells": 34,
+   "nonzeros": 135
+  },
+  {
+   "sublayer": 42,
+   "kind": "attn",
+   "dtype": "fp64",
+   "cells": 1,
+   "nonzeros": 6
+  },
+  {
+   "sublayer": 43,
+   "kind": "ffn",
+   "dtype": "fp32",
+   "cells": 2,
+   "nonzeros": 7
+  }
+ ]
+}

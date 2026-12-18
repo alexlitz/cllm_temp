@@ -38,6 +38,8 @@ def get_io_net(kind, mode, unbounded=False, doom=False):
     if key not in _NETS:
         if kind == "fp64":
             from c4_min.minparam_frames import fp64 as M
+        elif kind == "mixed":
+            from c4_min.minparam_frames import mixed as M
         else:
             from c4_min.minparam_frames import fp32 as M
         if doom:        # the Doom variant (docs/FRAMES_DOOM.md)
@@ -98,7 +100,7 @@ def to_fetch24(ctx):
 def main():
     from c4_min import io05b_gate as G      # cases() and gcc_run() of the 0.5B gate
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", default="fp64", choices=["fp64", "fp32"])
+    ap.add_argument("--kind", default="fp64", choices=["fp64", "fp32", "mixed"])
     ap.add_argument("--mode", default="neural", choices=IO.MODES)
     ap.add_argument("--set", nargs="+", default=["asm"])
     ap.add_argument("--names", nargs="*", default=[])

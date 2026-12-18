@@ -413,7 +413,7 @@ def check_finite(m, fails):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", choices=("fp64", "fp32"), default="fp64")
+    ap.add_argument("--kind", choices=("fp64", "fp32", "mixed"), default="fp64")
     ap.add_argument("--out", type=Path, default=None)
     a = ap.parse_args()
     base, m = build(a.kind)

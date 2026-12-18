@@ -83,7 +83,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--what", choices=["corpus", "battery"], default="corpus")
     ap.add_argument("--corpus", choices=["88", "1096"], default="88")
-    ap.add_argument("--kind", choices=["fp64", "fp32"], default="fp64")
+    ap.add_argument("--kind", choices=["fp64", "fp32", "mixed"], default="fp64")
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--drafts", default="honest")
     ap.add_argument("--n", type=int, default=40, help="battery: random pairs per op")
