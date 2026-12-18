@@ -27,10 +27,41 @@ sys.path.insert(0, str(ROOT.parent / "hf_release/c4-vm-minflop"))
 from c4_min.onnx_c4 import build as B  # noqa: E402
 
 
-def ref_run(source: str, stdin: bytes, argv, max_steps: int):
+def compile_relocated_argv(source: str, argv, argv_base: int):
+    """api.compile_c with the argv strings + pointer array placed at argv_base instead of the
+    package's fixed 0x18000, which lies inside any data segment over 32 KB (the bundles and the
+    quine carry ~0.3-1 MB of string literal).  Same loader otherwise (host role: argv layout)."""
+    from c4vm_minflop import isa, abi
+    from c4vm_minflop import compiler32 as C
+    bytecode, data = C.compile_c(source, link_stdlib=True)
+    code = abi.tag_syscalls([int(w) & 0xFF for w in bytecode], [int(w) >> 8 for w in bytecode], len(bytecode))
+    mem = {abi.DATA_BASE + i: int(b) & 0xFF for i, b in enumerate(data or [])}
+    assert abi.DATA_BASE + len(data or []) < argv_base
+    ptr, ptrs = argv_base, []
+    for a in argv:
+        a = a.encode() if isinstance(a, str) else a
+        for i, b in enumerate(a):
+            mem[ptr + i] = b
+        mem[ptr + len(a)] = 0
+        ptrs.append(ptr)
+        ptr += len(a) + 1
+    arr = (ptr + 3) & ~3
+    for i, p_ in enumerate(ptrs):
+        mem[arr + 4 * i] = p_
+    pro = [isa.Instr(int(isa.IMM), len(ptrs)), isa.Instr(int(isa.PSH), 0),
+           isa.Instr(int(isa.IMM), arr), isa.Instr(int(isa.PSH), 0)]
+    reloc = [isa.Instr(i.op, (int(i.imm) + len(pro)) & 0xFFFFFFFF) if i.op in abi._BRANCH_OPS else i
+             for i in code]
+    return pro + reloc, mem, len(data or [])
+
+
+def ref_run(source: str, stdin: bytes, argv, max_steps: int, argv_base=None):
     from c4vm_minflop import api as PKG
     from c4vm_minflop.abi import ref_trace_compiler_abi, STACK_TOP
-    code, mem_init = PKG.compile_c(source, argv)
+    if argv_base:
+        code, mem_init, _ = compile_relocated_argv(source, argv, argv_base)
+    else:
+        code, mem_init = PKG.compile_c(source, argv)
     t0 = time.time()
     regs, _mem, runner = ref_trace_compiler_abi(code, max_steps, stdin, mem_init, sp_init=STACK_TOP)
     return dict(stdout=bytes(runner.stdout), exit=regs["ax"], steps=regs.get("steps", None),
