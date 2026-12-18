@@ -1,363 +1,339 @@
-# llmvm feature matrix: canonical models (rewritten 2026-12-17)
+# llmvm feature matrix: canonical models (final pass 2026-12-18)
 
 *\[draft — AI-written, pending review\]*
 
-**What changed (2026-12-17) †.** Every cell marked † was rewritten on 2026-12-17 from the source it
-names (a committed doc §, a queue verdict `~/c4_runs/proof_queue/done/<id>.json`, or a run log). Cells
-without † are carried over from the 2026-11-25 / 2026-12-05 text and are still true as far as the sources
-show. Queue and run-log states are a snapshot of **2026-12-17 ~18:10 local**. The matrix now has five
-columns:
+**Snapshot.** Queue records (`~/c4_runs/proof_queue/done/<id>.json`), running jobs (`running/`, `pgrep`) and
+detached run logs as of **2026-12-18 ~09:00 local**. Where a doc's prose and a queue record disagree, the
+record wins; every such case is listed in §6. The 2026-12-17 version of this file (five columns) is in git
+history.
 
-| column | what it is | checklist status |
-|---|---|---|
-| **0.5B** | `llmvm-qwen2.5-0.5b`: stock `Qwen2ForCausalLM`, Qwen2.5-0.5B config, `input_ids` only | the token-level model |
-| **fp64 F** | `llmvm-fp64` as a **35-byte-token frame network** (`c4_min/minparam_frames`, float64) | **the token-level, checklist-compliant form** of llmvm-fp64 |
-| **fp32 F** | `llmvm-fp32` as a frame network (float32 16-bit half-limbs) | **the token-level, checklist-compliant form** of llmvm-fp32 |
-| **fp64 R** | the shipped **state-vector runtime package** (`hf_release/c4-vm-minflop*`) | **fast path**: one `step()` per instruction, CAM write-log memory, host loader and I/O boundary. Not checklist-compliant by design |
-| **fp32 R** | `hf_release/c4-vm-minflop-fp32*` | fast path, as fp64 R |
+**Columns** (five variants; the three min-param models appear in two execution forms):
 
-Words used in cells: **met** / **partial (exact count)** / **not met** / **n.a. by design**; **PROVEN**
-= a queue proof on the real built weights; **BATTERY** = a sampled test; *derived* = arithmetic on
-measured numbers; **IN PROGRESS** names the owning branch. "Verified by the network" is used only for
-the token-level computation (0.5B, F columns). The Doom realtime numbers come from a ported step
-function that re-checks every step (flat memory; equal to the package by battery), never from the network.
+| column | variant | what it is | checklist status |
+|---|---|---|---|
+| **0.5B** | `llmvm-qwen2.5-0.5b` | stock `Qwen2ForCausalLM`, Qwen2.5-0.5B config, `input_ids` only | token-level model |
+| **fp64 F** | frame network of `llmvm-fp64` | 35-byte-token frame network (`c4_min/minparam_frames`, float64) | token-level, checklist form |
+| **fp32 F** | frame network of `llmvm-fp32` | same, float32 16-bit half-limbs | token-level, checklist form |
+| **mixed F** | `llmvm-mixed` frame network | fp32 frame build with the fp64 build's MUL, SHR and DIV/MOD cells (`kind="mixed"`) | token-level, checklist form |
+| **fp64 R** | `llmvm-fp64` runtime | state-vector package `hf_release/c4-vm-minflop` | fast path, not checklist form by design |
+| **fp32 R** | `llmvm-fp32` runtime | `hf_release/c4-vm-minflop-fp32` | as fp64 R |
+| **mixed R** | `llmvm-mixed` runtime | local package `hf_release/c4-vm-minflop-mixed` (`MixedFullISAVM`) | as fp64 R |
 
-Builds referenced below *(†)*:
+`llmvm-mixed` is a variant of llmvm-fp32 (`LLMVM_MIXED.md` §1). Whether it is a fourth canonical model is an
+owner decision.
+
+**Status words.** Every cell starts with one of these:
+* **measured**: a run, with its count and the doc or record it comes from;
+* **proven**: a queue proof on the real built weights, named by record id;
+* **pending**: a named running job or run;
+* **not done**: not built or not run;
+* **n.a.**: does not apply by design.
+
+A cell can hold more than one of them, for different parts. Nothing here is a projection. *Derived* marks
+arithmetic on measured numbers.
+
+**Wording.** "Verified by the network" is used only for the token-level computation that
+`TESTING_CHECKLIST.md` defines (0.5B and F columns). The realtime Doom numbers come from **a ported step
+function that re-checks every step** (flat memory; equal to the package by battery). They are not the
+network. Macro-instruction (mx) numbers appear only as side notes.
+
+## Builds
 
 | model | builds (sha256 prefix) | source |
 |---|---|---|
-| 0.5B | v2 `8306321d`; v3 `e7aad237`; v4 = v3+v4b `3528187f`; v4+signed `c92176ac`; v4+`mul` `a7339143`; v5c `b64acf40`; v5h `04b4999c`; v5i `b5c793ba`; v5i-tool `ea314623`; candidates v5c+mul `78075c1e`, v5i+mul `380633b4` (unmerged) | `REBUILD_05B_V5_UNBOUNDED.md` §12.1; `REBUILD_05B_V5_MUL.md` §1 on `rebuild/05b-v5-mul` |
-| fp64 F | base `67c15c67`; I/O `74cb0371` (neural); unbounded `a0edd29c`; signed `dee00d9b`; **Doom variant** `cc937c27` (fetch24 + ext_io + tool + signed + unbounded); **MoE variant** `68fc2cb9` | `FRAMES_DOOM.md` §2; `FRAMES_E1M1_MOE.md` §4.1 (branch copy) |
-| fp32 F | base `6844352e`; I/O `fe150408`; unbounded `514959f5`; signed `997d312c`; Doom variant `8b5d4fe1`; MoE variant `3adb06f6` | same |
+| 0.5B | v2 `8306321d`; v3 `e7aad237`; v4 `3528187f`; v4+signed `c92176ac`; v4+`mul` `a7339143`; v5c `b64acf40`; v5h `04b4999c`; v5i `b5c793ba`; v5i-tool `ea314623`; v5c+mul `78075c1e`, v5i+mul `380633b4` (merged b2901d160); research `cmp` builds v5c+mul+cmp `33e904b6`, v5i+mul+cmp `7621d7b1` | `REBUILD_05B_V5_UNBOUNDED.md` §12.1; `REBUILD_05B_V5_MUL.md` §1, §4.5 |
+| fp64 F | base `67c15c67`; I/O `74cb0371`; unbounded `a0edd29c`; signed `dee00d9b`; **Doom variant `cc937c27`**; MoE `68fc2cb9` | `FRAMES_DOOM.md` §2; `FRAMES_E1M1_MOE.md` §4.1; `HORIZONS.md` §1 |
+| fp32 F | base `6844352e`; I/O `fe150408`; unbounded `514959f5`, I/O unbounded `b0b4387d`; signed `997d312c`; **Doom variant `8b5d4fe1`**; MoE `3adb06f6` | same |
+| mixed F | base `040c1f34` (bounded); unbounded `13c24264`; I/O unbounded `08271248` / `245d45eb`; **Doom variant `1b63ba67`** (replaces `ec3f93d1`, which had a wrong DIV/MOD constant) | `LLMVM_MIXED.md` §5.0, §5.1; `HORIZONS.md` §1 |
 | fp64 R | `c4-vm-minflop` v1 (uploaded); v2 (SP/BP wrap, swap pending owner); v3 (signed DIV/MOD, prepared) | `FIX_FP64_HORIZON.md`; `SIGNED_DIVMOD.md` |
 | fp32 R | `release/llmvm-fp32` v1 (packaged, not uploaded); v2 (signed, prepared) | [^pkg32]; `SIGNED_DIVMOD.md` |
+| mixed R | `hf_release/c4-vm-minflop-mixed` (local; SHA256SUMS `4e6023ff…`), not uploaded | `LLMVM_MIXED.md` §2 |
 
-The frame-network Doom and MoE variants are opt-in and **not approved by the owner** (9-token program
-entries, four new opcode tokens, mid-run input rows at reserved positions; `FRAMES_DOOM.md` intro).
+The frame-network Doom variants (fp64, fp32, mixed) and MoE variants are opt-in and **not approved by the
+owner**: 9-token program entries, four new opcode tokens, mid-run input rows at reserved positions
+(`FRAMES_DOOM.md` intro). Most F-column gates of checklist items 3, 5, 7–9 ran on these Doom variants.
 
-## 1. Testing checklist × model *(†, all cells)*
+## 1. Testing checklist × model
 
-One row per `TESTING_CHECKLIST.md` item. Evidence is in the cell; the last column is the gate that
-closes the open cells.
+One row per `TESTING_CHECKLIST.md` item.
 
-| # | item | 0.5B | fp64 F | fp32 F | fp64 R | fp32 R | gate that closes it |
+| # | item | 0.5B | fp64 F | fp32 F | mixed F | fp64 R | fp32 R | mixed R |
+|---|---|---|---|---|---|---|---|---|
+| 1 | All 1000+ tests pass | **measured** 1,096/1,096, every token: v1 (31 with compaction) [^c05]; v5c, v5h [^v5]; v5c+mul, v5i+mul, v5c+mul+cmp, v5i+mul+cmp [^v5mul] | **measured** 1,096/1,096 on base, I/O, unbounded+eviction, signed, Doom variant (`fdoom-fp64-c1096-*of4`), MoE (`fmoe-fp64-c1096-*of4`) [^fc1096] | **measured** 1,096/1,096, same builds (`fdoom-fp32-c1096-*of4`, `fmoe-fp32-c1096-*of4`) [^fc1096] | **measured** 1,096/1,096 on `1b63ba67` (`fmixed-c1096-{0..3}of4-r2`, 2,819,436 tokens). The unsuffixed `fmixed-c1096-*` records ran fp32 F by a tooling bug and do not count [^mixF] | **measured** 1,096/1,096, per-step 84,908/84,908 (v1); v2 `fp64h-corpus-perstep-s0..3`; v3 `sdm-pkg-fp64-corpus1096` [^c64] | **measured** 1,096/1,096, 84,908/84,908; v2 `sdm-pkg-fp32-corpus1096` [^c64] | **measured** 88/88 corpus sample (package test) [^mixR]. **not done**: full 1,096 |
+| 2 | 100% autoregressive, no external memory or logic, standard layers | **measured**: stock config, `input_ids` only, literal generate loop. Memory is attention over the model's own MEM rows. The host only selects or evicts cached rows. **Exception:** v5 rebasing past 2^24 re-rotates keys on the host (opt-in, labelled, owner ruling pending; used by the Doom boot run) [^v5doom] | **measured**: code and memory reads are attention over the KV cache; eviction proven exact; tool calls run by the host on arguments read from its copy of the memory the network's tokens wrote [^fdoom] | **measured**, as fp64 F | **measured**, as fp32 F (same protocol and eviction). Every run evaluated the whole network in float64; the fp32 dtype plan was never executed [^mixF] | **n.a.**: state-vector `step()`, CAM cell with hard-argmax read code [^mem], host loader and I/O boundary | **n.a.**, as fp64 R | **n.a.**, as fp64 R |
+| 3 | ONNX export runs and passes the tests | **measured** 1,096/1,096 on v5c `b64acf40` in onnxruntime 1.23.2 (CPU, optimisations off; sparse-initializer file 10.5 MB), 2,819,436 tokens, nothing skipped (`onnx05b-v5c-c1096-{0..11}of12` + 7 single-program jobs). Exact on this runtime and CPU; not proven for every summation order [^onnx05]. **not done**: the I/O builds (v5h/v5i) [^onnx05] | **measured** 1,096/1,096 on `cc937c27`: 896 through the dense graph (`fonnx-fp64-c1096-*of4-r2`) + 200 longer streams through the streaming-KV graph (`pcl-fonnx-fp64-long-{0,1}of2`, 101 + 99) [^fonnx] | **measured** 1,096/1,096 on `8b5d4fe1`: 896 dense (`-r2`) + 200 streaming (`pcl-fonnx-fp32-long-{0,1}of2`) [^fonnx] | **measured** 896/896 streams ≤ 3,000 tokens (`fmixed-onnx-c1096-{0..3}of4-r2`). **not done**: the 200 longer streams [^mixF] | **n.a.** (not a transformer forward) | **n.a.** | **n.a.** |
+| 4 | I/O (read/write user messages) through the pure AR model | **measured**: v3+io asm 5/5, C stdout 5/5, stdin 6/6, argv 2/2, corpus with I/O 1056/1056 + 8/8 [^io05b]; GPU gate `io05b-gpu-gate-neural` 17/17, 998,742 tokens (`c188dc7f`) [^cl]; v5i mid-run input: asm 5/5, stdin 6/6, print 6/6, argv 1/1, 102,000-byte input with 99 requests, 3,608,501 tokens [^v5] | **measured**: neural asm + argv 6/6, print 6/6, stdin 6/6, corpus 1096/1096; **proven** `mpfio-*` heads, embed/unembed, step core (36 opcodes) [^fio] | **measured** and **proven**, same gates and proofs [^fio] | **measured**: neural unbounded `08271248` asm + argv 6/6 with input rows read after a 2^62-row gap [^hz]; Doom-ABI I/O program `fmixed-io-gate-r3` 1/1 [^mixF]. **not done**: print and stdin sets | **n.a.**: PRTF/READ run in the host I/O boundary | **n.a.** | **n.a.** |
+| 5 | Tool-use I/O | **measured**: v3 tool 4/4 C + 1/1 asm [^io05b]; v5i-tool `ea314623` 5/5 (`05b-v5c-tool-gate-r2`) [^v5doom]. **pending**: `io05b-gpu-gate-tool` (GPU gate, tool build; running since 07:52) | **measured**: tool 5/5 + `tool_cat_file` 1/1 [^fio]; Doom variant `fdoom-fp64-iosets-tool` 6/6, `-io-gate-r2` 1/1; MoE `fmoe-fp64-iosets-tool` 6/6 [^fdoom] | **measured**: `fdoom-fp32-iosets-tool` 6/6, `-io-gate-r2` 1/1; `fmoe-fp32-iosets-tool` 6/6 | **measured**: `fmixed-iosets-tool-r2` 6/6 (asm, tool, argv); tool result read after a 2^62-row gap 1/1 [^mixF] [^hz] | **n.a.** (the Doom driver serves I/O on the host) | **n.a.** | **n.a.** |
+| 6 | KV eviction correct over long runs | **proven** exact (v2) [^kv]; **measured**: v5 cache ~1,302 rows from 18K to 1.0M tokens, 10M-token runs 2/2 [^v5]; rec_fib without compaction, 6 programs × v4 and v4+mul = 12/12 (`v4-recfib-lean-cpu-*`, `ogmul-recfib-lean-cpu-*`) [^cl]. **pending**: Doom boot run 4, 20,419,173 tokens exact at 08:51 (`~/c4_runs/v5c_input/doom`) [^v5doom] | **proven** U1–U5 (`fub-*`), `hz-int64-horizons` [^fub] [^hz]; **measured**: Doom title boot→HALT 3,568,231,241 tokens (GPU, live cache 2,909,342 rows at HALT) [^fdf]; L2 1,049,360,306 tokens [^shf]; L5b 22,642,301,046 outer tokens [^l5b] | **proven**, as fp64 F; **measured**: title HALT 3,568,231,241 tokens [^fdf]; L2 on the unbounded build 1,049,360,306 tokens [^shf]; L5b 27,718,828,061 outer tokens [^l5b] | **proven** `fmixed-unbounded-check-r2`, `hz-int64-horizons`; **measured**: corpus 1,096 with eviction, corpus88 from rows up to 2^63 − 2^20 (`hz-mixed*`, 6/6), `fmixed-batchu-c88-*-r2` 88/88 [^mixF] [^hz]. **not done**: a run past 10M tokens on `1b63ba67` | **n.a.** (no KV cache; write log) | **n.a.** | **n.a.** |
+| 7 | ONNX runtime written in C4 C passes the 1000+ tests | **not done** (needs rank-3/4 ops and a token-by-token re-gate; `CHECKLIST_ONNX_BUNDLER_QUINE.md` §6) | **measured** 1,096/1,096, every emitted token == reference: `c4onnx.c` (C4 C, soft binary64) compiled natively with gcc `-m32`, row selection; `obq-c4onnx-fp64-sel-c1096-{0,1,3}of4` 822 + `close-c4onnx-fp64-sel-c1096-2of4-short` 273 + `close-c4onnx-fp64-sel-c1096-100734` 1 (292,916 tokens, finished 08:31) [^c4onnx]. **not done**: the runtime's bytecode on the reference c4 VM | **measured** 1,096/1,096: `obq-c4onnx-fp32-sel-c1096-{0..3}of4` 1,090 + `-long6` 6 (919,596 tokens) [^c4onnx]. On the reference c4 VM (the runtime's own bytecode): program 100000, 176/176 tokens, stdout == native (`obq-c4onnx-refvm-fp32-100000`); the rest of the corpus **not done** there | **not done** | **n.a.** | **n.a.** | **n.a.** |
+| 8 | Bundler (model + bytecode + runtime in one file), Python and C4 C; 1000+ tests | **not done** | **measured** 110/110 (every 10th corpus program, `obq-bundlers-fp64-every10`): C4-C bundler output == Python bundler byte for byte; bundle tokens and exit == reference [^bq]. **not done**: the other 986 programs; a bundle on the reference VM | **measured** 110/110 (`obq-bundlers-fp32-every10`); C4-C bundler on the reference VM == Python bundler (program 100000, 888,016 B); bundle on the reference VM: program 100000 176/176 tokens and stdout == native, **local** run, only with the stdlib `__heap_ptr` preset (`obq-bundle-refvm-fp32-100000` without it: KILLED_MEMORY) [^bq] [^cl]. **not done**: the other 986 programs | **not done** | **n.a.** | **n.a.** | **n.a.** |
+| 9 | Quine in C4 C, run via the model, with runtime + weights + bytecode | **not done** | **measured**: `quine.c` 766,844 B (`396b78e4…`; holds the fp64 neural-I/O unbounded frame network `94663906`); native and reference-VM output == source; printed by that frame network on GPU: 691,136,706 tokens == reference, output == source, 2,714 s [^bq]. **not done**: through the C4-C runtime at full size | **measured**: `quine.c` 962,428 B (`7a506796…`; holds the fp32 neural-I/O unbounded frame network `cdd71098`); native and reference-VM output == source (**proven** `obq-quine-refvm-native-mode-r2`, TEST); printed by the frame network on GPU: 826,677,006 tokens == reference, output == source, 3,322 s [^bq]. **not done**: through the C4-C runtime at full size (reduced-data gate result not recorded) | **not done** | **n.a.** | **n.a.** | **n.a.** |
+| 10 | Vanilla transformer (MoE, SwiGLU, vanilla attention), ONNX, 1000+ tests | **measured**: stock Qwen2 (RoPE attention, SwiGLU MLP), ONNX 1,096/1,096 (row 3). **not done**: MoE (the 0.5B config is dense; owner decides whether that satisfies "MoE") | **proven** MoE variant `68fc2cb9` (`fmoe-fp64-check`, `-r2`), **measured** 1,096/1,096. Attention is softmax1 + ALiBi; FFN cells include ReLU, round `(z+C)−C` and the log-sink reciprocal besides SwiGLU gates. ONNX 1,096 on the non-MoE Doom variant; **not done**: ONNX with the top-1 routing [^moe] | **proven** MoE `3adb06f6` (`fmoe-fp32-check-r2`; the first check REFUTED by an interval overflow in the checker), **measured** 1,096/1,096 [^moe] | **not done**: no MoE variant of mixed; ONNX 896/1,096 (row 3) | **n.a.** (Qwen2 carrier 86/88 is a reduced carrier, not the package [^van]) | **n.a.** (carrier 86/88 [^van]) | **n.a.** |
+
+## 2. GOALS.md rules × model
+
+| rule | 0.5B | fp64 F | fp32 F | mixed F | fp64 R | fp32 R | mixed R |
 |---|---|---|---|---|---|---|---|
-| 1 | All 1000+ tests pass | **met**: 1,096/1,096 every token (v1 package loop, 31 with compaction [^c05]; v5c and v5h 1,096/1,096 with no compaction [^v5]; v5c+mul, v5i+mul 1,096/1,096 [^x-v5mul]) | **met**: 1,096/1,096 every token on base, I/O, unbounded+eviction, signed, Doom variant (`fdoom-fp64-c1096-*of4`, 4×274) and MoE variant (`fmoe-fp64-c1096-*of4`) [^x-fc1096] | **met**: same builds, `fdoom-fp32-c1096-*of4`, `fmoe-fp32-c1096-*of4` [^x-fc1096] | **met**: 1,096/1,096, per-step 84,908/84,908 (v1); v2 `fp64h-corpus-perstep-s0..3`; v3 `sdm-pkg-fp64-corpus1096` [^c64] | **met**: 1,096/1,096, 84,908/84,908; v2 `sdm-pkg-fp32-corpus1096` [^c64] | — |
-| 2 | 100% autoregressive, no external memory or logic, standard layers | **met**: stock config, `input_ids` only, literal generate loop; memory = attention over the model's own MEM rows. Host only selects/evicts cached rows (eviction; v1–v4 compaction past ~12K-token live reads; v5 code paging). **Exception:** v5 rebasing past 2^24 re-rotates keys on the host (opt-in, labelled, owner ruling pending; used by the v5 Doom run) [^x-v5doom] | **met**: code and memory reads are attention over the KV cache; proven-exact eviction; tool calls run by the host on arguments it reads from its copy of the memory the network's tokens wrote; Doom variant adds mid-run input rows at reserved positions (opt-in) [^x-fdoom] | **met**, as fp64 F | **n.a. by design**: state-vector `step()`, CAM cell whose latest-wins read is code (hard argmax) [^mem], host loader + I/O boundary | **n.a. by design**, as fp64 R | 0.5B: owner ruling on rebasing, or re-origin by token routing (`REBUILD_05B_V5_UNBOUNDED.md` §12.4, not built) |
-| 3 | ONNX export runs and passes the tests | **not done**: no export of the canonical 0.5B; assigned to `feat/frames-selfhost-gpu` part 2 (PLAN §1), no committed result | **partial 896/1,096**: Doom variant `cc937c27`, onnxruntime 1.23.2 (graph optimisations off), dense graph, every emitted token == reference; programs ≤ 3,000 tokens; 200 longer skipped (dense O(N²) memory; the ≤ 8,000 try was KILLED_MEMORY) (`fonnx-fp64-c1096-*of4-r2`) [^x-onnx] | **partial 1,032/1,096**: `8b5d4fe1`, ≤ 8,000 tokens, 64 skipped (`fonnx-fp32-c1096-*of4`); 896/896 at ≤ 3,000 (`-r2`) [^x-onnx] | **n.a. by design** (not a transformer forward) | **n.a. by design** | F: the 200 / 64 long programs under onnxruntime (shard by length, or an ONNX decoder with a KV cache); 0.5B: export + 1,096 under onnxruntime. Owner: `proof/close-open-2026-12` (F), `feat/frames-selfhost-gpu` (0.5B) |
-| 4 | I/O (read/write user messages) through the pure AR model | **met** on the I/O builds: v3+io asm 5/5 (lean and stock HF loop), C stdout 5/5, stdin 6/6, argv 2/2, 1,096 corpus with I/O on 1056/1056 + 8/8 beyond the window [^x-io05b]; v5i mid-run input without re-prefill: asm 5/5, stdin 6/6 incl. `interactive`, print 6/6, argv 1/1; 102,000-byte input, 99 requests, 3,608,501 tokens exact [^v5] | **met** on the I/O builds: neural asm+argv 6/6, print 6/6, stdin 6/6, corpus 1096/1096; `mpfio-*` heads, embed/unembed, step core (36 opcodes) PROVEN [^x-fio] | **met**, same gates and proofs [^x-fio] | **n.a. by design**: PRTF/READ run in the host I/O boundary | **n.a. by design** | 0.5B: GPU gates `io05b-gpu-gate-{neural,tool}` (still pending in the queue) |
-| 5 | Tool-use I/O | **met**: v3 tool mode 4/4 C + 1/1 asm [^x-io05b]; v5i-tool `ea314623` 5/5 with relative deliveries (incl. `tool_cat_file`, 22 calls; `05b-v5c-tool-gate-r2` PASS) [^x-v5doom] | **met**: tool set 5/5 + `tool_cat_file` 1/1 [^x-fio]; Doom variant `fdoom-fp64-iosets-tool` 6/6 and Doom-ABI I/O program `fdoom-fp64-io-gate-r2` 1/1 [^x-fdoom]; MoE variant `fmoe-fp64-iosets-tool` **IN PROGRESS** (running; `feat/frames-e1m1-moe`) | **met**, as fp64 F (`fdoom-fp32-iosets-tool` 6/6, `-io-gate-r2` 1/1); MoE `fmoe-fp32-iosets-tool` running | **n.a. by design** (Doom driver serves I/O host-side) | **n.a. by design** | `fmoe-*-iosets-tool` verdicts |
-| 6 | KV eviction correct over long runs | **met**: dropped entries weigh exactly 0, PROVEN (v2) [^kv]; v5: cache constant ~1,302 rows from 18K to 1.0M tokens, 10M-token runs 2/2 exact [^v5]; v5i-tool Doom boot run 4: 4,972,453 tokens exact so far (running) [^x-v5doom] | **met**: U1–U5 PROVEN, 10,749,621-token runs exact, 1,096 with eviction [^fub]; Doom title run 416,694,677 of 3,568,231,241 tokens exact so far (running); E1M1 2,003,735,965 tokens exact on GPU [^x-fdoomrun] [^x-e1m1] | **met**: as fp64 F; Doom title run 457,222,619 tokens exact so far (running) [^x-fdoomrun] | **n.a. by design** (no KV cache; write log) | **n.a. by design** | Doom title HALT on both frame networks |
-| 7 | ONNX runtime written in C4 C passes the 1000+ tests | **not met**: not built for any canonical model. **IN PROGRESS** `feat/checklist-onnx-bundler-quine` (no committed result) | not met; same branch | not met; same branch | n.a. by design | n.a. by design | tokens from the C4-C runtime == onnxruntime == reference on the corpus |
-| 8 | Bundler (model + bytecode + runtime in one file), plus a C4-C bundler; 1000+ tests | **not met** for canonical models (the July bundle `CHK4_BUNDLE_SMALL_2026_07_16.md` is on a retired 8-bit substrate). **IN PROGRESS** `feat/checklist-onnx-bundler-quine` | not met; same branch | not met; same branch | n.a. by design | n.a. by design | bundled programs == reference output on the corpus, Python and C4-C bundlers |
-| 9 | Quine in C4 C, run via the model, with runtime + weights + bytecode | **not met** for canonical models (July quine `CHK5_QUINE_SMALL_2026_07_16.md`: retired substrate). **IN PROGRESS** same branch | not met; same branch | not met; same branch | n.a. by design | n.a. by design | bundled quine's output == its source |
-| 10 | Vanilla transformer (MoE, SwiGLU, vanilla attention), ONNX, 1000+ tests | **partial**: stock Qwen2 (RoPE attention, SwiGLU MLP); **no MoE layer** (the 0.5B config is dense); ONNX not run (item 3) | **partial**: MoE variant `68fc2cb9`, top-1 router = opcode family, every skipped cell dead, PROVEN (`fmoe-fp64-check`, `-r2`), 1,096/1,096; attention is softmax1 + ALiBi; FFN cells include ReLU, round `(z+C)−C` and the log-sink reciprocal besides SwiGLU gates; ONNX exported for the all-cells form only (routing not in ONNX) [^x-moe] [^x-onnx] | **partial**: MoE `3adb06f6` PROVEN (`fmoe-fp32-check-r2`; first try REFUTED by an interval-overflow in the checker, not the weights), 1,096/1,096 [^x-moe] | **not met by design** (vanilla Qwen2 carrier 86/88, a reduced carrier, not the package [^van]) | **not met by design** (carrier 86/88 [^van]) | F: ONNX with the data-dependent top-1 routing, corpus under onnxruntime; 0.5B: owner decision whether a dense stock config satisfies "MoE" |
-
-## 2. GOALS.md rules × model *(†, all cells)*
-
-Rules from `GOALS.md` "The rules" and `CANONICAL_MODELS.md`.
-
-| rule | 0.5B | fp64 F | fp32 F | fp64 R | fp32 R | gate that closes it |
-|---|---|---|---|---|---|---|
-| 32-bit everything | **met** (32-bit registers, addresses, words) | **met** (4-byte fields; one float64 per value) | **met** (16-bit half-limbs) | **met** | **met** | — |
-| Causal + token input | **met**; rebasing past 2^24 is the labelled exception (row 2 above) | **met** | **met** | **n.a. by design** (state vector; host loader) | **n.a. by design** | as checklist row 2 |
-| 35-byte-token step frame | **met** | **met** (same codec and ids as the 0.5B; the Doom variant adds 9-token program entries and 4 opcode tokens, opt-in) [^x-fdoom] | **met** | **not met by design** (one `step()` per instruction; the frame form is fp64 F) | **not met by design** (frame form is fp32 F) | owner approval of the Doom-variant codec |
-| Full c4 ISA in-model | **met on opt-in builds**: I/O in v3+io / v5i; signed DIV/MOD in v4+signed / v5h / v5i. `sdm-05b-l2-*of32` (signed setup, EXH): 18/32 PROVEN, **6 REFUTED** (12-06 11:51, AssertionError, recorded during the crash window, not re-run), 8 records corrupted [^x-sdm05b] | **met**: base 30 opcodes Z3 PROVEN; I/O 36 PROVEN; Doom variant 40 opcodes PROVEN (`fdoom-fp64-stepcore-z3`) [^x-fdoom] | **partial**: base 30/30 PROVEN (r3 + r5-divmod); I/O 36 PROVEN; **signed DIV/MOD step core INCONCLUSIVE** (`sdm-frames-fp32-stepcore-divmod`, `fdoom-fp32-stepcore-z3-divmod`: Z3 `unknown` at assembly); signed build's other 28 opcodes PROVEN (`sdm-frames-fp32-stepcore-nodiv`); Doom variant `-nodiv` pending | **met**: composed step PROVEN, v2 no step bound [^p64]; signed v3 cells PROVEN [^sdiv] | **met**: composed step PROVEN for every step count [^p32]; signed v2 PROVEN [^sdiv] | 0.5B: re-run the 6 refuted + 8 corrupted `sdm-05b-l2` shards; fp32 F: signed DIV/MOD step core PROVEN (owner `proof/close-open-2026-12`) |
-| Self-host | **partial**: L1 only (v3+io original compiler; v5h; v5i with mid-run input); L2 does not fit v3 (36,951 input rows > N_MAX 1,024) [^sh05l] [^v5] | **partial**: L1 3/3; L2 **IN PROGRESS** (CPU run: 140,000,000 tokens / 4,000,000 steps exact of ~1.05·10^9); L3–L4 blocked (no linker without the host compiler) [^x-shf] | **partial**: L1 3/3; L2 **IN PROGRESS** on the unbounded build (10,000,480 tokens exact; the bounded build stops at 2^24 by design) [^x-shf] | **met** L1–L4 [^shl1] [^shl2] [^shl3] | **met** L1–L4 (L3b and L4 PROVEN 2026-12-17) [^x-shl32] | F: L2 listing == host (owner: `feat/frames-selfhost-gpu` + detached CPU runs) |
-| Self-emulate | **partial**: L5a to a 22-step target; depth 2 6/6; depth 3 blocked (live set); host-embed (D) yes [^x-emu05] | **partial**: depth 2 and depth 3 (46,798,151 tokens) [^x-ffemu]; own-forward (L5a) not built on frames | **partial**: depth 2; depth 3 beyond 2^24 on the bounded build, not re-run on the unbounded build [^x-ffemu] | **met**: own-forward 7/7, depth 2, depth 3 [^of] [^d23]; L5b not built | **met**: as fp64 R [^of] [^d23] | L5b (literal float forward) **IN PROGRESS** `feat/selfsim-l5b` (no committed result) |
-| Fit a named standard LLM host | **met**: is the Qwen2.5-0.5B config; host-embed into Qwen2.5-1.5B runs [^x-emu05] | **not measured** for the frame builds (census: `MINPARAM_35BYTE_FRAMES.md` §2, `FRAMES_DOOM.md` §2) | **not measured** | **partial**: static census fits ProtGPT3-MSA; the runnable carrier does not fit [^fit] | **partial**: static fit APT3-275M; carrier as fp64 [^fit] | F: host-fit census on the frame builds |
-| Vanilla implementation (stock code) | **met** | **partial**: standard ONNX ops (op list [^x-onnx]); no stock-Qwen2 implementation (softmax1 + ALiBi) | **partial**, as fp64 F | **partial**: Qwen2 carrier 86/88 [^van] | **partial**: 86/88 [^van] | F: a stock-code implementation, or owner acceptance of the ONNX graph |
-| Measure, don't project | **met** in this matrix: *derived* figures labelled | same | same | same | same | — |
+| 32-bit everything | **measured** (32-bit registers, addresses, words) | **measured** (4-byte fields, one float64 per value) | **measured** (16-bit half-limbs) | **measured** (half-limbs; fp64 words inside MUL/SHR/DIV/MOD) | **measured** | **measured** | **measured** |
+| Causal + token input | **measured**; rebasing past 2^24 is the labelled exception | **measured** | **measured** | **measured** | **n.a.** (state vector, host loader) | **n.a.** | **n.a.** |
+| 35-byte-token step frame | **measured** | **measured** (0.5B codec; Doom variant adds 9-token entries and 4 opcode tokens, opt-in) [^fdoom] | **measured** | **measured** (Doom-variant codec) | **n.a.** (one `step()` per instruction; the frame form is fp64 F) | **n.a.** | **n.a.** |
+| Full c4 ISA in-model | **proven** on opt-in builds: signed setup `sdm-05b-l2-*of32` 32/32 shards (six 12-06 REFUTED records void, re-run PROVEN), `sdm-05b-l23-r2`, `sdm-05b-l12`; **measured** `sdm-05b-gpu-464` 464/464, `-battery5200`, `-cpu-battery` 320/320, `-gpu-edge` 20,402/20,402, `-gpu-corpus88-r3` 88/88 (all on `c92176ac`) [^sdm05b]. I/O in v3+io / v5i | **proven**: base 30 opcodes Z3; I/O 36; Doom variant 40 (`fdoom-fp64-stepcore-z3`); signed `sdm-frames-fp64-stepcore` [^fdoom] [^pclose] | **proven**: base 30/30; I/O 36; signed `sdm-frames-fp32-stepcore-nodiv` (28) + `-div-r2` + `-mod-r2`; Doom variant `fdoom-fp32-stepcore-z3-nodiv` (38) + `-div-r2` + `-mod-r2`. The first `-divmod` records (INCONCLUSIVE, query timeout) stand [^pclose] | **pending** `fmixed-stepcore-z3-allfp64-r3` (running). `fmixed-stepcore-z3-plan-r3` ended **INCONCLUSIVE** 08:54 (Z3 `unknown` on DIV, signs a<0, b≥0, at the 7,200 s per-goal limit); both `-r2` INCONCLUSIVE; r1 REFUTED on the defective `ec3f93d1`. DIV and MOD proven only locally. **measured** negdiv 272/272 [^mixF] | **proven**: composed step, v2 no step bound [^p64]; signed v3 cells [^sdiv] | **proven**: composed step for every step count [^p32]; signed v2 [^sdiv] | **proven**: `rt2-mixed-step-z3-s{0..3}of4` (opcodes 0–33, 38, 39), `rt2-mixed-units`, `mixed-pkg-units` [^mixR] |
+| Self-host | **measured** L1 only (v3+io, v5h, v5i with mid-run input). L2 does not fit v3 (36,951 input rows > N_MAX 1,024) [^sh05l] [^v5] | **measured** L1 3/3; L2 (GPU, `74cb0371`) 1,049,360,306 tokens exact, listing == compiler32; L3a 3/3 with a host-assisted link (compiler32's symbol table) [^shf]. **not done**: L3b, L4. **pending**: the CPU L2 re-run as an independent check (390,000,800 tokens, `~/c4_runs/selfhost_rerun/frames_fp64_l2`) | **measured** L1 3/3; L2 on the unbounded build `b0b4387d` (GPU) 1,049,360,306 tokens exact, listing == compiler32 [^shf]. **not done**: L3a, L3b, L4. **pending**: CPU L2 re-run (290,000,480 tokens, `frames_fp32_l2_unb`) | **not done** | **measured** L1–L4 [^shl1] [^shl2] [^shl3] | **measured** L1–L4 (L3b, L4 2026-12-17) [^shl32] | **measured** L1 3/3 [^mixR]. **not done**: L2–L4 |
+| Self-emulate | **measured** L5a to a 22-step target; ISA depth 2 6/6; depth 3 blocked (live set); L5b does not fit [^emu05] | **measured** L5b (the network evaluating its own stored weights, bit-exact): imm2, addsi on the bounded build; cnt5 on the unbounded build `a0edd29c`, 22,642,301,046 outer tokens == reference, inner 771/771 (cnt5 on the bounded build REFUTED at the 2^34 memory-age horizon) [^l5b]; ISA depth 2 and 3 [^ffemu]. **not done**: L5a | **measured** L5b on the unbounded build `514959f5`: imm2, addsi, cnt5 (27,718,828,061 outer tokens, inner 771/771) [^l5b]; ISA depth 2. **not done**: ISA depth 3 on the unbounded build; L5a | **not done** | **measured** own-forward 7/7 (`rp-fp64v2-ownforward-array-r2` **proven** on v2), ISA depth 2, depth 3 [^of] [^d23]. **not done**: L5b | **measured**, as fp64 R [^of] [^d23]. **not done**: L5b | **not done** |
+| Fit a named standard LLM host | **measured**: is the Qwen2.5-0.5B config; host-embed into Qwen2.5-1.5B runs [^emu05] | **not done** (census only) | **not done** | **not done** | **measured** (static census) ProtGPT3-MSA; the runnable carrier does not fit [^fit] | **measured** (static) APT3-275M [^fit] | **not done** |
+| Vanilla implementation (stock code) | **measured** | **measured**: ONNX graph of standard ops [^fonnx]. **not done**: stock-Qwen2 code (softmax1 + ALiBi) | as fp64 F | as fp64 F (ONNX 896) | **measured**: Qwen2 carrier 86/88 [^van] | **measured**: 86/88 [^van] | **not done** |
+| Measure, don't project | this matrix | same | same | same | same | same | same |
 
 ## 3. Main table
 
-| | **0.5B** | **fp64 F** | **fp32 F** | **fp64 R** | **fp32 R** |
-|---|---|---|---|---|---|
-| Family | LLM-shaped (stock Qwen2) | min-param, frame network † | min-param, frame network † | min-param, state vector | min-param, state vector |
-| Shape | stock Qwen2.5-0.5B: hidden 896, 24 L, 14q/2kv heads, FFN 4,864, vocab 151,936 | base: 18 layers, 45 heads, 532 FFN units, 480 lanes; Doom variant: 22 layers (44 sublayers), 56 heads † [^x-census] | base: 104 layers, 45 heads, 1,071 FFN units; Doom variant: 111 layers (222 sublayers), 56 heads † [^x-census] | 21 distinct / 217 stored / 444 unrolled values [^census] | 26 / 332 / 2,418 (39-op I/O head: 412 / 2,498) [^census] |
-| Parameters, non-zero | **915,996** (v2 `8306321d`); v5c 863,971; v5i 891,634 † [^v2] [^x-v5mul] | base 1,999 stored / 3,521 unrolled; Doom variant 3,192 / 6,303 † [^x-census] | base 1,898 / 7,531; Doom variant 3,048 / 10,782 † [^x-census] | 217 stored; vanilla d64 6 L carrier 182,784 dense [^census] | 332 stored; d64 32 L carrier 956,992 dense [^census] |
-| Number format | float32 | float64 | float32 half-limbs | float64 | float32 half-limbs |
-| Package | v2 built locally, **not uploaded**; v4 local `release/llmvm-qwen05b`; v5 family opt-in; owner picks the version † [^pkg05] | not packaged: opt-in builds in `c4_min/minparam_frames`; package proposal pending owner † [^x-fpkg] | same † | `c4-vm-minflop` v1 uploaded; v2 (SP/BP wrap) built, swap pending; v3 (signed) prepared [^fp64v2] [^sdiv] | packaged, not uploaded; v2 (signed) prepared [^pkg32] [^sdiv] |
-| Step format | 35 byte tokens per step, one stock forward per token | **35 byte tokens per step, one forward per token** (0.5B codec) † | same † | one state-vector `step()` per instruction | same |
-| Program input | prompt tokens; then only the model's own tokens (plus input rows on I/O builds) | prompt tokens (0.5B format); Doom variant: 9-token entries, reserved input rows † | same † | host loader, or the compiler as system prompt | host loader |
-| Vanilla `transformers` | yes: real config, `input_ids` only, literal generate loop [^v2] | no stock-code version; ONNX graph of standard ops † [^x-onnx] | same † | carrier 86/88 [^van] | carrier 86/88 [^van] |
-| MoE † | n.a.: dense stock config | **MoE variant `68fc2cb9` PROVEN**; routing removes 42.3% of FFN units per step row on E1M1's opcode mix (14% of weights incl. router) [^x-moe] | **MoE variant `3adb06f6` PROVEN** [^x-moe] | n.a. | n.a. |
-| ONNX † | not run | 896/1,096 (≤ 3,000 tokens) [^x-onnx] | 1,032/1,096 (≤ 8,000 tokens) [^x-onnx] | n.a. | n.a. |
-| Whole ISA † | yes on opt-in builds (I/O: v3+io, v5i; signed: v4+signed, v5h/v5i) [^x-io05b] [^v5] [^sdiv] | yes: 30 base opcodes, +LC/SC/PRTF/READ/OPEN/CLOS (I/O builds), +LSEEK/FSTAT/GETCHAR/PUTCHAR (Doom variant); all PROVEN [^x-fio] [^x-fdoom] | yes; signed DIV/MOD step core INCONCLUSIVE (§2) [^x-fdoom] | yes. DIV/MOD signed (C) in v3 [^sdiv] | yes. DIV/MOD signed in v2 [^sdiv] |
-| DIV/MOD | radix-16 inside the frame. v2: 464/464 former failures, 5,200/5,200 fresh, edge 20,402/20,402 [^v2] [^div05]. Signed opt-in (`c92176ac`): `sdm-05b-gpu-464`, `-battery5200` PASS †; setup proof 18/32 shards (§2) [^x-sdm05b]. `mul` order fix PROVEN on v4 and on v5c/v5i [^og] [^x-v5mul] | fp64 log-sink reciprocal + ±1 corrector; `recip-bound` PROVEN † [^x-fdoom] | 32-round restoring long division PROVEN (unsigned) † | log-sink divide; DIV64 PROVEN for all v, d [^p64] | long division; U-DIV32 PROVEN [^p32] |
-| Corpus, full 1,096 † | 1,096/1,096 every token (v1; v5c; v5h; v5c+mul; v5i+mul) [^c05] [^v5] [^x-v5mul] | 1,096/1,096 on every build incl. Doom and MoE variants [^x-fc1096] | same [^x-fc1096] | 1,096/1,096, per-step 84,908/84,908 [^c64] | same [^c64] |
-| Context and positions † | v1–v4: 32,768-token window, live reads older than ~12K tokens fail (compaction beyond) [^age]. **v5 family**: no position counter; positions proven to 12.9M (v5c) / 2^24 (v5h, v5i); jump runs exact to 14M (v5c) and 16.7M (v5i+mul 182/184; misses at 2^24+2) [^v5] [^x-v5mul] | unbounded build: positions as row mod 2^22; exact at start rows 2^31, 2^40; memory age horizon 1.7·10^10 rows (bounded build) [^fub] | unbounded build exact from row 12.78M to 23.5M; bounded build exact below 2^24 [^fub] | unbounded write log | same |
-| KV cache † | see checklist row 6; v5 cache ~1,302 rows constant to 1M tokens [^kv] [^v5] | bounded by prompt + live words; Doom title live KV ~977K rows (864,032 fetch + ~113K memory) [^fub] [^x-fdoomrun] | same; ~987K rows [^x-fdoomrun] | n.a. | n.a. |
-| I/O and tool use † | checklist rows 4–5 | checklist rows 4–5 | checklist rows 4–5 | host I/O boundary | same |
-| Self-host L1 † | original compiler through neural I/O: v3+io one-liner 929,741 tokens exact; v5h one-liner and if/else exact; v5i one-liner with mid-run input 935,796 tokens [^sh05l] [^v5] | **3/3**, listing == compiler32 [^shl1] | **3/3** [^shl1] | **3/3** [^shl1] | **3/3** [^shl1] |
-| Self-host L2 † | does not fit (v3: 36,951 input rows > N_MAX 1,024) [^sh05l] | **IN PROGRESS**: 140M tokens exact (re-run after the Nov reboot) [^x-shf] | **IN PROGRESS** on the unbounded build: 10.0M tokens exact [^x-shf] | **yes**: 22,455,206 steps, output == host == seed [^shl2] | **yes** [^shl2] |
-| Self-host L3 / L4 † | blocked by L2 | blocked: no linker without the host compiler [^shl3] | blocked [^shl3] | **yes** (C2 == C1; L4 3/3) [^shl3] | **yes**: L3b C2 == C1 (22,455,206 steps), L4 3/3, 2026-12-17 [^x-shl32] |
-| Self-simulation L5a / L5b † | L5a PASS to a 22-step target (`cnt5`, 9,872,451 tokens); L5b does not fit [^sh05l] | L5a not built; L5b not built [^x-shf] | not built | L5a yes (depth 1); L5b **IN PROGRESS** `feat/selfsim-l5b` [^shl5] | same [^shl5] |
-| Emulation A: own-forward † | mechanism form PASS (L5a row); v3+v4b A own-step 1,571,571 tokens [^spec05b] | not built | not built | **7/7 gates**; emulator ≡ machine PROVEN [^of] | **7/7 gates** [^of] |
-| Emulation B: depth 2 † | 6/6 (v2, 942,766 tokens) [^x-emu05] | **yes**: sum exit 15 + ALU 5/5 [^x-ffemu] | **yes** [^x-ffemu] | **yes**: 14,716 steps [^d23] | **yes** [^d23] |
-| Emulation C: depth 3 † | blocked, measured: 1,230 frames exact, then `code_set_too_large` [^x-emu05] | **yes**: 1,337,090 steps, 46,798,151 tokens, exit 15 [^x-ffemu] | not run (bounded build passes 2^24) [^x-ffemu] | **yes**: exit 15, 1,437,850 steps [^d23] | **yes** under spec [^d23] |
-| Emulation D: host-embed † | **yes**: v2 VM inside Qwen2.5-1.5B (52 layers); VM 1,054/1,054 + 88/88; host perplexity 10.3591 vs 10.3591 [^x-emu05] | not done | not done | no runnable carrier fits the named hosts [^embed] | same |
-| SGD-stable † | v4 not stable on DIV/MOD (~10 one-ulp weights on divmod34); bounded_decode keeps σ=1e-5 off the divide [^tfu] | not attempted | not attempted | research construction 1,096/1,096, recovers from σ=1e-3 (wd=0) [^sgd] | battery only: basin 5e-4 private / 1e-4 shared; attractor through σ=1e-3 at lr ≤ 1e-4 [^x-sgd32] |
-| Trained from random † | not reached: 11,611/24,352 units exact, composed 0/62 [^tfu] | not attempted | not attempted | yes, with the routing sparsity given [^tfu] | yes (2 seeds), 1,096/1,096, 18/18 unit lemmas PROVEN [^tfu] |
-| Doom title (boot→HALT) † | v5i-tool boot **IN PROGRESS** (`rebuild/05b-v5c-input` run 4: 4,972,453 tokens exact; rebasing opt-in); the first WAD read is at ~25.5M positions [^x-v5doom] | **IN PROGRESS**: 416,694,677 / 3,568,231,241 tokens exact, every token vs reference [^x-fdoomrun] | **IN PROGRESS**: 457,222,619 tokens exact [^x-fdoomrun] | **yes**: 97,552,051 steps in one process under the fixed verifier; v2 and v3 re-runs PASS; serial plain run 205,302 s (resumed 3× after crashes) [^doom64] | **yes**: 97,552,051 steps, one process, fixed verifier, 1,393 s [^x-doom32] |
-| Doom E1M1 gameplay † | not run | **frames 1–3 == committed, 2,003,735,965 tokens exact on GPU**, 0.00156 verified fps; seeded once from the frame-0 checkpoint (21.46M tokens), boot not re-verified in that run [^x-e1m1]; CPU lanes exact (30K–60K steps) [^x-e1m1] | not run (GPU gate on 70K title tokens bit-identical) [^x-e1m1] | **12/12** under the fixed verifier (`svfix-rerun-e1m1-12frames`); v3 signed 12/12 (`sdm-doom-pkg-e1m1`) [^doom64] | **12/12**, 434,585,600 steps, fixed verifier [^x-doom32] |
-| Doom realtime (fast path) † | n.a. | n.a. (network rate is the row above) | n.a. | **ported step function re-checks every step (flat memory; equal to the package by battery)**: 41.02 fps contended (39.32–45.45), 57.21 quiet window; 2 GPUs + 24 CPU, rule C1′ (opt-in); latency p95 79–84 ms on 1,100-frame determinism runs; 10-min soak on the patched image ran 6,752 frames with no rejection at 10.2 fps under memory pressure [^x-mirror] | port's fp32 kernel: 5.44 fps base ISA, 1 GPU [^x-rt2] |
-| Browser demo | not built [^web] | not built | not built | `/doom/canonical/`: a JS port of the fp64 step verifies Doom; E1M1 12/12 and title HALT [^web] | not built |
-| Proofs † | v2: 145 PROVEN / 0 REFUTED; divide not order-invariant (REFUTED) [^p05]; v5h readouts 8/8, selector bank 16/16, memcam, L0 g0 veto PROVEN [^v5]; v5-mul: `chained` order gap certified with bounded-KV visibility [^x-v5mul] | heads, embed/unembed, step core, recip bound PROVEN on base, I/O, unbounded, Doom builds; U1–U5 PROVEN; MoE PROVEN; batch evaluator on unbounded builds 149/149 [^x-fproofs] | same, except the signed DIV/MOD step core (INCONCLUSIVE) [^x-fproofs] | composed step PROVEN, no step bound on v2 [^p64] | composed step PROVEN for every number of steps [^p32] |
-| Fits inside | is the exact Qwen2.5-0.5B config | not measured † | not measured † | static census fit ProtGPT3-MSA (21M); runnable carrier does not fit [^fit] | static fit APT3-275M [^fit] |
-| Throughput, plain loop | GPU B=1: package 18.6–22.8 tok/s, lean 30.8–31.6 tok/s; CPU lean 38–41 tok/s [^tp05] | 358 tok/s = 10.2 steps/s (CPU, 1 thread, fast evaluator) † [^x-fspeed] | 245 tok/s = 7.0 steps/s † [^x-fspeed] | 793–810 steps/s (CPU, 1 thread, idle host) [^bench] | 43.1–44.5 steps/s [^bench] |
-| Throughput, fast paths (same weights) | lean CUDA graph 283–318 tok/s; spec 515–1,096 tok/s B=1; 3,893–7,939 tok/s at 64 lanes [^tp05] | chunked verify 29–41× plain (≈10–18K tok/s, CPU 1 thread); GPU teacher-forced verify 2.62–2.85M tok/s on one A5000, 3.13–3.21M on two † [^x-fspeed] | chunked verify as fp64 F; GPU 1.67M tok/s (2.1M-token chunks, no fused kernels) † [^x-fspeed] | sound pipelined spec, GPU: median 381K–511K accepted steps/s [^spec] | 315K–406K accepted steps/s [^spec] |
-| Self-host speed | v3+v4b spec GPU: one-liner 758 s, if/else 6,928 s [^spec05b]; v5i CPU 592 tok/s (one-liner, 2 blocks) † [^x-v5doom] | chunked verify: one-liner / if-else / loop 66 / 257 / 294 s; L2 run ~7.2K tok/s † [^x-fspeed] [^x-shf] | 60 / 223 / 269 s; L2 run ~8.8K tok/s † [^x-fspeed] [^x-shf] | L2 under the windowed sound verifier: 22,455,206 steps in 15,989 s [^shl2] | L2: 24,783 s; L3b 14,865 s † [^shl2] [^x-shl32] |
-| Doom speed † | v5i-tool boot ~330 tok/s CPU [^x-v5doom] | title: 21.9K tok/s CPU 1 thread (626 steps/s); E1M1: 0.00156 verified fps on a shared GPU [^x-e1m1] | title: run log rate [^x-fdoomrun] | boot→HALT 1,150 s (4 workers), 1,885 s fixed verifier [^doom64]; realtime row above | boot→HALT 1,393 s (8 workers); E1M1 91.3K steps/s [^x-doom32] |
-| Step anatomy | 35 tokens per step. Stock KV cache 24 KiB per token (*derived*). Lean runner caches only non-zero K/V [^kv] | 35 tokens per step; the frame-end row computes the step, the other 34 decode their position and emit one byte or marker † [^x-census] | same † | no token stream | same |
+| | **0.5B** | **fp64 F** | **fp32 F** | **mixed F** | **fp64 R** | **fp32 R** | **mixed R** |
+|---|---|---|---|---|---|---|---|
+| Family | LLM-shaped (stock Qwen2) | min-param, frame network | min-param, frame network | min-param, frame network | min-param, state vector | min-param, state vector | min-param, state vector |
+| Shape | hidden 896, 24 L, 14q/2kv heads, FFN 4,864, vocab 151,936 | base 18 layers, 45 heads, 532 FFN units, 480 lanes; Doom variant 22 layers (44 sublayers), 56 heads, 766 FFN cells, 659 lanes [^census2] | base 104 layers; Doom variant 111 layers (222 sublayers), 56 heads, 1,455 cells, 1,261 lanes [^census2] | Doom variant 44 sublayers, 56 heads, 1,245 FFN cells, 1,076 lanes [^mixF] | 21 distinct / 217 stored / 444 unrolled values [^census] | 26 / 332 / 2,418 [^census] | **not done** (no census) |
+| Parameters, non-zero | 915,996 (v2); v5c 863,971; v5i 891,634 [^v2] [^v5mul] | base 1,999 stored / 3,521 unrolled; Doom 3,192 / 6,303 [^census2] | base 1,898 / 7,531; Doom 3,048 / 10,782 [^census2] | Doom 3,048 stored / 9,584 unrolled [^mixF] | 217 stored [^census] | 332 stored [^census] | **not done** |
+| Number format | float32 | float64 | float32 half-limbs | half-limbs; plan: residual and attention fp64, 864 of 1,245 FFN cells fp32-provable. Every run so far: whole network in float64 [^mixF] | float64 | float32 half-limbs | float32 half-limbs + fp64 in MUL, SHR, DIV/MOD |
+| Package | v2 built locally, not uploaded; v4 local `release/llmvm-qwen05b`; v5 family opt-in; owner picks [^pkg05] | not packaged; proposal pending owner [^fpkg] | same | not packaged | v1 uploaded; v2 built, swap pending; v3 prepared [^fp64v2] [^sdiv] | packaged, not uploaded; v2 prepared [^pkg32] | local package, not uploaded; name and status pending owner [^mixR] |
+| Step format | 35 byte tokens per step, one stock forward per token | 35 byte tokens per step, one forward per token | same | same | one `step()` per instruction | same | same |
+| MoE | **n.a.**: dense stock config | **proven** MoE `68fc2cb9`; routing removes 42.3% of FFN units per step row on E1M1's opcode mix [^moe] | **proven** MoE `3adb06f6` [^moe] | **not done** | **n.a.** | **n.a.** | **n.a.** |
+| ONNX | **measured** 1,096/1,096 (v5c) [^onnx05] | **measured** 1,096/1,096 [^fonnx] | **measured** 1,096/1,096 [^fonnx] | **measured** 896/896; 200 **not done** | **n.a.** | **n.a.** | **n.a.** |
+| ONNX runtime in C4 C | **not done** | **measured** 1,096/1,096 (native build) [^c4onnx] | **measured** 1,096/1,096 (native build); 1 program on the reference c4 VM [^c4onnx] | **not done** | **n.a.** | **n.a.** | **n.a.** |
+| Whole ISA | **measured** on opt-in builds (I/O: v3+io, v5i; signed: v4+signed, v5h/v5i) [^io05b] [^v5] | **proven**: 30 base + LC/SC/PRTF/READ/OPEN/CLOS + LSEEK/FSTAT/GETCHAR/PUTCHAR (Doom variant) [^fio] [^fdoom] | **proven**, same set [^pclose] | **pending** (step core, §2); **measured** 1,096 + negdiv 272/272 | **proven**; signed DIV/MOD in v3 [^sdiv] | **proven**; signed in v2 [^sdiv] | **proven** (opcodes 0–33, 38, 39) [^mixR] |
+| DIV/MOD | radix-16 in the frame. v2: 464/464, 5,200/5,200, edge 20,402/20,402 [^v2] [^div05]; v5i+mul+cmp edge 20,402/20,402 [^cl]. Signed `c92176ac`: §2 row. `mul` order fix **proven** on v4 and v5c/v5i [^og] [^v5mul] | log-sink reciprocal + ±1 corrector; **proven** `recip-bound` [^fdoom] | 32-round restoring division, **proven** (signed: §2) [^pclose] | fp64 log-sink cells inside the fp32 frame; **measured** negdiv 272/272 [^mixF] | log-sink divide; DIV64 **proven** [^p64] | long division; U-DIV32 **proven** [^p32] | fp64 log-sink cell; MIXDIV **proven** (`rt2-mixed-units`) [^mixR] |
+| Corpus, full 1,096 | **measured** (row 1, §1) | **measured** | **measured** | **measured** | **measured** | **measured** | **not done** (88/88) |
+| Positions and horizons | v1–v4: 32,768-token window, live reads older than ~12K tokens fail (compaction beyond) [^age]. v5: positions **proven** to 2^24 (v5h/v5i selector bank, readouts, memcam); jump runs exact to 16.7M, first miss at 2^24 + 2; past 2^24 only by opt-in rebasing [^v5] [^hz] | unbounded builds: **proven** at every int64 distance (`hz-int64-horizons`); **measured** late starts to 2^100, corpus88 from 2^63 − 20,000, memory ages to 2^63 − 2^20. Bounded build: memory exact for d ≤ 2^34 − 1, positions break at row 2^53 + 4. Non-Doom unbounded I/O builds: input section must not straddle a multiple of 2^22 (2/11 counterexample) [^hz] | unbounded as fp64 F. Bounded: memory exact for d ≤ 2^25 − 2, positions break at 2^24 + 3 [^hz] | as fp64 F (`hz-mixedu-*`, `hz-mixeddoom-*` 6/6; bounded mixed = bounded fp64 horizons) [^hz] | unbounded write log | same | same |
+| KV cache | row 6 of §1 | Doom title live cache 2,909,342 rows at HALT (GPU) [^fdf] | 2,909,342 rows at HALT [^fdf] | **not done** (no long run) | **n.a.** | **n.a.** | **n.a.** |
+| Self-host L1 | **measured**: v3+io one-liner 929,741 tokens; v5h one-liner and if/else; v5i one-liner with mid-run input 935,796 tokens [^sh05l] [^v5] | **measured** 3/3, listing == compiler32 [^shl1] | **measured** 3/3 [^shl1] | **not done** | **measured** 3/3 [^shl1] | **measured** 3/3 [^shl1] | **measured** 3/3 [^mixR] |
+| Self-host L2 | does not fit (v3) [^sh05l] | **measured** 1,049,360,306 tokens (GPU, bounded I/O build) [^shf] | **measured** 1,049,360,306 tokens (GPU, unbounded build) [^shf] | **not done** | **measured** 22,455,206 steps [^shl2] | **measured** [^shl2] | **not done** |
+| Self-host L3 / L4 | blocked by L2 | **measured** L3a 3/3 (host-assisted link) [^shf]; **not done** L3b, L4 | **not done** | **not done** | **measured** L3b C2 == C1, L4 3/3 [^shl3] | **measured** L3b (22,455,206 steps), L4 3/3 [^shl32] | **not done** |
+| Self-simulation L5a / L5b | L5a **measured** (22-step `cnt5`, 9,872,451 tokens); L5b does not fit [^sh05l] | L5b **measured** (§2 row); L5a **not done** [^l5b] | L5b **measured** on the unbounded build [^l5b] | **not done** | L5a **measured** (depth 1); L5b **not done** [^shl5] | same | **not done** |
+| Emulation A: own-forward | **measured** mechanism form (L5a row); v3+v4b own-step 1,571,571 tokens [^spec05b] | **not done** | **not done** | **not done** | **measured** 7/7 gates; emulator ≡ machine **proven** [^of] | **measured** 7/7 [^of] | **not done** |
+| Emulation B / C: ISA depth 2 / 3 | depth 2 6/6 (942,766 tokens); depth 3 blocked, 1,230 frames exact then `code_set_too_large` [^emu05] | **measured** depth 2; depth 3 1,337,090 steps, 46,798,151 tokens [^ffemu] | **measured** depth 2; depth 3 **not done** on the unbounded build [^ffemu] | **not done** | **measured** depth 2 (14,716 steps), depth 3 (1,437,850 steps) [^d23] | **measured** [^d23] | **not done** |
+| Emulation D: host-embed | **measured**: v2 VM inside Qwen2.5-1.5B; VM 1,054/1,054 + 88/88; host perplexity 10.3591 vs 10.3591 [^emu05] | **not done** | **not done** | **not done** | no runnable carrier fits [^embed] | same | **not done** |
+| SGD-stable | v4 not stable on DIV/MOD; bounded_decode keeps σ=1e-5 off the divide [^tfu] | **not done** | **not done** | **not done** | **measured** research construction recovers from σ=1e-3 (wd=0) [^sgd] | **measured** (battery) basin 5e-4 / 1e-4 [^sgd32] | **not done** |
+| Trained from random | **measured**: not reached, 11,611/24,352 units, composed 0/62 [^tfu] | **not done** | **not done** | **not done** | **measured** with the routing sparsity given [^tfu] | **measured** 2 seeds, 1,096/1,096; 18/18 unit lemmas **proven** [^tfu] | **not done** |
+| Doom title (boot→HALT) | **pending**: v5i-tool boot run 4 (`~/c4_runs/v5c_input/doom`), 20,419,173 tokens exact at 08:51, rebasing opt-in; the first WAD read is at ~25.5M positions [^v5doom] | **measured** on GPU: 3,568,231,241 tokens (101,949,464 steps) == reference, HALT, stdout `f2a03561`, title line `2e883404`, 1,153 s decode [^fdf]. **pending**: CPU re-run as an independent check (1,540,572,285 tokens at 08:53, `~/c4_runs/frames_doom/fp64`) | **measured** on GPU: same tokens, HALT and hashes, 1,161 s decode [^fdf]. **pending**: CPU re-run (1,658,156,605 tokens at 08:53) | **not done** (GPU throughput chunks only, on `ec3f93d1`) [^mixF] | **measured** 97,552,051 steps under the fixed verifier; v2, v3 re-runs PASS; serial plain run 205,302 s [^doom64] | **measured** 97,552,051 steps, 1,393 s [^doom32] | **proven** (TEST) `rmixed-doom-boot-halt`: 97,552,051 steps, HALT, stdout `f2a03561`, 4,027 s queue wall [^mixR] |
+| Doom E1M1, old image | **not done** | **measured** frames 1–3 == committed, 2,003,735,965 tokens, 0.00156 verified fps [^e1m1] | **not done** (GPU lane gate only) [^e1m1] | **not done** | **measured** 12/12 (`svfix-rerun-e1m1-12frames`); v3 signed 12/12 (`sdm-doom-pkg-e1m1`, 432,998,400 steps) [^doom64] | **measured** 12/12, 434,585,600 steps [^doom32] | **proven** (TEST) `rmixed-e1m1-12frames` 12/12 == committed, 12,061 s [^mixR] |
+| Doom E1M1, faithful image `doom_fidelity.c4img` (26/26 frames == native linuxdoom on the reference VM [^fid]) | **not done** | **measured**, verified by the network (GPU, seeded once at frame 0): **frames 1–25 == native**, 13,148,811,305 tokens, 0.0067 verified fps; lean faithful image frames 1–10 == native, 2,726,804,885 tokens, 0.0131 verified fps; keyboard read crossed [^fdf] | **not done** | **not done** | port pipeline only (next row); the package under its sound verifier **not done** | **not done** | **not done** |
+| Doom realtime (ported step function re-checks every step) | **n.a.** | **n.a.** (network rate is the row above) | **n.a.** | **n.a.** | **measured**, faithful image, rule C1′ (opt-in), llmvm-fp64 kernel, 2 GPUs + 24 CPU: **63.92 fps** contended (42.31–66.86), 75.25 quiet window; default rule C0–C7 18.84 / 24.24; quiet-window latency p95 49–65 ms; 10-min bot soak 20,518 frames == refvm at 34.3 fps. Old image: 41.02 fps contended [^mir] | **measured** port fp32 kernel 5.44 fps, base ISA, 1 GPU [^rt2] | **measured** port mixed kernel 6.73 fps, base ISA, 1 GPU [^rt2] |
+| Browser demo | **not done** [^web] | **not done** | **not done** | **not done** | **measured** `/doom/canonical/`: JS port of the fp64 step; E1M1 12/12 and title HALT [^web] | **not done** | **not done** |
+| Proofs | v2 145 PROVEN / 0 REFUTED, divide not order-invariant [^p05]; v5h readouts 8/8, selector 16/16, memcam, L0 g0 veto [^v5]; v5+mul and cmp builds 24/24 and 29/29 [^v5mul] | heads, embed/unembed, step core, recip bound on base, I/O, unbounded, Doom; U1–U5; MoE; `hz-int64-horizons` [^fproofs] [^hz] | same, incl. signed DIV/MOD [^pclose] | heads, U1–U5, embed/unembed (`-r2`); step core **pending** | composed step, no step bound (v2) [^p64] | composed step, every step count [^p32] | step (4 shards), units, package units [^mixR] |
+| Throughput, plain loop | GPU B=1: package 18.6–22.8 tok/s, lean 30.8–31.6 tok/s; CPU lean 38–41 tok/s [^tp05]; onnxruntime 31–36 tok/s (4 threads) [^onnx05] | 358 tok/s = 10.2 steps/s (CPU, 1 thread) [^fspeed] | 245 tok/s [^fspeed] | **not done** | 793–810 steps/s (CPU, 1 thread) [^bench] | 43.1–44.5 steps/s [^bench] | **not done** |
+| Throughput, fast paths (same weights) | lean CUDA graph 283–318 tok/s; spec 515–1,096 tok/s B=1; 3,893–7,939 tok/s at 64 lanes [^tp05] | GPU teacher-forced verify: Doom title 3.10M tok/s decode [^fdf]; chunked CPU verify 29–41× plain [^fspeed] | GPU 3.07M tok/s (title) [^fdf] | GPU teacher-forced 0.89–1.57M tok/s per chunk (`ec3f93d1`, contended) [^mixF] | sound pipelined spec, GPU: 381K–511K accepted steps/s [^spec] | 315K–406K [^spec] | **not done** (package); port kernel 822M steps/s in-kernel [^rt2] |
+| Self-host speed | v3+v4b spec GPU: one-liner 758 s, if/else 6,928 s [^spec05b]; v5i CPU 592 tok/s [^v5doom] | L2 on GPU 3,341 s (314K tok/s) [^shf] | L2 on GPU 3,481 s (301K tok/s) [^shf] | **not done** | L2 15,989 s [^shl2] | L2 24,783 s; L3b 14,865 s [^shl2] [^shl32] | **not done** |
+| Doom speed (token level) | v5i-tool boot: 313 tok/s average over run 4 (*derived* from the log: 19,644,720 tokens in 62,670 s) [^v5doom] | title 1,153 s decode on GPU; faithful E1M1 139–160 s per frame [^fdf] | title 1,161 s decode on GPU [^fdf] | **not done** | boot→HALT 1,885 s, fixed verifier [^doom64] | 1,393 s [^doom32] | 4,027 s queue wall (3 workers) [^mixR] |
+| Step anatomy | 35 tokens per step; stock KV cache 24 KiB per token (*derived*) [^kv] | 35 tokens per step; the frame-end row computes the step, the other 34 decode their position and emit one byte or marker [^census2] | same | same | no token stream | same | same |
+
+Side note (mx, not a canonical model): the macro-instruction machine `llmvm-fp64-mx` cuts E1M1 from 19.09M to
+7.39M steps per frame (old image), step **proven** (`rt2-mx-step-z3`, 316/316), 13.13 fps on 2 GPUs through
+the ported pipeline [^rt2].
 
 ## 4. Acceleration (all opt-in; no package default changed unless stated)
 
-| technique | 0.5B | fp64 F / fp32 F | fp64 R / fp32 R |
+| technique | 0.5B | fp64 F / fp32 F / mixed F | fp64 R / fp32 R / mixed R |
 |---|---|---|---|
-| Incremental decode | KV loop; lean runner: preallocated cache of non-zero K/V [^fast] | KV cache; fast evaluator keeps only rows that can carry weight † [^x-fspeed] | n/a |
-| KV eviction | **exact** (PROVEN); ~10× smaller cache at 31K positions; composes with speculation [^kv] [^spec05b] | proven-exact eviction (U4/U5); cache bounded independent of run length; `EvictBatchRunner` == `core.Runner` bit-identical (`fdoom-*-batchu-c88-*`, 4/4 each) † [^fub] [^x-fdoom] | n/a |
-| Memory reads | attention over emitted MEM rows | exact-match attention over emitted MEM rows (latest wins by underflow margins, PROVEN) † | CAM cell; latest-wins from the cell's code [^mem] |
-| Sparse kernels | lean runner skips exact zeros (PROVEN on v2) [^fast] | GPU evaluator: non-zeros only, fused sparse-linear kernel; every shortcut proof-backed or gated (`DOOM_REAL_VERIFY.md` §3.2) † | n/a |
-| Lane batching | 1,053/1,053 at 16 lanes × 8 processes [^fast] | one long causal chunk (no seeding); token-seeded lanes exact on CPU † [^x-e1m1] | tier-2 lanes PROVEN; `step()` lock-step negative [^spec] |
-| Draft → verify | greedy chunked verify on every 0.5B workload; `--rowblock` no longer needed [^tp05] | chunked sound verify: output == plain greedy for any draft (30/30 gates) † [^x-fspeed] | sound C0–C7 rule; pipelined verifier PROVEN (Lean); C1′ (opt-in) control PROVEN (`mirror-c1prime-control-z3`) † [^spec] [^x-mirror] |
-| CUDA graphs | 170 tok/s at B=1 vs 25.0 plain [^fast] | not used | in the spec rows |
-| Long runs | compaction by frame selection (v1–v4); v5 needs none [^fast] [^v5] | 10.7M-token runs; Doom title runs in flight † [^fub] | Doom in one process |
+| Incremental decode | KV loop; lean runner caches only non-zero K/V [^fast] | KV cache; fast evaluator keeps only rows that can carry weight [^fspeed] | n/a |
+| KV eviction | exact (**proven**); composes with speculation [^kv] [^spec05b] | (D) + (Z) eviction **proven** exact (U4/U5); `EvictBatchRunner` == `core.Runner` bit-identical (`fdoom-*`, `fmixed-batchu-*-r2`) [^fub] [^fdoom] | n/a |
+| Memory reads | attention over emitted MEM rows | exact-match attention over emitted MEM rows (latest wins by underflow margins, **proven**) | CAM cell [^mem] |
+| GPU evaluator | n/a | `gpu_frames2.GpuFrameRunner2`, non-zeros only, fused kernels; int64 key defect past 2^35-row spans found and fixed (0cbb035d9); no recorded run was affected [^hz] | n/a |
+| Draft → verify | greedy chunked verify on every 0.5B workload [^tp05] | chunked sound verify (30/30 gates) [^fspeed]; GPU teacher-forced chunks with the reference as draft | sound C0–C7; C1′ (opt-in) control **proven** (`mirror-c1prime-control-z3`) [^spec] [^mir] |
 | fp16 / bf16 | **unsound** (0/11, 4/11) [^fast] | n/a | n/a |
-| Mixed precision † | n/a | fp32 build cells proven exact at 24 bits; fp64 reciprocal layers stay fp64 | port only: mixed kernel (fp32 limbs + fp64 islands) step PROVEN (`rt2-mixed-step-z3-s*of4`, `rt2-mixed-units`) — not llmvm-fp64 [^x-rt2] |
-| Macro instructions † | n/a | n/a | port only: `llmvm-fp64-mx`, 19.09M → 7.39M steps per E1M1 frame; step PROVEN (`rt2-mx-step-z3`, 316/316) [^x-rt2] |
-| Model-change folds | none | none | none |
+| Mixed precision | n/a | mixed F dtype plan (fp32 cells at 24 bits): step core under the plan **pending** (§2); no fp32 evaluator built | mixed R: step **proven** in the code's order (`rt2-mixed-step-z3-s*of4`) [^pclose] |
+| Macro instructions | n/a | n/a | side note in §3 |
 
-d3200 was removed from the canonical set on 2026-11-23 (`D3200_GLOGIC_FPS_2026_11_21.md`). Legacy
-builds, not canonical: the #923 token pipeline, the 8-bit builds (and the July ONNX/bundle/quine
-checklist work on them, `CHK2`/`CHK4`/`CHK5`), the retired Qwen2 Doom model, the nibble VM, and the 1096
-compiler-DSL model.
+d3200 was removed from the canonical set on 2026-11-23. Legacy builds, not canonical: the #923 token
+pipeline, the 8-bit builds (and the July ONNX/bundle/quine work on them, `CHK2`/`CHK4`/`CHK5`), the retired
+Qwen2 Doom model, the nibble VM, and the 1096 compiler-DSL model.
 
-## How the min-param runtimes execute *\[draft — AI-written, pending review\]*
+## 5. Open cells (the owner's list)
 
-The min-param machines are *defined* by designed weight cells: attention + softmax1, SiLU/SwiGLU
-MLPs, and a CAM memory cell. The runtimes (R columns) evaluate the same functions with exact
-arithmetic shortcuts checked equal to the cells; memory semantics come from the CAM cell's selection
-code [^mem]. The frame networks (F columns) evaluate every unit as its designed cell, read code and
-memory by attention over the KV cache, and do not call the runtimes (`MINPARAM_35BYTE_FRAMES.md` §1,
-§3) †.
+**Pending (running now):**
+* `fmixed-stepcore-z3-allfp64-r3` (queue, running since 06:26). Its twin `-plan-r3` ended INCONCLUSIVE at 08:54.
+* `io05b-gpu-gate-tool` (queue, GPU, running since 07:52).
+* 0.5B Doom boot, run 4 (`~/c4_runs/v5c_input/doom`, detached): 20,419,173 tokens exact at 08:51.
+* Independent CPU re-runs of results already measured on GPU: frame Doom title fp64 and fp32
+  (`~/c4_runs/frames_doom/{fp64,fp32}`), frame L2 fp64 and fp32 (`~/c4_runs/selfhost_rerun/`).
 
-## How they relate
+**Not done:**
+* 0.5B: C4-C ONNX runtime, bundler, quine (items 7–9); ONNX of the I/O builds; MoE; self-host L2+; L5b; Doom E1M1.
+* fp64 F: L3b, L4; L5a; the C4-C runtime on the reference c4 VM; bundles beyond every 10th program; the
+  quine through the C4-C runtime at full size; ONNX with MoE routing.
+* fp32 F: L3a, L3b, L4; ISA depth 3 on the unbounded build; E1M1 (either image); the rest as fp64 F.
+* mixed F: step core proof (pending); ONNX for the 200 long streams; items 7–10; print/stdin I/O sets; any
+  run past 10M tokens; Doom title and E1M1; self-host; self-emulation; an evaluator that runs the fp32 cells
+  in float32.
+* fp64 R, fp32 R: L5b; the faithful image under the package's sound verifier.
+* mixed R: corpus 1,096; self-host L2+; self-emulation; plain-loop throughput.
 
-- **Families.** *Min-param* (min-flop in older docs) is the hand-built c4 VM, with every weight
-  designed. fp64 holds each 32-bit value in one float64; fp32 splits it into half-limbs. *LLM-shaped*
-  builds express the machine in stock Qwen2 blocks; the canonical one uses the exact 0.5B config.
-- **Shared harnesses.** The frame networks use the 0.5B's codec, reference streams and I/O protocol
-  (every F gate compares against the 0.5B reference stream) †. The R speculation verifiers (C0–C7), the
-  Doom driver and the corpus are shared between fp64 R and fp32 R.
-- **The token pipeline** (#923) fits inside the stock 0.5B dimensions, but its divide takes 1/b
-  from the host. It is not the canonical 0.5B.
+## 6. Disagreements found in this pass and how they were resolved
 
-## Historical checkpoints (superseded; provenance only)
+Rule: the queue record wins over prose; a newer result file wins over an older table in the same doc.
 
-The 0.5B's pre-END-park checkpoints are in `AUTONOMOUS_QWEN05B_RESUME.md`,
-`AUTONOMOUS_MEMORY_HISTORY.md`, `AUTONOMOUS_COMBINED_VM.md` and `AUTONOMOUS_DIVIDE_05B.md`. The
-reduced-vocabulary vanilla carrier is in `VANILLA_MINPARAM_QWEN2.md`. Earlier cell texts (11-21 to
-12-05, three columns) are in this file's git history.
+| # | where | disagreement | resolution here |
+|---|---|---|---|
+| 1 | `CLOSEOUT_2026_12_18.md` §1; the coordinator's brief | `close-c4onnx-fp64-sel-c1096-100734` listed as queued; fp64 C4-ONNX "1,095/1,096" | record PROVEN 2026-12-18 08:31 (292,916 tokens): **1,096/1,096** |
+| 2 | `CLOSEOUT_2026_12_18.md` §6 | `fmixed-stepcore-z3-{plan,allfp64}-r3` "queued" | `-plan-r3` INCONCLUSIVE 08:54; `-allfp64-r3` running |
+| 3 | previous matrix | ONNX F 896 / 1,032 of 1,096 | `pcl-fonnx-*-long-*` records: 1,096/1,096 both (`PROOF_CLOSE_2026_12.md` §3) |
+| 4 | previous matrix | fp32 F signed DIV/MOD step core INCONCLUSIVE; Doom `-nodiv` pending | `-div-r2`, `-mod-r2`, `-nodiv` PROVEN on both fp32 builds |
+| 5 | previous matrix | 0.5B `sdm-05b-l2` 18/32, 6 REFUTED | 32/32 PROVEN via `-r2` / `-r2-h*` records; the six 12-06 REFUTED records stand in the queue but are void (crash window, `PROOF_CLOSE_2026_12.md` §4) |
+| 6 | previous matrix | v5+mul "unmerged"; MoE `iosets-tool` "in progress"; L5b "IN PROGRESS" on R | merged b2901d160; `fmoe-*-iosets-tool` PROVEN 6/6; L5b was built only for the F columns (R: not done) |
+| 7 | `ONNX_05B.md` §3 | "full 1,096 corpus not run" | done: 1,096/1,096 (`CLOSEOUT_2026_12_18.md` §5) |
+| 8 | `LLMVM_MIXED.md` §4, §5.3, §6 | `rmixed-e1m1-12frames` and the `-r2` gates "queued" | records PROVEN / PASS (§1–3 above) |
+| 9 | `CHECKLIST_ONNX_BUNDLER_QUINE.md` §0, §3.1, §4, §5, §7 | unfilled placeholders (`__Q1096__`, `__REFVM__`, `__BUNDLE10__`, `__QCMODEL__`, …); §8 says long6 running and fp64 shards queued | used the records (§8 table and queue). `__QCMODEL__` (quine through the C4-C runtime, reduced data) has no record: shown as not recorded |
+| 10 | `SELFSIM_L5B.md` §5.1 table vs §0 | §5.1 still says fp64u cnt5 "queued" and fp32u cnt5 "running"; §0 says PASS | result files `s4_fp64u_cnt5.json`, `s4_fp32u_cnt5.json`: `pass: true` (22,642,301,046 and 27,718,828,061 outer tokens). §0 is right |
+| 11 | `HORIZONS.md` §3.3 | "L5b fp64u cnt5 (running) ~22.6·10^9 expected" | finished: 22,642,301,046 (< 2^35 span, so unaffected by the GPU key defect) |
+| 12 | `SELFHOST_LEVELS.md` §2 table | L5b row lists imm2 + addsi only | cnt5 also passes on the unbounded builds (`SELFSIM_L5B.md` §0) |
+| 13 | old TODO, `LLMVM_MIXED.md` | rmixed boot→HALT wall 4,019 s (script's own) | queue record `wall_s` 4,026.8; the matrix gives the queue wall |
+| 14 | old TODO "Known limits" | bounded fp64 memory lost past 2^34 − 24 rows (proof bound) | `HORIZONS.md` pins it exactly: exact at d ≤ 2^34 − 1 (tested), weight 1 proven on [0, 2^34 − 2] |
+| 15 | old matrix vs `FRAMES_DOOM_FAITHFUL.md` | Doom title live cache "~977K rows" | not a conflict: the old figure was the CPU run at 416M tokens; at HALT on GPU it is 2,909,342 rows |
+| 16 | `PROOF_CLOSE_2026_12.md` §3 vs `CLOSEOUT_2026_12_18.md` §1 | longest stream 293,295 tokens vs program 100734 "292,916 tokens" | **not resolved**: the two docs appear to count differently (stream incl. prompt vs emitted tokens); not checked. Both numbers are quoted with their own source |
 
-## Footnotes added 2026-12-17 † *\[draft — AI-written, pending review\]*
+## Footnotes (2026-12-18)
 
-[^x-fc1096]: Base: `mpframes-{fp64,fp32}-c1096-*` (`MINPARAM_35BYTE_FRAMES.md` §4, 2,819,436 tokens).
-    I/O: `MINPARAM_35BYTE_FRAMES.md` §10. Unbounded + eviction: [^fub]. Signed: `sdm-frames-{fp64,fp32}-c1096-*of8`
-    (8 × 137). Doom variant: `fdoom-{fp64,fp32}-c1096-{0..3}of4` (4 × 274, drafts honest + flip97,
-    signed reference). MoE: `fmoe-{fp64,fp32}-c1096-{0..3}of4` (4 × 274). All PROVEN (TEST) 2026-12-17.
-[^x-onnx]: `FRAMES_E1M1_MOE.md` §5 (branch `feat/frames-e1m1-moe`, live copy; not yet on minflop-canonical).
-    Graph: opset 17, inputs `tokens`, `positions`; ops Add, ArgMax, Cast, Concat, Div, Exp, Gather,
-    GreaterOrEqual, MatMul, Max, Min, Mod, Mul, Neg, ReduceMax, ReduceSum, Relu, Sigmoid, Sub,
-    Transpose, Unsqueeze, Where; 1,531 nodes, 19.6 MB (fp64 Doom). Dense semantics, no KV cache or
-    eviction in the graph. Queue: `fonnx-fp64-c1096-{0..3}of4-r2` 228+227+219+222 = 896 programs
-    (200 skipped > 3,000 tokens); `fonnx-fp64-c1096-{0,1}of4` (≤ 8,000) KILLED_MEMORY;
-    `fonnx-fp32-c1096-{0..3}of4` 260+259+254+259 = 1,032 (64 skipped > 8,000);
-    `fonnx-fp32-*-r2` 896. Teacher-forced argmax at every position == the next reference token.
-[^x-moe]: `FRAMES_E1M1_MOE.md` §4 (branch copy). `fmoe-fp64-check` / `-r2` PROVEN (720 router cases,
-    14,163 dead (op, cell) pairs, lane bound 4.6e41); `fmoe-fp32-check` REFUTED (interval overflow at
-    sublayer 49: the checker could not see the divider's 0/1 compare flag), `fmoe-fp32-check-r2`
-    PROVEN (integrality-aware abstract interpretation; 4,725 router cases, 37,264 dead pairs, lane
-    bound 2.4e25). Gates: battery 1,334/1,334 both (`fmoe-*-battery`); corpus 1,096 both; corpus88 from
-    row 2^31+5 88/88 both; `fmoe-fp64-batchu-c88-*` 4/4. Work removed: §4.3 (`moe_work.py`).
-[^x-fio]: `MINPARAM_35BYTE_FRAMES.md` §10: gates on the I/O builds (neural asm + argv 6/6, print 6/6,
-    stdin 6/6 incl. 3 re-prefills, tool 5/5, `tool_cat_file` 1/1, corpus 88/88 and 1096/1096; stdout ==
-    reference == gcc) and proofs `mpfio-*-heads`, `-embed-unembed-exh`, `-stepcore-z3-r2/r3` (36 opcodes),
-    `mpfio-fp64-*-recip-bound`, all PROVEN.
-[^x-fdoom]: `FRAMES_DOOM.md` §1–6 (its result placeholders are unfilled; verdicts read from the queue):
-    `fdoom-{fp64,fp32}-heads`, `-unbounded-check`, `-embed-unembed-exh`, `-battery` (1,334/1,334),
-    `-c88-row{16773216,2147483653,1099511627783}` (88/88 each), `-batchu-c88-*of4`, `-io-gate-r2`,
-    `-iosets-tool` (6/6, 293,551 tokens), `fdoom-fp64-recip-bound`, `fdoom-fp64-stepcore-z3` (40
-    opcodes): PROVEN. `fdoom-fp32-stepcore-z3-divmod`: INCONCLUSIVE; `-nodiv`: pending. First
-    `-io-gate` attempts KILLED_MEMORY.
-[^x-fdoomrun]: `FRAMES_DOOM.md` §3, §7; run logs `~/c4_runs/frames_doom/{fp64,fp32}/log.jsonl` at
-    2026-12-17 18:09: fp64 accepted 416,694,677, fp32 457,222,619, `bad: null`, 18 requests, live
-    cache 977,309 / 987,112 rows. Reference: 101,949,464 steps = 3,568,231,241 tokens, stdout
-    `f2a03561…`. CPU rate 21.9K tok/s (626 steps/s) on fp64: `DOOM_REAL_VERIFY.md` §2.
-[^x-e1m1]: `DOOM_REAL_VERIFY.md` §0.1 (`e1m1_gpu.py`, fp64 Doom build `cc937c27`, cuda:1 shared): frames
-    1–3 == committed, 2,003,735,965 tokens (57,249,599 steps) exact, 1,925 s, 0.00156 verified fps;
-    the context was seeded once from the frame-0 checkpoint (21,464,730 tokens), §4. fp32 GPU gate:
-    §3.1 (35K × 2 tokens, every residual lane bit-identical). CPU lanes: `FRAMES_E1M1_MOE.md` §1.5
-    (from start 30,016 steps; from frame 0 30,016; from step 150M 60,006, 2 tool requests). Reference:
-    26/26 frames == committed, ~672M tokens per frame (§1.3).
-[^x-census]: `MINPARAM_35BYTE_FRAMES.md` §2 (base), §9 (step anatomy); `FRAMES_DOOM.md` §2 (Doom
-    variant stored / unrolled); `FRAMES_E1M1_MOE.md` §4.1 (sublayer depth 44 / 222).
-[^x-fpkg]: `MINPARAM_35BYTE_FRAMES.md` §9 and `FRAMES_UNBOUNDED_EVICTION.md` §8 (package proposals; owner decides).
-[^x-fproofs]: `MINPARAM_35BYTE_FRAMES.md` §5 (`mpframes-*`: fp64 step core r3; fp32 r3 28/30 + r5-divmod
-    2/2), §10 (`mpfio-*`); [^fub] (`fub-*`; fp32 embed-unembed r1 REFUTED by the check's position range,
-    r2 PROVEN); [^x-fdoom]; [^x-moe]; `SELFHOST_LEVELS.md` §2 note (`batch_unbounded_check`, 149/149).
-    Signed: `sdm-frames-fp64-stepcore` PROVEN; `sdm-frames-fp32-stepcore-divmod` INCONCLUSIVE
-    (2026-12-17), `-nodiv` PROVEN (28 opcodes).
-[^x-shf]: `SELFHOST_LEVELS.md` §2 (`[^l1f]`, `[^l2f64]`, `[^l2f32]`, `[^l3f]`). Re-runs 2026-12-17:
-    `~/c4_runs/selfhost_rerun/frames_fp64_l2/main.log` (tokens 140,000,000, steps 4,000,000,
-    `bad: null`, 20,194 s, ~7.2K tok/s) and `frames_fp32_l2_unb/main.log` (10,000,480 tokens, 285,728 steps,
-    `bad: null`, 8,829 tok/s). The fp64 self-compile is 29,981,723 steps ≈ 1.05·10^9 tokens.
-    Owner: detached CPU runs + `feat/frames-selfhost-gpu` (PLAN_2DAY §2).
-[^x-shl32]: `SELFHOST_LEVELS.md` §2 `[^l3b32]`, `[^l4r32]` (merge c358c5be, `feat/selfhost-levels-rerun`).
-[^x-ffemu]: `MINPARAM_35BYTE_FRAMES.md` §4 (depth 2: sum 13,651 steps / 477,786 tokens, ALU 5/5 per
-    build); `SPEC_FRAMES.md` §4.2, §6 (fp64 depth 3: 1,337,090 steps, 46,798,151 tokens, exit 15,
-    2,011 s; fp32 depth 3 exceeds the bounded build's 2^24 positions).
-[^x-emu05]: `EMULATION_05B.md` "Proposed FEATURE_MATRIX text" (v2): A 5-step target 1,571,571 tokens;
-    B 6/6, 942,766 tokens; C blocked (1,230 frames exact, then `code_set_too_large`); D host-embed in
-    Qwen2.5-1.5B, VM 11/11 + 88/88 + 1,054/1,054 (≤ 9.5K tokens), wikitext-2 perplexity 10.3591 vs
-    10.3591. L5a 22-step `cnt5` on v3: `SELFHOST_05B_LEVELS.md` §5.1.
-[^x-io05b]: `IO_05B.md` §0 (v2+io `c188dc7f` / `61f0c8ad`; later v3+io `cffb9405`): asm 5/5 (lean)
-    and 5/5 (stock HF loop), C stdout 5/5, stdin 6/6, tool 4/4 + 1/1, argv 2/2, corpus with I/O
-    1056/1056 + 8/8 beyond the window; proofs `io05b-p1/p2/p3-*` PROVEN.
-[^x-v5doom]: `REBUILD_05B_V5_UNBOUNDED.md` §12 (`rebuild/05b-v5c-input`, merged 51925de4): v5i-tool
-    `ea314623`; delivery-relative input; code paging; `05b-v5c-paging-regress` 6/6 and
-    `05b-v5c-tool-gate-r2` 5/5 PASS; long input r2 3,608,501 tokens; self-host one-liner 2 blocks r2
-    935,796 tokens at 592 tok/s. Doom boot §12.6: runs 1–3 diverged on host paging bugs (fixed); run 4
-    log `~/c4_runs/v5c_input/doom/doom_v5_rebase.log` at 2026-12-17 18:09: 4,972,453 tokens,
-    position 4,585,380, no divergence, running with `--rebase-above 16,000,000` (labelled
-    "rebase: host re-rotates cached keys; pending owner ruling").
-[^x-v5mul]: `REBUILD_05B_V5_MUL.md` (branch `rebuild/05b-v5-mul` 62e1e4aa, **unmerged**): v5c+mul
-    `78075c1e`, v5i+mul `380633b4`; corpus 1,096/1,096 each; DIV/MOD 464, 5,200, edge 20,402; jumps
-    v5i+mul 16.7M 182/184, v5c+mul 14M 184/184; proofs re-run PROVEN; `v5mul-cif-divgate-1of4` PROVEN
-    (`chained` 196–199 certified with bounded-KV visibility). Remaining: the `cmp` soft unit (5 corpus88
-    programs). Non-zeros v5c 863,971, v5i 891,634 (§1).
-[^x-sdm05b]: queue: `sdm-05b-gpu-464` (464/464) and `sdm-05b-gpu-battery5200` (5,200/5,200) PASS on
-    `c92176ac`; `sdm-05b-l12` PROVEN; `sdm-05b-l2-*of32`: PROVEN shards 0, 2–10, 13–17, 26, 30, 31
-    (2026-12-17); REFUTED 1, 11, 12, 19, 20, 24 (all at 2026-12-06 11:51, `AssertionError(('DIV', …))`,
-    log is one line); 18, 21–23, 25, 27–29 done-files unreadable (blank). `sdm-05b-gpu-corpus88-r2`
-    REFUTED 0/88 after 5 s with no forward calls (harness failure). `sdm-05b-l23`, `-gpu-edge`,
-    `-cpu-battery` pending.
-[^x-doom32]: `FP32_DOOM_AND_SGD.md` §1 and its proposed text (fixed verifier, 2026-11-25): boot→HALT
-    97,552,051 steps, stdout `f2a03561`, 1,393 s, 8 workers; E1M1 434,585,600 steps 12/12, 4,759 s, 10
-    workers; negative controls `fp32doom-*-negative-controls-fixedverif` PASS. Byte-coherent memory is a
-    driver-side shim.
-[^x-sgd32]: `FP32_DOOM_AND_SGD.md` (SGD sections, battery only).
-[^x-mirror]: `DOOM_MIRROR_DRAFT.md` (live copy on `perf/doom-mirror-draft` 29297f03; canonical has the
-    merged ce5da07e text): §13.2 (26 frames, 3 interleaved runs, 26/26 == committed; contended load ~24;
-    quiet window 49.65–58.45), §14.2–14.3 (1,100-frame determinism runs walk / combat / turns, p50 / p95
-    59/79, 64/84, 58/82 ms; tampers 9/9), §15 (four unmasked angle shifts; patched image `8988d0bf`).
-    Soak on the patched image: commit 29297f03 message (660 s, 6,752 frames, every frame == refvm,
-    10.2 fps, p50 281 / p95 542 ms under memory pressure; RSS growth not shown bounded). Proof:
-    `mirror-c1prime-control-z3` PROVEN. Every fps here: port verifier, not the network.
-[^x-rt2]: `DOOM_REALTIME_2.md` (branch `perf/doom-realtime-2` c0f55eed; doc not on minflop-canonical)
-    §1, §4–6: mx 13.13 fps on 2 GPUs (series 3); base ISA one GPU fp64 6.15, fp32 5.44, mixed 6.73 fps;
-    in-kernel fp64 182M, fp32 892M, mixed 822M steps/s. Queue: `rt2-mx-step-z3` PROVEN 316/316;
-    `rt2-mixed-step-z3-s{0..3}of4` PROVEN (unsharded job TIMEOUT); `rt2-mixed-units` PROVEN.
-[^x-fspeed]: `MINPARAM_35BYTE_FRAMES.md` §6 (CPU 1 thread, load 137–145); `SPEC_FRAMES.md` §3, §6
-    (chunked verify, 30/30 gates, self-host timings); `DOOM_REAL_VERIFY.md` §3.1 (GPU evaluator v2 +
-    fused kernels, Doom title chunks, cuda:1; two GPUs via host-staged copies).
+[^cl]: `CLOSEOUT_2026_12_18.md` §1–6 and the records it names: `io05b-gpu-gate-neural` PROVEN (TEST) 17/17,
+    998,742 tokens, 2026-12-18 07:24; recfib `v4-recfib-lean-cpu-{727,730,735,741,746,749}` and
+    `ogmul-recfib-lean-cpu-*` 6/6 each; v5i+mul+cmp edge set 10,200 + 10,202 (`~/c4_runs/v5_mul/gates/n_edge_{a,b}.json`);
+    bundle on the reference VM §2.1 (local; `~/c4_runs/closeout/bundle_refvm_fp32_100000_heapfix.json`).
+[^onnx05]: `ONNX_05B.md` §1–2 (graph, float caveat, every-20th gates) and `CLOSEOUT_2026_12_18.md` §5
+    (full corpus: `onnx05b-v5c-c1096-{0..11}of12` 1,089 programs + `onnx05b-v5c-c1096-{728,732,734,737,743,745,747}`;
+    coverage check `analysis/closeout/onnx05b_coverage.py`: 1096/1096, 2,819,436 tokens, missing []). The
+    I/O builds need a per-row position mask input (`ONNX_05B.md` §3).
+[^fonnx]: `PROOF_CLOSE_2026_12.md` §3: dense `fonnx-{fp64,fp32}-c1096-{0..3}of4-r2` (896 each), streaming
+    `pcl-fonnx-{fp64,fp32}-long-{0,1}of2` (101 + 99 each; 1,235,881 + 1,156,429 tokens). The host only selects
+    kept rows (support + proven-exact eviction). fp32 also 1,032 at ≤ 8,000 tokens dense
+    (`fonnx-fp32-c1096-*of4`). TEST, not proof. Graph op list: `FRAMES_E1M1_MOE.md` §5.
+[^c4onnx]: `CHECKLIST_ONNX_BUNDLER_QUINE.md` §3, §8; `CLOSEOUT_2026_12_18.md` §1–2. The corpus runs use the
+    native gcc `-m32 -O2 -fwrapv` build of the C4-C source (`softfloat.c + exp64.c + c4onnx.c`); the claim is
+    tokens equal to the reference and to onnxruntime, not bit-equal logits. fp64 records: `obq-c4onnx-fp64-sel-c1096-{0,1,3}of4`
+    (274 each), `close-c4onnx-fp64-sel-c1096-2of4-short` (273), `close-c4onnx-fp64-sel-c1096-100734` (PROVEN
+    2026-12-18 08:31, 7,116 s). `obq-c4onnx-fp64-sel-c1096-2of4` NO_RESULT_LINE (per-program timeout; record kept).
+[^bq]: `CHECKLIST_ONNX_BUNDLER_QUINE.md` §4, §5, §8; `analysis/checklist_obq/quine{,64}_gpu_full.json`,
+    `quine{,64}_{native,refvm}.json`. The C4-C bundler takes the listing printed by the c4 compiler
+    `system_prompt.c`; it does not compile C itself. Bundle on the reference VM: `CLOSEOUT_2026_12_18.md` §2.1
+    (stdlib `__heap_ptr` at 0x20000 lies inside the bundle's data segment; preset to 0x1000008).
+[^mixF]: `LLMVM_MIXED.md` §5 and `CLOSEOUT_2026_12_18.md` §6. Records on `1b63ba67`: `fmixed-heads-r2`,
+    `-unbounded-check-r2`, `-embed-unembed-exh-r2` PROVEN; `-battery-r2` 1,334/1,334; `-negdiv` 272/272;
+    `-c1096-*of4-r2` 4 × 274; `-c88-row{16773216,2147483653,1099511627783}-r2` 88/88 each;
+    `-batchu-c88-*-r2` 88/88; `-io-gate-r3` 1/1; `-iosets-tool-r2` 6/6; `-onnx-c1096-*of4-r2` 896/896.
+    `fmixed-stepcore-z3-{plan,allfp64}` REFUTED (on `ec3f93d1`, a network defect, fixed), `-r2` INCONCLUSIVE,
+    `-plan-r3` INCONCLUSIVE (2026-12-18 08:54), `-allfp64-r3` running. GPU chunks: §5.4 (pre-fix build,
+    same cells and shape).
+[^mixR]: `LLMVM_MIXED.md` §2–4: package tests 88/88 and the 200,225-pair cell battery; `rt2-mixed-units`,
+    `rt2-mixed-step-z3-s{0..3}of4`, `mixed-pkg-units` PROVEN (the step shards ran on the research copy
+    `c4_min/mixed_precision/machine.py`, byte-identical to the package code modulo the module name); self-host
+    L1 `analysis/selfhost_levels/results/fp32_l1_mixed.json`; `rmixed-doom-boot-halt`, `rmixed-e1m1-12frames`
+    PROVEN (TEST, fixed sound verifier, frozen package copy `llmvm-mixed-frozen-0b4081066`).
+[^hz]: `HORIZONS.md` headline, §1 table, §2.3 (I/O cases), §5 (queue `hz-*`: `hz-int64-horizons` PROVEN;
+    `hz-{fp64,fp32,mixed}u-c88-*` 9/9 and `hz-{fp64,fp32,mixed}doom-c88-*` 9/9 PASS; `hz-fp64doommoe-c88-row2p62m1000`
+    PASS; `hz-fp64b-c88-row2p53m1000` REFUTED as a planned negative control), §6 (0.5B).
+[^l5b]: `SELFSIM_L5B.md` §0, §5; result files `c4_min/selfsim_l5b/results/s4_*.json` (fp64 imm2 3,163,212,396 and
+    addsi 8,889,897,276 outer tokens on the bounded build; fp64u cnt5 22,642,301,046, 5,950 s; fp32u imm2
+    3,626,336,771, addsi 10,764,047,946, cnt5 27,718,828,061, 6,527 s; fp64 bounded cnt5 REFUTED at token
+    17,180,474,436). Local GPU runs, not queue jobs.
+[^shf]: `SELFHOST_LEVELS.md` §2, §11, §11.1 (`results/frames_fp64_self_gpu.json`, `frames_fp32_self_gpu_unb.json`,
+    `frames_fp64_{oneliner,ifelse,loop}_gpu_l3a.json`). L3a links C1 with compiler32's symbol table for four
+    addresses (host assist). The CPU re-runs are independent checks, started before the GPU results.
+[^fdf]: `FRAMES_DOOM_FAITHFUL.md` §0, §2, §3 (`analysis/frames_doom_faithful/`). Doom variants, unbounded,
+    (D)+(Z) eviction, GPU `cuda:1` shared. CPU runs: `~/c4_runs/frames_doom/{fp64,fp32}/log.jsonl`, `bad: null`.
+[^fid]: `DOOM_PORT_FIDELITY.md` §1 (image sha256 `b0737433…`, 580,533 instructions, 38 patches). Making it the
+    canonical E1M1 image is an owner decision.
+[^mir]: `DOOM_MIRROR_DRAFT.md` §19 (faithful image; port verifier, flat memory; equal to the package by battery,
+    not the network) and §13–15 (old image, 41.02 fps contended). Proof `mirror-c1prime-control-z3` PROVEN.
+[^rt2]: `DOOM_REALTIME_2.md` §1, §4–6: base ISA one GPU fp64 6.15, fp32 5.44, mixed 6.73 fps (old image);
+    in-kernel fp64 182M, fp32 892M, mixed 822M steps/s; mx 13.13 fps on 2 GPUs. `rt2-mx-step-z3` PROVEN.
+[^pclose]: `PROOF_CLOSE_2026_12.md` §1 (fp32 DIV/MOD step cores), §2 (`rt2-mixed-step-z3` shards), §3 (ONNX),
+    §4 (0.5B L2 signed setup).
+[^sdm05b]: `PROOF_CLOSE_2026_12.md` §4 (`sdm-05b-l2-*of32`: 18 first-run + 3 `-r2` + 11 shards as `-r2-h{0,1}`
+    halves, all PROVEN on `c92176ac`); `CLOSEOUT_2026_12_18.md` §4 (`sdm-05b-l23-r2`, `-gpu-corpus88-r3`,
+    `-cpu-battery`, `-gpu-edge`); `sdm-05b-gpu-464`, `-battery5200`, `sdm-05b-l12` (2026-11-25).
+[^v5mul]: `REBUILD_05B_V5_MUL.md` (merged b2901d160): v5c+mul `78075c1e`, v5i+mul `380633b4`: corpus 1,096/1,096
+    each, DIV/MOD 464, 5,200, edge 20,402, jumps (v5i+mul 16.7M 182/184), proofs re-run PROVEN;
+    `v5mul-cif-divgate-1of4` PROVEN. corpus88 CIF on v5c+mul 71/79 PROVEN (8 comparison-flag class,
+    `CLOSEOUT_2026_12_18.md` §3). Research `cmp`: v5c+mul+cmp 24/24 proofs, v5i+mul+cmp 29/29, corpus 1,096/1,096
+    each (§4.5). Non-zeros v5c 863,971, v5i 891,634 (§1).
+[^v5doom]: `REBUILD_05B_V5_UNBOUNDED.md` §12 (merged 51925de4): v5i-tool `ea314623`; `05b-v5c-paging-regress` 6/6,
+    `05b-v5c-tool-gate-r2` 5/5; long input 3,608,501 tokens; self-host one-liner 935,796 tokens at 592 tok/s.
+    Doom boot §12.6: runs 1–3 diverged on host paging bugs (fixed); run 4 log
+    `~/c4_runs/v5c_input/doom/doom_v5_rebase.log`, 2026-12-18 08:51: 20,419,173 tokens, no divergence, running
+    with `--rebase-above 16,000,000` ("rebase: host re-rotates cached keys; pending owner ruling").
+[^fc1096]: Base `mpframes-{fp64,fp32}-c1096-*` (`MINPARAM_35BYTE_FRAMES.md` §4, 2,819,436 tokens); I/O §10;
+    unbounded + eviction [^fub]; signed `sdm-frames-{fp64,fp32}-c1096-*of8`; Doom `fdoom-*-c1096-{0..3}of4`;
+    MoE `fmoe-*-c1096-{0..3}of4`.
+[^moe]: `FRAMES_E1M1_MOE.md` §4: `fmoe-fp64-check` / `-r2` PROVEN; `fmoe-fp32-check` REFUTED (checker interval
+    overflow), `-check-r2` PROVEN; battery 1,334/1,334, corpus 1,096, `fmoe-*-iosets-tool` 6/6 each.
+[^fio]: `MINPARAM_35BYTE_FRAMES.md` §10: neural asm + argv 6/6, print 6/6, stdin 6/6, tool 5/5, `tool_cat_file`
+    1/1, corpus 88/88 and 1096/1096; `mpfio-*-heads`, `-embed-unembed-exh`, `-stepcore-z3-r2/r3`,
+    `mpfio-fp64-*-recip-bound` PROVEN.
+[^fdoom]: `FRAMES_DOOM.md` §1–6 and `PROOF_CLOSE_2026_12.md` §1: `fdoom-{fp64,fp32}-heads`, `-unbounded-check`,
+    `-embed-unembed-exh`, `-battery`, `-c88-row*`, `-batchu-c88-*of4`, `-io-gate-r2`, `-iosets-tool`,
+    `fdoom-fp64-recip-bound`, `fdoom-fp64-stepcore-z3`, `fdoom-fp32-stepcore-z3-{nodiv,div-r2,mod-r2}` PROVEN.
+[^e1m1]: `DOOM_REAL_VERIFY.md` §0.1 (old image, fp64 Doom build, frames 1–3, seeded once from the frame-0
+    checkpoint); fp32 GPU gate §3.1.
+[^census2]: `MINPARAM_35BYTE_FRAMES.md` §2, §9; `FRAMES_DOOM.md` §2; `LLMVM_MIXED.md` §5.1.
+[^fpkg]: `MINPARAM_35BYTE_FRAMES.md` §9, `FRAMES_UNBOUNDED_EVICTION.md` §8.
+[^fproofs]: `MINPARAM_35BYTE_FRAMES.md` §5, §10; [^fub]; [^fdoom]; [^moe]; `SELFHOST_LEVELS.md` §2 note
+    (`batch_unbounded_check`, 149/149).
+[^shl32]: `SELFHOST_LEVELS.md` §2 `[^l3b32]`, `[^l4r32]`.
+[^ffemu]: `MINPARAM_35BYTE_FRAMES.md` §4; `SPEC_FRAMES.md` §4.2, §6.
+[^emu05]: `EMULATION_05B.md`; L5a `cnt5` on v3: `SELFHOST_05B_LEVELS.md` §5.1.
+[^io05b]: `IO_05B.md` §0; proofs `io05b-p1/p2/p3-*` PROVEN.
+[^doom32]: `FP32_DOOM_AND_SGD.md` §1 (fixed verifier, 2026-11-25).
+[^sgd32]: `FP32_DOOM_AND_SGD.md` (SGD sections, battery only).
+[^fspeed]: `MINPARAM_35BYTE_FRAMES.md` §6; `SPEC_FRAMES.md` §3, §6; `DOOM_REAL_VERIFY.md` §3.1.
 
 ## Footnotes carried over (2026-11-25 / 2026-12-05)
 
-[^census]: `examples/clever_fp64_machine_census.py` (import fixed 6a8a4af0) and queue
-    `test-minparam-census` (11-23: fp64 21/217/444, fp32 26/332/2418);
-    `docs/FP64_VS_FP32_AND_PYTHIA_FIT.md`.
-[^v2]: `REBUILD_05B_V2.md` §1, §3 (gates on 8306321d, CPU + GPU; package smoke + slow tests,
-    88/88, `pshgap` 35/100/500, 3/3 runs over 30K tokens uncompacted, A5 order 0/6,089 under
-    CSR/COO/reversed COO); merge a07f1a1f.
-[^pkg05]: `release/llmvm-qwen05b` 906e88d1 (v2 card; v1 tag `llmvm-qwen05b-v1`); v4 package
-    29530e9a (`COVERAGE_CHECKLIST.md` §G). Not merged and not uploaded.
-[^fp64v2]: `FIX_FP64_HORIZON.md` §2–5, merge de299fe8. Re-gates on v2: `fp64h-corpus-perstep-s0..3`,
-    `fp64h-selfhost-{oneliner,ifelse,loop}`, `fp64h-selfemu-d2`, `fp64h-selfemu-d3`,
-    `fp64h-doom-boot-halt`, `fp64h-x4-long-v2` (4,400,000 steps through the SP wrap) all PASS.
+[^census]: `examples/clever_fp64_machine_census.py` and queue `test-minparam-census` (11-23: fp64 21/217/444,
+    fp32 26/332/2418); `docs/FP64_VS_FP32_AND_PYTHIA_FIT.md`.
+[^v2]: `REBUILD_05B_V2.md` §1, §3; merge a07f1a1f.
+[^pkg05]: `release/llmvm-qwen05b` 906e88d1 (v2 card); v4 package 29530e9a (`COVERAGE_CHECKLIST.md` §G). Not merged,
+    not uploaded.
+[^fp64v2]: `FIX_FP64_HORIZON.md` §2–5, merge de299fe8; re-gates `fp64h-*` all PASS.
 [^pkg32]: `release/llmvm-fp32` 218b8934, verified 88/88.
-[^van]: `VANILLA_MINPARAM_QWEN2.md` (a28384f7). The failures are `loop_sum_0/1` at step 377.
-    The carrier is the vendored pre-END-park engine, not a d64-shaped model.
-[^sdiv]: `SIGNED_DIVMOD.md`: fp64 v3 = sign cells around the unchanged log-sink divider;
-    cells PROVEN exhaustively; corpus 1,096/1,096 (`sdm-pkg-fp64-corpus1096`); battery 1,276/1,276
-    (`sdm-pkg-{fp64,fp32}-battery`); Doom title boot→HALT (`sdm-doom-pkg-title`) and E1M1 12/12
-    (`sdm-doom-pkg-e1m1`, 432,998,400 steps, 894,100 translated instructions) without the
-    signed-divide bridge. fp32 v2: `sdm-pkg-fp32-{mag,restore}` PROVEN on every word. Frame builds
-    with `signed_divmod=True`: fingerprints `dee00d9b` / `997d312c`.
-[^div05]: The edge set is from 967356b8 (0.5B divide operand battery).
-[^c05]: 11-24 96be2f83: 1,065 plain + 31 with compaction, on v1 5bccf8bb, through the
-    package's literal generate loop (`analysis/corpus1096_05b/`). Spec run d661771e: 1,082
-    uncompacted + 14 compacted.
-[^c64]: v1: `SPECDECODE_E2E_THROUGHPUT.md` (tier-2 core and stock `step()`, every step on
-    (pc,AX,SP,BP), memory at every K=64 checkpoint). Re-run under the fixed sound verifier:
-    `svfix-rerun-corpus-fp64/-fp32`. fp64 v2: `fp64h-corpus-perstep-s0..3`.
-[^age]: `PROOF_05B_MEMORY_READ_PATH.md`, `REBUILD_05B_V2.md` §2. The upper bracket 12,070 is from
-    `KV_EVICTION_05B.md` (TAIL rule). Compaction: `AUTONOMOUS_VM_LONGRUN.md`, `PROOF_05B_COMPACTION.md`.
-    v3 memory head proves a live hit wins at every age ≤ 32,767 (`REBUILD_05B_V3.md`).
+[^van]: `VANILLA_MINPARAM_QWEN2.md` (a28384f7). Failures `loop_sum_0/1` at step 377. The carrier is the vendored
+    pre-END-park engine, not a d64-shaped model.
+[^sdiv]: `SIGNED_DIVMOD.md`: fp64 v3 sign cells PROVEN; `sdm-pkg-fp64-corpus1096`; battery 1,276/1,276; Doom
+    title and E1M1 12/12 without the signed-divide bridge. fp32 v2: `sdm-pkg-fp32-{mag,restore}` PROVEN. Frame
+    builds with `signed_divmod=True`: `dee00d9b` / `997d312c`.
+[^div05]: The edge set is from 967356b8.
+[^c05]: 11-24 96be2f83: 1,065 plain + 31 with compaction, on v1 5bccf8bb (`analysis/corpus1096_05b/`).
+[^c64]: `SPECDECODE_E2E_THROUGHPUT.md`; fixed-verifier re-runs `svfix-rerun-corpus-fp64/-fp32`; fp64 v2
+    `fp64h-corpus-perstep-s0..3`.
+[^age]: `PROOF_05B_MEMORY_READ_PATH.md`, `REBUILD_05B_V2.md` §2, `KV_EVICTION_05B.md`; compaction
+    `AUTONOMOUS_VM_LONGRUN.md`, `PROOF_05B_COMPACTION.md`.
 [^embed]: `ZOO_HOST_EMBED_VALIDATION.md`; checklist E.
-[^sgd]: fp64: `SGD_FULLISA_ATTRACTOR.md`. With weight decay on, exactness is lost after about
-    16K steps; with wd=0 it holds.
-[^doom64]: boot→HALT: 6abc37a5 (1,150 s, 4 workers). Fixed verifier: `svfix-rerun-doom-boot-halt`
-    (97,552,051 accepted, HALT, stdout `f2a03561`, title line `2e883404`, 1,885 s). v2:
-    `fp64h-doom-boot-halt`. E1M1 under the fixed verifier: `svfix-rerun-e1m1-12frames` PROVEN
-    (434,534,400 steps, 12/12). Serial plain run: `COVERAGE_CHECKLIST.md` §B
-    (`analysis/doom_fp64_continuous/result_2026-12-17.json`; 205,302 s, resumed 3 times from its
-    own checkpoints). Driver-side, not cells: the byte-coherent memory shim, the I/O boundary,
-    ABI translation.
-[^web]: `WEB_CANONICAL_DEMO.md` (merge dcbfee5c); fixed JS verifier `fix/spec-verifier-soundness`
-    (merged). It is not a transformer forward.
-[^cif]: `PROOF_COMPLETE_ALL.md` §2. `ca-cif-battery-r2` PROVEN 11/11, conditional on A1–A8;
-    A5 (silu) REFUTED on this torch (`ca-cif-impl-cpu-2of8`, `ca-cif-impl-cuda`).
-[^p05]: `REBUILD_05B_V2.md` §4 (150 v2d jobs: 145 PROVEN, 5 INCONCLUSIVE by design).
-    `PROOF_LEDGER_2026_11_24.md` §3. **REFUTED:** `ca-cif-ordercex-divgate-posfirst/-negfirst`
-    (`mod_below` at position 111 under a legal fp32 order; L21 `down_proj`). Per-trace order
-    invariance [^cif].
-[^p64]: `PROOF_LEDGER_2026_11_24.md` §1, `PROOF_CA_mpstep.md`. v1: `ca-mpstep-compose` (first
-    524,285 steps). v2: `fp64h-op-fp64-*` 36/36, `fp64h-units-fp64`, `fp64h-compose-v2` PROVEN, so
-    no step bound. DIV64: `minparam-div64-s0..7`.
-[^p32]: `ca-mpstep-step-fp32` (172/172 incl. PRTF), `ca-mpstep-compose`, `ca-mpstep-units`
-    (incl. U-BIT32, U-DIV32), `ca-mpstep-camfetch-r3`.
-[^fit]: `CANONICAL_MODELS.md` zoo fits (11-18, static) and `ZOO_HOST_EMBED_VALIDATION.md`. The
-    runnable carrier needs 894 dims, 24 L, 4,102 FFN units and 14 heads.
-[^tp05]: `SPEC_05B_EVERYWHERE.md` §2, §3, §8 (v2, v3, v3+v4b; 2026-11-25, contended GPUs, rates
-    vary ~2× run to run).
-[^bench]: `analysis/bench_variants/cpu_2026_11_18.json` (CPU, 1 thread, B=1, 4 programs).
-[^spec]: `SPECULATION_ALL_MODELS.md` §1, §3; `FIX_SPEC_VERIFIER_SOUNDNESS.md`. Lane memory PROVEN:
-    `ca-verify-lane-devicelog-z3`; pipeline: `ca-verify-pipe-lean`.
-[^kv]: `KV_EVICTION_05B.md` (merge 78cc1448), on v2. Proofs: `kvevict05b-softmax-underflow-cpu`,
-    `-dominance-policy-{exact,tol}`, `-policy-code(-tol)`, `-compose-lean`. The 24 KiB per token is
-    24 L × 2 kv heads × 64 × (K+V) × 4 B.
-[^fast]: `CANONICAL_FASTPATHS.md` §1–2, §6 (v1, contended). Lean exact-zero skipping PROVEN on v2:
-    `ca-opt-05b-lean-support-v2`.
-[^mem]: The CAM cell stores 10 weights. Its read semantics (latest write wins; never-written reads 0)
-    come from the cell's code: an exact-match gate and a hard argmax over matching rows. Read as a
-    literal softmax, writes 5 then 7 read 6.0 (`PROOF_OPTIMIZATIONS.md` O1′; `PROOF_BYTE_MEMORY.md`).
-    The CAM invariant is PROVEN for every op sequence (`ca-mpstep-camfetch-r3`). Applies to the R
-    columns only.
-[^og]: `REBUILD_05B_ORDER_GAPS.md` §1–5. `ogmul-mul-order-free`, `ogmul-npz-provenance` PROVEN;
-    gates on a7339143 as listed there. `ogmul-cif-c88-short-*` 16/16 INCONCLUSIVE and
-    `ogmul-cif-divgate-1of4` INCONCLUSIVE at `chained` on v4.
-[^v5]: `REBUILD_05B_V5_UNBOUNDED.md` short answer, §1–8 (v5c `b64acf40`), §10 (v5h `04b4999c`), §11
-    (v5i `b5c793ba`), §12 (v5i-tool, delivery-relative input, `05b-v5iio-l0g0-veto` PROVEN). Selector
-    bank on v5c PROVEN N < 12,582,912; v5h `05b-v5hio-selbank-*` 16/16, readouts 8/8, memcam PROVEN.
-    Eviction invariant: runtime monitor plus `05b-v5-evict-invariant-lean` (weight-independent).
-[^fub]: `FRAMES_UNBOUNDED_EVICTION.md`: fingerprints fp64 `a0edd29c`, fp32 `514959f5`; U1–U5 PROVEN
-    (`fub-*-unbounded-check`); 1,096 with eviction per build; 88/88 at start rows 2^24−3,000, 2^31+5,
-    2^40+7; long runs 3/3 exact (10,749,621 tokens each).
-[^shl1]: `SELFHOST_LEVELS.md` §2: one-liner / if-else / loop; code **and data** equal to compiler32;
-    R under the sound windowed verifier, F under sound chunked verify (810,951 / 3,421,741 /
-    3,914,226 tokens).
-[^shl2]: `SELFHOST_LEVELS.md` §2, §3.1 (4 chained segments, every step under the sound rule).
-[^shl3]: `SELFHOST_LEVELS.md` §2 (`[^l3r]`, `[^l4r]`, `[^l3f]`): host roles = stdlib append, loader,
-    listing parse, I/O boundary. Frames: not possible without the host linker.
-[^shl5]: `SELFHOST_LEVELS.md` §6. L5b needs soft-float plus a named library's `exp`; not built.
-    `feat/selfsim-l5b` has no committed result (2026-12-17).
-[^sh05l]: `SELFHOST_05B_LEVELS.md` §0–§6 (v3 e7aad237, v3+io cffb9405). Host assists: code paging,
-    frame-selection compaction, input section in the prompt, READ requests answered with the next
-    stdin block, listing parse, loader, sound speculation.
-[^spec05b]: `SPEC_05B_EVERYWHERE.md` §5, §6, §8 (v2, v3, v3+v4b; contended GPUs).
+[^sgd]: `SGD_FULLISA_ATTRACTOR.md`.
+[^doom64]: boot→HALT 6abc37a5; fixed verifier `svfix-rerun-doom-boot-halt` (97,552,051 accepted, stdout `f2a03561`,
+    title line `2e883404`, 1,885 s); v2 `fp64h-doom-boot-halt`; E1M1 `svfix-rerun-e1m1-12frames` PROVEN (434,534,400
+    steps); serial plain run `analysis/doom_fp64_continuous/result_2026-12-17.json` (205,302 s, resumed 3 times).
+    Driver-side, not cells: the byte-coherent memory shim, the I/O boundary, ABI translation.
+[^web]: `WEB_CANONICAL_DEMO.md` (merge dcbfee5c). It is not a transformer forward.
+[^p05]: `REBUILD_05B_V2.md` §4; `PROOF_LEDGER_2026_11_24.md` §3; REFUTED `ca-cif-ordercex-divgate-posfirst/-negfirst`.
+[^p64]: `PROOF_LEDGER_2026_11_24.md` §1, `PROOF_CA_mpstep.md`; v2 `fp64h-op-fp64-*` 36/36, `fp64h-units-fp64`,
+    `fp64h-compose-v2`; DIV64 `minparam-div64-s0..7`.
+[^p32]: `ca-mpstep-step-fp32` (172/172), `ca-mpstep-compose`, `ca-mpstep-units`, `ca-mpstep-camfetch-r3`.
+[^fit]: `CANONICAL_MODELS.md` zoo fits (static) and `ZOO_HOST_EMBED_VALIDATION.md`.
+[^tp05]: `SPEC_05B_EVERYWHERE.md` §2, §3, §8 (contended GPUs, rates vary ~2× run to run).
+[^bench]: `analysis/bench_variants/cpu_2026_11_18.json`.
+[^spec]: `SPECULATION_ALL_MODELS.md` §1, §3; `FIX_SPEC_VERIFIER_SOUNDNESS.md`.
+[^kv]: `KV_EVICTION_05B.md` (merge 78cc1448), on v2; proofs `kvevict05b-*`. 24 KiB per token = 24 L × 2 kv heads
+    × 64 × (K+V) × 4 B.
+[^fast]: `CANONICAL_FASTPATHS.md` §1–2, §6; `ca-opt-05b-lean-support-v2`.
+[^mem]: The CAM cell's read semantics (latest write wins; never-written reads 0) come from its code: an exact-match
+    gate and a hard argmax over matching rows (`PROOF_OPTIMIZATIONS.md` O1′; `PROOF_BYTE_MEMORY.md`;
+    `ca-mpstep-camfetch-r3`). R columns only.
+[^og]: `REBUILD_05B_ORDER_GAPS.md` §1–5; `ogmul-mul-order-free`, `ogmul-npz-provenance` PROVEN.
+[^v5]: `REBUILD_05B_V5_UNBOUNDED.md` §1–8 (v5c), §10 (v5h), §11 (v5i), §12; `05b-v5hio-selbank-*` 16/16, readouts
+    8/8, memcam, `05b-v5iio-l0g0-veto` PROVEN.
+[^fub]: `FRAMES_UNBOUNDED_EVICTION.md`: `a0edd29c` / `514959f5`; U1–U5 PROVEN (`fub-*-unbounded-check`); long runs
+    3/3 (10,749,621 tokens each).
+[^shl1]: `SELFHOST_LEVELS.md` §2 (one-liner / if-else / loop; code and data == compiler32).
+[^shl2]: `SELFHOST_LEVELS.md` §2, §3.1.
+[^shl3]: `SELFHOST_LEVELS.md` §2 (`[^l3r]`, `[^l4r]`).
+[^shl5]: `SELFHOST_LEVELS.md` §6. L5b was built only for the frame networks (`SELFSIM_L5B.md`).
+[^sh05l]: `SELFHOST_05B_LEVELS.md` §0–§6.
+[^spec05b]: `SPEC_05B_EVERYWHERE.md` §5, §6, §8.
 [^tfu]: `TRAIN_FOLLOWUPS.md` §1–3; `TRAIN_BYTEEXACT_FROM_RANDOM.md`.
-[^of]: `OWNFORWARD_SELFEMU.md`, `FIX_SPECVERIFY_AND_OWNFORWARD.md`; `fixsv-ownforward-tv` PROVEN.
+[^of]: `OWNFORWARD_SELFEMU.md`, `FIX_SPECVERIFY_AND_OWNFORWARD.md`; `fixsv-ownforward-tv` PROVEN;
+    `rp-fp64v2-ownforward-array-r2` PROVEN (TEST, v2, 2026-12-18).
 [^d23]: `test-fp64-selfemu-depth2`, `test-fp64-selfemu-depth3-machine`, `test-fp32-selfemu-depth2`;
-    fp32 depth 3 under sound spec fe145633; fixed-verifier re-runs `svfix-rerun-selfemu-fp32` and
-    `svfix-rerun-selfemu-fp64-r2` PROVEN.
+    `svfix-rerun-selfemu-fp32`, `svfix-rerun-selfemu-fp64-r2` PROVEN.
