@@ -371,4 +371,4 @@ inside the horizon, so their PASS stands.
 The cnt5 rerun uses the fp64 unbounded build (fingerprint `a0edd29c`). Its program,
 0b22cf01f, is the v3 interpreter; the memory caps of 2^33 cannot bind inside the program's int
 arithmetic and are stored as "no cap". Its S3 passes: imm2 and cnt5 on the reference VM, emulated
-stream == real, 733,066 / 756,636 outer steps per inner token. Its native S0/S2 gate is running.
+stream == real, 733,066 / 756,636 outer steps per inner token. Native S0/S2 gate: **1096/1096** tokens and every sublayer residual hash equal (`results/native_gate_fp64u_1096_0b22cf01f.json`).
