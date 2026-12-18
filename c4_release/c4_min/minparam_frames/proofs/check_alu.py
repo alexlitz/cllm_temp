@@ -207,6 +207,8 @@ def main():
     ap.add_argument("--doom", action="store_true",
                     help="the Doom variant (docs/FRAMES_DOOM.md): io=tool, signed DIV/MOD, unbounded, "
                          "fetch24, ext_io; adds the LSEEK FSTAT GETCHAR PUTCHAR claims")
+    ap.add_argument("--no-plan", action="store_true",
+                    help="mixed: check every unit at fp64 (ignore the per-sublayer dtype plan)")
     args = ap.parse_args()
     if args.kind == "fp64":
         from c4_min.minparam_frames import fp64 as Mod
@@ -230,6 +232,13 @@ def main():
     else:
         spec = Mod.build(io=args.io, signed_divmod=args.signed, unbounded=args.unbounded)
     OPLIST[0] = list(getattr(spec, "oplist", range(40)))
+    if MIXED[0] and not args.no_plan:
+        # dtype plan: units of fp32 sublayers are checked at mant 24 / round range 2^22
+        UP = Mod.unit_precision(spec)
+        MANT_OF[0] = lambda u: UP.get(u.name)
+        plan = Mod.dtype_plan(spec)
+        print(f"dtype plan: {sum(v == 'fp32' for v in plan.values())} fp32 / "
+              f"{sum(v == 'fp64' for v in plan.values())} fp64 sublayers", flush=True)
     print(f"build {args.kind} io={args.io} signed_divmod={args.signed} unbounded={args.unbounded} "
           f"doom={args.doom} "
           f"fingerprint {spec.fingerprint()}", flush=True)
@@ -271,6 +280,8 @@ def main():
     print(f"PROOF_RESULT: PROVEN {args.kind}{' signed-DIV/MOD build' if args.signed else ''}{' Doom variant (fetch24+ext_io, tool, unbounded) ' + spec.fingerprint()[:8] if args.doom else ''} step core: {len(ops)} opcodes ({','.join(ops)}) "
           f"equal the reference step for all 32-bit inputs; next-frame byte cells exact; float "
           f"evaluation exact on live cells (no round ties, gates integral)"
+          + ("; under the mixed dtype plan (mixed.cell_plan: fp32 cells exact at mant 24, any "
+             "summation order; round range 2^22; fp64 islands/attention at mant 53)" if MANT_OF[0] else "")
           + ("; negative controls refuted: " + ",".join(results["negative-controls"])
              if "negative-controls" in results else ""))
     return 0
@@ -299,6 +310,7 @@ def negative_controls(spec, fp32, mant, rlim, timeout):
 
 
 MIXED = [False]
+MANT_OF = [None]     # mixed: per-unit (mant, round_lim) from mixed.unit_precision (dtype plan)
 
 
 def a64(fp32):
@@ -433,7 +445,7 @@ def _is_c1(model, v):
 def check_exactness(spec, fp32, mant, rlim, timeout):
     inp, W, cons, units, gran, div = setup(spec, fp32, None)
     model = S.Z3Model(spec, units, inp, abstract_prod=True, gran=gran, mant=mant,
-                      round_lim=rlim, exactness=True)
+                      round_lim=rlim, exactness=True, mant_of=MANT_OF[0])
     ex = cons + prod_defs(model, div, cons)
     obl = model.obligations + model.exact_obl
     for v, G, up in model.products:
@@ -487,7 +499,7 @@ def check_op_exactness(spec, fp32, op, mant, rlim, timeout, case=None):
     if case is not None:
         cons = cons + [W["AX"] % 32 == case]
     model = S.Z3Model(spec, units, inp, abstract_prod=True, gran=gran, mant=mant,
-                      round_lim=rlim, exactness=True)
+                      round_lim=rlim, exactness=True, mant_of=MANT_OF[0])
     ex = cons + prod_defs(model, div, cons, defs_all=True)
     targets = [l for f in FIELDS.values() for l in ([f + "_lo", f + "_hi"] if fp32 else [f])]
     targets += ["STORE", "HALT_NEXT"] + [f"NB_{f}_{j}" for f in list(FIELDS) for j in range(4)]
@@ -559,7 +571,7 @@ def check_op_exactness(spec, fp32, op, mant, rlim, timeout, case=None):
         granB.update({l: Fr(1) for l in live_bits})
         uB, _ = S.slice_units(spec, targets, stop=set(live_bits) | ({"Q0"} if a64(fp32) else set()))
         mB = S.Z3Model(spec, uB, inpB, abstract_prod=True, gran=granB, mant=mant, round_lim=rlim,
-                       exactness=True)
+                       exactness=True, mant_of=MANT_OF[0])
         exB = cons + [z3.Or(x == 0, x == 1) for x in xb.values()] + \
             [xb[l] == f for l, f in sign_facts.items() if l in xb] + \
             prod_defs(mB, div, cons, defs_all=True)
@@ -583,7 +595,7 @@ def check_op_exactness(spec, fp32, op, mant, rlim, timeout, case=None):
         special = {"C1": S.Interval(0, 2 * M, 1)} if a64(fp32) else {}
         # only live cells and zero-gated cells matter (the latter contribute exactly 0)
         uB_live = [u for u in uB if u.name in liveB or u.name in deadB]
-        viol, _ = S.exact_fp(spec, uB_live, ivs, mant, rlim, special=special, zero_units=deadB)
+        viol, _ = S.exact_fp(spec, uB_live, ivs, mant, rlim, special=special, zero_units=deadB, mant_of=MANT_OF[0])
         need_z3 = {v[0] for v in viol}
         oblB = []
         for d, o in mB.obligations + mB.exact_obl:
@@ -709,7 +721,7 @@ def check_key_cells(spec, fp32, timeout):
     inp["P"], inp["PIN"] = z3.RealVal(0), z3.RealVal(0)
     gran = {l: Fr(1) for l in inp}
     model = S.Z3Model(spec, units, inp, abstract_prod=True, gran=gran, mant=24 if (fp32 and not MIXED[0]) else 53,
-                      round_lim=Fr(2) ** (22 if (fp32 and not MIXED[0]) else 51), exactness=True)
+                      round_lim=Fr(2) ** (22 if (fp32 and not MIXED[0]) else 51), exactness=True, mant_of=MANT_OF[0])
     dom = [z3.And(0 <= g, g <= 255) for g in ga] + [z3.Or(x == 0, x == 1) for x in rl + [stv, byv]] + \
           [sum(rl) <= 1]
     for v, G, up in model.products:
@@ -750,7 +762,7 @@ def check_key_cells(spec, fp32, timeout):
         v = z3.Int("v")
         inp2, dom2 = {"MKW": z3.ToReal(v)}, [v >= 0, v < M + 4]
     m2 = S.Z3Model(spec, u2, inp2, gran={l: Fr(1) for l in inp2}, mant=24 if (fp32 and not MIXED[0]) else 53,
-                   round_lim=Fr(2) ** (22 if (fp32 and not MIXED[0]) else 51), exactness=True)
+                   round_lim=Fr(2) ** (22 if (fp32 and not MIXED[0]) else 51), exactness=True, mant_of=MANT_OF[0])
     bad = side_obligations(m2, dom2, timeout)
     if bad:
         return bad

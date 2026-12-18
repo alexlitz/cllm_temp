@@ -323,3 +323,52 @@ FP64_ROLES = {"mul_half", "mul_m16_id", "mul_m16_q", "wrap32", "zero_det", "div_
               "nib_id", "nib_q", "ln_pwl", "recip_sink", "div_qy", "div_floor", "div_qb", "div_over",
               "div_c1p", "div_fix", "div_q1", "div_under", "div_q", "div_r", "div_xor",
               "div_restore_id", "div_wrap", "div_zero", "split_id", "split_q", "word"}
+
+# ------------------------------------------------------------------ dtype plan --
+# Per-sublayer dtype plan (docs/LLMVM_MIXED.md §5.1).  The residual stream and every attention
+# sublayer are fp64 (fp64 head constants, positions up to the unbounded caps).  An FFN sublayer
+# is fp32 iff none of its units is an fp64 island (FP64_ROLES), a log-sink reciprocal cell (kind
+# sink), or a frame/position/emission cell (FRAME_ROLES: positions and distances exceed 2^24);
+# otherwise fp64.  An fp32 sublayer casts its inputs to fp32, evaluates in fp32 (round cells
+# with the fp32 magic constant 1.5*2^23) and adds its output to the fp64 residual.  The step-core
+# proof (proofs/check_alu.py --kind mixed) checks every unit of an fp32 sublayer that it slices
+# at mant 24 / round range 2^22 (exact integers below 2^24 in ANY summation order) and the rest
+# at mant 53.
+FRAME_ROLES = {"marker", "distdeta", "distdetb", "distdetc", "role", "gather_byte", "gather_flag",
+               "prog_byte", "prog_op", "fetch", "memory", "square", "emit", "emit_select",
+               "in_wrap", "in_addr", "instart", "inidx", "embed", "unembed"}
+
+
+def is_island(u):
+    """an fp64-island cell: a FP64_ROLES role, or a helper's derived role (role + _id/_q/a/b),
+    or a log-sink cell."""
+    r = u.role or ""
+    base = {r} | {r[:-len(x)] for x in ("_id", "_q", "a", "b") if r.endswith(x)}
+    return u.kind == "sink" or bool(base & FP64_ROLES)
+
+
+def cell_plan(spec):
+    """FFN unit name -> 'fp32' | 'fp64' (per-cell plan: an fp32 block inside a sublayer)."""
+    out = {}
+    for s_, L in enumerate(spec.sub):
+        if s_ % 2:
+            for u in L:
+                big = is_island(u) or (u.role or u.name) in FRAME_ROLES
+                out[u.name] = "fp64" if big else "fp32"
+    return out
+
+
+def dtype_plan(spec):
+    """sublayer index -> 'fp32' | 'fp64': attention fp64; an FFN sublayer is fp32 iff all its
+    cells are fp32 under cell_plan."""
+    cp = cell_plan(spec)
+    return {s_: ("fp32" if s_ % 2 and L and all(cp[u.name] == "fp32" for u in L) else "fp64")
+            for s_, L in enumerate(spec.sub)}
+
+
+def unit_precision(spec):
+    """unit name -> (mant, round_lim) under cell_plan (for proofs/symbolic.py mant_of); the
+    per-sublayer plan's fp32 cells are a subset, so a proof under this map covers both."""
+    from fractions import Fraction as Fr
+    return {n: ((24, Fr(2) ** 22) if d == "fp32" else (53, Fr(2) ** 51))
+            for n, d in cell_plan(spec).items()}

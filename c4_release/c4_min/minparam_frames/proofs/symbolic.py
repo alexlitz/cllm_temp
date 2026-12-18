@@ -107,8 +107,13 @@ def _f(x):
 
 
 def exact_fp(spec, units, inputs: Dict[str, Interval], mant: int, round_lim: Fr,
-             special: Dict[str, Interval] = None, zero_units=()):
-    """Propagate intervals; return list of violations (empty == certificate holds)."""
+             special: Dict[str, Interval] = None, zero_units=(), mant_of=None):
+    """Propagate intervals; return list of violations (empty == certificate holds).
+
+    mant_of(u) -> (mant, round_lim) or None: a per-unit precision (a mixed-precision plan,
+    docs/LLMVM_MIXED.md); a lane's accumulation is checked at the smallest mant of its writers."""
+    mant0, rlim0 = mant, round_lim
+    lane_mant: Dict[str, int] = {}
     env: Dict[str, Interval] = dict(inputs)
     acc: Dict[str, List] = {}
     bad = []
@@ -128,7 +133,7 @@ def exact_fp(spec, units, inputs: Dict[str, Interval], mant: int, round_lim: Fr,
         gs = [p[2] for p in parts if p[2] is not None]
         g = min(gs) if gs else None
         tot = sum(max(abs(p[0]), abs(p[1])) for p in parts)
-        if g is not None and tot / g >= Fr(2) ** mant:
+        if g is not None and tot / g >= Fr(2) ** lane_mant.get(l, mant0):
             bad.append(("accumulate " + l, "accumulate", _f(tot), g))
         env[l] = Interval(lo, hi, g)
         return env[l]
@@ -153,6 +158,9 @@ def exact_fp(spec, units, inputs: Dict[str, Interval], mant: int, round_lim: Fr,
         return Interval(lo, hi, g)
 
     for u in units:
+        mant, round_lim = (mant_of(u) or (mant0, rlim0)) if mant_of else (mant0, rlim0)
+        for l, _ in u.out:
+            lane_mant[l] = min(lane_mant.get(l, mant0), mant)
         if u.kind == "sink":
             continue
         if u.name in zero_units:          # gate is the constant 0: output exactly 0
@@ -242,8 +250,10 @@ class Z3Model:
 
     def __init__(self, spec, units, inputs: Dict[str, z3.ExprRef], abstract_prod=False,
                  gran: Dict[str, Fr] = None, mant: int = 53, round_lim: Fr = Fr(2) ** 51,
-                 exactness: bool = False):
+                 exactness: bool = False, mant_of=None):
         self.env = dict(inputs)
+        self.mant_of = mant_of             # per-unit (mant, round_lim): mixed-precision plan
+        self.lane_mant: Dict[str, int] = {}
         self.acc: Dict[str, list] = {}
         self.obligations = []          # (description, formula that must be valid)
         self.exact_obl = []            # float-exactness obligations
@@ -257,8 +267,14 @@ class Z3Model:
         self.gate_val = {}
         self.static_ties = 0
         self.units = list(units)
+        m0 = (self.mant, self.rlim)
         for u in units:
+            if mant_of is not None:
+                self.mant, self.rlim = mant_of(u) or m0
+            for l, _ in u.out:
+                self.lane_mant[l] = min(self.lane_mant.get(l, m0[0]), self.mant)
             self._unit(u)
+        self.mant, self.rlim = m0
         for l in list(self.acc):
             self.get(l)
 
@@ -278,7 +294,7 @@ class Z3Model:
         if self.exactness and self.gran[l] is not None:
             tot = sum(zabs(m) for _, _, m in parts)
             self.exact_obl.append((f"accumulate {l}",
-                                   tot < z3.RealVal(str(Fr(2) ** self.mant * self.gran[l]))))
+                                   tot < z3.RealVal(str(Fr(2) ** self.lane_mant.get(l, self.mant) * self.gran[l]))))
         return self.env[l]
 
     def g(self, l):
