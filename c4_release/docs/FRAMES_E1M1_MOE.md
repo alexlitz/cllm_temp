@@ -264,7 +264,7 @@ steps from step 150M to frame 25.
 | corpus88 from row 2^31+5 (unbounded positions + eviction) | **88/88** | **88/88** |
 | operand battery incl. signed DIV/MOD corners | **1,334/1,334** | **1,334/1,334** |
 | corpus 1,096 (4 shards) | **1,096/1,096** (4 shards PROVEN; 2,819,436 tokens) | **1,096/1,096** (4 shards PROVEN) |
-| io05b tool sets asm + tool + argv | __IO64__ | __IO32__ |
+| io05b tool sets asm + tool + argv (per-token evaluator, routed, eviction) | **6/6** (293,551 tokens; stdout == reference and gcc) | **6/6** (293,551 tokens) |
 
 ## 5. ONNX export (`onnx_export.py`)
 
