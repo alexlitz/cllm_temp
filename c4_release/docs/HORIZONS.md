@@ -123,7 +123,12 @@ Tokens are exact in every case.
 | **INIDX wrap 3 rows into the input section** (`--wrap-into 3`: start 2^32 − rows-before-input − 3) | fp64 neural unbounded `958136bd`, asm + stdin | **2/11: COUNTEREXAMPLE.** data_print and flag_read fail at token 24, stdin_read at 149, echo/upper/sum_numbers/read_buffer/count_lines/interactive at 2,841–5,186 with wrong stdout. Only the two programs that read no shifted input row pass |
 | same | fp32 neural unbounded `b0b4387d` | **2/11**, same failures |
 | wrap 3 rows *before* the input section (`--wrap-into -3`: the whole input section after the wrap) | fp64 neural unbounded | 11/11 |
-| wrap 3 rows into the input section | **fp64 Doom** `cc937c27` (in_wrap cells) | 1/1 (flag_read, the program that failed above at token 24). Tool + argv sets: see the row below |
+| wrap 3 rows into the input section | **fp64 Doom** `cc937c27` (in_wrap cells) | 1/1 (flag_read, the program that failed above at token 24) |
+| wrap 3 rows into the input section, tool + argv sets (tool_cat_file: 23 re-prefills, 208k tokens) | fp64 Doom `cc937c27` | **5/5** |
+| tool results read after a 2^40 gap (re-prefill) | fp64 tool unbounded `a4c0c7f0`, asm + tool | 5/5 |
+| tool results read after a 2^62 gap | fp64 Doom (asm + tool) / fp32 Doom (asm) / mixed Doom `1b63ba67` (asm) | 5/5 / 1/1 / 1/1 |
+| late start 2^40 − 1000 (wrap inside the run) | mixed Doom, asm + tool + argv | 6/6 |
+| late start 2^62 | fp64 neural unbounded, asm + argv | 6/6 |
 | input rows read after a 2^35 + 5 gap | fp64 neural unbounded, asm | 5/5 |
 | input rows read after a 2^62 gap | fp64 neural unbounded, asm + stdin (echo … interactive: 36k–88k tokens each) | **11/11** |
 | same | fp32 neural unbounded, mixed neural unbounded (`08271248`), asm + argv | **6/6**, **6/6** |
