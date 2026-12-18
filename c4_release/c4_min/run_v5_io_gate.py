@@ -35,6 +35,9 @@ def main():
     ap.add_argument('--gcc', action='store_true')
     ap.add_argument('--appends', action='store_true', help='answer READ requests by appending input rows (no re-prefill)')
     ap.add_argument('--relative', action='store_true', help='delivery-relative input (§12): each delivery replaces the previous one')
+    ap.add_argument('--onnx', default=None, help='run every forward in onnxruntime on this graph '
+                    '(c4_min/onnx_qwen05b.py export --pos-mask); docs/ONNX_05B.md')
+    ap.add_argument('--names-from', type=int, nargs=2, default=None, help='shard i n over the case list')
     ap.add_argument('--output', type=Path)
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
@@ -47,15 +50,25 @@ def main():
     from c4_min import io05b_run as R
     from c4_min import io05b_gate as GT
     EP = IO.EP
-    vm = FQ.LeanVM(npz=a.npz)
-    b = UB.BoundedVM(vm, EP, evict=True)
+    if a.onnx:
+        import numpy as _np
+        from c4_min import onnx_qwen05b as OX
+        sess = OX.session(a.onnx, a.threads)
+        b = OX.make_bounded(sess, EP, evict=True)
+        sha = json.loads(bytes(_np.load(a.npz)['meta']).decode())['state_dict_sha256']
+    else:
+        vm = FQ.LeanVM(npz=a.npz)
+        b = UB.BoundedVM(vm, EP, evict=True)
+        sha = vm.info['state_dict_sha256']
     b.io = IO
     meta = json.loads(open(a.npz + '.json').read())
     fr = meta.get('fetch_readout') or {}
     b.readout_group = (int(fr.get('layer', 1)), int(fr.get('kv_group', 0)))
     rows = []
-    for c in GT.cases(a.mode, a.set):
+    for k, c in enumerate(GT.cases(a.mode, a.set)):
         if a.names and c['name'] not in a.names:
+            continue
+        if a.names_from and k % a.names_from[1] != a.names_from[0]:
             continue
         blocks = [list(x) for x in (c.get('blocks') or [])]
         tool = a.mode == 'tool'
@@ -98,7 +111,9 @@ def main():
                          relative=bool(b.relative), deliveries=getattr(b, 'deliveries', 0), seconds=round(dt, 1)))
         print(json.dumps(rows[-1]), flush=True)
     ran = [r for r in rows if 'skipped' not in r]
-    rep = dict(npz=a.npz, mode=a.mode, spec=a.spec, relative=a.relative, programs=len(ran), exact=sum(r['exact'] for r in ran),
+    rep = dict(npz=a.npz, weights_sha256=sha, onnx=a.onnx,
+               runtime=('onnxruntime CPUExecutionProvider, ORT_DISABLE_ALL, prepacking off' if a.onnx else 'torch LeanVM'),
+               mode=a.mode, spec=a.spec, relative=a.relative, programs=len(ran), exact=sum(r['exact'] for r in ran),
                stdout_ok=sum(r['stdout_equals_reference'] for r in ran), skipped=len(rows) - len(ran), rows=rows)
     print(json.dumps({k: v for k, v in rep.items() if k != 'rows'}))
     if a.output:

@@ -72,8 +72,14 @@ class _Writer:
         return t
 
 
-def export(npz, out, sparse=False):
-    """sparse=True: every weight as a graph sparse_initializer (COO, linear int64 indices); no external data"""
+def export(npz, out, sparse=False, pos_mask=False):
+    """sparse=True: every weight as a graph sparse_initializer (COO, linear int64 indices); no external data.
+    pos_mask=True (the I/O builds, v5h/v5i): extra inputs `past_pos_L_g` int64 [n_Lg], the position of
+    every cached row, and the attention mask is causal by POSITION, as unbounded_qwen05b.BoundedVM's:
+    a cached row is visible iff its position <= the query's; a new row j is visible to new row i iff
+    pos_j < pos_i, or pos_j == pos_i and j <= i.  Mid-run input rows are appended at positions behind
+    the frames, so they see the program and the earlier input rows only.  With positions increasing
+    along the rows (every non-I/O run) this is the plain causal mask."""
     import onnx
     from onnx import TensorProto, helper, numpy_helper
     z = np.load(npz)
@@ -153,6 +159,10 @@ def export(npz, out, sparse=False):
     SS = N('Concat', [S_, S_], axis=0)
     tri = N('Cast', [N('Trilu', [N('ConstantOfShape', [SS], value=helper.make_tensor('v1', TensorProto.FLOAT, [1], [1.0]))],
                          upper=0)], to=TensorProto.BOOL)
+    if pos_mask:
+        qcol = N('Unsqueeze', ['position_ids', s1])                   # [S, 1]
+        prow = N('Unsqueeze', ['position_ids', s0])                   # [1, S]
+        tri = N('Or', [N('Less', [prow, qcol]), N('And', [N('Equal', [prow, qcol]), tri])])
 
     def rope(t):                                                      # [H, S, 64]
         lo = N('Slice', [t, s0, s32, ax_last])
@@ -189,9 +199,14 @@ def export(npz, out, sparse=False):
             qg = N('Slice', [q, const(f'qa{L}_{g}', np.array([g * GROUP], np.int64)),
                              const(f'qb{L}_{g}', np.array([(g + 1) * GROUP], np.int64)), s0])   # [7,S,64]
             sc = N('Mul', [N('MatMul', [qg, N('Transpose', [Ka], perm=[1, 0])]), scale])  # [7,S,T]
-            npast = N('Slice', [N('Shape', [pk]), s0, s1])
-            ones = N('ConstantOfShape', [N('Concat', [S_, npast], axis=0)],
-                     value=helper.make_tensor('vt', TensorProto.BOOL, [1], [True]))
+            if pos_mask:
+                pp = f'past_pos_{L}_{g}'
+                inputs.append(helper.make_tensor_value_info(pp, TensorProto.INT64, [f'n{L}_{g}']))
+                ones = N('LessOrEqual', [N('Unsqueeze', [pp, s0]), qcol])   # [S, n]
+            else:
+                npast = N('Slice', [N('Shape', [pk]), s0, s1])
+                ones = N('ConstantOfShape', [N('Concat', [S_, npast], axis=0)],
+                         value=helper.make_tensor('vt', TensorProto.BOOL, [1], [True]))
             mask = N('Concat', [ones, tri], axis=1)                    # [S, T]
             w = N('Softmax', [N('Where', [mask, sc, ninf])], axis=-1)
             heads.append(N('MatMul', [w, Va]))                         # [7,S,64]
@@ -212,7 +227,7 @@ def export(npz, out, sparse=False):
     m.ir_version = 9
     onnx.save_model(m, str(out))
     ops = sorted({n.op_type for n in nodes})
-    info = dict(npz=str(npz), state_dict_sha256=meta['state_dict_sha256'], onnx=str(out),
+    info = dict(npz=str(npz), state_dict_sha256=meta['state_dict_sha256'], onnx=str(out), pos_mask=pos_mask,
                 onnx_bytes=out.stat().st_size, data_bytes=W.off, data_sha256_named=W.h.hexdigest(),
                 nodes=len(nodes), ops=ops, initializers=len(inits),
                 dense_params=int(sum(int(np.prod(t.dims)) for t in inits) + sum(int(np.prod(t.dims)) for t in sp_inits)),
@@ -244,6 +259,8 @@ def make_bounded(sess, A, evict=True, **kw):
         device, dtype = 'cpu', torch.float32
         layers = [dict(kd=[np.arange(HD)] * NKV, vd=[np.arange(HD)] * NKV) for _ in range(NL)]
 
+    pos_inputs = any(i.name.startswith('past_pos_') for i in sess.get_inputs())
+
     class OrtBounded(UB.BoundedVM):
         def reset(self, prompt, code):
             super().reset(prompt, code)
@@ -268,10 +285,12 @@ def make_bounded(sess, A, evict=True, **kw):
             for L in range(NL):
                 for g in range(NKV):
                     c = self.caches[L][g]
-                    if c.n and S > 1:
+                    if c.n and S > 1 and not pos_inputs:
                         assert rp[c.rows[:c.n]].max() < pos.min() + self.base, 'cached row not older than the new rows'
                     feed[f'past_k_{L}_{g}'] = c.K[:c.n].numpy()
                     feed[f'past_v_{L}_{g}'] = c.V[:c.n].numpy()
+                    if pos_inputs:          # cached rows' positions (same origin as position_ids)
+                        feed[f'past_pos_{L}_{g}'] = rp[c.rows[:c.n]] - self.base
             names = ['next_ids'] + [f'present_{kv}_{L}_{g}' for L in range(NL) for g in range(NKV) for kv in 'kv']
             res = dict(zip(names, sess.run(names, feed)))
             self.ort_calls += 1
@@ -292,8 +311,9 @@ def main():
     ap.add_argument('--npz', required=True)
     ap.add_argument('--out', required=True)
     ap.add_argument('--sparse', action='store_true')
+    ap.add_argument('--pos-mask', action='store_true', help='position-causal mask with past_pos inputs (I/O builds)')
     a = ap.parse_args()
-    print(json.dumps(export(a.npz, a.out, a.sparse)))
+    print(json.dumps(export(a.npz, a.out, a.sparse, a.pos_mask)))
 
 
 if __name__ == '__main__':
