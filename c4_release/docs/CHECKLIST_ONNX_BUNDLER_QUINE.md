@@ -179,3 +179,40 @@ The C4-C runtime keeps every support row and attends over all of them. On the me
 the 360K data rows on every token, so its per-token cost is O(360K) on those heads. At the measured
 small-cache rate of ~500 tok/s the full run would take more than 40 days (*derived*, and optimistic).
 The GPU frame evaluator, which uses content-addressed lookup, is the measured path.
+
+## 6. Not done, and what the rest would take
+
+**fp64 frame network.** The runtime's kernels are written over binary32 ints. For fp64:
+
+- tensors would hold two words per element, and every kernel would call `f64_*` (already in the
+  shared library, gated);
+- the int64 → double Cast and the binary64 exp64 are there too.
+
+The work is mechanical, about a day. The fp64 graph is smaller (D = 659, 22 layers vs 1,261 / 111).
+Not started.
+
+**Qwen2.5-0.5B.** A sparse-initializer ONNX export exists on `feat/frames-selfhost-gpu`
+(`docs/ONNX_05B.md`): 10.5 MB, 2,133 nodes, opset 18, 55/55 exact in onnxruntime on v5c. A C4-C
+runtime for it needs:
+
+1. **More ops.** Sqrt, ReduceMean, Reshape, Slice, Cos/Sin, Softmax, Trilu, Shape,
+   ConstantOfShape, Squeeze, Gemm, all on rank 3–4 tensors.
+2. **Cost.** About 0.94M non-zero weight MACs per token, plus GQA attention over the bounded v5 cache
+   (24 layers × 14 heads × 64 dims per cached row). At soft-float's ~30 ns per op natively, that is
+   seconds per token (*derived*). So the 1,096 corpus would take weeks on one core, and the reference
+   c4 VM is out of reach.
+3. **Exactness is order-dependent.** The 0.5B is exact only at fp32-ulp resolution, with a basin of
+   about 10 one-ulp weight changes (`project_05b_float_fragility`). A runtime with its own summation
+   order and exp must be re-gated token by token. onnxruntime's agreement does not carry over.
+   Matching torch's order, or proving margins, would be part of the job.
+
+**Bounded KV in the C runtime.** The runtime applies support selection and (D), not (Z) and not the
+capped-content rule. Programs past 2^24 positions on fp32 were not run through it.
+
+## 7. Proposed FEATURE_MATRIX rows
+
+| | **llmvm-qwen2.5-0.5b** | **llmvm-fp64** (frames) | **llmvm-fp32** (frames) |
+|---|---|---|---|
+| ONNX runtime in C4 C (checklist 7) | not built (§6) | not built (needs the binary64 kernel path, §6) | `c4onnx.c` reads the real `.onnx` (sparse initializers), 23 ops, soft binary32 (selfsim-l5b lib). Tokens == reference: every-40th 28/28 (dense rows); full 1096 __Q1096S__; reference c4 VM __REFVMS__ |
+| bundler, Python + C4 C (checklist 8) | not built | not built | one C file = runtime + `.onnx` + bytecode. C4-C bundler == Python bundler byte for byte (also on the reference VM). Bundles: tokens and exit == reference, __BUNDLES__ |
+| quine (checklist 9) | not built | not built | `quine.c` (962 KB; runtime + weights + bytecode). Native and reference-VM output == source. Printed by the frame network itself on GPU: __QGPUS__. Through the C4-C runtime: reduced-data gate only (§5) |
