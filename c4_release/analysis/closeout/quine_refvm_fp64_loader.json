@@ -1,0 +1,17 @@
+{
+ "mode": "refvm",
+ "source": "/tmp/c4onnx_quine_hp_fp64/quine.c",
+ "source_bytes": 766844,
+ "sha256": "396b78e44ef3e669b5ced306ea326bf5064c7d6c42d596a9710af8a128b2cf92",
+ "T_bytes": 71550,
+ "P_bytes": 217324,
+ "onnx_bytes": 214712,
+ "fingerprint": "94663906258839c4",
+ "printer_instructions": 322,
+ "data_rows": 288882,
+ "output_equals_source": true,
+ "out_bytes": 766844,
+ "n_code": 25381,
+ "vm_s": 15.9,
+ "s": 18.0
+}
