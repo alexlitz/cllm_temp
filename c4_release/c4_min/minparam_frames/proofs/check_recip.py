@@ -50,8 +50,14 @@ def main():
     ap.add_argument("--doom", action="store_true", help="the Doom variant (FRAMES_DOOM.md)")
     ap.add_argument("--in-wrap", action="store_true",
                     help="with --io --unbounded: the opt-in input-row index wrap (in_wrap=True)")
+    ap.add_argument("--kind", default="fp64", choices=["fp64", "mixed"],
+                    help="mixed: the llmvm-mixed frame build's own reciprocal cells (fp64 islands; "
+                         "docs/LLMVM_MIXED.md); default fp64")
     args = ap.parse_args()
-    from c4_min.minparam_frames import fp64 as M
+    if args.kind == "mixed":
+        from c4_min.minparam_frames import mixed as M
+    else:
+        from c4_min.minparam_frames import fp64 as M
     if args.doom:
         spec = M.build(io="tool", signed_divmod=True, unbounded=True, fetch24=True, ext_io=True)
         print("build", spec.fingerprint()[:8], flush=True)
@@ -104,6 +110,12 @@ def main():
     msg = (f"stored-constant error {float(worst_const):.3e}, dot error {float(worst_dot):.3e}, "
            f"zero-nibble weight {float(z_max):.3e}, RECIP relative error <= {float(rel_recip):.3e}, "
            f"|a*RECIP - a/b| <= {float(err):.3e} < 0.5 for all a, b < 2^32; b = 0 -> Q0 = 0: {b0_ok}")
+    if args.kind == "mixed":
+        # the reciprocal cells must be fp64 cells under the mixed dtype plan (U above is 2^-53)
+        cp = M.cell_plan(spec)
+        bad = [u.name for u in pwl + [sink] if cp.get(u.name) != "fp64"]
+        assert not bad, ("reciprocal cells not fp64 in the plan", bad[:5])
+        msg = f"{args.kind} build {spec.fingerprint()[:8]} (reciprocal cells fp64 in mixed.cell_plan): " + msg
     print(("PROOF_RESULT: PROVEN " if ok else "PROOF_RESULT: REFUTED ") + msg)
     return 0 if ok else 1
 
