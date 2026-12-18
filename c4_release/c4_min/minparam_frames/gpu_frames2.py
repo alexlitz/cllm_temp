@@ -25,7 +25,7 @@ import torch
 
 from .batch import BatchRunner
 from .batch_u import _share_key
-from .gpu_frames import Cache, _hash_cols, SHIFT
+from .gpu_frames import Cache, _hash_cols, keyspace
 
 
 _EXT = None
@@ -372,15 +372,16 @@ class GpuFrameRunner2:
             if not bool((spos[1:][same] >= spos[:-1][same]).all()):
                 raise AssertionError("group entries not position-sorted")
         c0, hd0 = specs[0][0], specs[0][1]
-        comp = (gid << SHIFT) + spos
-        last = torch.searchsorted(comp, (gq << SHIFT) + r, right=True) - 1
+        base, sh = keyspace(spos, r, len(specs), c0.window)
+        comp = (gid << sh) + (spos - base)
+        last = torch.searchsorted(comp, (gq << sh) + (r - base), right=True) - 1
         lc = last.clamp(min=0)
         ok = (last >= 0) & (gid[lc] == gq)
         if not bool(ok.any()):
             return []
         last = lc[ok]; q = q[ok]; r = r[ok]; gq_ok = gq[ok]; qrow = qrow[ok]
         if c0.window is not None:
-            lo = torch.searchsorted(comp, (gid[last] << SHIFT) + (spos[last] - c0.window))
+            lo = torch.searchsorted(comp, (gid[last] << sh) + (spos[last] - c0.window - base))
             W = int((last - lo).max().item()) + 1
         else:
             W = 1
@@ -446,6 +447,7 @@ def _install():
     GpuFrameRunner2.load_cpu_runner = GpuFrameRunner.load_cpu_runner
     GpuFrameRunner2._lookup = GpuFrameRunner._lookup
     GpuFrameRunner2._groups = GpuFrameRunner._groups
+    GpuFrameRunner2._keys = GpuFrameRunner._keys
 
 
 _install()

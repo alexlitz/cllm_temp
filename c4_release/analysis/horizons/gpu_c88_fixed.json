@@ -1,0 +1,1097 @@
+{
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:0\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:0",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 841,
+  "first_pos": 0,
+  "last_pos": 1140,
+  "fingerprint": "67c15c67",
+  "seconds": 1.0
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:1\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:1",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 841,
+  "first_pos": 0,
+  "last_pos": 1140,
+  "fingerprint": "67c15c67",
+  "seconds": 0.5
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:2\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:2",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 176,
+  "first_pos": 0,
+  "last_pos": 251,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:3\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:3",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 176,
+  "first_pos": 0,
+  "last_pos": 251,
+  "fingerprint": "67c15c67",
+  "seconds": 0.2
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:4\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:4",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 246,
+  "first_pos": 0,
+  "last_pos": 393,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:5\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:5",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 246,
+  "first_pos": 0,
+  "last_pos": 393,
+  "fingerprint": "67c15c67",
+  "seconds": 0.3
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:6\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:6",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 176,
+  "first_pos": 0,
+  "last_pos": 251,
+  "fingerprint": "67c15c67",
+  "seconds": 0.2
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:7\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:7",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 176,
+  "first_pos": 0,
+  "last_pos": 251,
+  "fingerprint": "67c15c67",
+  "seconds": 0.3
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:8\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:8",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 176,
+  "first_pos": 0,
+  "last_pos": 251,
+  "fingerprint": "67c15c67",
+  "seconds": 0.2
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:9\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:9",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 176,
+  "first_pos": 0,
+  "last_pos": 251,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:10\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:10",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 176,
+  "first_pos": 0,
+  "last_pos": 251,
+  "fingerprint": "67c15c67",
+  "seconds": 0.3
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:11\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:11",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 176,
+  "first_pos": 0,
+  "last_pos": 251,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:12\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:12",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 141,
+  "first_pos": 0,
+  "last_pos": 224,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:13\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:13",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 141,
+  "first_pos": 0,
+  "last_pos": 224,
+  "fingerprint": "67c15c67",
+  "seconds": 0.3
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:14\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:14",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 71,
+  "first_pos": 0,
+  "last_pos": 122,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:15\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:15",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 71,
+  "first_pos": 0,
+  "last_pos": 122,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:16\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:16",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 526,
+  "first_pos": 0,
+  "last_pos": 769,
+  "fingerprint": "67c15c67",
+  "seconds": 0.3
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:17\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:17",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 526,
+  "first_pos": 0,
+  "last_pos": 769,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:18\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:18",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 176,
+  "first_pos": 0,
+  "last_pos": 251,
+  "fingerprint": "67c15c67",
+  "seconds": 0.3
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:19\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:19",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 176,
+  "first_pos": 0,
+  "last_pos": 251,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:20\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:20",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 71,
+  "first_pos": 0,
+  "last_pos": 122,
+  "fingerprint": "67c15c67",
+  "seconds": 0.3
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:21\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:21",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 71,
+  "first_pos": 0,
+  "last_pos": 122,
+  "fingerprint": "67c15c67",
+  "seconds": 0.3
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:22\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:22",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 176,
+  "first_pos": 0,
+  "last_pos": 251,
+  "fingerprint": "67c15c67",
+  "seconds": 0.3
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:23\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:23",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 176,
+  "first_pos": 0,
+  "last_pos": 251,
+  "fingerprint": "67c15c67",
+  "seconds": 0.3
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:24\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:24",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 281,
+  "first_pos": 0,
+  "last_pos": 380,
+  "fingerprint": "67c15c67",
+  "seconds": 0.2
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:25\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:25",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 281,
+  "first_pos": 0,
+  "last_pos": 380,
+  "fingerprint": "67c15c67",
+  "seconds": 0.5
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:26\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:26",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 281,
+  "first_pos": 0,
+  "last_pos": 380,
+  "fingerprint": "67c15c67",
+  "seconds": 0.2
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:27\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:27",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 281,
+  "first_pos": 0,
+  "last_pos": 380,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:28\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:28",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 281,
+  "first_pos": 0,
+  "last_pos": 380,
+  "fingerprint": "67c15c67",
+  "seconds": 0.5
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:29\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:29",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 281,
+  "first_pos": 0,
+  "last_pos": 380,
+  "fingerprint": "67c15c67",
+  "seconds": 0.3
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:30\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:30",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 281,
+  "first_pos": 0,
+  "last_pos": 380,
+  "fingerprint": "67c15c67",
+  "seconds": 0.3
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:31\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:31",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 281,
+  "first_pos": 0,
+  "last_pos": 380,
+  "fingerprint": "67c15c67",
+  "seconds": 0.2
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:32\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:32",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 596,
+  "first_pos": 0,
+  "last_pos": 783,
+  "fingerprint": "67c15c67",
+  "seconds": 0.5
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:33\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:33",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 596,
+  "first_pos": 0,
+  "last_pos": 783,
+  "fingerprint": "67c15c67",
+  "seconds": 0.3
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:34\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:34",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 386,
+  "first_pos": 0,
+  "last_pos": 525,
+  "fingerprint": "67c15c67",
+  "seconds": 0.3
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:35\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:35",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 386,
+  "first_pos": 0,
+  "last_pos": 525,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:36\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:36",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 701,
+  "first_pos": 0,
+  "last_pos": 936,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:37\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:37",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 701,
+  "first_pos": 0,
+  "last_pos": 936,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:38\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:38",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 701,
+  "first_pos": 0,
+  "last_pos": 936,
+  "fingerprint": "67c15c67",
+  "seconds": 0.5
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:39\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:39",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 701,
+  "first_pos": 0,
+  "last_pos": 936,
+  "fingerprint": "67c15c67",
+  "seconds": 0.3
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:40\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:40",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 596,
+  "first_pos": 0,
+  "last_pos": 783,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:41\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:41",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 596,
+  "first_pos": 0,
+  "last_pos": 783,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:42\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:42",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 526,
+  "first_pos": 0,
+  "last_pos": 697,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:43\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:43",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 526,
+  "first_pos": 0,
+  "last_pos": 697,
+  "fingerprint": "67c15c67",
+  "seconds": 0.3
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:44\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:44",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 5216,
+  "first_pos": 0,
+  "last_pos": 5579,
+  "fingerprint": "67c15c67",
+  "seconds": 0.5
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:45\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:45",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 2486,
+  "first_pos": 0,
+  "last_pos": 2849,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:46\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:46",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 246,
+  "first_pos": 0,
+  "last_pos": 353,
+  "fingerprint": "67c15c67",
+  "seconds": 0.2
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:47\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:47",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 246,
+  "first_pos": 0,
+  "last_pos": 353,
+  "fingerprint": "67c15c67",
+  "seconds": 0.3
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:48\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:48",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 246,
+  "first_pos": 0,
+  "last_pos": 353,
+  "fingerprint": "67c15c67",
+  "seconds": 0.3
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:49\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:49",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 246,
+  "first_pos": 0,
+  "last_pos": 353,
+  "fingerprint": "67c15c67",
+  "seconds": 0.2
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:50\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:50",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 246,
+  "first_pos": 0,
+  "last_pos": 353,
+  "fingerprint": "67c15c67",
+  "seconds": 0.2
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:51\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:51",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 246,
+  "first_pos": 0,
+  "last_pos": 353,
+  "fingerprint": "67c15c67",
+  "seconds": 0.3
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:52\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:52",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 491,
+  "first_pos": 0,
+  "last_pos": 670,
+  "fingerprint": "67c15c67",
+  "seconds": 0.3
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:53\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:53",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 491,
+  "first_pos": 0,
+  "last_pos": 670,
+  "fingerprint": "67c15c67",
+  "seconds": 0.3
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:54\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:54",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 5776,
+  "first_pos": 0,
+  "last_pos": 6019,
+  "fingerprint": "67c15c67",
+  "seconds": 0.5
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:55\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:55",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 2626,
+  "first_pos": 0,
+  "last_pos": 2869,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:56\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:56",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 8716,
+  "first_pos": 0,
+  "last_pos": 9055,
+  "fingerprint": "67c15c67",
+  "seconds": 1.0
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:57\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:57",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 7106,
+  "first_pos": 0,
+  "last_pos": 7445,
+  "fingerprint": "67c15c67",
+  "seconds": 0.8
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:58\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:58",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 2276,
+  "first_pos": 0,
+  "last_pos": 2615,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:59\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:59",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 7106,
+  "first_pos": 0,
+  "last_pos": 7445,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:60\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:60",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 15786,
+  "first_pos": 0,
+  "last_pos": 16133,
+  "fingerprint": "67c15c67",
+  "seconds": 1.1
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:61\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:61",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 14946,
+  "first_pos": 0,
+  "last_pos": 15293,
+  "fingerprint": "67c15c67",
+  "seconds": 1.1
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:62\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:62",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 176,
+  "first_pos": 0,
+  "last_pos": 251,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:63\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:63",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 176,
+  "first_pos": 0,
+  "last_pos": 251,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:64\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:64",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 176,
+  "first_pos": 0,
+  "last_pos": 251,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:65\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:65",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 176,
+  "first_pos": 0,
+  "last_pos": 251,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:66\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:66",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 1086,
+  "first_pos": 0,
+  "last_pos": 1329,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:67\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:67",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 1086,
+  "first_pos": 0,
+  "last_pos": 1329,
+  "fingerprint": "67c15c67",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:68\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:68",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 1366,
+  "first_pos": 0,
+  "last_pos": 1665,
+  "fingerprint": "67c15c67",
+  "seconds": 0.2
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:69\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:69",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 1366,
+  "first_pos": 0,
+  "last_pos": 1665,
+  "fingerprint": "67c15c67",
+  "seconds": 0.5
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:70\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:70",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 561,
+  "first_pos": 0,
+  "last_pos": 844,
+  "fingerprint": "67c15c67",
+  "seconds": 0.3
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:71\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:71",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 561,
+  "first_pos": 0,
+  "last_pos": 844,
+  "fingerprint": "67c15c67",
+  "seconds": 0.5
+ },
+ "{\"build\": \"fp64-b\", \"prog\": \"c88:72\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-b",
+   "prog": "c88:72",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 1856,
+  "first_pos": 0,
+  "last_pos": 2195,
+  "fingerprint": "67c15c67",
+  "seconds": 0.3
+ }
+}

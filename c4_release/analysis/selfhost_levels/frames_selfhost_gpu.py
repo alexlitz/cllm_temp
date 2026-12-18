@@ -161,54 +161,10 @@ def make_runner(net, dev, unbounded, check):
     return Runner(net, dev=dev, evict=unbounded, check=check)
 
 
-def lookup_capped(self, c, hd, q, r, cpos, cK, cV, SHIFT):
-    """gpu_frames._lookup for a capped content head with the CPU evaluator's rule: past
-    dcap - window from the latest candidate the window argument does not hold, so every cached
-    entry with the key is used (core.Runner._window / batch.BatchRunner._attn)."""
-    from c4_min.minparam_frames.gpu_frames import _hash_cols
-    memo = self._memo.get(id(c))
-    if memo is None:
-        spos, sK, sV, shk = c.combined(cpos, cK, cV)
-        grp = self._groups(c, spos, shk, cpos.shape[0] == 0) if spos.shape[0] else None
-        memo = self._memo[id(c)] = (spos, sK, sV, shk, grp)
-    spos, sK, sV, shk, grp = memo
-    if spos.shape[0] == 0:
-        return None, None
-    dev = q.device
-    gid, ghash, comp = grp
-    qa = q[:, hd["cam_q"]] * hd["qscale"]
-    qh = _hash_cols(qa)
-    gq = torch.searchsorted(ghash, qh)
-    gq_c = gq.clamp(max=ghash.shape[0] - 1)
-    hit = ghash[gq_c] == qh
-    last = torch.searchsorted(comp, (gq_c << SHIFT) + r, right=True) - 1
-    lc = last.clamp(min=0)
-    ok = hit & (last >= 0) & (gid[lc] == gq_c)
-    okk = ok & (sK[lc][:, c.cam_dims] == qa).all(dim=1)
-    if not bool(torch.equal(okk, ok)):
-        raise AssertionError("cam hash collision")
-    if not bool(ok.any()):
-        return None, ok
-    last = lc[ok]
-    q = q[ok]
-    r = r[ok]
-    past = (r - spos[last]) > (c.dcap - c.window)
-    lo_w = torch.searchsorted(comp, (gid[last] << SHIFT) + (spos[last] - c.window))
-    lo_g = torch.searchsorted(comp, gid[last] << SHIFT)
-    lo = torch.where(past, lo_g, lo_w)
-    W = int((last - lo).max().item()) + 1
-    offs = torch.arange(W - 1, -1, -1, device=dev)
-    idx = last.unsqueeze(1) - offs.unsqueeze(0)
-    idc = idx.clamp(min=0)
-    valid = (idx >= lo.unsqueeze(1)) & (idx >= 0) & (gid[idc] == gid[last].unsqueeze(1))
-    d = torch.clamp(r.unsqueeze(1) - spos[idc], max=c.dcap)
-    logits = torch.einsum("nwd,nd->nw", sK[idc], q) - hd["rho"] * d.to(q.dtype)
-    logits = torch.where(valid, logits, torch.full_like(logits, float("-inf")))
-    m = torch.clamp(logits.max(dim=1).values, min=0.0)
-    e = torch.exp(logits - m.unsqueeze(1))
-    den = torch.exp(-m) + e.sum(dim=1)
-    out = torch.einsum("nw,nwd->nd", e / den.unsqueeze(1), sV[idc])
-    return out, ok
+def lookup_capped(self, c, hd, q, r, cpos, cK, cV, SHIFT=None):
+    """the shared, int64-safe implementation (gpu_frames.lookup_capped; docs/HORIZONS.md §3)"""
+    from c4_min.minparam_frames.gpu_frames import lookup_capped as L
+    return L(self, c, hd, q, r, cpos, cK, cV)
 
 
 def unique_caches(G):
