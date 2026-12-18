@@ -29,7 +29,7 @@ visibility, lemma RDO) and two looseness fixes (§4).
 * **The 16 `ogmul-cif-c88-short-*` INCONCLUSIVEs were not sizing.** Every job finished in time and
   memory; 36/79 programs failed: memory reads, plus a "cascade from position 41" that was a certifier
   bug (a tight bound skipped for streams > ~790 tokens), now fixed. Jobs are now per program. On
-  v5c+mul: __C88SHORT__.
+  v5c+mul: 67/79 PROVEN, 7 not (all the comparison-flag class), 5 long programs still queued.
 * **What remains:** a comparison-flag soft unit (NFLG at L8, ON at silu(20), read with gain 20,480): 5
   corpus88 programs fail at one position each. The research fix `cmp` (6 units) certifies them (§4.5).
 * **Recommendation (§5):** yes, a v5-family build with `mul` should become the next default, in the v5i
@@ -171,13 +171,13 @@ einsum fix). Weights 78075c1e. The set is the same 79 programs as the v4 jobs (�
 
 | | v4+mul a7339143, 16 shards (old certifier) | **v5c+mul 78075c1e, per program** |
 |---|---|---|
-| programs certified | 43/79 | **__C88OK__/79** |
+| programs certified | 43/79 | **67/79 PROVEN**; 7 not; 5 still queued (476, 726, 751, 775, 901: the longest) |
 | memory-read failures (expr_paren/expr_mul_div/expr_mod 196, if_var/edge_loop 336–337, func_min/max 257, var_mul/var_update, func_identity's 44 STK reads, …) | 20+ programs | **none** |
 | "cascade from position 41" (≥ 1,129 tokens) | 15 programs | none (certifier fix, §4.4) |
-| comparison-flag class (one or two positions, margin ≈ −2.8e7) | (counted above) | __C88CMP__ |
+| comparison-flag class (one or two positions, margin ≈ −2.8e7) | (counted above) | **7**: 376 (111), 700/701 (356), 675/676 (461), 725 (846, 1511), 525 (496, 1301) |
 
 Every v4 memory-read failure that has finished on v5c+mul certifies: of the 36 programs v4+mul did not
-certify, __C88NEW__ certify on v5c+mul. The failures left are all the comparison-flag class of §4.5
+certify, 24 certify on v5c+mul (7 are the comparison class, 5 are queued). The failures left are all the comparison-flag class of §4.5
 (trace of if_lt_1 and rec_factorial_0; the others have the same −2.8e7 margin signature).
 
 ### 4.4 Why the 16 `ogmul-cif-c88-short-*` jobs (v4 + mul) all ended INCONCLUSIVE
@@ -228,11 +228,18 @@ reads.
   `build(..., fixes=('mul', 'cmp'))`): the six L8 NFLG units are rewritten in their slots as the MUL_EN
   predicate, P·(OPB[op] + MID[AX] − 1.5) at P = 512, down 1/256: NFLG ∈ {0, 1} exactly. 6 units, 30
   entries; nothing else changes.
-* **v5c+mul+cmp**, state-dict sha256 `33e904b6a8b342632a25162512badefddd376c2db2f67ab6f47c0904bb5ced38`
-  (864,499 non-zeros): if_lt_1 and rec_factorial_0 **certify** (CIF, RDO at the proof's E; local runs);
-  corpus88 gate 88/88 (lean CPU). Queue: NFLG exactness proof `v5mul-v5cc-cmp-enable`, the v5 proofs on
-  these weights, CIF of the five programs (`v5mul-v5cc-cif-c88fail`), divgate CIF; GPU: corpus 1,096,
-  464, jump 12M, fresh 5,200 (§2).
+* **Results on the research builds** (every token vs the reference; eviction + speculation):
+
+| | v5c+mul+cmp `33e904b6…` | v5i+mul+cmp `7621d7b1…` (signed) |
+|---|---|---|
+| proofs (queue) | **24/24 PROVEN**: provenance, MUL order-free, readouts 8/8, memcam, selector bank 12/12 (N < 12,582,912), `v5mul-v5cc-cmp-enable` (NFLG exact, all 6 units × {0,1}², every fp32 order) | **29/29 PROVEN**: provenance, MUL order-free, readouts 8/8, memcam, selector bank 16/16 (N < 2^24), cmp-enable, L0 g0 veto (base v5h+mul+cmp `66117340…`) |
+| CIF, the 7 programs that fail on v5c+mul | **6/6 so far PROVEN**: `v5mul-v5cc-cif-c88fail` (376, 700, 701, 675, 676: 2,770 positions) and 725 (local run, RDO from the PROVEN v5cc readout jobs, 1,856 positions); 525 __CC525__ | — |
+| CIF divide gate (34 programs) | **PROVEN** `v5mul-v5cc-cif-divgate` (6,089 positions) | — |
+| corpus 1,096 | **1,096/1,096** (2,819,436 tokens) GPU | **1,096/1,096** GPU |
+| DIV/MOD 464 / fresh 5,200 / edge 20,402 | **464/464, 5,200/5,200**, edge not run | **464/464**, __NFRESH__ |
+| jump | 12M shard 0: **92/92** | 16.7M shard 0: __NJUMP__ |
+| teacher-forced MUL | **482/482** (85,147 positions) | — |
+| corpus88 (CPU) / I/O | 88/88 | 88/88; I/O asm + argv 6/6 |
 
 ## 5. Should v5+mul become the next default version?
 
