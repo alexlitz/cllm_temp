@@ -18,7 +18,7 @@ import torch
 
 from . import isa
 from . import compiler32 as C
-from .abi import (CompilerABINeuralIO, _install_compiler_abi, tag_syscalls, _argv_data,
+from .abi import (CompilerABINeuralIO, _install_compiler_abi, tag_syscalls, _argv_data, layout_above_data,
                   ref_trace_compiler_abi, DATA_BASE, STACK_TOP, _BRANCH_OPS, _MASK32)
 from .fp64_whole import Fp64WholeFullISAVM
 
@@ -31,19 +31,22 @@ class RunResult:
     halted: bool
 
 
-def compile_c(source: str, argv: Optional[Sequence[str]] = None):
+def compile_c(source: str, argv: Optional[Sequence[str]] = None, argv_base: Optional[int] = None):
     """C source -> (code: [isa.Instr], mem_init: {addr: value}).
 
     Same steps as the research driver: compile (stdlib linked on demand), fold each
     syscall's argc into its imm, lay out the data segment and argv, and prepend the
-    ``main(argc, argv)`` startup prologue."""
+    ``main(argc, argv)`` startup prologue.  ``argv_base``: where argv goes (default
+    abi.ARGV_BASE = 0x18000; see abi.layout_above_data for large data segments)."""
     bytecode, data = C.compile_c(source, link_stdlib=True)
     ops = [int(w) & 0xFF for w in bytecode]
     imms = [int(w) >> 8 for w in bytecode]
     code = tag_syscalls(ops, imms, len(ops))
     mem_init: Dict[int, int] = {DATA_BASE + i: int(b) & 0xFF for i, b in enumerate(data or [])}
     argv_bytes = [a.encode() if isinstance(a, str) else a for a in (argv or ["a.out"])]
-    argv_mem, argv_arr_ptr, argc = _argv_data(argv_bytes)
+    argv_mem, argv_arr_ptr, argc = _argv_data(argv_bytes, argv_base)
+    if argv_base is not None:
+        assert DATA_BASE + len(data or []) <= argv_base, "argv_base inside the data segment"
     mem_init.update(argv_mem)
     pro = [isa.Instr(int(isa.IMM), argc & _MASK32), isa.Instr(int(isa.PSH), 0),
            isa.Instr(int(isa.IMM), argv_arr_ptr & _MASK32), isa.Instr(int(isa.PSH), 0)]
@@ -72,11 +75,20 @@ def run_c(source: str, stdin: bytes = b"", argv: Optional[Sequence[str]] = None,
 
 
 def reference_run_c(source: str, stdin: bytes = b"", argv: Optional[Sequence[str]] = None,
-                    max_steps: int = 2_000_000) -> RunResult:
-    """Same bytecode on the plain Python c4 interpreter (the correctness oracle)."""
-    code, mem_init = compile_c(source, argv)
+                    max_steps: int = 2_000_000, layout: str = "default") -> RunResult:
+    """Same bytecode on the plain Python c4 interpreter (the correctness oracle).
+    layout="above_data": argv and the heap above the data segment (abi.layout_above_data),
+    for programs with a data segment over 32 KB; "default" is the historical layout."""
+    heap, argv_base = None, None
+    if layout == "above_data":
+        _bc, _data = C.compile_c(source, link_stdlib=True)
+        lay = layout_above_data(len(_data or []))
+        heap, argv_base = lay["heap"], lay["argv_base"]
+    elif layout != "default":
+        raise ValueError(layout)
+    code, mem_init = compile_c(source, argv, argv_base=argv_base)
     regs, _mem, runner = ref_trace_compiler_abi(code, max_steps, stdin, mem_init,
-                                                sp_init=STACK_TOP)
+                                                sp_init=STACK_TOP, heap=heap)
     return RunResult(stdout=bytes(runner.stdout), exit_code=regs["ax"] & _MASK32,
                      steps=regs.get("steps", -1), halted=True)
 

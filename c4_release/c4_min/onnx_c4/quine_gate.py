@@ -33,12 +33,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["native", "refvm", "cmodel"])
     ap.add_argument("--work", type=Path, default=Path("/tmp/c4onnx_quine"))
+    ap.add_argument("--kind", default="fp32", choices=["fp32", "fp64"])
     ap.add_argument("--mini", type=int, default=40, help="cmodel: size of the reduced T' / P'")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
     a.work.mkdir(parents=True, exist_ok=True)
     src_path = a.work / "quine.c"
-    info, code, data = Q.build(src_path, a.work / "fp32_neural.onnx")
+    info, code, data = Q.build(src_path, a.work / f"{a.kind}_neural.onnx", kind=a.kind)
     src = src_path.read_bytes()
     rep = dict(mode=a.mode, **{k: (str(v) if isinstance(v, Path) else v) for k, v in info.items()})
     t0 = time.time()
@@ -51,7 +52,7 @@ def main():
         ok = rep["output_equals_source"]
     elif a.mode == "refvm":
         from c4_min.onnx_c4.refvm_run import ref_run
-        r = ref_run(src.decode("latin-1"), b"", ["quine", "n"], 10 ** 10, argv_base=0x300000)
+        r = ref_run(src.decode("latin-1"), b"", ["quine", "n"], 10 ** 10, layout="above_data")
         rep.update(output_equals_source=r["stdout"] == src, out_bytes=len(r["stdout"]),
                    n_code=r["n_code"], vm_s=r["s"])
         ok = rep["output_equals_source"]
@@ -70,7 +71,7 @@ def main():
         ref = O.run(code, "neural", IO.data_tokens(list(data2)), None, max_steps=10 ** 7)
         want = [t - B_VBASE for t in ref["tokens"]]
         exe = B.build_native()
-        pl = B.payload((a.work / "fp32_neural.onnx").read_bytes(), code,
+        pl = B.payload((a.work / f"{a.kind}_neural.onnx").read_bytes(), code,
                        B.F_TOKENS | B.F_IO | B.F_SELECT, len(want) + 35, data=data2)
         t1 = time.time()
         rc, out, err = B.run_native(exe, pl)

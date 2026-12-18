@@ -43,6 +43,7 @@ HBLOCK = 1 << 20
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dev", default="cuda:1")
+    ap.add_argument("--kind", default="fp32", choices=["fp32", "fp64"])
     ap.add_argument("--chunk", type=int, default=350_000)
     ap.add_argument("--prefill-chunk", type=int, default=65_536)
     ap.add_argument("--need-gib", type=float, default=7.0)
@@ -63,10 +64,10 @@ def main():
     from c4_min.onnx_c4 import quine as Q
     VB = C.VBASE
     a.work.mkdir(parents=True, exist_ok=True)
-    info, code, data = Q.build(a.work / "quine.c", a.work / "fp32_neural.onnx")
+    info, code, data = Q.build(a.work / "quine.c", a.work / f"{a.kind}_neural.onnx", kind=a.kind)
     src = (a.work / "quine.c").read_bytes()
     inp = IO.data_tokens(list(data))
-    spec, net = get_io_net("fp32", "neural", True)
+    spec, net = get_io_net(a.kind, "neural", True)
     fp = spec.fingerprint()
     assert fp[:16] == info["fingerprint"], (fp, info["fingerprint"])
     prompt = build_prompt_any(code, inp)
@@ -212,7 +213,7 @@ def main():
     a.out.write_text(json.dumps(rep, indent=1))
     print(json.dumps(rep), flush=True)
     print(("PROOF_RESULT: PROVEN " if ok else "PROOF_RESULT: REFUTED ") +
-          f"quine printed by the fp32 neural-I/O frame network {fp[:8]} on GPU: {state['n']:,} tokens == reference, "
+          f"quine printed by the {a.kind} neural-I/O frame network {fp[:8]} on GPU: {state['n']:,} tokens == reference, "
           f"output {len(out):,} B == quine.c {rep['output_equals_source']}; {rep['seconds']} s, {rep['tok_per_s']} tok/s")
     return 0 if ok else 1
 

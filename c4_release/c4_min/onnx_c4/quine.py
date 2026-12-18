@@ -94,9 +94,9 @@ def printer_code():
     return [isa.Instr(i.op, 0) if i.op == isa.PRTF else i for i in code]
 
 
-def build(out: Path, model: Path | None = None):
-    model = model or Path("/tmp/c4onnx_fp32_neural.onnx")
-    spec, net, info = B.export_model("fp32", "neural", model)
+def build(out: Path, model: Path | None = None, kind: str = "fp32"):
+    model = model or Path(f"/tmp/c4onnx_{kind}_neural.onnx")
+    spec, net, info = B.export_model(kind, "neural", model)
     code = printer_code()
     P = B.payload(model.read_bytes(), code, B.F_IO | B.F_VISIBLE | B.F_SELECT, 0x7FFFFFFF)
     q = QPART.replace("@N@", str(len(P)))
@@ -115,8 +115,9 @@ def build(out: Path, model: Path | None = None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--kind", default="fp32", choices=["fp32", "fp64"])
     a = ap.parse_args()
-    info, code, data = build(a.out)
+    info, code, data = build(a.out, kind=a.kind)
     print(info)
 
 

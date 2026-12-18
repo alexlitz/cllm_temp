@@ -228,3 +228,27 @@ the code and loader are otherwise identical.
 The bundles' `main` mallocs, so a **bundle** run on the reference VM would collide with the heap at
 0x30000. That was not run: only the bundler ran on the reference VM. The runtime-on-reference-VM job
 feeds the model on stdin, so its data segment is small.
+
+## 8. Status update (2026-12-18)
+
+*[draft — AI-written, pending review]*
+
+| item | fp32 frame net | fp64 frame net |
+|---|---|---|
+| C4-C runtime, corpus 1096 | queue shards 0–3 **1,090/1,090 PROVEN** (1,899,840 tokens); the 6 streams over 100K tokens: `obq-c4onnx-fp32-sel-c1096-long6` running | binary64 path in `c4onnx.c` (fe_* layer, W words per element). Spot checks: tokens == reference == onnxruntime. Shards `obq-c4onnx-fp64-sel-c1096-{0..3}of4` queued/running |
+| C4-C runtime after the soft-float update (minflop-canonical 3af65844) | every-40th 28/28 (31,738 tokens); 5,216-token stream PASS (13.3 s) | — |
+| runtime on the reference c4 VM | `obq-c4onnx-refvm-fp32-100000` running | — |
+| bundlers (110 programs) | **110/110 PROVEN** | **110/110 PROVEN** (`obq-bundlers-fp64-every10`) |
+| bundle on the reference VM | `obq-bundle-refvm-fp32-100000` queued; uses the package's new opt-in `layout="above_data"` (see below) | — |
+| quine, native + reference VM | PASS; queue rerun `obq-quine-refvm-native-mode-r2` **PROVEN** | PASS (766,844 B, sha256 `396b78e4…`) |
+| quine printed by the network on GPU | **PASS**, 826,677,006 tokens, 3,322 s | **PASS**: 691,136,706 tokens == reference, output == quine.c, 2,714 s, 254,657 tok/s, net `94663906` |
+
+**Loader option** (`c4vm_minflop`):
+
+- `abi.layout_above_data(n_data)` puts argv just above the data segment, and the bump cell and heap
+  at 0x1000000, above the stack top.
+- It is reachable through `api.compile_c(argv_base=…)`, `abi.ref_trace_compiler_abi(heap=…)` and
+  `api.reference_run_c(layout="above_data")`.
+- The default is unchanged, and the machine (`vm_fullisa`) keeps its fixed heap.
+- SHA256SUMS was updated for `abi.py` and `api.py`. `handwritten/api.py` is a separate copy and is
+  unchanged.

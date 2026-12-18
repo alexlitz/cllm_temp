@@ -35,15 +35,58 @@
 #include <unistd.h>
 #include <fcntl.h>
 
-/* IEEE binary32 arithmetic: the shared soft-float library c4_min/selfsim_l5b/softfloat.c + exp64.c
- * (f32_add / f32_sub / f32_mul / f32_div / f32_from_int / f32_isnan / exp32), concatenated in front
- * of this file by build.py.  Only the ordering key below is local. */
-int F_SIGN; int F_INF; int F_NINF; int F_ONE; int *EXP_T;
+/* Float arithmetic: the shared soft-float library c4_min/selfsim_l5b/softfloat.c + exp64.c, concatenated
+ * in front of this file by build.py.  A graph's float tensors are all binary32 (FD = 0, one word per
+ * element) or all binary64 (FD = 1, two words per element: low word, high word).  The fe_* layer
+ * below operates on element pointers; W = 1 + FD words per float element.
+ * binary32: f32_add / f32_sub / f32_mul / f32_div / f32_from_int, exp32 = (float) exp64((double) x).
+ * binary64: f64_add / f64_sub / f64_mul / f64_div / f64_from_int / f64_lt, exp64 (fdlibm e_exp).
+ * sigmoid(x) = 1 / (1 + exp(-x)) in the graph's precision. */
+int F_SIGN; int F_INF; int F_NINF; int F_ONE; int *EXP_T; int FD; int W; int *FT; int *FONE;
 
-int f_key(int a) { if (a < 0) return -(a & ~F_SIGN); return a; }   /* total order, -0 == +0 */
-int f_isnan(int a) { return f32_isnan(a); }
-int f_exp(int x) { return exp32(x, EXP_T); }
-int f_sigmoid(int x) { return f32_div(F_ONE, f32_add(F_ONE, exp32(x ^ F_SIGN, EXP_T))); }
+int f_key(int a) { if (a < 0) return -(a & ~F_SIGN); return a; }   /* binary32 total order, -0 == +0 */
+
+int fe_iszero(int *a) {
+  if (FD) return a[0] == 0 && (a[1] & ~F_SIGN) == 0;
+  return (a[0] & ~F_SIGN) == 0;
+}
+int fe_copy(int *r, int *a) { r[0] = a[0]; if (FD) r[1] = a[1]; return 0; }
+int fe_zero(int *r) { r[0] = 0; if (FD) r[1] = 0; return 0; }
+int fe_ninf(int *r) { if (FD) { r[0] = 0; r[1] = -1048576; } else r[0] = F_NINF; return 0; }  /* 0xFFF00000 */
+int fe_ge(int *a, int *b) {         /* a >= b (no NaNs in these graphs) */
+  if (FD) return !f64_lt(a, b);
+  return f_key(a[0]) >= f_key(b[0]);
+}
+int fe_gt(int *a, int *b) {
+  if (FD) return f64_lt(b, a);
+  return f_key(a[0]) > f_key(b[0]);
+}
+int fe_add(int *r, int *a, int *b) {
+  if (FD) { if (fe_iszero(b) && b[1] < 0) return fe_copy(r, a); return f64_add(r, a, b); }
+  if (b[0] == F_SIGN) r[0] = a[0];
+  else if (b[0] == 0 && a[0] != F_SIGN) r[0] = a[0];
+  else if (a[0] == F_SIGN) r[0] = b[0];
+  else if (a[0] == 0 && b[0] != F_SIGN) r[0] = b[0];
+  else r[0] = f32_add(a[0], b[0]);
+  return 0;
+}
+int fe_sub(int *r, int *a, int *b) { if (FD) return f64_sub(r, a, b); r[0] = f32_sub(a[0], b[0]); return 0; }
+int fe_mul(int *r, int *a, int *b) { if (FD) return f64_mul(r, a, b); r[0] = f32_mul(a[0], b[0]); return 0; }
+int fe_div(int *r, int *a, int *b) { if (FD) return f64_div(r, a, b); r[0] = f32_div(a[0], b[0]); return 0; }
+int fe_neg(int *r, int *a) { r[0] = a[0]; if (FD) r[1] = a[1] ^ F_SIGN; else r[0] = a[0] ^ F_SIGN; return 0; }
+int fe_exp(int *r, int *a) {
+  if (FD) { FT[0] = a[0]; FT[1] = a[1]; exp64(FT + 2, FT, EXP_T); r[0] = FT[2]; r[1] = FT[3]; return 0; }
+  r[0] = exp32(a[0], EXP_T); return 0;
+}
+int fe_sig(int *r, int *a) {        /* 1 / (1 + exp(-x)) */
+  fe_neg(FT + 4, a); fe_exp(FT + 6, FT + 4); fe_add(FT + 8, FONE, FT + 6); return fe_div(r, FONE, FT + 8);
+}
+int fe_relu(int *r, int *a) {
+  if (FD) { if (!f64_isnan(a) && a[1] >= 0 && !fe_iszero(a)) return fe_copy(r, a); return fe_zero(r); }
+  if (a[0] > 0 && !f32_isnan(a[0])) r[0] = a[0]; else r[0] = 0;
+  return 0;
+}
+int fe_from_int(int *r, int i) { if (FD) return f64_from_int(r, i); r[0] = f32_from_int(i); return 0; }
 
 /* ------------------------------------------------------------------ input bytes ----- */
 char *IN; int IN_LEN;
@@ -225,11 +268,11 @@ int parse_tensor(int end, int want_t) {
   n = numel(t);
   if (T_RANK == 1 && n == 0) n = 0;
   if (T_RANK > 2) { printf("rank > 2 initializer\n"); exit(5); }
-  if (dt == TD) { printf("double tensors not supported in this build\n"); exit(5); }
-  d = malloc(4 * (n + 1));
+  d = malloc(8 * (n + 1));
   i = 0;
   while (i < n) {
     if (dt == TF) d[i] = rd_u32(rawp + 4 * i);
+    else if (dt == TD) { d[2 * i] = rd_u32(rawp + 8 * i); d[2 * i + 1] = rd_u32(rawp + 8 * i + 4); }
     else if (dt == TI) d[i] = i64_at(rawp + 8 * i);
     else if (dt == TB) d[i] = IN[rawp + i] & 255;
     else { printf("unsupported dtype %d\n", dt); exit(5); }
@@ -372,24 +415,8 @@ int parse_model(int start, int end) {
 }
 
 /* ------------------------------------------------------------------ kernels --------- */
-int is_zero(int a) { return (a & ~F_SIGN) == 0; }
-
-int fbin(int op, int a, int b) {
-  if (op == OP_ADD) {
-    if (b == F_SIGN) return a;
-    if (b == 0 && a != F_SIGN) return a;
-    if (a == F_SIGN) return b;
-    if (a == 0 && b != F_SIGN) return b;
-    return f32_add(a, b);
-  }
-  if (op == OP_SUB) return f32_sub(a, b);
-  if (op == OP_MUL) return f32_mul(a, b);
-  if (op == OP_DIV) return f32_div(a, b);
-  if (op == OP_MAX) { if (f_key(a) >= f_key(b)) return a; return b; }
-  if (op == OP_MIN) { if (f_key(a) <= f_key(b)) return a; return b; }
-  printf("bad float binary op\n"); exit(7);
-  return 0;
-}
+int ew(int t) { if (t_dtype[t] == TD) return 2; return 1; }      /* words per element */
+int isfl(int t) { return t_dtype[t] == TF || t_dtype[t] == TD; }
 
 int ibin(int op, int a, int b) {
   if (op == OP_ADD) return a + b;
@@ -403,8 +430,19 @@ int ibin(int op, int a, int b) {
   return 0;
 }
 
+int fbin(int op, int *r, int *a, int *b) {
+  if (op == OP_ADD) return fe_add(r, a, b);
+  if (op == OP_SUB) return fe_sub(r, a, b);
+  if (op == OP_MUL) return fe_mul(r, a, b);
+  if (op == OP_DIV) return fe_div(r, a, b);
+  if (op == OP_MAX) { if (fe_ge(a, b)) return fe_copy(r, a); return fe_copy(r, b); }
+  if (op == OP_MIN) { if (fe_ge(b, a)) return fe_copy(r, a); return fe_copy(r, b); }
+  printf("bad float binary op\n"); exit(7);
+  return 0;
+}
+
 int run_binary(int k, int a, int b, int o) {
-  int r0; int r1; int i; int j; int *A; int *B; int *O; int ai; int bj; int av; int bv; int isf; int op; int rk;
+  int r0; int r1; int i; int j; int *A; int *B; int *O; int ai; int bj; int isf; int op; int rk; int w; int wo;
   op = n_op[k];
   r0 = t_d0[a]; if (t_d0[b] > r0) r0 = t_d0[b];
   r1 = t_d1[a]; if (t_d1[b] > r1) r1 = t_d1[b];
@@ -412,19 +450,22 @@ int run_binary(int k, int a, int b, int o) {
   if (t_d1[a] == 0 || t_d1[b] == 0) r1 = 0;
   rk = t_rank[a]; if (t_rank[b] > rk) rk = t_rank[b];
   if (rk == 2) set_shape(o, 2, r0, r1); else if (rk == 1) set_shape(o, 1, r1, 0); else set_shape(o, 0, 0, 0);
-  isf = t_dtype[a] == TF;
+  isf = isfl(a); w = ew(a);
   if (op == OP_GE) t_dtype[o] = TB; else t_dtype[o] = t_dtype[a];
+  wo = ew(o);
   A = (int *)t_data[a]; B = (int *)t_data[b];
-  O = ar_alloc(r0 * r1 + 1); t_data[o] = (int)O;
+  O = ar_alloc(r0 * r1 * wo + 1); t_data[o] = (int)O;
   i = 0;
   while (i < r0) {
     j = 0;
     while (j < r1) {
       ai = 0; if (t_d0[a] > 1) ai = i * t_d1[a]; if (t_d1[a] > 1) ai = ai + j;
       bj = 0; if (t_d0[b] > 1) bj = i * t_d1[b]; if (t_d1[b] > 1) bj = bj + j;
-      av = A[ai]; bv = B[bj];
-      if (isf) { if (op == OP_GE) O[i * r1 + j] = f_key(av) >= f_key(bv); else O[i * r1 + j] = fbin(op, av, bv); }
-      else O[i * r1 + j] = ibin(op, av, bv);
+      if (isf) {
+        if (op == OP_GE) O[i * r1 + j] = fe_ge(A + ai * w, B + bj * w);
+        else fbin(op, O + (i * r1 + j) * w, A + ai * w, B + bj * w);
+      }
+      else O[i * r1 + j] = ibin(op, A[ai], B[bj]);
       j = j + 1;
     }
     i = i + 1;
@@ -432,47 +473,50 @@ int run_binary(int k, int a, int b, int o) {
 }
 
 int run_unary(int k, int a, int o) {
-  int n; int i; int *A; int *O; int op; int v;
+  int n; int i; int *A; int *O; int op; int w;
   op = n_op[k];
   t_rank[o] = t_rank[a]; t_d0[o] = t_d0[a]; t_d1[o] = t_d1[a]; t_dtype[o] = t_dtype[a];
   n = numel(a); A = (int *)t_data[a];
   if (op == OP_ID) { t_data[o] = (int)A; return 0; }
-  O = ar_alloc(n + 1); t_data[o] = (int)O;
   if (op == OP_CAST) {
-    if (n_to[k] != TF) { printf("Cast to %d unsupported\n", n_to[k]); exit(8); }
-    t_dtype[o] = TF;
-    i = 0; while (i < n) { if (t_dtype[a] == TF) O[i] = A[i]; else O[i] = f32_from_int(A[i]); i = i + 1; }
+    if (n_to[k] != TF && n_to[k] != TD) { printf("Cast to %d unsupported\n", n_to[k]); exit(8); }
+    if ((n_to[k] == TD) != FD) { printf("Cast to the other float width unsupported\n"); exit(8); }
+    t_dtype[o] = n_to[k];
+    O = ar_alloc(n * W + 1); t_data[o] = (int)O;
+    i = 0;
+    while (i < n) { if (isfl(a)) fe_copy(O + i * W, A + i * W); else fe_from_int(O + i * W, A[i]); i = i + 1; }
     return 0;
   }
+  w = ew(a);
+  O = ar_alloc(n * w + 1); t_data[o] = (int)O;
   i = 0;
   while (i < n) {
-    v = A[i];
-    if (op == OP_NEG) { if (t_dtype[a] == TF) O[i] = v ^ F_SIGN; else O[i] = -v; }
-    else if (op == OP_EXP) O[i] = f_exp(v);
-    else if (op == OP_SIG) O[i] = f_sigmoid(v);
-    else if (op == OP_RELU) { if (v > 0 && !f_isnan(v)) O[i] = v; else O[i] = 0; }
+    if (op == OP_NEG) { if (isfl(a)) fe_neg(O + i * w, A + i * w); else O[i] = -A[i]; }
+    else if (op == OP_EXP) fe_exp(O + i * w, A + i * w);
+    else if (op == OP_SIG) fe_sig(O + i * w, A + i * w);
+    else if (op == OP_RELU) fe_relu(O + i * w, A + i * w);
     else { printf("bad unary\n"); exit(8); }
     i = i + 1;
   }
 }
 
 int run_matmul(int a, int b, int o) {
-  int n; int kk; int m; int i; int j; int q; int *A; int *B; int *O; int av; int nz; int *SK; int *SJ; int *SV; int *row;
+  int n; int kk; int m; int i; int j; int q; int *A; int *B; int *O; int *av; int nz; int *SK; int *SJ; int *SV; int *row; int *P;
   n = t_d0[a]; kk = t_d1[a]; m = t_d1[b];
   if (t_rank[a] != 2 || t_rank[b] != 2 || t_d0[b] != kk) { printf("MatMul shape\n"); exit(9); }
-  set_shape(o, 2, n, m); t_dtype[o] = TF;
-  O = ar_alloc(n * m + 1); t_data[o] = (int)O;
-  A = (int *)t_data[a];
-  i = 0; while (i < n * m) { O[i] = 0; i = i + 1; }
+  set_shape(o, 2, n, m); t_dtype[o] = t_dtype[a];
+  O = ar_alloc(n * m * W + 1); t_data[o] = (int)O;
+  A = (int *)t_data[a]; P = FT + 10;
+  i = 0; while (i < n * m * W) { O[i] = 0; i = i + 1; }
   if (t_sp[b]) {
     SK = (int *)t_spk[b]; SJ = (int *)t_spj[b]; SV = (int *)t_spv[b]; nz = t_nnz[b];
     i = 0;
     while (i < n) {
-      row = O + i * m;
+      row = O + i * m * W;
       q = 0;
       while (q < nz) {
-        av = A[i * kk + SK[q]];
-        if (!is_zero(av)) row[SJ[q]] = fbin(OP_ADD, row[SJ[q]], f32_mul(av, SV[q]));
+        av = A + (i * kk + SK[q]) * W;
+        if (!fe_iszero(av)) { fe_mul(P, av, SV + q * W); fe_add(row + SJ[q] * W, row + SJ[q] * W, P); }
         q = q + 1;
       }
       i = i + 1;
@@ -484,10 +528,10 @@ int run_matmul(int a, int b, int o) {
   while (i < n) {
     q = 0;
     while (q < kk) {
-      av = A[i * kk + q];
-      if (!is_zero(av)) {
+      av = A + (i * kk + q) * W;
+      if (!fe_iszero(av)) {
         j = 0;
-        while (j < m) { O[i * m + j] = fbin(OP_ADD, O[i * m + j], f32_mul(av, B[q * m + j])); j = j + 1; }
+        while (j < m) { fe_mul(P, av, B + (q * m + j) * W); fe_add(O + (i * m + j) * W, O + (i * m + j) * W, P); j = j + 1; }
       }
       q = q + 1;
     }
@@ -495,64 +539,67 @@ int run_matmul(int a, int b, int o) {
   }
 }
 
+int cpy(int *d, int *s, int n) { int i; i = 0; while (i < n) { d[i] = s[i]; i = i + 1; } return 0; }
+
 int run_transpose(int a, int o) {
-  int i; int j; int r; int c; int *A; int *O;
-  r = t_d0[a]; c = t_d1[a];
+  int i; int j; int r; int c; int *A; int *O; int w;
+  r = t_d0[a]; c = t_d1[a]; w = ew(a);
   set_shape(o, 2, c, r); t_dtype[o] = t_dtype[a];
-  A = (int *)t_data[a]; O = ar_alloc(r * c + 1); t_data[o] = (int)O;
-  i = 0; while (i < r) { j = 0; while (j < c) { O[j * r + i] = A[i * c + j]; j = j + 1; } i = i + 1; }
+  A = (int *)t_data[a]; O = ar_alloc(r * c * w + 1); t_data[o] = (int)O;
+  i = 0; while (i < r) { j = 0; while (j < c) { cpy(O + (j * r + i) * w, A + (i * c + j) * w, w); j = j + 1; } i = i + 1; }
 }
 
 int run_gather(int k, int a, int b, int o) {
-  int ni; int i; int j; int c; int r; int *A; int *I; int *O; int q; int *SK; int *SJ; int *SV;
-  I = (int *)t_data[b]; ni = t_d1[b];
+  int ni; int i; int c; int r; int *A; int *I; int *O; int q; int *SK; int *SJ; int *SV; int w; int j;
+  I = (int *)t_data[b]; ni = t_d1[b]; w = ew(a);
   if (t_rank[b] != 1) { printf("Gather: rank-1 indices only\n"); exit(10); }
   t_dtype[o] = t_dtype[a];
   if (n_axis[k] == 0 && t_rank[a] == 1) {
     A = (int *)t_data[a];
-    set_shape(o, 1, ni, 0); O = ar_alloc(ni + 1); t_data[o] = (int)O;
-    i = 0; while (i < ni) { O[i] = A[I[i]]; i = i + 1; }
+    set_shape(o, 1, ni, 0); O = ar_alloc(ni * w + 1); t_data[o] = (int)O;
+    i = 0; while (i < ni) { cpy(O + i * w, A + I[i] * w, w); i = i + 1; }
     return 0;
   }
   if (n_axis[k] == 0) {
     c = t_d1[a];
-    set_shape(o, 2, ni, c); O = ar_alloc(ni * c + 1); t_data[o] = (int)O;
+    set_shape(o, 2, ni, c); O = ar_alloc(ni * c * w + 1); t_data[o] = (int)O;
     if (t_sp[a]) {
-      i = 0; while (i < ni * c) { O[i] = 0; i = i + 1; }
+      i = 0; while (i < ni * c * w) { O[i] = 0; i = i + 1; }
       SK = (int *)t_spk[a]; SJ = (int *)t_spj[a]; SV = (int *)t_spv[a];
       i = 0;
       while (i < ni) {
         q = 0;
-        while (q < t_nnz[a]) { if (SK[q] == I[i]) O[i * c + SJ[q]] = SV[q]; q = q + 1; }
+        while (q < t_nnz[a]) { if (SK[q] == I[i]) cpy(O + (i * c + SJ[q]) * w, SV + q * w, w); q = q + 1; }
         i = i + 1;
       }
       return 0;
     }
     A = (int *)t_data[a];
-    i = 0; while (i < ni) { j = 0; while (j < c) { O[i * c + j] = A[I[i] * c + j]; j = j + 1; } i = i + 1; }
+    i = 0; while (i < ni) { cpy(O + i * c * w, A + I[i] * c * w, c * w); i = i + 1; }
     return 0;
   }
   if (n_axis[k] == 1 && t_rank[a] == 2 && !t_sp[a]) {
     r = t_d0[a]; c = t_d1[a]; A = (int *)t_data[a];
-    set_shape(o, 2, r, ni); O = ar_alloc(r * ni + 1); t_data[o] = (int)O;
-    i = 0; while (i < r) { j = 0; while (j < ni) { O[i * ni + j] = A[i * c + I[j]]; j = j + 1; } i = i + 1; }
+    set_shape(o, 2, r, ni); O = ar_alloc(r * ni * w + 1); t_data[o] = (int)O;
+    i = 0; while (i < r) { j = 0; while (j < ni) { cpy(O + (i * ni + j) * w, A + (i * c + I[j]) * w, w); j = j + 1; } i = i + 1; }
     return 0;
   }
   printf("Gather: unsupported case\n"); exit(10);
 }
 
 int run_concat(int k, int o) {
-  int ax; int q; int t; int tot; int r; int c; int off; int i; int j; int *O; int *A; int ni;
+  int ax; int q; int t; int tot; int r; int c; int off; int i; int *O; int *A; int ni; int w;
   ax = n_axis[k]; ni = n_nin[k];
   t = NODE_IN_POOL[n_in[k]];
-  t_dtype[o] = t_dtype[t];
+  t_dtype[o] = t_dtype[NODE_IN_POOL[n_in[k] + ni - 1]];
+  w = ew(o);
   if (t_rank[t] == 1) {
     tot = 0; q = 0; while (q < ni) { tot = tot + t_d1[NODE_IN_POOL[n_in[k] + q]]; q = q + 1; }
-    set_shape(o, 1, tot, 0); O = ar_alloc(tot + 1); t_data[o] = (int)O;
+    set_shape(o, 1, tot, 0); O = ar_alloc(tot * w + 1); t_data[o] = (int)O;
     off = 0; q = 0;
     while (q < ni) {
       t = NODE_IN_POOL[n_in[k] + q]; A = (int *)t_data[t];
-      i = 0; while (i < t_d1[t]) { O[off + i] = A[i]; i = i + 1; }
+      cpy(O + off * w, A, t_d1[t] * w);
       off = off + t_d1[t]; q = q + 1;
     }
     return 0;
@@ -560,48 +607,49 @@ int run_concat(int k, int o) {
   if (ax == 0) {
     tot = 0; q = 0; while (q < ni) { tot = tot + t_d0[NODE_IN_POOL[n_in[k] + q]]; q = q + 1; }
     c = t_d1[NODE_IN_POOL[n_in[k] + ni - 1]];        /* an empty cache may carry width 0 */
-    set_shape(o, 2, tot, c); O = ar_alloc(tot * c + 1); t_data[o] = (int)O;
+    set_shape(o, 2, tot, c); O = ar_alloc(tot * c * w + 1); t_data[o] = (int)O;
     off = 0; q = 0;
     while (q < ni) {
       t = NODE_IN_POOL[n_in[k] + q]; A = (int *)t_data[t];
-      i = 0; while (i < t_d0[t] * c) { O[off + i] = A[i]; i = i + 1; }
+      cpy(O + off * w, A, t_d0[t] * c * w);
       off = off + t_d0[t] * c; q = q + 1;
     }
     return 0;
   }
   r = t_d0[t];
   tot = 0; q = 0; while (q < ni) { tot = tot + t_d1[NODE_IN_POOL[n_in[k] + q]]; q = q + 1; }
-  set_shape(o, 2, r, tot); O = ar_alloc(r * tot + 1); t_data[o] = (int)O;
+  set_shape(o, 2, r, tot); O = ar_alloc(r * tot * w + 1); t_data[o] = (int)O;
   off = 0; q = 0;
   while (q < ni) {
     t = NODE_IN_POOL[n_in[k] + q]; A = (int *)t_data[t]; c = t_d1[t];
-    i = 0; while (i < r) { j = 0; while (j < c) { O[i * tot + off + j] = A[i * c + j]; j = j + 1; } i = i + 1; }
+    i = 0; while (i < r) { cpy(O + (i * tot + off) * w, A + i * c * w, c * w); i = i + 1; }
     off = off + c; q = q + 1;
   }
 }
 
 int run_reduce(int k, int a, int o) {
-  int r; int c; int i; int j; int acc; int *A; int *O; int ax;
+  int r; int c; int i; int j; int *A; int *O; int ax; int *acc;
   ax = n_axes[k];
   if (n_op[k] == OP_RSUM) ax = ((int *)t_data[NODE_IN_POOL[n_in[k] + 1]])[0];
   if (t_rank[a] != 2 || ax != 1 || n_keep[k] != 1) { printf("Reduce: only axis 1 keepdims\n"); exit(11); }
   r = t_d0[a]; c = t_d1[a]; A = (int *)t_data[a];
-  set_shape(o, 2, r, 1); t_dtype[o] = TF; O = ar_alloc(r + 1); t_data[o] = (int)O;
+  set_shape(o, 2, r, 1); t_dtype[o] = t_dtype[a]; O = ar_alloc(r * W + 1); t_data[o] = (int)O;
   i = 0;
   while (i < r) {
-    if (n_op[k] == OP_RMAX) { acc = F_NINF; j = 0; while (j < c) { acc = fbin(OP_MAX, acc, A[i * c + j]); j = j + 1; } }
-    else { acc = 0; j = 0; while (j < c) { acc = fbin(OP_ADD, acc, A[i * c + j]); j = j + 1; } }
-    O[i] = acc; i = i + 1;
+    acc = O + i * W;
+    if (n_op[k] == OP_RMAX) { fe_ninf(acc); j = 0; while (j < c) { if (!fe_ge(acc, A + (i * c + j) * W)) fe_copy(acc, A + (i * c + j) * W); j = j + 1; } }
+    else { fe_zero(acc); j = 0; while (j < c) { fe_add(acc, acc, A + (i * c + j) * W); j = j + 1; } }
+    i = i + 1;
   }
 }
 
 int run_where(int c, int a, int b, int o) {
-  int r0; int r1; int i; int j; int *C; int *A; int *B; int *O; int ci; int ai; int bi;
+  int r0; int r1; int i; int j; int *C; int *A; int *B; int *O; int ci; int ai; int bi; int w;
   r0 = t_d0[c]; if (t_d0[a] > r0) r0 = t_d0[a]; if (t_d0[b] > r0) r0 = t_d0[b];
   r1 = t_d1[c]; if (t_d1[a] > r1) r1 = t_d1[a]; if (t_d1[b] > r1) r1 = t_d1[b];
-  set_shape(o, 2, r0, r1); t_dtype[o] = t_dtype[a];
+  set_shape(o, 2, r0, r1); t_dtype[o] = t_dtype[a]; w = ew(a);
   C = (int *)t_data[c]; A = (int *)t_data[a]; B = (int *)t_data[b];
-  O = ar_alloc(r0 * r1 + 1); t_data[o] = (int)O;
+  O = ar_alloc(r0 * r1 * w + 1); t_data[o] = (int)O;
   i = 0;
   while (i < r0) {
     j = 0;
@@ -609,7 +657,7 @@ int run_where(int c, int a, int b, int o) {
       ci = 0; if (t_d0[c] > 1) ci = i * t_d1[c]; if (t_d1[c] > 1) ci = ci + j;
       ai = 0; if (t_d0[a] > 1) ai = i * t_d1[a]; if (t_d1[a] > 1) ai = ai + j;
       bi = 0; if (t_d0[b] > 1) bi = i * t_d1[b]; if (t_d1[b] > 1) bi = bi + j;
-      if (C[ci]) O[i * r1 + j] = A[ai]; else O[i * r1 + j] = B[bi];
+      if (C[ci]) cpy(O + (i * r1 + j) * w, A + ai * w, w); else cpy(O + (i * r1 + j) * w, B + bi * w, w);
       j = j + 1;
     }
     i = i + 1;
@@ -617,13 +665,13 @@ int run_where(int c, int a, int b, int o) {
 }
 
 int run_argmax(int a, int o) {
-  int r; int c; int i; int j; int best; int bk; int *A; int *O;
+  int r; int c; int i; int j; int best; int *A; int *O;
   r = t_d0[a]; c = t_d1[a]; A = (int *)t_data[a];
   set_shape(o, 1, r, 0); t_dtype[o] = TI; O = ar_alloc(r + 1); t_data[o] = (int)O;
   i = 0;
   while (i < r) {
-    best = 0; bk = f_key(A[i * c]); j = 1;
-    while (j < c) { if (f_key(A[i * c + j]) > bk) { bk = f_key(A[i * c + j]); best = j; } j = j + 1; }
+    best = 0; j = 1;
+    while (j < c) { if (fe_gt(A + (i * c + j) * W, A + (i * c + best) * W)) best = j; j = j + 1; }
     O[i] = best; i = i + 1;
   }
 }
@@ -637,12 +685,12 @@ int run_unsqueeze(int k, int a, int o) {
 }
 
 int densify(int t) {              /* a sparse constant read by an op without a sparse kernel */
-  int n; int i; int *d; int *SK; int *SJ; int *SV;
+  int n; int i; int *d; int *SK; int *SJ; int *SV; int w;
   if (!t_sp[t] || t_data[t]) return 0;
-  n = numel(t); d = malloc(4 * n + 4);
-  i = 0; while (i < n) { d[i] = 0; i = i + 1; }
+  n = numel(t); w = ew(t); d = malloc(4 * n * w + 4);
+  i = 0; while (i < n * w) { d[i] = 0; i = i + 1; }
   SK = (int *)t_spk[t]; SJ = (int *)t_spj[t]; SV = (int *)t_spv[t];
-  i = 0; while (i < t_nnz[t]) { d[SK[i] * t_d1[t] + SJ[i]] = SV[i]; i = i + 1; }
+  i = 0; while (i < t_nnz[t]) { cpy(d + (SK[i] * t_d1[t] + SJ[i]) * w, SV + i * w, w); i = i + 1; }
   t_data[t] = (int)d;
   return 0;
 }
@@ -719,7 +767,7 @@ int setup_io() {
   while (i < NH) {
     c_cap[i] = CAP; h_dk[i] = 0; h_dv[i] = 0;
     c_pos[i] = (int)malloc(4 * CAP); c_k[i] = 0; c_v[i] = 0; c_n[i] = 0;
-    t_dtype[h_pp[i]] = TI; t_dtype[h_pk[i]] = TF; t_dtype[h_pv[i]] = TF;
+    t_dtype[h_pp[i]] = TI; t_dtype[h_pk[i]] = TF + FD * (TD - TF); t_dtype[h_pv[i]] = TF + FD * (TD - TF);
     i = i + 1;
   }
 }
@@ -739,7 +787,7 @@ int *grow(int p, int nw_old, int nw_new) {
 
 int keep_row(int i, int *k, int dk) {
   if (!POLICY || h_flag[i] < 0) return 1;
-  return (k[h_flag[i]] & ~F_SIGN) != 0;
+  return !fe_iszero(k + h_flag[i] * W);
 }
 
 int dominate(int i, int *k, int dk, int dv) {   /* (D): drop rows dominated by the new key */
@@ -778,8 +826,8 @@ int step(int tok) {                /* one graph run on one token; returns the ne
   run_graph();
   i = 0;
   while (i < NH) {
-    dk = t_d1[h_ko[i]]; dv = t_d1[h_vo[i]];
-    if (c_k[i] == 0) { h_dk[i] = dk; h_dv[i] = dv; c_k[i] = (int)malloc(4 * dk * c_cap[i] + 4); c_v[i] = (int)malloc(4 * dv * c_cap[i] + 4); }
+    dk = t_d1[h_ko[i]] * W; dv = t_d1[h_vo[i]] * W;          /* words per cached row */
+    if (c_k[i] == 0) { h_dk[i] = t_d1[h_ko[i]]; h_dv[i] = t_d1[h_vo[i]]; c_k[i] = (int)malloc(4 * dk * c_cap[i] + 4); c_v[i] = (int)malloc(4 * dv * c_cap[i] + 4); }
     src = (int *)t_data[h_ko[i]];
     if (keep_row(i, src, dk)) {
       dominate(i, src, dk, dv);
@@ -816,7 +864,7 @@ int emit(int t) { PR[NPR] = t; NPR = NPR + 1; }
 
 int init_consts() {
   F_SIGN = 1 << 31; F_INF = 255 << 23; F_NINF = F_INF | F_SIGN; F_ONE = 127 << 23;
-  EXP_T = malloc(4 * 32);
+  EXP_T = malloc(4 * 32); FT = malloc(4 * 16); FONE = malloc(8); FD = 0; W = 1;
   TF = 1; TI = 7; TB = 9; TD = 11;
   OP_ADD = 1; OP_SUB = 2; OP_MUL = 3; OP_DIV = 4; OP_MAX = 5; OP_MIN = 6; OP_MOD = 7; OP_NEG = 8;
   OP_EXP = 9; OP_SIG = 10; OP_RELU = 11; OP_MATMUL = 12; OP_TRANS = 13; OP_GATHER = 14; OP_CONCAT = 15;
@@ -840,6 +888,10 @@ int run_payload(int max_override) {
   n_axis = malloc(4 * MAXN); n_keep = malloc(4 * MAXN); n_to = malloc(4 * MAXN); n_axes = malloc(4 * MAXN);
   NODE_IN_POOL = malloc(4 * MAXN * 4); NIP = 0; NT = 0; NN = 0;
   parse_model(20, 20 + olen);
+  FD = 0; i = 0;
+  while (i < NT) { if (t_dtype[i] == TD) FD = 1; i = i + 1; }
+  W = 1 + FD;
+  if (FD) { FONE[0] = 0; FONE[1] = 1072693248; } else FONE[0] = F_ONE;     /* 0x3FF00000 */
   if (flags & 16) printf("PARSED tensors=%d nodes=%d\n", NT, NN);
   setup_io();
   AR_CAP = 1 << 26; AR = malloc(4 * AR_CAP); AR_TOP = 0;
