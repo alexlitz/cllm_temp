@@ -695,6 +695,11 @@ def claim_split(model, fp32, mag, b0, neg, ex, timeout):
     (the halves on the halves layout).  Sound: the sub-domains cover the case (proven first), and within
     each the wanted word is the original If(b==0, 0, If(neg, (M-mag)%M, mag)) with its conditions
     resolved by the sub-domain (neg is a constant per sign case)."""
+    full = word_claim(model, "AXN", z3.If(b0, 0, z3.If(neg, (M - mag) % M, mag)), fp32)
+    v, m = prove(full, ex, min(timeout, 1800))       # the unsplit claim first (often fastest)
+    print(f"    claim-split unsplit: {v}", flush=True)
+    if v in ("proven", "cex"):
+        return v, ("unsplit", m)
     v, m = prove(z3.Or(b0, mag == 0, mag >= 1), ex, timeout)
     if v != "proven":
         return v, ("coverage", m)
