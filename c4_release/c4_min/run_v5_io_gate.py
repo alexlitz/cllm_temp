@@ -55,6 +55,7 @@ def main():
         from c4_min import onnx_qwen05b as OX
         sess = OX.session(a.onnx, a.threads)
         b = OX.make_bounded(sess, EP, evict=True)
+        b.prefill_rows = 256         # prompt in 256-row pieces, no eviction between them (= one prefill forward)
         sha = json.loads(bytes(_np.load(a.npz)['meta']).decode())['state_dict_sha256']
     else:
         vm = FQ.LeanVM(npz=a.npz)

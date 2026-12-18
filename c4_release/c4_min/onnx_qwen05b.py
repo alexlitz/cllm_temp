@@ -282,6 +282,19 @@ def make_bounded(sess, A, evict=True, **kw):
     pos_inputs = npp(0, 0) in ins
 
     class OrtBounded(UB.BoundedVM):
+        def _prefill(self, prompt):
+            """prefill_rows > 0 (and no chunked-prefill policy, no jump): the prompt goes through the graph in
+            pieces of prefill_rows rows with NO eviction between them.  Attention is causal, so this is the
+            same computation as one forward of the whole prompt (row for row; only the [heads, S, T] score
+            tensors are smaller: a 5,550-row prompt in one call needs several GB)."""
+            pr = getattr(self, 'prefill_rows', 0)
+            if not pr or getattr(self, 'prefill_chunk', 0) or self.jump or len(prompt) <= pr:
+                return super()._prefill(prompt)
+            out = None
+            for s0 in range(0, len(prompt), pr):
+                out = self.forward(prompt[s0:s0 + pr])
+            return [out]
+
         def reset(self, prompt, code):
             super().reset(prompt, code)
             self.caches = [[UB.GroupCache(width(nk(L, g)), width(nv(L, g)), 'cpu', torch.float32) for g in range(NKV)]
