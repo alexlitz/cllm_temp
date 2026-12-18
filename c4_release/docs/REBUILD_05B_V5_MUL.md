@@ -30,8 +30,9 @@ visibility, lemma RDO) and two looseness fixes (§4).
   memory; 36/79 programs failed: memory reads, plus a "cascade from position 41" that was a certifier
   bug (a tight bound skipped for streams > ~790 tokens), now fixed. Jobs are now per program. On
   v5c+mul: 67/79 PROVEN, 7 not (all the comparison-flag class), 5 long programs still queued.
-* **What remains:** a comparison-flag soft unit (NFLG at L8, ON at silu(20), read with gain 20,480): 5
-  corpus88 programs fail at one position each. The research fix `cmp` (6 units) certifies them (§4.5).
+* **What remains on v5+mul:** a comparison-flag soft unit (NFLG at L8, ON at silu(20), read with gain
+  20,480): 7 corpus88 programs fail at one or two positions each. The research fix `cmp` (6 units,
+  proven exact) certifies all 7 and passes every gate run on it so far (§4.5).
 * **Recommendation (§5):** yes, a v5-family build with `mul` should become the next default, in the v5i
   line (selector weights 2,½,1,2: proven to 2^24) rather than the plain v5c layout, ideally with `cmp`
   once its gates finish — subject to the owner accepting v5's two protocol changes.
@@ -233,11 +234,11 @@ reads.
 | | v5c+mul+cmp `33e904b6…` | v5i+mul+cmp `7621d7b1…` (signed) |
 |---|---|---|
 | proofs (queue) | **24/24 PROVEN**: provenance, MUL order-free, readouts 8/8, memcam, selector bank 12/12 (N < 12,582,912), `v5mul-v5cc-cmp-enable` (NFLG exact, all 6 units × {0,1}², every fp32 order) | **29/29 PROVEN**: provenance, MUL order-free, readouts 8/8, memcam, selector bank 16/16 (N < 2^24), cmp-enable, L0 g0 veto (base v5h+mul+cmp `66117340…`) |
-| CIF, the 7 programs that fail on v5c+mul | **6/6 so far PROVEN**: `v5mul-v5cc-cif-c88fail` (376, 700, 701, 675, 676: 2,770 positions) and 725 (local run, RDO from the PROVEN v5cc readout jobs, 1,856 positions); 525 __CC525__ | — |
+| CIF, the 7 programs that fail on v5c+mul | **7/7 PROVEN**: `v5mul-v5cc-cif-c88fail` (376, 700, 701, 675, 676: 2,770 positions) and 725 and 525 (local runs, `PROOF_RESULT: PROVEN` with RDO from the PROVEN v5cc readout jobs; 1,856 and 2,276 positions) | — |
 | CIF divide gate (34 programs) | **PROVEN** `v5mul-v5cc-cif-divgate` (6,089 positions) | — |
 | corpus 1,096 | **1,096/1,096** (2,819,436 tokens) GPU | **1,096/1,096** GPU |
 | DIV/MOD 464 / fresh 5,200 / edge 20,402 | **464/464, 5,200/5,200**, edge not run | **464/464**, __NFRESH__ |
-| jump | 12M shard 0: **92/92** | 16.7M shard 0: __NJUMP__ |
+| jump | 12M shard 0: **92/92** | 16.7M shard 0: **91/92** (the miss is `corpus1096:732` crossing 2^24, as on v5i+mul) |
 | teacher-forced MUL | **482/482** (85,147 positions) | — |
 | corpus88 (CPU) / I/O | 88/88 | 88/88; I/O asm + argv 6/6 |
 
@@ -256,11 +257,11 @@ reads.
   FIXED selector bank is proven only for N < 12,582,912 (12/12 shards; 16M jump runs fail on v5c),
   while v5i+mul's is proven for every N < 2^24 and runs exact to 2^24. v5i is a superset (I/O, signed
   DIV/MOD, mid-run input); plain programs run unchanged on it (corpus 1,096/1,096).
-* **Add `cmp`.** It is 6 units, closes the only remaining certification class seen on corpus88 (5 + the
-  long programs, §4.5), and changes no gate result so far (v5c+mul+cmp: corpus 1,096/1,096, 464/464,
-  corpus88 88/88, TF MUL 482/482; v5i+mul+cmp: corpus88 88/88, I/O asm+argv 6/6). The v5i+mul+cmp build
-  (7621d7b1) has **not** had the full gate/proof set yet; that is the one run left before it can be the
-  default.
+* **Add `cmp`.** It is 6 units, closes the only remaining certification class seen on corpus88 (all 7
+  programs certify on v5c+mul+cmp, §4.5), and changes no gate result so far (v5c+mul+cmp: corpus 1,096/1,096, 464/464,
+  corpus88 88/88, TF MUL 482/482; v5i+mul+cmp: corpus88 88/88, I/O asm+argv 6/6). v5i+mul+cmp (7621d7b1)
+  has its 29 proofs PROVEN and corpus 1,096/1,096, 464/464, jump 16.7M as v5i+mul; its fresh-5,200 and
+  edge-20,402 runs and the c88 CIF on the v5i line are the runs left before it can be the default.
 * **What the owner has to accept** (unchanged from v5): the 33-token prompt header; eviction is part of
   the protocol (without it latest-wins is wrong, `--no-evict` control); signed DIV/MOD (c4.c semantics)
   in the v5i line; and the certificate's F′ (exact-max softmax on the two readout heads, or ≤ 8 online
