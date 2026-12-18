@@ -224,6 +224,11 @@ def main():
                     help="libc with every immediate in c4's signed 24-bit range (new C0; implies the printf variant)")
     ap.add_argument("--compiler-from", default=None,
                     help="L3a: run the machine-made C1 (listing in this selfio L2 result json)")
+    ap.add_argument("--hostfree", action="store_true",
+                    help="host-link-free compiler (selfhost_hostfree.c, SELFHOST_LEVELS §12): the compiler is a "
+                         "listing decoded by the c4 loader only (seed = compiler32's compile; --compiler-from = a "
+                         "machine-made listing from a --hostfree --src selfhf result); no symbol table, no site "
+                         "rewriting, no data-length patch.  --src selfhf = the compiler's own source")
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
     from c4_min import io05b_link as LK, io05b_oracle as O
@@ -263,64 +268,101 @@ def main():
             return _ls2(s_)
         LK._compile = _c4src
         libc_variant = "c4-24bit libc: " + "; ".join(f"{x_} -> {y_}" for x_, y_ in subs)
-    # the exact text io05b_link compiles for the compiler (compiler + neural libc + memory.c4)
-    seen_src = []
-    _orig_compile = LK._compile
-
-    def _cap(s):
-        if a.libc_c4:
-            for x_, y_ in subs:
-                s = s.replace(x_, y_)
-        seen_src.append(s)
-        return _orig_compile(s)
-    LK._compile = _cap
-    lk = LK.compile_io(Path(COMPILER).read_text(), "neural")
-    LK._compile = _orig_compile
-    io_src = seen_src[0]
-    io_src_full = io_src
-    if True:
-        if C32._source_calls_any(io_src_full, C32.STDLIB_SYMBOLS):
-            io_src_full += "\n" + (Path(C32.__file__).parent / "stdlib" / "memory.c4").read_text()
-    link_assist = None
-    if a.compiler_from:
-        # L3a: the compiler that runs is C1 = the listing a machine printed (words + data); the link step
-        # (syscall sites -> neural libc) takes ONLY the symbol table from compiler32 (host assist)
-        c1 = json.loads(Path(a.compiler_from).read_text())
-        assert c1["pass"] and c1["src"] == "selfio", "C1 must come from a passing selfio L2 run"
-        mw, md = c1["listing"]["code"], c1["listing"]["data"]
-
-        def s24(w):
-            w &= 0xFFFFFFFF
-            imm = (w >> 8) & 0xFFFFFF
-            imm = imm - (1 << 24) if imm & 0x800000 else imm
-            return (imm << 8) | (w & 255)
-
-        def _machine(s):
-            hw_, hd_, comp_ = _orig_compile(s)
-            return [s24(w) for w in mw], list(md), comp_
-        LK._compile = _machine
-        lk1 = LK.compile_io(Path(COMPILER).read_text(), "neural")
-        LK._compile = _orig_compile
-        diff_ix = [i for i, (x_, y_) in enumerate(zip(lk1["code"], lk["code"])) if (x_.op, x_.imm) != (y_.op, y_.imm)]
-        link_assist = dict(c1_from=a.compiler_from, c1_words=len(mw), c1_data=len(md),
-                           imm_decode="signed 24-bit (api.py)", linked_c1_vs_c0_differ_at=diff_ix[:20],
-                           differing=[(i, (lk1["code"][i].op, lk1["code"][i].imm), (lk["code"][i].op, lk["code"][i].imm)) for i in diff_ix[:20]],
-                           symbols_from="compiler32 (function addresses of the same source)",
-                           linked_c1_equals_linked_c0=[(i.op, i.imm) for i in lk1["code"]] ==
-                           [(i.op, i.imm) for i in lk["code"]] and lk1["data"] == lk["data"])
-        print(json.dumps(dict(link_assist=link_assist)), flush=True)
-        lk = lk1
-    if a.src == "self":
-        src, want_exit = PKG.link_stdlib(Path(COMPILER).read_text()), None
-        host_src = src
-    elif a.src == "selfio":
-        # L2 on the exact compile_io source: its listing can be linked for the frames (L3a)
-        src, want_exit = io_src_full, None
-        host_src = src
+    hostfree = None
+    if a.hostfree:
+        # SELFHOST_LEVELS §12: the compiler needs no link step.  It is a listing (code words + data bytes)
+        # decoded by the c4 loader (signed 24-bit imm, abi.tag_syscalls); data bytes are T_IB rows.
+        from c4_min.minparam_frames import selfhost_hostfree as HF
+        assert not (a.libc_printf or a.libc_c4)
+        assert HF.SOURCE.read_text() == HF.source(), "selfhost_hostfree.c is stale"
+        if a.compiler_from:
+            c1 = json.loads(Path(a.compiler_from).read_text())
+            assert c1["pass"] and c1["src"] == "selfhf" and c1.get("hostfree"), \
+                "the compiler must come from a passing --hostfree --src selfhf run"
+            mw, md = c1["listing"]["code"], c1["listing"]["data"]
+            origin = dict(compiler_from=a.compiler_from, generation=c1["hostfree"]["generation"] + 1,
+                          parent_listing_sha=c1["listing_sha"])
+        else:
+            mw, md = HF.seed()
+            origin = dict(compiler_from="seed: compiler32.compile_c(selfhost_hostfree.c, link_stdlib=False)",
+                          generation=0)
+        code_c, dtok = HF.load_listing(mw, md)
+        lk = dict(code=code_c, input_tokens=dtok)
+        hostfree = dict(origin, source=str(HF.SOURCE.relative_to(ROOT)),
+                        source_sha256=hashlib.sha256(HF.SOURCE.read_bytes()).hexdigest(),
+                        compiler_words=len(mw), compiler_data=len(md),
+                        compiler_listing_sha=hashlib.sha256(json.dumps([list(mw), list(md)]).encode()).hexdigest(),
+                        host_roles="c4 loader (signed-24 imm decode, abi.tag_syscalls), data bytes as T_IB rows, "
+                                   "source bytes as T_IS rows + T_IEOF, prompt building, token routing")
+        print(json.dumps(dict(hostfree=hostfree)), flush=True)
+        link_assist = None
+        if a.src == "selfhf":
+            src, want_exit = HF.source(), None
+            host_src = src
+            stdin = src.encode()
+        else:
+            src, want_exit = SRCS[a.src]
+            host_src = PKG.link_stdlib(src)
+            stdin = host_src.encode()
     else:
-        src, want_exit = SRCS[a.src]
-        host_src = PKG.link_stdlib(src)
-    stdin = PKG.link_stdlib(src).encode() if a.src not in ("self", "selfio") else src.encode()
+        # the exact text io05b_link compiles for the compiler (compiler + neural libc + memory.c4)
+        seen_src = []
+        _orig_compile = LK._compile
+
+        def _cap(s):
+            if a.libc_c4:
+                for x_, y_ in subs:
+                    s = s.replace(x_, y_)
+            seen_src.append(s)
+            return _orig_compile(s)
+        LK._compile = _cap
+        lk = LK.compile_io(Path(COMPILER).read_text(), "neural")
+        LK._compile = _orig_compile
+        io_src = seen_src[0]
+        io_src_full = io_src
+        if True:
+            if C32._source_calls_any(io_src_full, C32.STDLIB_SYMBOLS):
+                io_src_full += "\n" + (Path(C32.__file__).parent / "stdlib" / "memory.c4").read_text()
+        link_assist = None
+        if a.compiler_from:
+            # L3a: the compiler that runs is C1 = the listing a machine printed (words + data); the link step
+            # (syscall sites -> neural libc) takes ONLY the symbol table from compiler32 (host assist)
+            c1 = json.loads(Path(a.compiler_from).read_text())
+            assert c1["pass"] and c1["src"] == "selfio", "C1 must come from a passing selfio L2 run"
+            mw, md = c1["listing"]["code"], c1["listing"]["data"]
+
+            def s24(w):
+                w &= 0xFFFFFFFF
+                imm = (w >> 8) & 0xFFFFFF
+                imm = imm - (1 << 24) if imm & 0x800000 else imm
+                return (imm << 8) | (w & 255)
+
+            def _machine(s):
+                hw_, hd_, comp_ = _orig_compile(s)
+                return [s24(w) for w in mw], list(md), comp_
+            LK._compile = _machine
+            lk1 = LK.compile_io(Path(COMPILER).read_text(), "neural")
+            LK._compile = _orig_compile
+            diff_ix = [i for i, (x_, y_) in enumerate(zip(lk1["code"], lk["code"])) if (x_.op, x_.imm) != (y_.op, y_.imm)]
+            link_assist = dict(c1_from=a.compiler_from, c1_words=len(mw), c1_data=len(md),
+                               imm_decode="signed 24-bit (api.py)", linked_c1_vs_c0_differ_at=diff_ix[:20],
+                               differing=[(i, (lk1["code"][i].op, lk1["code"][i].imm), (lk["code"][i].op, lk["code"][i].imm)) for i in diff_ix[:20]],
+                               symbols_from="compiler32 (function addresses of the same source)",
+                               linked_c1_equals_linked_c0=[(i.op, i.imm) for i in lk1["code"]] ==
+                               [(i.op, i.imm) for i in lk["code"]] and lk1["data"] == lk["data"])
+            print(json.dumps(dict(link_assist=link_assist)), flush=True)
+            lk = lk1
+        if a.src == "self":
+            src, want_exit = PKG.link_stdlib(Path(COMPILER).read_text()), None
+            host_src = src
+        elif a.src == "selfio":
+            # L2 on the exact compile_io source: its listing can be linked for the frames (L3a)
+            src, want_exit = io_src_full, None
+            host_src = src
+        else:
+            src, want_exit = SRCS[a.src]
+            host_src = PKG.link_stdlib(src)
+        stdin = PKG.link_stdlib(src).encode() if a.src not in ("self", "selfio") else src.encode()
     if a.nul:
         stdin += b"\0"
     inp = lk["input_tokens"] + LK.stdin_tokens(stdin, eof=True)
@@ -349,7 +391,8 @@ def main():
     if a.ckpt and os.path.exists(a.ckpt):
         with open(a.ckpt, "rb") as f:
             ck = pickle.load(f)
-        assert ck["args"] == [a.kind, a.src, a.nul, fp, len(prompt), a.start_pos, a.unbounded, a.libc_printf, a.libc_c4], \
+        assert ck["args"] == [a.kind, a.src, a.nul, fp, len(prompt), a.start_pos, a.unbounded, a.libc_printf, a.libc_c4,
+                              a.hostfree, a.compiler_from], \
             "checkpoint belongs to a different run"
         load_caches(G, ck["caches"])
         G.next_pos, G.n, G.pruned = ck["next_pos"], ck["n"], ck["pruned"]
@@ -362,7 +405,8 @@ def main():
     t_ck = t0
 
     def save_ck():
-        ck = dict(args=[a.kind, a.src, a.nul, fp, len(prompt), a.start_pos, a.unbounded, a.libc_printf, a.libc_c4],
+        ck = dict(args=[a.kind, a.src, a.nul, fp, len(prompt), a.start_pos, a.unbounded, a.libc_printf, a.libc_c4,
+                        a.hostfree, a.compiler_from],
                   caches=save_caches(G), next_pos=G.next_pos, n=G.n, pruned=G.pruned,
                   ref=ref.state(), state=state, wall=prior + time.perf_counter() - t0)
         tmp = a.ckpt + ".tmp"
@@ -495,20 +539,28 @@ def main():
                peak_gpu_gib=round(torch.cuda.max_memory_allocated(G.dev) / 2 ** 30, 2))
     rep["link_assist"] = link_assist
     rep["libc_variant"] = libc_variant
+    if hostfree is not None:
+        hostfree["listing_equals_compiler_run"] = (rep["listing_sha"] == hostfree["compiler_listing_sha"]
+                                                   if a.src == "selfhf" else None)
+    rep["hostfree"] = hostfree
     phase2_ok = True
     if want_exit is not None and code_eq:
         from c4vm_minflop import abi as ABI
         from c4_min.minparam_frames.selfhost_io import run_frames
         from c4_min.minparam_frames.io_gate import FrameEngine
-        code2 = ABI.tag_syscalls([w & 255 for w in words], [w >> 8 for w in words], len(words))
-        ref2 = O.run(code2, "neural", [IO.T_IB(b) for b in data], None, max_steps=1_000_000)
+        if hostfree is not None:
+            code2, dt2 = HF.load_listing(words, data)
+        else:
+            code2 = ABI.tag_syscalls([w & 255 for w in words], [w >> 8 for w in words], len(words))
+            dt2 = [IO.T_IB(b) for b in data]
+        ref2 = O.run(code2, "neural", dt2, None, max_steps=1_000_000)
         run2 = run_frames(FrameEngine(a.kind, "neural", unbounded=a.unbounded, evict=a.unbounded), code2,
-                          "neural", [IO.T_IB(b) for b in data], len(ref2["tokens"]) + 70)
+                          "neural", dt2, len(ref2["tokens"]) + 70)
         ex2 = run2["emitted"] == ref2["tokens"]
         rep["phase2"] = dict(tokens=len(ref2["tokens"]), exact=ex2, exit=ref2["exit"], expected_exit=want_exit,
                              evaluator="core.Runner (CPU, plain one-token loop)")
         phase2_ok = ex2 and ref2["exit"] == want_exit
-    if a.src in ("self", "selfio"):
+    if a.src in ("self", "selfio", "selfhf"):
         rep["listing"] = dict(code=words, data=data)
     ok = exact and code_eq and (data_eq or (a.nul and data_eq_strip)) and phase2_ok
     rep["pass"] = ok
