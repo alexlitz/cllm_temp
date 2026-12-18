@@ -35,6 +35,7 @@ def main():
     ns = {}
     exec(src_txt[src_txt.index("PROGRAMS = {"):src_txt.index("def compile_prog")], ns)
     progs = ns["PROGRAMS"]
+    os.makedirs(os.path.dirname(os.path.abspath(a.json)), exist_ok=True)
     sys.path.insert(0, os.path.abspath(a.pkg))
     m = importlib.import_module(a.module)
     env = dict(cpu=platform.processor() or platform.machine(), torch=torch.__version__,

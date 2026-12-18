@@ -1,0 +1,1622 @@
+{
+ "kind": "mixed-plan",
+ "variant": "doom",
+ "fingerprint": "1b63ba6770c464a7",
+ "export": {
+  "nodes": 1700,
+  "initializers": 694,
+  "op_types": [
+   "Add",
+   "ArgMax",
+   "Cast",
+   "Concat",
+   "Div",
+   "Exp",
+   "Gather",
+   "GreaterOrEqual",
+   "Identity",
+   "MatMul",
+   "Max",
+   "Min",
+   "Mod",
+   "Mul",
+   "Neg",
+   "ReduceMax",
+   "ReduceSum",
+   "Relu",
+   "Sigmoid",
+   "Sub",
+   "Transpose",
+   "Unsqueeze",
+   "Where"
+  ],
+  "bytes": 33846292,
+  "export_s": 0.5,
+  "dtypes_in_graph": {
+   "initializers": {
+    "DOUBLE": [
+     482,
+     3061439
+    ],
+    "INT64": [
+     143,
+     1575
+    ],
+    "FLOAT": [
+     69,
+     2314687
+    ]
+   },
+   "cast_to": {
+    "DOUBLE": 19,
+    "FLOAT": 16
+   }
+  }
+ },
+ "start_pos": 0,
+ "corpus": "1096",
+ "every": 1,
+ "passed": 228,
+ "failed": 0,
+ "skipped_long": 46,
+ "tokens_checked": 115238,
+ "rows": {
+  "100000": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.22
+  },
+  "100004": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.25
+  },
+  "100008": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.21
+  },
+  "100012": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.25
+  },
+  "100016": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.23
+  },
+  "100020": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.23
+  },
+  "100024": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.21
+  },
+  "100028": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.23
+  },
+  "100032": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.25
+  },
+  "100036": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.25
+  },
+  "100040": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.26
+  },
+  "100044": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.26
+  },
+  "100048": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.26
+  },
+  "100052": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.24
+  },
+  "100056": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.23
+  },
+  "100060": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.24
+  },
+  "100064": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.24
+  },
+  "100068": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.25
+  },
+  "100072": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.25
+  },
+  "100076": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.24
+  },
+  "100080": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.27
+  },
+  "100084": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.25
+  },
+  "100088": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.24
+  },
+  "100092": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.24
+  },
+  "100096": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.24
+  },
+  "100100": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.25
+  },
+  "100104": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.21
+  },
+  "100108": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.14
+  },
+  "100112": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.14
+  },
+  "100116": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.25
+  },
+  "100120": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.29
+  },
+  "100124": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.29
+  },
+  "100128": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.29
+  },
+  "100132": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.27
+  },
+  "100136": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.25
+  },
+  "100140": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.31
+  },
+  "100144": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.32
+  },
+  "100148": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.23
+  },
+  "100152": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.22
+  },
+  "100156": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.15
+  },
+  "100160": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.12
+  },
+  "100164": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.18
+  },
+  "100168": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.19
+  },
+  "100172": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.21
+  },
+  "100176": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.2
+  },
+  "100180": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.2
+  },
+  "100184": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.21
+  },
+  "100188": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.1
+  },
+  "100192": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.09
+  },
+  "100196": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.19
+  },
+  "100200": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.16
+  },
+  "100204": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.19
+  },
+  "100208": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.17
+  },
+  "100212": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.13
+  },
+  "100216": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.14
+  },
+  "100220": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.12
+  },
+  "100224": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.12
+  },
+  "100228": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.17
+  },
+  "100232": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.17
+  },
+  "100236": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.15
+  },
+  "100240": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.28
+  },
+  "100244": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.32
+  },
+  "100248": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.3
+  },
+  "100252": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 316,
+   "s": 0.56
+  },
+  "100256": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 316,
+   "s": 0.47
+  },
+  "100260": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 316,
+   "s": 0.42
+  },
+  "100264": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 316,
+   "s": 0.68
+  },
+  "100268": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 316,
+   "s": 0.83
+  },
+  "100272": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 316,
+   "s": 0.63
+  },
+  "100276": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 2.38
+  },
+  "100280": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 2.05
+  },
+  "100284": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 2.59
+  },
+  "100288": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 1.48
+  },
+  "100292": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 1.34
+  },
+  "100296": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 1.96
+  },
+  "100300": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 876,
+   "s": 4.1
+  },
+  "100304": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 876,
+   "s": 3.96
+  },
+  "100308": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 876,
+   "s": 3.85
+  },
+  "100312": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 876,
+   "s": 5.08
+  },
+  "100316": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 876,
+   "s": 4.53
+  },
+  "100320": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 876,
+   "s": 3.87
+  },
+  "100324": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 876,
+   "s": 3.23
+  },
+  "100328": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 1.73
+  },
+  "100332": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 2.44
+  },
+  "100336": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 2.67
+  },
+  "100340": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 2.04
+  },
+  "100344": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 1.75
+  },
+  "100348": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 1.39
+  },
+  "100352": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 246,
+   "s": 0.25
+  },
+  "100356": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 246,
+   "s": 0.58
+  },
+  "100360": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 246,
+   "s": 0.66
+  },
+  "100364": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 246,
+   "s": 0.68
+  },
+  "100368": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 246,
+   "s": 0.56
+  },
+  "100372": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 246,
+   "s": 0.58
+  },
+  "100376": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 246,
+   "s": 0.77
+  },
+  "100380": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 246,
+   "s": 0.72
+  },
+  "100384": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 246,
+   "s": 0.41
+  },
+  "100388": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 246,
+   "s": 0.63
+  },
+  "100392": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 246,
+   "s": 0.66
+  },
+  "100396": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 246,
+   "s": 0.71
+  },
+  "100400": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 246,
+   "s": 0.65
+  },
+  "100404": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 246,
+   "s": 0.8
+  },
+  "100408": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 246,
+   "s": 0.63
+  },
+  "100412": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 246,
+   "s": 0.63
+  },
+  "100416": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 246,
+   "s": 0.71
+  },
+  "100420": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 246,
+   "s": 0.71
+  },
+  "100424": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 246,
+   "s": 0.77
+  },
+  "100428": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 491,
+   "s": 1.51
+  },
+  "100432": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 491,
+   "s": 1.99
+  },
+  "100436": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 491,
+   "s": 1.4
+  },
+  "100440": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 491,
+   "s": 1.5
+  },
+  "100444": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 491,
+   "s": 1.23
+  },
+  "100448": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 491,
+   "s": 1.7
+  },
+  "100452": {
+   "verdict": "skipped_long",
+   "tokens": 11134
+  },
+  "100456": {
+   "verdict": "skipped_long",
+   "tokens": 11134
+  },
+  "100460": {
+   "verdict": "skipped_long",
+   "tokens": 8614
+  },
+  "100464": {
+   "verdict": "skipped_long",
+   "tokens": 10294
+  },
+  "100468": {
+   "verdict": "skipped_long",
+   "tokens": 6934
+  },
+  "100472": {
+   "verdict": "skipped_long",
+   "tokens": 17014
+  },
+  "100476": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 2626,
+   "s": 27.45
+  },
+  "100480": {
+   "verdict": "skipped_long",
+   "tokens": 4997
+  },
+  "100484": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 1051,
+   "s": 8.81
+  },
+  "100488": {
+   "verdict": "skipped_long",
+   "tokens": 5522
+  },
+  "100492": {
+   "verdict": "skipped_long",
+   "tokens": 6047
+  },
+  "100496": {
+   "verdict": "skipped_long",
+   "tokens": 15497
+  },
+  "100500": {
+   "verdict": "skipped_long",
+   "tokens": 9095
+  },
+  "100504": {
+   "verdict": "skipped_long",
+   "tokens": 5070
+  },
+  "100508": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 1471,
+   "s": 14.25
+  },
+  "100512": {
+   "verdict": "skipped_long",
+   "tokens": 8290
+  },
+  "100516": {
+   "verdict": "skipped_long",
+   "tokens": 7485
+  },
+  "100520": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 1471,
+   "s": 10.17
+  },
+  "100524": {
+   "verdict": "skipped_long",
+   "tokens": 4265
+  },
+  "100528": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 2276,
+   "s": 28.93
+  },
+  "100532": {
+   "verdict": "skipped_long",
+   "tokens": 8290
+  },
+  "100536": {
+   "verdict": "skipped_long",
+   "tokens": 3460
+  },
+  "100540": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 1471,
+   "s": 12.76
+  },
+  "100544": {
+   "verdict": "skipped_long",
+   "tokens": 9095
+  },
+  "100548": {
+   "verdict": "skipped_long",
+   "tokens": 5875
+  },
+  "100552": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 386,
+   "s": 1.04
+  },
+  "100556": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 386,
+   "s": 1.39
+  },
+  "100560": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 386,
+   "s": 1.01
+  },
+  "100564": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 386,
+   "s": 0.77
+  },
+  "100568": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 386,
+   "s": 1.04
+  },
+  "100572": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 386,
+   "s": 1.51
+  },
+  "100576": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 2.52
+  },
+  "100580": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 2.37
+  },
+  "100584": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 2.13
+  },
+  "100588": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 1.74
+  },
+  "100592": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 1.64
+  },
+  "100596": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 2.38
+  },
+  "100600": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 2.97
+  },
+  "100604": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 2.6
+  },
+  "100608": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 2.59
+  },
+  "100612": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 1.87
+  },
+  "100616": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 2.3
+  },
+  "100620": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 2.02
+  },
+  "100624": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 1.54
+  },
+  "100628": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 526,
+   "s": 1.52
+  },
+  "100632": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 526,
+   "s": 1.73
+  },
+  "100636": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 526,
+   "s": 1.87
+  },
+  "100640": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 526,
+   "s": 1.9
+  },
+  "100644": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 526,
+   "s": 1.16
+  },
+  "100648": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 526,
+   "s": 1.13
+  },
+  "100652": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 701,
+   "s": 2.93
+  },
+  "100656": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 701,
+   "s": 3.49
+  },
+  "100660": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 701,
+   "s": 2.64
+  },
+  "100664": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 701,
+   "s": 2.72
+  },
+  "100668": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 701,
+   "s": 3.44
+  },
+  "100672": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 701,
+   "s": 3.72
+  },
+  "100676": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 701,
+   "s": 4.44
+  },
+  "100680": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 701,
+   "s": 2.89
+  },
+  "100684": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 701,
+   "s": 2.15
+  },
+  "100688": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 701,
+   "s": 3.21
+  },
+  "100692": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 701,
+   "s": 3.41
+  },
+  "100696": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 701,
+   "s": 3.43
+  },
+  "100700": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 561,
+   "s": 1.69
+  },
+  "100704": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 2661,
+   "s": 36.49
+  },
+  "100708": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 1261,
+   "s": 8.72
+  },
+  "100712": {
+   "verdict": "skipped_long",
+   "tokens": 6477
+  },
+  "100716": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 1261,
+   "s": 10.32
+  },
+  "100720": {
+   "verdict": "skipped_long",
+   "tokens": 6477
+  },
+  "100724": {
+   "verdict": "skipped_long",
+   "tokens": 6477
+  },
+  "100728": {
+   "verdict": "skipped_long",
+   "tokens": 111855
+  },
+  "100732": {
+   "verdict": "skipped_long",
+   "tokens": 111855
+  },
+  "100736": {
+   "verdict": "skipped_long",
+   "tokens": 6015
+  },
+  "100740": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 3.78
+  },
+  "100744": {
+   "verdict": "skipped_long",
+   "tokens": 6015
+  },
+  "100748": {
+   "verdict": "skipped_long",
+   "tokens": 6015
+  },
+  "100752": {
+   "verdict": "skipped_long",
+   "tokens": 3677
+  },
+  "100756": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 1961,
+   "s": 24.78
+  },
+  "100760": {
+   "verdict": "skipped_long",
+   "tokens": 5077
+  },
+  "100764": {
+   "verdict": "skipped_long",
+   "tokens": 4377
+  },
+  "100768": {
+   "verdict": "skipped_long",
+   "tokens": 5777
+  },
+  "100772": {
+   "verdict": "skipped_long",
+   "tokens": 10677
+  },
+  "100776": {
+   "verdict": "skipped_long",
+   "tokens": 5822
+  },
+  "100780": {
+   "verdict": "skipped_long",
+   "tokens": 4212
+  },
+  "100784": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 2241,
+   "s": 30.99
+  },
+  "100788": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 2241,
+   "s": 30.96
+  },
+  "100792": {
+   "verdict": "skipped_long",
+   "tokens": 5822
+  },
+  "100796": {
+   "verdict": "skipped_long",
+   "tokens": 5822
+  },
+  "100800": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.87
+  },
+  "100804": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.85
+  },
+  "100808": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.83
+  },
+  "100812": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.74
+  },
+  "100816": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.76
+  },
+  "100820": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.82
+  },
+  "100824": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.65
+  },
+  "100828": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.75
+  },
+  "100832": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.97
+  },
+  "100836": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.84
+  },
+  "100840": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.82
+  },
+  "100844": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.6
+  },
+  "100848": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.8
+  },
+  "100852": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.8
+  },
+  "100856": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.9
+  },
+  "100860": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.86
+  },
+  "100864": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.27
+  },
+  "100868": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.57
+  },
+  "100872": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.7
+  },
+  "100876": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.39
+  },
+  "100880": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.35
+  },
+  "100884": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.76
+  },
+  "100888": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.45
+  },
+  "100892": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.32
+  },
+  "100896": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 281,
+   "s": 0.32
+  },
+  "100900": {
+   "verdict": "skipped_long",
+   "tokens": 5622
+  },
+  "100904": {
+   "verdict": "skipped_long",
+   "tokens": 3802
+  },
+  "100908": {
+   "verdict": "skipped_long",
+   "tokens": 3802
+  },
+  "100912": {
+   "verdict": "skipped_long",
+   "tokens": 5622
+  },
+  "100916": {
+   "verdict": "skipped_long",
+   "tokens": 8352
+  },
+  "100920": {
+   "verdict": "skipped_long",
+   "tokens": 6532
+  },
+  "100924": {
+   "verdict": "skipped_long",
+   "tokens": 6532
+  },
+  "100928": {
+   "verdict": "skipped_long",
+   "tokens": 3802
+  },
+  "100932": {
+   "verdict": "skipped_long",
+   "tokens": 3802
+  },
+  "100936": {
+   "verdict": "skipped_long",
+   "tokens": 5622
+  },
+  "100940": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 1576,
+   "s": 19.03
+  },
+  "100944": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 2486,
+   "s": 34.27
+  },
+  "100948": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 2486,
+   "s": 31.0
+  },
+  "100952": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 1086,
+   "s": 5.65
+  },
+  "100956": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 1086,
+   "s": 4.41
+  },
+  "100960": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 1086,
+   "s": 5.93
+  },
+  "100964": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 1086,
+   "s": 5.19
+  },
+  "100968": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 1086,
+   "s": 4.93
+  },
+  "100972": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 1086,
+   "s": 5.81
+  },
+  "100976": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 1366,
+   "s": 6.94
+  },
+  "100980": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 1366,
+   "s": 6.95
+  },
+  "100984": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 1366,
+   "s": 8.11
+  },
+  "100988": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 1366,
+   "s": 7.35
+  },
+  "100992": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 1366,
+   "s": 6.7
+  },
+  "100996": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 1366,
+   "s": 7.8
+  },
+  "101000": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.15
+  },
+  "101004": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.15
+  },
+  "101008": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.14
+  },
+  "101012": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 71,
+   "s": 0.06
+  },
+  "101016": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 71,
+   "s": 0.08
+  },
+  "101020": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 71,
+   "s": 0.07
+  },
+  "101024": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 71,
+   "s": 0.09
+  },
+  "101028": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 141,
+   "s": 0.16
+  },
+  "101032": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 71,
+   "s": 0.08
+  },
+  "101036": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 71,
+   "s": 0.1
+  },
+  "101040": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 71,
+   "s": 0.09
+  },
+  "101044": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 71,
+   "s": 0.11
+  },
+  "101048": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 841,
+   "s": 3.39
+  },
+  "101052": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 841,
+   "s": 2.86
+  },
+  "101056": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 841,
+   "s": 3.15
+  },
+  "101060": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 841,
+   "s": 3.41
+  },
+  "101064": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 841,
+   "s": 3.05
+  },
+  "101068": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 841,
+   "s": 3.06
+  },
+  "101072": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 246,
+   "s": 0.35
+  },
+  "101076": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 246,
+   "s": 0.34
+  },
+  "101080": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 421,
+   "s": 0.79
+  },
+  "101084": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 421,
+   "s": 0.71
+  },
+  "101088": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 246,
+   "s": 0.26
+  },
+  "101092": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 421,
+   "s": 0.59
+  }
+ },
+ "stream": false,
+ "chunk": 512,
+ "min_tokens": 0,
+ "onnxruntime": "1.23.2",
+ "optimisation": "ORT_DISABLE_ALL"
+}

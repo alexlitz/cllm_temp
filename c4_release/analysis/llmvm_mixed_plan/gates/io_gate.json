@@ -1,0 +1,61 @@
+{
+ "kind": "mixed-plan",
+ "ok": true,
+ "programs": [
+  {
+   "program": "bytecam_io",
+   "native_steps": 5854,
+   "ref_steps": 10675,
+   "native_stdout": "n=16 w0=14131211\nu1=15141312\npatched w2=c2b1ab99\nafter SI@6 w1=33441615\nc7=51\nseek=2\nreread n=5 w0=13131211\ntail n=17 w4=b1a09918\nseek_end=95\nshort n=10\nlong n=101 s=e815da1c\nfstat=0 size=105\nmissing=-1\nfstat_bad=-1 size=105\nsum=f433fff1\nIBM!:111\u0001\u0000\"\nputchar_ret=10\n",
+   "native_exit": 4097048561,
+   "ref_equals_native": true,
+   "network_exact": true,
+   "tokens": 373626,
+   "requests": 41,
+   "input_rows": 321,
+   "seconds": 20.1,
+   "first_bad": null,
+   "opcodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    17,
+    18,
+    19,
+    21,
+    22,
+    25,
+    26,
+    27,
+    28,
+    30,
+    31,
+    32,
+    33,
+    38,
+    39,
+    40,
+    41,
+    64,
+    65
+   ],
+   "residuals": {
+    "rows": 385860,
+    "equal": true,
+    "first_bad_row": null,
+    "compared": "lock-step per chunk"
+   }
+  }
+ ]
+}

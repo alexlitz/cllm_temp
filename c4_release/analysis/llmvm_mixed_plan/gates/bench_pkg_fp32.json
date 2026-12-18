@@ -1,0 +1,28 @@
+{
+ "env": {
+  "cpu": "x86_64",
+  "torch": "2.10.0+cu128",
+  "threads": 1,
+  "pkg": "/home/alexlitz/c4_wt/mixed-plan-frozen-446efbee6/hf_release/c4-vm-minflop-fp32",
+  "module": "c4vm_minflop_fp32",
+  "date": "2026-12-18 11:24"
+ },
+ "rows": [
+  {
+   "program": "arith",
+   "steps": 25,
+   "wall_s": 0.611,
+   "steps_per_s": 40.9,
+   "matches_reference": true,
+   "stdout": "56088 14285 4\n"
+  },
+  {
+   "program": "loop_sum_1000",
+   "steps": 24029,
+   "wall_s": 591.668,
+   "steps_per_s": 40.6,
+   "matches_reference": true,
+   "stdout": "500500\n"
+  }
+ ]
+}
