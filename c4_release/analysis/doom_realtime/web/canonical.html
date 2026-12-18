@@ -110,7 +110,7 @@ const KEYMAP = {
 };
 const hw = navigator.hardwareConcurrency || 4;
 $("mode").value = q.get("mode") || "e1m1";
-$("workers").value = q.get("workers") || Math.max(1, Math.min(12, hw - 4));
+$("workers").value = q.get("workers") || Math.max(1, Math.min(6, hw - 4));
 $("expanders").value = q.get("expanders") || Math.max(1, Math.min(3, Math.floor(hw / 4)));
 $("input").value = q.get("input") || "script";
 $("cells").value = q.get("cells") || "sel";

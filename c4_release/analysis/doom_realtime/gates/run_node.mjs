@@ -35,7 +35,8 @@ const frames = [];
 const p = new Pipeline({
   spawn, imgBytes: img, wadBytes: wad, mode, workers: Number(args.workers || 4),
   K: Number(args.K || 8192), S: Number(args.S || 32), cells: args.cells || "sel", draft: args.draft || "wasm",
-  expanders: Number(args.expanders || 3), rule: args.rule || "c0c7",
+  expanders: Number(args.expanders || 3), rule: args.rule || "c0c7", input: args.input || "script",
+  lead: args.lead !== undefined ? Number(args.lead) : Infinity,
   tamper: args.tamper || "", maxSteps: args.steps ? Number(args.steps) : Infinity,
   maxFrames: args.frames ? Number(args.frames) : Infinity,
   onFrame: (f) => {
@@ -61,7 +62,7 @@ const out = {
   framesWithCommitted: frames.filter((f) => f.equalsCommitted !== null).length,
   wallS: (Date.now() - t0) / 1000, pipelineWallS: s.wallMs / 1000, acceptedStepsPerS: s.acceptedPerS,
   draftCpuS: s.draftMs / 1000, textTail: s.textTail, rule: p.o.rule, expanders: p.par ? p.o.expanders : 0,
-  fastCpuS: s.fastMs / 1000, expandCpuMaxS: s.expandMs / 1000, fastSteps: s.fastSteps, draftError: s.draftError,
+  orchBusyS: s.orchMs / 1000, fastCpuS: s.fastMs / 1000, expandCpuMaxS: s.expandMs / 1000, fastSteps: s.fastSteps, draftError: s.draftError,
   img: imgPath, verifiedFpsAfterFirst: frames.length > 1 ? (frames.length - 1) / (frames[frames.length - 1].wallS - frames[0].wallS) : null,
   host: { node: process.version, cpus: os.cpus().length, loadavg: os.loadavg(), time: new Date().toISOString() },
 };

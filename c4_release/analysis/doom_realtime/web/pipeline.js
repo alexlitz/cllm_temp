@@ -51,9 +51,15 @@ export class Pipeline {
   constructor(opts) {
     this.o = Object.assign({ workers: 4, K: 8192, S: 32, cells: "sel", input: "script",
       tamper: "", maxSteps: Infinity, maxFrames: Infinity, inFlight: 0, draft: "wasm", expanders: 3,
-      rule: "c0c7", lead: Infinity }, opts);
+      rule: "c0c7", lead: Infinity }, Object.fromEntries(Object.entries(opts).filter(([, v]) => v !== undefined)));
     this.par = this.o.draft === "mirror" || this.o.draft === "fast";
-    if (this.o.rule === "c1p") { if (!this.par) throw new Error("rule C1' needs the fast pass (draft=mirror)"); this.o.expanders = 0; }
+    // keys mode: batch k is committed once frames 0..k-1-lead are checked.  lead >= 1: the round
+    // that ends at the READ of batch k carries batch k's owed slot in its seam state, so the
+    // verifier needs batch k committed to check that round (lead 0 would wait on itself).
+    if (this.o.lead < 1) this.o.lead = 1;
+    if (this.o.rule === "c1p") { if (!this.par) throw new Error("rule C1' needs the fast pass (draft=mirror)"); this.o.expanders = 0;
+      // one segment per round, as the native C1' path (fast pass run_round(r, 1, K))
+      this.o.K = this.o.K * this.o.S; this.o.S = 1; }
     if (!this.o.inFlight) this.o.inFlight = 2 * this.o.workers + 2;
     this.signed = this.o.mode === "e1m1";
     this.interactive = this.o.mode === "e1m1" ? this.o.input : false;
@@ -89,7 +95,7 @@ export class Pipeline {
     const mk = (role) => {
       const w = o.spawn();
       ready.push(new Promise((res) => { w._ready = res; }));
-      w.onmessage = (m) => this._onMsg(w, m);
+      w.onmessage = (m) => { const t = performance.now(); this._onMsg(w, m); this.orchMs = (this.orchMs || 0) + performance.now() - t; };
       return w;
     };
     this.draft = mk(this.par ? "fast" : "draft");
@@ -314,7 +320,10 @@ export class Pipeline {
         if (this.prevEnd) { rd.start = this.prevEnd.state; rd.ext0 = this.prevEnd.ext; }
         this._applyTamper(r, rd);
         const L = rd.n;
-        this.prevEnd = { state: [rd.states[4 * L - 4], rd.states[4 * L - 3], rd.states[4 * L - 2], rd.states[4 * L - 1]], ext: rd.endExt };
+        // the last proposed state (rule C1': the last segment's claimed end state; states has 4
+        // entries per segment there, 4 per step otherwise)
+        const E4 = this.o.rule === "c1p" ? rd.states.length : 4 * L;
+        this.prevEnd = { state: [rd.states[E4 - 4], rd.states[E4 - 3], rd.states[E4 - 2], rd.states[E4 - 1]], ext: rd.endExt };
         this.drafted += L;
         if (rd.halted) this.draftHalted = true;
         const wi = r % this.vers.length;
@@ -424,7 +433,7 @@ export class Pipeline {
     return { drafted: this.drafted, accepted: this.accepted, frames: this.frames.length,
       wallMs: ms, acceptedPerS: this.accepted / (ms / 1000), ioSteps: this.ioSteps,
       draftMs: this.draftMs, rejected: this.rejected, haltVerified: this.haltVerified,
-      fastMs: this.fastMs, expandMs: this.expandMs, fastSteps: this.fastSteps, draftError: this.draftError || null };
+      orchMs: this.orchMs || 0, fastMs: this.fastMs, expandMs: this.expandMs, fastSteps: this.fastSteps, draftError: this.draftError || null };
   }
 
   _maybeFinish() {
