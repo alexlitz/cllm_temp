@@ -44,9 +44,14 @@ def main():
     ap.add_argument("--max-draft-wall", type=float, default=0.0)
     ap.add_argument("--steps", type=int, default=0)
     ap.add_argument("--json", default=None)
+    ap.add_argument("--keys", default="script", help="script (batch_for_frame) | a fidelity key trace name, e.g. walk_7")
+    ap.add_argument("--ref", default=REF, help="reference frames json (k, sha256)")
     a = ap.parse_args()
+    a.ref = os.path.abspath(a.ref)
     assert hashlib.sha256(open(IMG, "rb").read()).hexdigest() == SHA, "image sha"
-    env = dict(os.environ, OMP_NUM_THREADS="1", PYTHONHASHSEED="0", C4_DOOM_IMG=IMG, C4_DOOM_REF_JSON=REF)
+    env = dict(os.environ, OMP_NUM_THREADS="1", PYTHONHASHSEED="0", C4_DOOM_IMG=IMG, C4_DOOM_REF_JSON=a.ref)
+    if a.keys != "script":
+        env["C4_DOOM_KEYS"] = os.path.join(FID, "results", f"keys_{a.keys}.bin")
     if a.machine == "fp64":
         env["C4_FP64_PKG"] = os.path.join(TREE, "hf_release", "c4-vm-minflop")
     elif a.machine == "fp32":
@@ -55,7 +60,7 @@ def main():
     else:
         env["LLMVM_RUNTIME"] = "mixed"
         env["LLMVM_MIXED_PACKAGE"] = os.path.join(TREE, "hf_release", "c4-vm-minflop-mixed")
-    js = a.json or os.path.join(HERE, "results", f"faithful_e1m1_{a.machine}_{a.frames}f_w{a.workers}.json")
+    js = a.json or os.path.join(HERE, "results", f"faithful_e1m1_{a.machine}_{'' if a.keys == 'script' else a.keys + '_'}{a.frames}f_w{a.workers}.json")
     os.makedirs(os.path.dirname(js), exist_ok=True)
     cmd = [sys.executable, E1, "--machine", "fp64" if a.machine == "fp64" else "fp32",
            "--frames", str(a.frames), "--B", str(a.B), "--K", str(a.K), "--workers", str(a.workers),
@@ -70,18 +75,20 @@ def main():
         print(f"PROOF_RESULT: INCONCLUSIVE e1m1_verify exited {p.returncode}")
         return 3
     r = json.load(open(js))
-    want = {int(f["k"]): f["sha256"] for f in json.load(open(REF))["frames"]}
+    want = {int(f["k"]): f["sha256"] for f in json.load(open(a.ref))["frames"]}
     fr = r["frames"]
     eq = [f["frame"] for f in fr if want.get(f["frame"]) == f["sha256"]]
+    noref = [f["frame"] for f in fr if f["frame"] not in want]
     pk = r.get("package") or {}
     ok_pkg = (a.machine != "mixed") or (pk.get("runtime") == "mixed" and pk.get("lane_vm_class") == "MixedFullISAVM")
     ok_img = (r.get("image") or {}).get("sha256") == SHA or os.path.abspath(r.get("image_path", "")) == IMG
-    good = (r["all_accepted"] and len(fr) >= a.min_frames and len(eq) == len(fr) and ok_pkg and ok_img)
+    good = (r["all_accepted"] and len(fr) >= a.min_frames and len(eq) == len(fr) - len(noref)
+            and ok_pkg and ok_img)
     per = [f["wall_since_previous_frame_s"] for f in fr[1:]]
     msg = (f"faithful image b0737433 on the {a.machine} runtime package ({pk.get('lane_vm_class', pk.get('runtime'))}, "
            f"{pk.get('root')}) under its sound verifier: accepted {r['accepted_steps']:,} of "
            f"{r['steps_drafted']:,} drafted steps (all_accepted {r['all_accepted']}); frames verified "
-           f"{len(fr)} (0..{len(fr) - 1}), == native/refvm reference {len(eq)}; wall {r['wall_s']:.0f} s, "
+           f"{len(fr)} (0..{len(fr) - 1}), == reference {len(eq)} (keys {a.keys}; {len(noref)} without a reference); wall {r['wall_s']:.0f} s, "
            f"{r['accepted_steps_per_s']:,.0f} accepted steps/s, {a.workers} workers; per-frame wall after frame 0 "
            f"{min(per) if per else 0:.0f}-{max(per) if per else 0:.0f} s; json {js}")
     print(f"PROOF_RESULT: {'PROVEN' if good else 'REFUTED'} {msg}")
