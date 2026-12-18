@@ -51,7 +51,7 @@ def main():
         ok = rep["output_equals_source"]
     elif a.mode == "refvm":
         from c4_min.onnx_c4.refvm_run import ref_run
-        r = ref_run(src.decode("latin-1"), b"", ["quine", "n"], 10 ** 10, argv_base=0x300000)
+        r = ref_run(src.decode("latin-1"), b"", ["quine", "n"], 10 ** 10, layout="above_data")
         rep.update(output_equals_source=r["stdout"] == src, out_bytes=len(r["stdout"]),
                    n_code=r["n_code"], vm_s=r["s"])
         ok = rep["output_equals_source"]

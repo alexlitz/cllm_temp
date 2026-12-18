@@ -1,7 +1,7 @@
 # Vendored subset (tools/vendor.py) — definitions copied verbatim.
 from __future__ import annotations
 
-from typing import Dict, List, Tuple
+from typing import Optional, Dict, List, Tuple
 
 import torch
 
@@ -90,12 +90,15 @@ def _install_compiler_abi(vm):
     return vm
 
 def ref_trace_compiler_abi(code: List[isa.Instr], max_steps: int, stdin_bytes: bytes,
-                           mem_init: Dict[int, int], sp_init: int = STACK_TOP
+                           mem_init: Dict[int, int], sp_init: int = STACK_TOP,
+                           heap: Optional[Tuple[int, int]] = None
                            ) -> Tuple[dict, Dict[int, int], "NFS.FileRunner"]:
     """Run ``code`` on a pure-python VM with the compiler syscall ABI; return
     (final_regs, mem, file_runner).  Memory is value-per-slot (word) + byte cells
-    (the SAME model the direct-CAM uses)."""
+    (the SAME model the direct-CAM uses).  ``heap`` = (bump cell, heap base) overrides the
+    default (0x30000, 0x30008) -- see ``layout_above_data``; None keeps the default."""
     from . import nibble_runtime as NRT
+    BUMP_CELL, HEAP_BASE = heap if heap else (NRT.BUMP_CELL, NRT.HEAP_BASE)
     mem: Dict[int, int] = dict(mem_init or {})
     sp = bp = int(sp_init)
     ax = pc = 0
@@ -242,10 +245,10 @@ def ref_trace_compiler_abi(code: List[isa.Instr], max_steps: int, stdin_bytes: b
         # ---- the native syscalls ----
         elif op == isa.MALC:
             n = NRT._align_up(popw() & _MASK32, NRT.ALIGN)
-            if rw(NRT.BUMP_CELL) == 0:
-                ww(NRT.BUMP_CELL, NRT.HEAP_BASE)
-            ax = rw(NRT.BUMP_CELL) & mask
-            ww(NRT.BUMP_CELL, (ax + n) & _MASK32)
+            if rw(BUMP_CELL) == 0:
+                ww(BUMP_CELL, HEAP_BASE)
+            ax = rw(BUMP_CELL) & mask
+            ww(BUMP_CELL, (ax + n) & _MASK32)
         elif op == isa.FREE:
             ww(popw() & _MASK32, 0); ax = 0
         elif op == isa.MSET:
@@ -288,7 +291,22 @@ def tag_syscalls(ops, imms, n):
             out.append(isa.Instr(op, imm & _MASK32))
     return out
 
-def _argv_data(argv_bytes):
+def layout_above_data(n_data: int):
+    """Opt-in reference-VM layout for programs whose data segment is large (> 32 KB).  The
+    default layout puts argv at ARGV_BASE = 0x18000 and the bump heap at 0x30000 / 0x30008, i.e.
+    INSIDE any data segment longer than 32 KB / 128 KB (data starts at DATA_BASE = 0x10000).
+    Here argv starts at the first 4 KB boundary past the data segment (+4 KB), and the bump cell
+    and heap at 0x1000000 (16 MB), above the stack top (STACK_TOP = 0x400000), so a large heap
+    cannot run into the stack.  Returns dict(argv_base, heap=(bump_cell, heap_base)).  The
+    data segment must end below 0x3F0000 (asserted).  Default behaviour is unchanged; the
+    machine (vm_fullisa) keeps its fixed heap -- this is a reference-VM / loader option."""
+    end = DATA_BASE + int(n_data)
+    argv_base = ((end + 0xFFF) & ~0xFFF) + 0x1000
+    assert argv_base + 0x10000 < 0x3F0000, "data segment too large for the stack region"
+    return dict(argv_base=argv_base, heap=(0x1000000, 0x1000008))
+
+
+def _argv_data(argv_bytes, base: int = None):
     """Lay argv C-strings (BYTE cells — read via LC) + a pointer array (WORD-per-slot
     cells — read via ``argv[i]`` = LI word load) into memory.  This matches the
     value-per-slot memory model the direct-CAM / reference use: a WORD lives in ONE
@@ -297,7 +315,7 @@ def _argv_data(argv_bytes):
     ARGV_BASE.. region; the word pointer array is word-strided just past them).
     Returns (mem_init dict, argv_arr_ptr, argc)."""
     mem: Dict[int, int] = {}
-    ptr = ARGV_BASE
+    ptr = ARGV_BASE if base is None else int(base)
     argv_ptrs = []
     for a in argv_bytes:
         for i, b in enumerate(a):
