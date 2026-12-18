@@ -137,7 +137,7 @@ the ported pipeline [^rt2].
 | GPU evaluator | n/a | `gpu_frames2.GpuFrameRunner2`, non-zeros only, fused kernels; int64 key defect past 2^35-row spans found and fixed (0cbb035d9); no recorded run was affected [^hz] | n/a |
 | Draft → verify | greedy chunked verify on every 0.5B workload [^tp05] | chunked sound verify (30/30 gates) [^fspeed]; GPU teacher-forced chunks with the reference as draft | sound C0–C7; C1′ (opt-in) control **proven** (`mirror-c1prime-control-z3`) [^spec] [^mir] |
 | fp16 / bf16 | **unsound** (0/11, 4/11) [^fast] | n/a | n/a |
-| Mixed precision | n/a | mixed F dtype plan (864 fp32 cells at 24 bits): step core under the plan **proven** (`fmixed-stepcore-z3-plan-r4-*`); **evaluator that runs the fp32 cells in float32** (CPU, batched, GPU, ONNX): every residual lane bit-identical to the all-fp64 evaluation on corpus88 (CPU and GPU), all gates PASS, Doom title HALT [^mixP] | mixed R: step **proven** in the code's order (`rt2-mixed-step-z3-s*of4`) [^pclose] |
+| Mixed precision | n/a | mixed F dtype plan (864 fp32 cells at 24 bits): step core under the plan **proven** (`fmixed-stepcore-z3-plan-r4-*`); the other 153 fp32 cells (memory-query addresses, memory keys, emission gates, I/O flags) **proven** exact under the plan (`mixcells-doom-outside`; in_wrap I/O builds `mixcells-iw-{neural,tool}-outside`) [^mixC]; **evaluator that runs the fp32 cells in float32** (CPU, batched, GPU, ONNX): every residual lane bit-identical to the all-fp64 evaluation on corpus88 (CPU and GPU), all gates PASS, Doom title HALT [^mixP] | mixed R: step **proven** in the code's order (`rt2-mixed-step-z3-s*of4`) [^pclose] |
 | Macro instructions | n/a | n/a | side note in §3 |
 
 d3200 was removed from the canonical set on 2026-11-23. Legacy builds, not canonical: the #923 token
@@ -156,8 +156,8 @@ Qwen2 Doom model, the nibble VM, and the 1096 compiler-DSL model.
 * fp64 F: L3b, L4; L5a; the C4-C runtime on the reference c4 VM; bundles beyond every 10th program; the
   quine through the C4-C runtime at full size; ONNX with MoE routing.
 * fp32 F: L3a, L3b, L4; ISA depth 3 on the unbounded build; E1M1 (either image); the rest as fp64 F.
-* mixed F: items 7–10; E1M1; self-host; self-emulation; a proof for the 153 fp32 cells outside the step-core
-  certificate (measured exact everywhere they ran, `LLMVM_MIXED.md` §5.5); MoE variant.
+* mixed F: items 7–10; E1M1; self-host; self-emulation; MoE variant. (The 153 fp32 cells outside the
+  step-core certificate are now proven, [^mixC].)
 * fp64 R, fp32 R: L5b; the faithful image under the package's sound verifier.
 * mixed R: self-host L2+; self-emulation.
 
@@ -220,6 +220,12 @@ Rule: the queue record wins over prose; a newer result file wins over an older t
     `fmixp-gpu-c88-*of2`, `fmixp-onnx-c1096-*of4`, `fmixp-onnx-long-*of2`, `fmixp-neural-io-*`, `fmixed-neural-io-*`,
     `fmixp-io-gate`, `fmixp-iosets-tool`, `rmixed-corpus1096-*of4`, `rmixed-bench-*-r2`; Doom title
     `analysis/llmvm_mixed_plan/title_mixedplan_gpu.json` (detached run, not a queue record).
+[^mixC]: `LLMVM_MIXED.md` §5.6 (2026-12-18, branch `proof/mixed-cells-inbuild-inventory`): the 153 fp32
+    cells outside the step-core slice, by group (119 step-row query-address/io-flag, 26 memory-key, 8 emission-gate),
+    PROVEN exact under the dtype plan in any summation order: `mixcells-doom-outside` (`1b63ba67`),
+    `mixcells-iw-{neural,tool}-outside` (`610c8e98` / `9583209d`); the mixed builds' own reciprocal lemma
+    `mixcells-{doom,iw-neural,iw-tool}-recip`. In_wrap mixed step core PROVEN in both configurations:
+    `mixcells-iw-{neural,tool}-stepcore-{plan,allfp64}-{nodivmod,divmod}` (`HORIZONS.md` §2.4).
 [^mixR]: `LLMVM_MIXED.md` §2–4: package tests 88/88 and the 200,225-pair cell battery; `rt2-mixed-units`,
     `rt2-mixed-step-z3-s{0..3}of4`, `mixed-pkg-units` PROVEN (the step shards ran on the research copy
     `c4_min/mixed_precision/machine.py`, byte-identical to the package code modulo the module name); self-host

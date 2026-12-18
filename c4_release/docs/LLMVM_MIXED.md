@@ -150,8 +150,8 @@ under the plan. The checker bites: with the `wrap32_id/_q` island cells mislabel
 returned a counterexample on `wrap32_id` (its product P_LL·1.0 exceeds the 24-bit bound). Full run: queue `fmixed-stepcore-z3-plan`
 (and `fmixed-stepcore-z3-allfp64`, every cell at fp64).
 Coverage: 711 of the 864 fp32 cells lie in the step-core slice of the next-frame bytes; the other
-153 (byte splits of I/O words, `norm`, key words, I/O flags) are not covered by the 24-bit
-certificate yet — they would need the same check on their own slice, or stay fp64.
+153 (memory-query address bytes, memory keys, emission gates, I/O flags) are **PROVEN** exact under the
+plan by `mixcells-doom-outside` (§5.6, 2026-12-18).
 *(2026-12-18, later:)* an evaluator that actually runs the fp32 cells in float32 now exists (§5.5).
 The `-r2` rows in §5.3 evaluated the whole network in fp64; the `fmixp-*` rows in §5.5 ran the plan.
 
@@ -233,8 +233,70 @@ divide's order-sensitive fp64 lanes (LOGK_*, RECIP up to 4.6e-15, QY up to 4.6e-
 The same lanes differ, by the same amounts, when both evaluate the whole network in fp64; they are not
 fp32 cells. Tokens are equal.
 
-**Not covered by this section:** the 153 fp32 cells outside the step-core certificate (§5.2) are now
-measured exact on everything above, but still have no proof of their own.
+**Not covered by this section:** the 153 fp32 cells outside the step-core certificate (§5.2) are
+measured exact on everything above; their proof is §5.6.
+
+### 5.6 The 153 fp32 cells outside the step-core slice: identified and PROVEN (2026-12-18)
+
+Branch `proof/mixed-cells-inbuild-inventory` (off `minflop-canonical` `f0b41094b`). Weights, plan and
+fingerprints unchanged; no fp32 cell had to move to fp64.
+
+**Which cells** (`analysis/mixed_cells/enumerate_outside.py` → `outside_doom.json`; forward closure of each
+cell to its consumers). On `1b63ba67` the 153 cells fall into three groups, and so do the in_wrap builds
+`610c8e98` / `9583209d` (also 153 each):
+
+| group | cells | roles | consumer | what they compute |
+|---|---|---|---|---|
+| S, step row: memory-query addresses + I/O flags | 119 | `norm_id`/`norm_q` 39+26, `bytes_id`/`bytes_q` 26+26, `io_flag` 2 | memory heads' **queries**; the emit head's value (PRT, REQ) | the byte addresses of the 16 byte reads: AX+k, BP+k, BP+4+k, SP'+k (k = 1..3) and BP+4, as halves carried mod 2^32 and split into bytes; PRT / REQ from the opcode one-hot |
+| K, every row: memory keys | 26 | `half` 2, `joff` 1, `and`/`and3` 1+3 (KF), `norm_id`/`norm_q` 6+4, `keyword` 4, `keyflag` 1, `bytes_id`/`bytes_q` 2+2 | memory heads' **keys** | key flag and key address bytes of a stored byte (frame rows) or an input-section row |
+| G, emitting rows: emission gates | 8 | `and` 5, `andn` 2, `andn2` 1 | the unembedding (`G_MST G_MNP G_HALT G_PCM G_THEND G_THSTART G_END G_TOOL`) | which marker token to emit at frame offsets 0, 25, 27, 34 |
+
+None is attention-side, fetch or eviction: attention, fetch, distances and the input-address cells are fp64
+in the plan. 11 of the 153 (the 9 BP+4 cells and PRT/REQ) were already in the step core's slice of
+*claims*, and the 26 key cells in `check_key_cells` (frame rows, P = PIN = 0); the BP+4 cells were also in its
+exactness certificate. The query bytes for AX+k / BP+k / SP'+k were proven only over the rationals
+(`check_byte_lemmas`, no float certificate), and the emission gates and input-row keys only by fp64
+evaluation (`check_embed_unembed` E4/E5).
+
+**Checker** `proofs/check_mixed_outside.py` (new; opt-in hook `check_alu.EXTRA_EXACT`, empty by default, so
+every existing check_alu run is unchanged). Same certificate as the step core (`symbolic.Z3Model`,
+`mant_of = mixed.unit_precision`): fp32 cells at a 24-bit mantissa / round range 2^22, which makes them exact
+in **any summation order** (inputs cast from the fp64 residual, products, partial sums and the fp32 output
+sum); fp64 cells at 53; every round argument never a tie; every SwiGLU gate 0 or 1.
+* S: `check_alu.check_op_exactness` with the 54 query/flag lanes added to its targets, for **every opcode**
+  (40 on the Doom variant, 36 on the in_wrap I/O builds; SHL/SHR per shift count) and every 32-bit
+  register / immediate / memory-read byte input: the step core's own symbolic domain.
+* K: P, PIN every integer in [0, 2^22); INROW, KB_IB, KB_IS, KB_F, STORE_PREV, BYTEF_E every 0/1 value
+  (independently: frame rows and input rows at once); ROLE_MEM_d 0/1 with at most one set (E2); address
+  bytes 0..255.
+* G: HALT_IN, STOREF, PRTF_F, REQ_F every 0/1 value; role lanes 0/1, at most one set.
+* The script asserts that the three slices contain every outside cell (0 missing) before it prints PROVEN.
+* Negative control (`--negative`): the same S (LI) and K checks with the fp32 cells at an 11-bit mantissa
+  are **refuted** (counterexample: `half#140` dot product on SP bytes; key cells); G's 0/1 cells are exact at
+  any mantissa and are not used as a control.
+
+Exactness means the plan's float evaluation equals exact rational evaluation of the same weights, so the
+existing fp64/rational statements about these lanes (byte lemmas, `check_key_cells`, E4, E5) carry over to
+the plan.
+
+**Reciprocal lemma on the mixed builds.** Every mixed DIV/MOD step proof is stated "given check_recip", but
+`check_recip.py` only built the fp64 spec. It now takes `--kind mixed` (opt-in; default fp64) and asserts the
+reciprocal cells are fp64 in the plan; run on the mixed builds' own cells.
+
+| job | verdict | claim |
+|---|---|---|
+| `mixcells-doom-outside` | **PROVEN** (1,306 s) | `1b63ba67`: all 153 outside cells exact under the plan (S 119 for 40 opcodes, K 26, G 8); negative controls refuted |
+| `mixcells-iw-neural-outside` / `-tool-outside` | **PROVEN** (1,255 s / 1,230 s) | `610c8e98` / `9583209d`: the same, 153 cells each, 36 opcodes |
+| `mixcells-doom-recip` | **PROVEN** | `1b63ba67`'s own reciprocal cells: Q0 ∈ floor(a/b) + {−1, 0, 1} for all a, b < 2^32, b = 0 → 0, any order |
+| `mixcells-iw-{neural,tool}-recip` | **PROVEN** ×2 | the same on `610c8e98` / `9583209d` |
+
+Finding: none. No fp32 cell is inexact, so no plan change and no new fingerprint. The r4 step-core proofs
+stand as they are.
+
+Scope. These proofs are about the step row (S), every row's keys (K) and every emitting row's gates (G).
+They say nothing about an fp32 cell's output on a row where nothing reads it. The plan casts any residual lane
+to float32 there; a lane above 3.4·10^38 would give inf/NaN. No such lane exists in these builds: they
+hold positions < 2^22 and bytes and words < 2^33. That is an argument, not a proof.
 
 ## 6. FEATURE_MATRIX text (applied 2026-12-18 on branch `mixed-precision-evaluator`)
 
@@ -242,7 +304,8 @@ measured exact on everything above, but still have no proof of their own.
   (CPU, 1 thread); step PROVEN (rt2-mixed-step-z3-s0..3, rt2-mixed-units, mixed-pkg-units); self-host L1 3/3;
   Doom title boot→HALT and E1M1 12/12 PROVEN (TEST) on the runtime; Doom realtime numbers are PORT only.
 - "mixed F" (frame network `1b63ba67`, 44 sublayers vs fp64 F 44 / fp32 F 222): step core PROVEN in both
-  configurations (r4 split, CLOSEOUT §6). Under the dtype plan **with the fp32 cells run in float32** (§5.5):
+  configurations (r4 split, CLOSEOUT §6); the 153 fp32 cells outside the step-core slice PROVEN exact under
+  the plan (`mixcells-doom-outside`, §5.6); own reciprocal lemma `mixcells-doom-recip`. Under the dtype plan **with the fp32 cells run in float32** (§5.5):
   corpus 1,096/1,096, battery 1,334/1,334, negdiv 272/272, residuals bit-identical to the fp64 evaluation
   (CPU corpus88, GPU corpus88), ONNX 1,096/1,096 (896 dense + 200 streaming, FLOAT and DOUBLE in the graph),
   neural I/O print/stdin/asm+argv 6/6 each, Doom title boot→HALT 3,568,231,241 tokens on GPU. The all-fp64
