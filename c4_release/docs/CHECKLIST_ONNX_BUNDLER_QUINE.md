@@ -1,0 +1,230 @@
+# Checklist: ONNX runtime in C4 C, bundler, quine
+
+*[draft — AI-written, pending review]*
+
+Branch `feat/checklist-onnx-bundler-quine` (worktree `~/c4_wt/checklist-obq`, off `minflop-canonical`
+35d78334). It re-establishes three items of `TESTING_CHECKLIST.md` on the current canonical models:
+
+1. "Running through the onnx runtime in c4 c works and passes the 1000+ tests."
+2. "The bundler bundles programs, the model weights and the program bytecode into a single file…
+   A version of the bundler written in C4 C should also exist."
+3. "The quine … written in c4 c, run via the model, include the runtime, the model weights and
+   program bytecode."
+
+The target is the 35-byte-token frame networks (`c4_min/minparam_frames`), fp32 first. No stored
+weight and no package file was changed.
+
+## 0. Status
+
+| item | old models (pre-canonical) | frame fp64 | frame fp32 | Qwen2.5-0.5B |
+|---|---|---|---|---|
+| (1) C4-C ONNX runtime runs the model | fixed-point runtimes over a custom binary format, not ONNX-faithful (§1) | — (needs the soft binary64 path, §6) | **in progress**: native gcc build, every-40th sample running (§3) | — (§6) |
+| (2) bundler, Python + C4 C | CHK4 container with a torch driver (§1) | — | — | — |
+| (3) quine | CHK5 bytecode quine (prints its 54-byte bytecode; no runtime or weights inside) | — | — | — |
+
+## 1. Audit (2026-12-17): what existed, against which model
+
+| artefact | where | model | state today |
+|---|---|---|---|
+| C4-C ONNX runtimes | `vm/onnx_runtime_c4.c`, `old/onnx_runtime_c4.c`, `old/sparse_onnx_c4.c`, `c4_min/selfhost/onnx_runtime_c4subset.c`, `c4_min/onnx_runtime_nibble*.c` (the "self-emulation in 16 s" runtime) | old nibble / 8-bit VMs | Fixed-point or a custom ("ONNX"-magic) binary format. None parses a `.onnx` file, and none runs a canonical model. `vm/onnx_runtime_c4.c` and `bundler/*.c` still compile under gcc (this box needs `-static-libgcc`). `onnx_runtime_c4subset.c` fails gcc (implicit `malloc`); its own header says it "demonstrates the c4-grammar port, not the 64-bit precision". |
+| bundlers | `bundler/*.c` (neural_bundler.c, onnx_bundler.c, c4_bundler_small.c, …), `tools/bundle_*.py`, `c4_min/bundle_small.py` (CHK4) | old models | CHK4's own doc: "ONNX runtime = interim torch/KV-cached driver". The C4-C bundler there only concatenates parts. `c4_min/test_bundle_small.py`: 1 of the first 2 tests fails today. |
+| quine | `c4_min/quine_prtf.py` (CHK5), `old/neural_quine*.c`, `cllm/quine_cllm.c`, `tools/bundle_autoregressive_quine.py` | old models | CHK5's reference self-check still passes. It prints its own 54-byte bytecode, not C source. The neural run (492 s) and the 3.06 MB `.pt` bundle used the old nibble pure-forward model. |
+| ONNX export of the canonical frame nets | `c4_min/minparam_frames/onnx_export.py` (dense graph, teacher-forced gate) | fp64 / fp32 frame nets | Queue `fonnx-*`: 228/228 per shard pass in onnxruntime; streams over 3,000 tokens skipped. The streaming KV export (`kv=True`, `StreamCaches`) is from `proof/close-open-2026-12` 3643c16b, cherry-picked here. |
+
+The blog draft's "Bundling Programs" / "Making a Quine" / ONNX self-hosting text describes these old
+artefacts. Its self-hosting section already says the three ONNX relationships were not re-established
+on the current models.
+
+## 2. Design decisions
+
+**Canonical step graph.** One graph serves both onnxruntime and the C4-C runtime:
+`onnx_export.export(net, path, kv=True)` from the proofs branch. It has a per-head streaming KV
+interface:
+
+- inputs `pp<i>` int64 `[P_i]`, `pk<i>` `[P_i, dk]`, `pv<i>` `[P_i, dv]`;
+- outputs `ko<i>`, `vo<i>`: the chunk's own keys and values.
+
+The host chooses which earlier rows stay cached and computes nothing. The proofs agent's
+`StreamCaches` keeps the support rows minus the proven-exact evictions (bounded KV). The C4-C
+runtime currently keeps every row, which is the dense evaluator's semantics.
+
+My own first export (`onnx_step_export.py`) had a single `past_pos` and full `present_*` outputs.
+It is superseded and kept only as the source of the sparse encoding. The file the runtime reads is
+the canonical graph re-encoded by `onnx_c4/build.py:sparsify`. Every rank-2 float initializer with
+density below 1/2 becomes a standard ONNX `sparse_initializer` (values + linear int64 indices). The
+nodes are unchanged. fp32 Doom build `8b5d4fe1`: **≈ 0.28 MB** instead of a dense tens-of-MB file.
+onnxruntime loads it and densifies at load.
+
+**Soft-float.** C4 has no float type. All binary32 arithmetic is the shared library from
+`feat/selfsim-l5b` (2e293389, cherry-picked): `c4_min/selfsim_l5b/softfloat.c` + `exp64.c`.
+
+- add / sub / mul / div / int→float are correctly rounded.
+- `exp32(x) = (float) exp64((double) x)`, with exp64 = fdlibm e_exp (= Java StrictMath).
+- Sigmoid is `1 / (1 + exp32(-x))`.
+
+`c4onnx.c` keeps only an ordering key (`f_key`) for Max / ReduceMax / ArgMax / GreaterOrEqual.
+
+**What is claimed against onnxruntime.** onnxruntime's CPU Exp and Sigmoid are vectorised
+approximations (Eigen / MLAS), not fdlibm. MatMul summation order also differs. So the claim is
+**tokens equal**: every emitted token equals the reference VM stream and onnxruntime's greedy
+tokens. Bit-equal logits / residuals to onnxruntime are **not** claimed.
+
+## 3. The C4-C ONNX runtime (`c4_min/onnx_c4/c4onnx.c`)
+
+- **Protobuf reader** for ModelProto → GraphProto → NodeProto / AttributeProto / TensorProto /
+  SparseTensorProto. int64 is held in 32 bits, saturated when it does not fit; the fp64 build's
+  dcap 2^33 becomes 2^31−1, which leaves `Min(dist, dcap)` unchanged.
+- **Kernels** for the 23 operator types the graph uses, at rank ≤ 2 with numpy broadcasting:
+  Add Sub Mul Div Max Min Mod Neg Exp Sigmoid Relu MatMul Transpose Gather Concat Unsqueeze Cast
+  Where GreaterOrEqual ReduceMax ReduceSum ArgMax Identity.
+- **MatMul with a sparse constant B** iterates over B's non-zeros in row-major order. Every dynamic
+  MatMul skips zero left-operand entries. Both are exact: adding a 0·b term never changes an IEEE
+  sum of finite values.
+- **Driver**: builds the prompt itself from the bytecode (BOS, program entries, input section, SEED,
+  seed frame; codec.py's layout), then decodes greedily, one graph run per token. Each run appends
+  `ko/vo` to the per-head caches.
+- **Builds**:
+  - c4 program = `softfloat.c + exp64.c + c4onnx.c`, compiled by `src/compiler32.py` (20,624 code
+    words).
+  - Native = the same text, `gcc -m32 -O2 -fwrapv` (int = pointer = 32 bits, as in c4).
+  - Reference VM = the package's Python c4 interpreter (`ref_trace_compiler_abi`) over
+    `api.compile_c`.
+
+### 3.1 Gates (fp32 Doom frame network `8b5d4fe1`)
+
+| gate | what runs | result | file |
+|---|---|---|---|
+| corpus 1096, every 40th program, **all rows kept** (= the graph's dense semantics) | native gcc build, greedy, one graph run per token | **28/28 programs, 31,738 emitted tokens == reference** (incl. HALT); longest 5,216 tokens in 209 s | `analysis/checklist_obq/c4onnx_fp32_every40.json` |
+| same with row selection (support rows minus (D)) | native | spot checks 3/3; 5,216 tokens in 9.9 s | — |
+| onnxruntime on the same graph, greedy, all rows kept | onnxruntime 1.23.2, optimisations off | program 100000: tokens == reference; 4/4 on my first (superseded) step graph incl. 5,216 tokens | — |
+| full corpus 1096 with row selection | native, queue `obq-c4onnx-fp32-sel-c1096-{0..3}of4` | __Q1096__ | `analysis/checklist_obq/c1096_fp32_sel_*of4.json` |
+| on the **reference c4 VM** | the runtime's compiler32 bytecode on the package's Python interpreter (`ref_trace_compiler_abi`), program 100000, whole stream | __REFVM__ (smoke: 1e9 VM steps = parse + 14 graph runs in 601 s, 1.66M steps/s) | `analysis/checklist_obq/refvm_fp32_100000.json` |
+
+Row selection is the host's only power over the cache. The per-head flag lane and (D) gap are
+carried in the `.onnx` (`metadata_props["c4onnx.head_select"]`). Dropped rows have softmax1
+weight exactly 0, by the fast evaluator's support argument and the proven (D) rule (evict.py,
+proofs/check_unbounded.py). The CAM heads' (Z) rule is not applied here.
+
+## 4. Bundlers (`c4_min/onnx_c4/bundler.py`, `c4bundler.c`)
+
+**What a bundle is.** `bundle.c` is ONE C file:
+
+- the runtime text (`softfloat.c + exp64.c + c4onnx.c`);
+- `main()`, which passes a single string literal to the runtime: the payload = the `.onnx` + the
+  target program's bytecode, compiled at bundle time.
+
+It compiles with gcc `-m32` (a 356 KB static-libgcc executable) and with compiler32 (22,190 code
+words + 297,108 data bytes). When run, it executes the bytecode by running the bundled model in the
+bundled runtime. It reads no file, prints the exit code and returns it.
+
+**The two bundlers.**
+
+- **Python** (`bundler.py`): compiles the C source with compiler32. The words go through the listing
+  loader: signed 24-bit imm, then `abi.tag_syscalls`, as in `run_corpus1096.compile_case`.
+- **C4 C** (`c4bundler.c`): reads a container (runtime text, `.onnx`, and the listing printed by the
+  c4 compiler `system_prompt.c`). It does the same load + tag in C and writes `bundle.c`. The host
+  only concatenates the three files.
+
+**Gate** (`bundle_gate.py`), per corpus program (C source from test_suite_1000):
+
+1. `system_prompt.c` (gcc) listing == compiler32.
+2. C4-C bundler output == Python bundler output, byte for byte.
+3. Bundle executable's tokens == reference, and its exit status == reference exit mod 256.
+
+| gate | result | file |
+|---|---|---|
+| programs 100000, 100500, 101000 | **3/3** (8,716-token loop_mul in 18 s) | — |
+| C4-C bundler run **on the reference c4 VM** (program 100000) | output == Python bundler byte for byte (888,016 B), 41 s | `analysis/checklist_obq/bundle_refvm_100000.json` |
+| every 10th corpus program (110), queue `obq-bundlers-fp32-every10` | __BUNDLE10__ | `analysis/checklist_obq/bundle_every10.json` |
+
+Not done: the C4-C bundler does not compile C itself. It takes the listing that the c4 compiler
+(also C4 C) prints, so the whole pipeline is C4-C programs, but they are two programs rather than one
+with an embedded compiler.
+
+## 5. The quine (`c4_min/onnx_c4/quine.py`, `qprint.c`)
+
+**What it is.** `quine.c` is a C4-C program of 962,428 bytes (sha256 `7a506796…`). It contains:
+
+- the ONNX runtime;
+- the fp32 **neural-I/O unbounded** frame network `cdd71098` as a 292,590-byte step graph;
+- the 322-instruction printer bytecode (`qprint.c`, compiler32, no libc).
+
+Classic string-quine construction: the text T has two holes, filled with the C-literal escapes of T
+and of the payload P.
+
+**Two ways to run it.**
+
+- `./quine n`: the C code prints T with the holes filled. This is the native fallback, an ordinary
+  quine.
+- `./quine`: the runtime runs the **network** on the printer bytecode. The input section is the
+  359,670 data rows (nT, nP, T, P). The program's output is the bytes the network emits as
+  `</think> BYTE <think>`.
+
+**What "via the model" means in each gate**:
+
+| gate | executor of the printer | output produced by | result |
+|---|---|---|---|
+| native (`./quine n`, gcc -m32) | none (C code) | C | **output == source** (962,428 B) |
+| reference c4 VM (`quine n`, compiler32 bytecode) | none (C4 bytecode on the Python c4 VM) | C4 bytecode | **output == source** (962,428 B; 37 s; argv relocated above the data segment, §5.2) |
+| C4-C runtime executing the ONNX graph (`./quine`'s path) | the C4-C runtime running the `.onnx` graph, natively | the network's emitted tokens, decoded by the runtime | reduced data section (T′, P′; same graph, same bytecode): __QCMODEL__. Full size not run (§5.1). |
+| frame network on the GPU (`quine_gpu.py`) | `gpu_frames2.GpuFrameRunner2` evaluating the same weights (PyTorch, CUDA) | the network's emitted tokens | **PASS: output == quine.c byte for byte (sha256 `7a506796…`), 826,677,006 emitted tokens == reference (23,619,343 VM steps), HALT reached; 3,322 s on one RTX A5000 (shared), 248,853 tok/s; peak 2.05 GiB.** Stream hash `d5d3e182…`. `analysis/checklist_obq/quine_gpu_full.json` |
+
+### 5.1 Cost of the full quine through the model
+
+Measured on the GPU run: 23,619,343 VM steps = 826,677,006 emitted tokens for 962,428 output bytes
+(≈ 859 tokens per byte), after a 362,283-token prompt. My earlier projection of 1.8e9 tokens came from
+the first 2M steps, which are dominated by T; it was wrong by 2×.
+
+The C4-C runtime keeps every support row and attends over all of them. On the memory heads that is
+the 360K data rows on every token, so its per-token cost is O(360K) on those heads. At the measured
+small-cache rate of ~500 tok/s the full run would take more than 19 days (*derived*, and optimistic).
+The GPU frame evaluator, which uses content-addressed lookup, is the measured path.
+
+## 6. Not done, and what the rest would take
+
+**fp64 frame network.** The runtime's kernels are written over binary32 ints. For fp64:
+
+- tensors would hold two words per element, and every kernel would call `f64_*` (already in the
+  shared library, gated);
+- the int64 → double Cast and the binary64 exp64 are there too.
+
+The work is mechanical, about a day. The fp64 graph is smaller (D = 659, 22 layers vs 1,261 / 111).
+Not started.
+
+**Qwen2.5-0.5B.** A sparse-initializer ONNX export exists on `feat/frames-selfhost-gpu`
+(`docs/ONNX_05B.md`): 10.5 MB, 2,133 nodes, opset 18, 55/55 exact in onnxruntime on v5c. A C4-C
+runtime for it needs:
+
+1. **More ops.** Sqrt, ReduceMean, Reshape, Slice, Cos/Sin, Softmax, Trilu, Shape,
+   ConstantOfShape, Squeeze, Gemm, all on rank 3–4 tensors.
+2. **Cost.** About 0.94M non-zero weight MACs per token, plus GQA attention over the bounded v5 cache
+   (24 layers × 14 heads × 64 dims per cached row). At soft-float's ~30 ns per op natively, that is
+   seconds per token (*derived*). So the 1,096 corpus would take weeks on one core, and the reference
+   c4 VM is out of reach.
+3. **Exactness is order-dependent.** The 0.5B is exact only at fp32-ulp resolution, with a basin of
+   about 10 one-ulp weight changes (`project_05b_float_fragility`). A runtime with its own summation
+   order and exp must be re-gated token by token. onnxruntime's agreement does not carry over.
+   Matching torch's order, or proving margins, would be part of the job.
+
+**Bounded KV in the C runtime.** The runtime applies support selection and (D), not (Z) and not the
+capped-content rule. Programs past 2^24 positions on fp32 were not run through it.
+
+## 7. Proposed FEATURE_MATRIX rows
+
+| | **llmvm-qwen2.5-0.5b** | **llmvm-fp64** (frames) | **llmvm-fp32** (frames) |
+|---|---|---|---|
+| ONNX runtime in C4 C (checklist 7) | not built (§6) | not built (needs the binary64 kernel path, §6) | `c4onnx.c` reads the real `.onnx` (sparse initializers), 23 ops, soft binary32 (selfsim-l5b lib). Tokens == reference: every-40th 28/28 (dense rows); full 1096 __Q1096S__; reference c4 VM __REFVMS__ |
+| bundler, Python + C4 C (checklist 8) | not built | not built | one C file = runtime + `.onnx` + bytecode. C4-C bundler == Python bundler byte for byte (also on the reference VM). Bundles: tokens and exit == reference, __BUNDLES__ |
+| quine (checklist 9) | not built | not built | `quine.c` (962 KB; runtime + weights + bytecode). Native and reference-VM output == source. Printed by the frame network itself on GPU: PASS, 826,677,006 tokens == reference, output == source, 3,322 s on one A5000. Through the C4-C runtime: reduced-data gate only (§5) |
+
+### 5.2 Reference-VM layout note
+
+The package loader (`c4vm_minflop.api.compile_c`) puts argv at the fixed address 0x18000 and the
+heap at 0x30000. Both lie inside any data segment larger than 32 KB / 128 KB. The quine's literal
+segment is about 1 MB. The first reference-VM attempt (queue `obq-quine-refvm-native-mode`) printed
+`quine` over the 31,776th byte. `refvm_run.compile_relocated_argv` places argv at 0x300000 instead;
+the code and loader are otherwise identical.
+
+The bundles' `main` mallocs, so a **bundle** run on the reference VM would collide with the heap at
+0x30000. That was not run: only the bundler ran on the reference VM. The runtime-on-reference-VM job
+feeds the model on stdin, so its data segment is small.

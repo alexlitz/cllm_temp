@@ -1,0 +1,17 @@
+  4096/65536 rows, failures 0
+  8192/65536 rows, failures 0
+  12288/65536 rows, failures 0
+  16384/65536 rows, failures 0
+  20480/65536 rows, failures 0
+  24576/65536 rows, failures 0
+  28672/65536 rows, failures 0
+  32768/65536 rows, failures 0
+  36864/65536 rows, failures 0
+  40960/65536 rows, failures 0
+  45056/65536 rows, failures 0
+  49152/65536 rows, failures 0
+  53248/65536 rows, failures 0
+  57344/65536 rows, failures 0
+  61440/65536 rows, failures 0
+  65536/65536 rows, failures 0
+f32grid: 4294967296 ordered pairs x 6 ops; failures 0

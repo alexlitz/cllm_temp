@@ -1,0 +1,16 @@
+{
+ "mode": "native",
+ "source": "/tmp/c4onnx_quine/quine.c",
+ "source_bytes": 962428,
+ "sha256": "7a50679615de3e24cd73bc365e49f7aa6d28991239dc5afcae3bdb66837e4cd0",
+ "T_bytes": 64460,
+ "P_bytes": 295202,
+ "onnx_bytes": 292590,
+ "fingerprint": "cdd710982a3c2627",
+ "printer_instructions": 322,
+ "data_rows": 359670,
+ "output_equals_source": true,
+ "out_bytes": 962428,
+ "exe_bytes": 425436,
+ "s": 2.1
+}

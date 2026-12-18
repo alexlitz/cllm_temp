@@ -1,0 +1,23 @@
+{
+ "kind": "fp32",
+ "variant": "doom",
+ "fingerprint": "8b5d4fe1c21ba359",
+ "onnx_bytes": 295639,
+ "rows": {
+  "100000": {
+   "desc": "add_0: 654 + 114",
+   "listing_equals_compiler32": true,
+   "c4_bundler_identical": true,
+   "bundle_bytes": 888016,
+   "exe_bytes": 355648,
+   "tokens_equal_reference": true,
+   "exit_status": 0,
+   "exit_equal_reference": true,
+   "tokens": 176,
+   "s": 2.08,
+   "verdict": "pass",
+   "refvm_bundler_identical": true,
+   "refvm_s": 41.0
+  }
+ }
+}
