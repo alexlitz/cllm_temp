@@ -143,6 +143,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
     wad = E.read_wad()
     fr = FastRef(prog, make_tool(keys, planar, wad))
     host = Host(prog, make_tool(keys, planar, wad))
+    host.tool.slot = prog.get("slot", 8)          # compact translation: arguments 4 bytes apart
     stc = pickle.load(open(ckpt, "rb"))
     assert stc.get("translation_sha256", prog["translation_sha256"]) == prog["translation_sha256"]
     ck = out_dir / "ckpt.pkl"

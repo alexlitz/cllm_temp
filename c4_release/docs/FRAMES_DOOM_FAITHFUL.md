@@ -30,9 +30,9 @@ shared with another long run (L5b self-emulation) during every run below.
 | title boot → HALT, fp64 `cc937c27`, GPU | **exact**: 3,568,231,241 tokens, 101,949,464 steps, HALT; stdout `f2a03561…`, title line `2e883404…`; stream hash `78623616…` == the reference's; decode 1,153 s (3.10M tok/s) + 200 s CPU prefill |
 | title boot → HALT, fp32 `8b5d4fe1`, GPU | **exact**: same 3,568,231,241 tokens, HALT, stdout, title line and stream hash; decode 1,161 s (3.07M tok/s) + 149 s CPU prefill |
 | faithful E1M1 frame reference (`doom_fidelity.c4img` `b0737433…`, frame translation) | **26/26 == fidelity_script26_ref.json**; frame 0 at step 233,531,774; frames 1–25: 14.78M–15.63M steps (mean 15.03M ≈ 526M tokens) |
-| faithful E1M1 through the network on the GPU | (§3) |
-| lean faithful image (out + mem + loop, compact translation; no `fix0`) | 26/26 scripted == faithful reference; walk_7 and combat_7 **1,100/1,100** each == refvm on the faithful image; **7.85M steps ≈ 275M tokens per frame** (scripted mean) |
-| keyboard read through the network | (§5) |
+| faithful E1M1 through the network on the GPU (fp64, seeded once at frame 0) | **frames 1–25: 25/25 == native**; 13,148,811,305 tokens exact; 517M–547M tokens and 139–160 s per frame; **0.0067 verified fps**; GPU 77% / host 18% / draft 5% of wall |
+| lean faithful image (out + mem + loop, compact translation; no `fix0`) | 26/26 scripted == faithful reference; walk_7 and combat_7 **1,100/1,100** each == refvm on the faithful image; **7.85M steps ≈ 275M tokens per frame** (scripted mean); through the network (fp64, GPU): **frames 1–10: 10/10 == native**, 2,726,804,885 tokens exact, **0.0131 verified fps** |
+| keyboard read through the network | the fd-0 read delivering `00 ae ff 00` (RIGHT down, script batch 8) crossed on both images; the next frame == native (§5) |
 
 ## 1. Native frame reference (`frref.c`, `frref.py`)
 
@@ -121,7 +121,37 @@ build's 2^21 input-row index; consumed input rows are not evicted.
 
 ### 3.4 Through the network on the GPU
 
-(§ to be filled.)
+`python -m c4_min.minparam_frames.e1m1_faithful gpu --kind fp64 --ckpt
+~/c4_runs/frames_doom_faithful/refck/frame00_read.pkl --out DIR --frames 25`
+(`analysis/frames_doom_faithful/e1m1_faithful_fp64_gpu.json`, `_log.jsonl`).
+
+Start: the program prefix (BOS, 903,094 nine-token entries, data rows; 8,163,015 rows) prefilled on
+the CPU `EvictBatchRunner` (234 s) and loaded into the GPU caches; then the frame-0 checkpoint
+seeded **once, as tokens**, as `e1m1_lanes.run_lane` does (one store frame per live memory word —
+613,914 frames — a bridge frame and frame S; 21,487,060 seed tokens, 6.2 s on the GPU; the network
+computes every key itself). From there one long causal stream: chunks of ≤ 2.1M draft tokens,
+every row's argmax == the next reference token, the token after each chunk the network's own.
+The seed is the one host-chosen part (a copy of the checkpoint's memory); everything after it is
+plain autoregressive decoding (DOOM_REAL_VERIFY.md §4).
+
+| | fp64 `cc937c27`, cuda:1 |
+|---|---|
+| tokens verified, every one == reference | **13,148,811,305** (375,680,323 steps), no mismatch |
+| frames | **1–25: 25/25 == `fidelity_script26_ref.json`** (native linuxdoom) |
+| tokens per frame | 517.4M–546.8M |
+| seconds per frame | 138.7–159.9 |
+| **verified fps** (frames 1→25) | **0.0067** |
+| decode wall / rate | 3,730 s / 3.52M tokens/s (100.7K steps/s) |
+| time split | GPU network evaluation 2,869 s (77%); host token processing 666 s (18%: decoding the emitted frames into the host's memory and stdout, frame hashing, requests); draft (`frref`) 191 s (5%); checkpoints 5 s |
+| requests / input rows during the run | 29 / 8,374 (fd-0 reads, two on-demand lump reads of 4,110 rows) |
+| live cache rows (end) | 3,058,245 (903,094 fetch, ~2.15M memory) |
+| peak GPU memory | 14.5 GiB |
+| stream hash | `8c883187…` |
+
+Against the old image's run (DOOM_REAL_VERIFY.md §0.1: 0.00156 fps, 672M tokens per frame, GPU
+shared, Python draft ~30%): the faithful image is 22% fewer tokens per frame, the native draft
+takes the draft share from ~30% to 5%, and the GPU was not contended for most of this run. The
+rest of the gap to the measured title rate (3.10M tok/s with many requests) is the evaluator.
 
 ## 4. Lean faithful image
 
@@ -144,6 +174,8 @@ once to the faithful source.
 | **out + mem + loop, compact** | `17efb14b` | 581,080 | 133,262,942 | **7.85M (7.72–8.03M)** | **275M** |
 
 Every row: 26/26 scripted frames == `fidelity_script26_ref.json` (`analysis/frames_doom_faithful/lean/ref_*.json`).
+Input rows: the lean image uses ~18 rows per steady-state frame (the frame line is one printf
+request, 4 more rows) against ~14 for the faithful image.
 
 Long traces (`trace_*.json`): the fidelity agent's key logs walk_7 and combat_7, 1,100 frames
 each (the logs cover batches 0–1,099), compared with refvm (the fidelity agent's reference VM,
@@ -156,7 +188,20 @@ c4vm32 semantics) on the faithful image:
 
 So the lean image's frames equal the faithful image's (which equal native linuxdoom on these traces
 apart from the UB-only frames classified in DOOM_PORT_FIDELITY.md §5.2; the fidelity agent showed
-those pixels are heap-shift invariant, and they are equal here too). Through the network: §3.4.
+those pixels are heap-shift invariant, and they are equal here too).
+
+**Through the network** (`e1m1_faithful gpu ... --img fid_out_mem_loop.c4img --planar --compact
+--frames 10`, `analysis/frames_doom_faithful/e1m1_lean_fp64_gpu.json`): fp64 `cc937c27`, cuda:1,
+seeded once at the lean frame-0 checkpoint (645,762 memory frames, 22,601,740 seed tokens), then
+one stream: **2,726,804,885 tokens exact, frames 1–10: 10/10 == native**, 270.2M–276.3M tokens
+and 73.6–79.4 s per frame, **0.0131 verified fps** (3.57M tok/s; GPU 597 s, host 129 s, draft
+38 s of 764 s). It crosses the frame-8 keyboard read (§5).
+
+The first attempt stopped at the first frame's printf with a *tool_result* mismatch
+(`e1m1_lean_fp64_gpu_attempt1_hostslot_bug.json`): every network token was equal (276,499,579
+tokens), but the host's tool read the printf arguments 8 bytes apart instead of the compact
+translation's 4 (a driver bug: the host tool's `slot` was not set; the reference's was). The
+delivered-bytes check caught it; fixed in `e1m1_faithful.gpu`.
 
 ## 5. A keyboard read through the network
 
@@ -172,6 +217,45 @@ linuxdoom (`fidelity_script26_ref.json`). The delivered bytes are also checked e
 reference's at every request. Later reads deliver the other scripted events (key-up RIGHT at
 batch 12, UP, LEFT, FIRE); their frames are in §3.4.
 
-## 6. What remains
+## 6. What remains, and why
 
-(§ to be filled.)
+* **Speed.** 0.0067 verified fps on the faithful image (§3.4); 20 fps is ~3,000× away. Of the
+  wall time 77% is the GPU evaluator (the 34 non-step gather heads and every sublayer run on all
+  35 rows of a step; DOOM_REAL_VERIFY.md §3.1), 18% is host token processing in Python (vectorised
+  per chunk but still per-frame numpy work and a stdout copy), 5% the draft. The lean image halves
+  the tokens per frame (§4). Not attempted here: MoE-routed evaluation on the GPU, the second GPU
+  (it was busy with the 0.5B boot), a native host loop.
+* **Reserved input rows** (§3.3): ~187K rows were left after the scripted 26 frames and ~14 rows
+  per frame (18 on the lean image) are used in steady play; on-demand lump loads cost ~4K each.
+  The bound is the fp32 build's 2^21 input-row index; evicting consumed input rows (they are dead
+  once the stub has advanced its cursor past them) or a larger reservation on fp64 would lift it.
+  Not built.
+* **fp32 E1M1 through the network**: not run (the title ran on both builds; E1M1 on fp64 only).
+* The seed at frame 0 is a host-chosen copy of a reference checkpoint (as in the earlier E1M1
+  runs); the boot to frame 0 (8.17G tokens on the faithful image) was not run through the network
+  here. At the measured rate it is ~40 min of GPU time (*derived*).
+* The 9-token entries, four opcode tokens and reserved input positions (docs/FRAMES_DOOM.md) still
+  need the owner's approval; making `doom_fidelity.c4img` the canonical E1M1 image is the owner's
+  decision (DOOM_PORT_FIDELITY.md §1).
+* The CPU title runs (`~/c4_runs/frames_doom/{fp64,fp32}`) are still running as the independent
+  check of the same builds.
+
+## 7. Rerun
+
+```
+cd c4_release
+PY=~/.pyenv/versions/3.12.6/bin/python3
+$PY -m c4_min.minparam_frames.frref --gate --steps 101949464 --out analysis/frames_doom_faithful/frref_gate_title_full.json
+$PY -m c4_min.minparam_frames.doom_gpu title --kind fp64 --out ~/c4_runs/frames_doom_faithful/title_fp64   # and --kind fp32
+$PY -m c4_min.minparam_frames.doom_gpu title-refhash
+$PY -m c4_min.minparam_frames.e1m1_faithful ref --frames 26 --keys script --out analysis/frames_doom_faithful/reference_script26.json \
+    --ckpt-dir ~/c4_runs/frames_doom_faithful/refck --ckpt-frames 0,7
+$PY -m c4_min.minparam_frames.e1m1_faithful gpu --kind fp64 --ckpt ~/c4_runs/frames_doom_faithful/refck/frame00_read.pkl \
+    --out ~/c4_runs/frames_doom_faithful/e1m1_fp64 --frames 25
+# lean: fidelity source, then the variants (no fix0)
+python3 analysis/doom_fidelity/fidelity_patches.py <port source> /tmp/fdf_doom_fidelity.c
+$PY analysis/frames_e1m1/lean/build_lean.py --patches out,mem,loop --src /tmp/fdf_doom_fidelity.c --out L.c4img
+$PY -m c4_min.minparam_frames.e1m1_faithful ref --frames 26 --img L.c4img --expect "" --planar --compact --out X.json
+$PY -m c4_min.minparam_frames.e1m1_faithful ref --frames 1100 --keys walk_7 --want refvm_faithful_walk_7.json --no-stop \
+    --img L.c4img --expect "" --planar --compact --out Y.json      # refvm: analysis/doom_fidelity/tools/run_port.sh
+```
