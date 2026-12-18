@@ -237,7 +237,7 @@ reads.
 | CIF, the 7 programs that fail on v5c+mul | **7/7 PROVEN**: `v5mul-v5cc-cif-c88fail` (376, 700, 701, 675, 676: 2,770 positions) and 725 and 525 (local runs, `PROOF_RESULT: PROVEN` with RDO from the PROVEN v5cc readout jobs; 1,856 and 2,276 positions) | — |
 | CIF divide gate (34 programs) | **PROVEN** `v5mul-v5cc-cif-divgate` (6,089 positions) | — |
 | corpus 1,096 | **1,096/1,096** (2,819,436 tokens) GPU | **1,096/1,096** GPU |
-| DIV/MOD 464 / fresh 5,200 / edge 20,402 | **464/464, 5,200/5,200**, edge not run | **464/464**, __NFRESH__ |
+| DIV/MOD 464 / fresh 5,200 / edge 20,402 | **464/464, 5,200/5,200**, edge not run | **464/464, 5,200/5,200**; edge 20,402 running on cuda:1 at hand-off (`n_edge_a/b`) |
 | jump | 12M shard 0: **92/92** | 16.7M shard 0: **91/92** (the miss is `corpus1096:732` crossing 2^24, as on v5i+mul) |
 | teacher-forced MUL | **482/482** (85,147 positions) | — |
 | corpus88 (CPU) / I/O | 88/88 | 88/88; I/O asm + argv 6/6 |
@@ -260,8 +260,9 @@ reads.
 * **Add `cmp`.** It is 6 units, closes the only remaining certification class seen on corpus88 (all 7
   programs certify on v5c+mul+cmp, §4.5), and changes no gate result so far (v5c+mul+cmp: corpus 1,096/1,096, 464/464,
   corpus88 88/88, TF MUL 482/482; v5i+mul+cmp: corpus88 88/88, I/O asm+argv 6/6). v5i+mul+cmp (7621d7b1)
-  has its 29 proofs PROVEN and corpus 1,096/1,096, 464/464, jump 16.7M as v5i+mul; its fresh-5,200 and
-  edge-20,402 runs and the c88 CIF on the v5i line are the runs left before it can be the default.
+  has its 29 proofs PROVEN and corpus 1,096/1,096, 464/464, fresh 5,200/5,200, jump 16.7M as v5i+mul;
+  its edge-20,402 run (running at hand-off) and a c88 CIF on the v5i line are the runs left before it
+  can be the default.
 * **What the owner has to accept** (unchanged from v5): the 33-token prompt header; eviction is part of
   the protocol (without it latest-wins is wrong, `--no-evict` control); signed DIV/MOD (c4.c semantics)
   in the v5i line; and the certificate's F′ (exact-max softmax on the two readout heads, or ≤ 8 online
@@ -285,3 +286,11 @@ python cif_v5_run.py OUT.sparse.npz --set divgate --ids chained --rdo queue:v5c 
 python cif_v5_run.py OUT.sparse.npz --set divgate --ids chained --rdo eps:2.75e-4 --no-evict   # control
 python tf_v5.py OUT.sparse.npz --set mul --n 256
 ```
+
+## 7. Still running at hand-off
+
+* GPU (cuda:1, `gpu_gates_icmp.sh`): v5i+mul+cmp edge 20,402 (`~/c4_runs/v5_mul/gates/n_edge_{a,b}.json`).
+* Queue: `v5mul-cif-c88-{476,726,751,775,901}` (v5c+mul) and `v5mul-v5cc-cif-c88-{476,726,751,775}` (cmp
+  build): the five longest corpus88 programs (2,871–4,346 tokens, 2–4 h each). Local: cmp build 901
+  (`~/c4_runs/v5_mul/cif/v5cc_c88_901.json`). `python analysis/rebuild_05b_v5_mul/summarize.py` collects
+  everything.
