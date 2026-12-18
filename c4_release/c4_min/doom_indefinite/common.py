@@ -49,6 +49,18 @@ IMG = os.path.join(REPO, "analysis", "browser_webgpu", "web",
 REF_JSON = os.path.join(REPO, "analysis", "browser_doom",
                         "doom_interactive_level32_ref.json")
 WAD_DIR = os.path.join(REPO, "analysis", "browser_webgpu", "web")
+# Opt-in (wave 8): C4_DOOM_IMG / C4_DOOM_REF_JSON select another image with the same interface,
+# e.g. the faithful image analysis/doom_fidelity/doom_fidelity.c4img (b0737433...) with its
+# reference results/fidelity_script26_ref.json (frames keyed "k").  Unset = unchanged defaults.
+IMG = os.environ.get("C4_DOOM_IMG", IMG)
+REF_JSON = os.environ.get("C4_DOOM_REF_JSON", REF_JSON)
+
+
+def ref_frames(path=None):
+    """{frame index: sha256} of a reference json (keys "frame" or "k")."""
+    import json
+    fr = json.load(open(path or REF_JSON))["frames"]
+    return {int(f["frame"] if "frame" in f else f["k"]): f["sha256"] for f in fr}
 
 MASK = 0xFFFFFFFF
 READ, PRTF, PUTCHAR = 31, 33, 65
