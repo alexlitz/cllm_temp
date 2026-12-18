@@ -144,20 +144,35 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
     fr = FastRef(prog, make_tool(keys, planar, wad))
     host = Host(prog, make_tool(keys, planar, wad))
     host.tool.slot = prog.get("slot", 8)          # compact translation: arguments 4 bytes apart
-    stc = pickle.load(open(ckpt, "rb"))
-    assert stc.get("translation_sha256", prog["translation_sha256"]) == prog["translation_sha256"]
+    boot = ckpt in (None, "", "boot")          # boot: from the program start, no seed (as doom_gpu.title)
     ck = out_dir / "ckpt.pkl"
     logf = lambda m: print(json.dumps(m), flush=True)
-    # ---- the frame S after the checkpoint (first frame with no I/O event), its regs, memory words
-    fr.load(stc["ref"])
-    while True:
-        pc_prev = fr.pc
-        f, ev = fr.step()
-        if ev is None:
-            break
-    S0 = fr.steps
     seed_info = None
-    if not ck.exists():
+    if boot:
+        S0 = 0
+        if not ck.exists():
+            t0 = time.time()
+            R = EvictBatchRunner(net)
+            head = lay["head"]
+            for i in range(0, len(head), prefill_chunk):
+                R.feed_many(head[i:i + prefill_chunk])
+                R.commit()
+            R.next_pos = lay["seed_pos"]
+            R.feed_many(lay["seed"][:-1])
+            R.commit()
+            seed_info = dict(boot=True, memory_frames=0, seed_tokens=0, prefill_s=round(time.time() - t0, 1))
+    else:
+        stc = pickle.load(open(ckpt, "rb"))
+        assert stc.get("translation_sha256", prog["translation_sha256"]) == prog["translation_sha256"]
+        # ---- the frame S after the checkpoint (first frame with no I/O event), its regs, memory words
+        fr.load(stc["ref"])
+        while True:
+            pc_prev = fr.pc
+            f, ev = fr.step()
+            if ev is None:
+                break
+        S0 = fr.steps
+    if not boot and not ck.exists():
         t0 = time.time()
         R = EvictBatchRunner(net)
         head = lay["head"]
@@ -182,6 +197,14 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
     if ck.exists():
         V.load(ck)
         V.log(dict(event="resume", tokens=V.S["n_em"], frames=len(V.S["frames"])))
+    elif boot:
+        G.load_cpu_runner(R)
+        del R
+        V.S["last"] = lay["seed"][-1]
+        seed_info.update(start_step=0, cache=G.cache_rows(), by_role=cache_by_role(G), frames_before=0,
+                         n_input=host.n_input)
+        V.S["seed"] = seed_info
+        V.log(dict(event="prefill_done", **seed_info))
     else:
         G.load_cpu_runner(R)
         del R
@@ -239,7 +262,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--ckpt-dir", default=None)
     ap.add_argument("--ckpt-frames", default="0")
-    ap.add_argument("--ckpt", default=None)
+    ap.add_argument("--ckpt", default=None, help="frame-0 reference checkpoint; 'boot' = from the program start")
     ap.add_argument("--kind", default="fp64")
     ap.add_argument("--chunk", type=int, default=2_100_000)
     ap.add_argument("--dev", default="cuda:1")
