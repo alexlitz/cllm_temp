@@ -1,0 +1,3133 @@
+{
+ "build": "doom",
+ "fingerprint": "1b63ba67",
+ "fp32_cells": 864,
+ "outside_nb_slice": 153,
+ "in_alu_slice": 11,
+ "in_key_slice": 26,
+ "in_neither": 116,
+ "roles": {
+  "norm_id": 45,
+  "norm_q": 30,
+  "bytes_id": 28,
+  "bytes_q": 28,
+  "and": 6,
+  "keyword": 4,
+  "and3": 3,
+  "half": 2,
+  "io_flag": 2,
+  "andn": 2,
+  "joff": 1,
+  "keyflag": 1,
+  "andn2": 1
+ },
+ "terminals": {
+  "head:memory#1453.k": 26,
+  "head:memory#1468.k": 26,
+  "head:memory#1483.k": 26,
+  "head:memory#1498.k": 26,
+  "head:memory#196.k": 26,
+  "head:memory#211.k": 26,
+  "head:memory#226.k": 26,
+  "head:memory#241.k": 26,
+  "head:memory#248.k": 26,
+  "head:memory#263.k": 26,
+  "head:memory#278.k": 26,
+  "head:memory#293.k": 26,
+  "head:memory#310.k": 26,
+  "head:memory#325.k": 26,
+  "head:memory#340.k": 26,
+  "head:memory#355.k": 26,
+  "head:memory#211.q": 9,
+  "head:memory#226.q": 9,
+  "head:memory#241.q": 9,
+  "head:memory#263.q": 9,
+  "head:memory#278.q": 9,
+  "head:memory#293.q": 9,
+  "head:memory#310.q": 9,
+  "head:memory#325.q": 9,
+  "head:memory#340.q": 9,
+  "head:memory#355.q": 9,
+  "head:memory#1468.q": 9,
+  "head:memory#1483.q": 9,
+  "head:memory#1498.q": 9,
+  "head:emit#1609.v": 2,
+  "lane:G_MST": 1,
+  "lane:G_MNP": 1,
+  "lane:G_THEND": 1,
+  "lane:G_THSTART": 1,
+  "lane:G_END": 1,
+  "lane:G_TOOL": 1,
+  "lane:G_HALT": 1,
+  "lane:G_PCM": 1
+ },
+ "cells": [
+  {
+   "name": "norm_id#176",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 3,
+   "reads": [
+    "IAH"
+   ],
+   "writes": [
+    "HMID#174"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "and#153",
+   "role": "and",
+   "kind": "relu",
+   "sublayer": 5,
+   "reads": [
+    "ROLE_MEM_5",
+    "STORE_PREV"
+   ],
+   "writes": [
+    "KF"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "joff#157",
+   "role": "joff",
+   "kind": "lin",
+   "sublayer": 5,
+   "reads": [
+    "ROLE_MEM_6",
+    "ROLE_MEM_7",
+    "ROLE_MEM_8"
+   ],
+   "writes": [
+    "JOFF"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "half#164",
+   "role": "half",
+   "kind": "lin",
+   "sublayer": 5,
+   "reads": [
+    "GA_b0",
+    "GA_b1"
+   ],
+   "writes": [
+    "FA_lo"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "half#165",
+   "role": "half",
+   "kind": "lin",
+   "sublayer": 5,
+   "reads": [
+    "GA_b2",
+    "GA_b3"
+   ],
+   "writes": [
+    "FA_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "norm_id#167",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "FA_lo",
+    "JOFF"
+   ],
+   "writes": [
+    "FK_lo"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "norm_id#168",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "FA_hi"
+   ],
+   "writes": [
+    "HMID#166"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "norm_q#169",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 7,
+   "reads": [
+    "FA_lo",
+    "JOFF"
+   ],
+   "writes": [
+    "FK_lo",
+    "HMID#166"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "norm_id#198",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "AX_lo"
+   ],
+   "writes": [
+    "QAX1_lo"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#211.q"
+   ]
+  },
+  {
+   "name": "norm_id#199",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "AX_hi"
+   ],
+   "writes": [
+    "HMID#197"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#211.q"
+   ]
+  },
+  {
+   "name": "norm_q#200",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 7,
+   "reads": [
+    "AX_lo"
+   ],
+   "writes": [
+    "QAX1_lo",
+    "HMID#197"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#211.q"
+   ]
+  },
+  {
+   "name": "norm_id#213",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "AX_lo"
+   ],
+   "writes": [
+    "QAX2_lo"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#226.q"
+   ]
+  },
+  {
+   "name": "norm_id#214",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "AX_hi"
+   ],
+   "writes": [
+    "HMID#212"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#226.q"
+   ]
+  },
+  {
+   "name": "norm_q#215",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 7,
+   "reads": [
+    "AX_lo"
+   ],
+   "writes": [
+    "QAX2_lo",
+    "HMID#212"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#226.q"
+   ]
+  },
+  {
+   "name": "norm_id#228",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "AX_lo"
+   ],
+   "writes": [
+    "QAX3_lo"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#241.q"
+   ]
+  },
+  {
+   "name": "norm_id#229",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "AX_hi"
+   ],
+   "writes": [
+    "HMID#227"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#241.q"
+   ]
+  },
+  {
+   "name": "norm_q#230",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 7,
+   "reads": [
+    "AX_lo"
+   ],
+   "writes": [
+    "QAX3_lo",
+    "HMID#227"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#241.q"
+   ]
+  },
+  {
+   "name": "norm_id#250",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "BP_lo"
+   ],
+   "writes": [
+    "QBP1_lo"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#263.q"
+   ]
+  },
+  {
+   "name": "norm_id#251",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "BP_hi"
+   ],
+   "writes": [
+    "HMID#249"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#263.q"
+   ]
+  },
+  {
+   "name": "norm_q#252",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 7,
+   "reads": [
+    "BP_lo"
+   ],
+   "writes": [
+    "QBP1_lo",
+    "HMID#249"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#263.q"
+   ]
+  },
+  {
+   "name": "norm_id#265",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "BP_lo"
+   ],
+   "writes": [
+    "QBP2_lo"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#278.q"
+   ]
+  },
+  {
+   "name": "norm_id#266",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "BP_hi"
+   ],
+   "writes": [
+    "HMID#264"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#278.q"
+   ]
+  },
+  {
+   "name": "norm_q#267",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 7,
+   "reads": [
+    "BP_lo"
+   ],
+   "writes": [
+    "QBP2_lo",
+    "HMID#264"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#278.q"
+   ]
+  },
+  {
+   "name": "norm_id#280",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "BP_lo"
+   ],
+   "writes": [
+    "QBP3_lo"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#293.q"
+   ]
+  },
+  {
+   "name": "norm_id#281",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "BP_hi"
+   ],
+   "writes": [
+    "HMID#279"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#293.q"
+   ]
+  },
+  {
+   "name": "norm_q#282",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 7,
+   "reads": [
+    "BP_lo"
+   ],
+   "writes": [
+    "QBP3_lo",
+    "HMID#279"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#293.q"
+   ]
+  },
+  {
+   "name": "norm_id#297",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "BP_lo"
+   ],
+   "writes": [
+    "BP4_lo"
+   ],
+   "in_alu_slice": true,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#310.q"
+   ]
+  },
+  {
+   "name": "norm_id#298",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "BP_hi"
+   ],
+   "writes": [
+    "HMID#296"
+   ],
+   "in_alu_slice": true,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#310.q"
+   ]
+  },
+  {
+   "name": "norm_q#299",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 7,
+   "reads": [
+    "BP_lo"
+   ],
+   "writes": [
+    "BP4_lo",
+    "HMID#296"
+   ],
+   "in_alu_slice": true,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#310.q"
+   ]
+  },
+  {
+   "name": "norm_id#312",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "BP_lo"
+   ],
+   "writes": [
+    "QBP41_lo"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#325.q"
+   ]
+  },
+  {
+   "name": "norm_id#313",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "BP_hi"
+   ],
+   "writes": [
+    "HMID#311"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#325.q"
+   ]
+  },
+  {
+   "name": "norm_q#314",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 7,
+   "reads": [
+    "BP_lo"
+   ],
+   "writes": [
+    "QBP41_lo",
+    "HMID#311"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#325.q"
+   ]
+  },
+  {
+   "name": "norm_id#327",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "BP_lo"
+   ],
+   "writes": [
+    "QBP42_lo"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#340.q"
+   ]
+  },
+  {
+   "name": "norm_id#328",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "BP_hi"
+   ],
+   "writes": [
+    "HMID#326"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#340.q"
+   ]
+  },
+  {
+   "name": "norm_q#329",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 7,
+   "reads": [
+    "BP_lo"
+   ],
+   "writes": [
+    "QBP42_lo",
+    "HMID#326"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#340.q"
+   ]
+  },
+  {
+   "name": "norm_id#342",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "BP_lo"
+   ],
+   "writes": [
+    "QBP43_lo"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#355.q"
+   ]
+  },
+  {
+   "name": "norm_id#343",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "BP_hi"
+   ],
+   "writes": [
+    "HMID#341"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#355.q"
+   ]
+  },
+  {
+   "name": "norm_q#344",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 7,
+   "reads": [
+    "BP_lo"
+   ],
+   "writes": [
+    "QBP43_lo",
+    "HMID#341"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#355.q"
+   ]
+  },
+  {
+   "name": "io_flag#1431",
+   "role": "io_flag",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "OPC_65"
+   ],
+   "writes": [
+    "PRT"
+   ],
+   "in_alu_slice": true,
+   "in_key_slice": false,
+   "terminals": [
+    "head:emit#1609.v"
+   ]
+  },
+  {
+   "name": "io_flag#1432",
+   "role": "io_flag",
+   "kind": "lin",
+   "sublayer": 7,
+   "reads": [
+    "OPC_30",
+    "OPC_31",
+    "OPC_32",
+    "OPC_33",
+    "OPC_40",
+    "OPC_41",
+    "OPC_64"
+   ],
+   "writes": [
+    "REQ"
+   ],
+   "in_alu_slice": true,
+   "in_key_slice": false,
+   "terminals": [
+    "head:emit#1609.v"
+   ]
+  },
+  {
+   "name": "and3#154",
+   "role": "and3",
+   "kind": "relu",
+   "sublayer": 9,
+   "reads": [
+    "BYTEF_E",
+    "ROLE_MEM_6",
+    "STORE_PREV"
+   ],
+   "writes": [
+    "KF"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "and3#155",
+   "role": "and3",
+   "kind": "relu",
+   "sublayer": 9,
+   "reads": [
+    "BYTEF_E",
+    "ROLE_MEM_7",
+    "STORE_PREV"
+   ],
+   "writes": [
+    "KF"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "and3#156",
+   "role": "and3",
+   "kind": "relu",
+   "sublayer": 9,
+   "reads": [
+    "BYTEF_E",
+    "ROLE_MEM_8",
+    "STORE_PREV"
+   ],
+   "writes": [
+    "KF"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "norm_id#170",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 9,
+   "reads": [
+    "HMID#166"
+   ],
+   "writes": [
+    "FK_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "norm_q#171",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 9,
+   "reads": [
+    "HMID#166"
+   ],
+   "writes": [
+    "FK_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "norm_id#201",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 9,
+   "reads": [
+    "HMID#197"
+   ],
+   "writes": [
+    "QAX1_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#211.q"
+   ]
+  },
+  {
+   "name": "norm_q#202",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 9,
+   "reads": [
+    "HMID#197"
+   ],
+   "writes": [
+    "QAX1_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#211.q"
+   ]
+  },
+  {
+   "name": "bytes_id#203",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 9,
+   "reads": [
+    "QAX1_lo"
+   ],
+   "writes": [
+    "QAX1_b0"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#211.q"
+   ]
+  },
+  {
+   "name": "bytes_q#204",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 9,
+   "reads": [
+    "QAX1_lo"
+   ],
+   "writes": [
+    "QAX1_b0",
+    "QAX1_b1"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#211.q"
+   ]
+  },
+  {
+   "name": "norm_id#216",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 9,
+   "reads": [
+    "HMID#212"
+   ],
+   "writes": [
+    "QAX2_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#226.q"
+   ]
+  },
+  {
+   "name": "norm_q#217",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 9,
+   "reads": [
+    "HMID#212"
+   ],
+   "writes": [
+    "QAX2_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#226.q"
+   ]
+  },
+  {
+   "name": "bytes_id#218",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 9,
+   "reads": [
+    "QAX2_lo"
+   ],
+   "writes": [
+    "QAX2_b0"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#226.q"
+   ]
+  },
+  {
+   "name": "bytes_q#219",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 9,
+   "reads": [
+    "QAX2_lo"
+   ],
+   "writes": [
+    "QAX2_b0",
+    "QAX2_b1"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#226.q"
+   ]
+  },
+  {
+   "name": "norm_id#231",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 9,
+   "reads": [
+    "HMID#227"
+   ],
+   "writes": [
+    "QAX3_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#241.q"
+   ]
+  },
+  {
+   "name": "norm_q#232",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 9,
+   "reads": [
+    "HMID#227"
+   ],
+   "writes": [
+    "QAX3_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#241.q"
+   ]
+  },
+  {
+   "name": "bytes_id#233",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 9,
+   "reads": [
+    "QAX3_lo"
+   ],
+   "writes": [
+    "QAX3_b0"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#241.q"
+   ]
+  },
+  {
+   "name": "bytes_q#234",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 9,
+   "reads": [
+    "QAX3_lo"
+   ],
+   "writes": [
+    "QAX3_b0",
+    "QAX3_b1"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#241.q"
+   ]
+  },
+  {
+   "name": "norm_id#253",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 9,
+   "reads": [
+    "HMID#249"
+   ],
+   "writes": [
+    "QBP1_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#263.q"
+   ]
+  },
+  {
+   "name": "norm_q#254",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 9,
+   "reads": [
+    "HMID#249"
+   ],
+   "writes": [
+    "QBP1_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#263.q"
+   ]
+  },
+  {
+   "name": "bytes_id#255",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 9,
+   "reads": [
+    "QBP1_lo"
+   ],
+   "writes": [
+    "QBP1_b0"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#263.q"
+   ]
+  },
+  {
+   "name": "bytes_q#256",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 9,
+   "reads": [
+    "QBP1_lo"
+   ],
+   "writes": [
+    "QBP1_b0",
+    "QBP1_b1"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#263.q"
+   ]
+  },
+  {
+   "name": "norm_id#268",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 9,
+   "reads": [
+    "HMID#264"
+   ],
+   "writes": [
+    "QBP2_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#278.q"
+   ]
+  },
+  {
+   "name": "norm_q#269",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 9,
+   "reads": [
+    "HMID#264"
+   ],
+   "writes": [
+    "QBP2_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#278.q"
+   ]
+  },
+  {
+   "name": "bytes_id#270",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 9,
+   "reads": [
+    "QBP2_lo"
+   ],
+   "writes": [
+    "QBP2_b0"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#278.q"
+   ]
+  },
+  {
+   "name": "bytes_q#271",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 9,
+   "reads": [
+    "QBP2_lo"
+   ],
+   "writes": [
+    "QBP2_b0",
+    "QBP2_b1"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#278.q"
+   ]
+  },
+  {
+   "name": "norm_id#283",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 9,
+   "reads": [
+    "HMID#279"
+   ],
+   "writes": [
+    "QBP3_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#293.q"
+   ]
+  },
+  {
+   "name": "norm_q#284",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 9,
+   "reads": [
+    "HMID#279"
+   ],
+   "writes": [
+    "QBP3_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#293.q"
+   ]
+  },
+  {
+   "name": "bytes_id#285",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 9,
+   "reads": [
+    "QBP3_lo"
+   ],
+   "writes": [
+    "QBP3_b0"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#293.q"
+   ]
+  },
+  {
+   "name": "bytes_q#286",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 9,
+   "reads": [
+    "QBP3_lo"
+   ],
+   "writes": [
+    "QBP3_b0",
+    "QBP3_b1"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#293.q"
+   ]
+  },
+  {
+   "name": "norm_id#300",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 9,
+   "reads": [
+    "HMID#296"
+   ],
+   "writes": [
+    "BP4_hi"
+   ],
+   "in_alu_slice": true,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#310.q"
+   ]
+  },
+  {
+   "name": "norm_q#301",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 9,
+   "reads": [
+    "HMID#296"
+   ],
+   "writes": [
+    "BP4_hi"
+   ],
+   "in_alu_slice": true,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#310.q"
+   ]
+  },
+  {
+   "name": "bytes_id#302",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 9,
+   "reads": [
+    "BP4_lo"
+   ],
+   "writes": [
+    "BP4_b0"
+   ],
+   "in_alu_slice": true,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#310.q"
+   ]
+  },
+  {
+   "name": "bytes_q#303",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 9,
+   "reads": [
+    "BP4_lo"
+   ],
+   "writes": [
+    "BP4_b0",
+    "BP4_b1"
+   ],
+   "in_alu_slice": true,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#310.q"
+   ]
+  },
+  {
+   "name": "norm_id#315",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 9,
+   "reads": [
+    "HMID#311"
+   ],
+   "writes": [
+    "QBP41_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#325.q"
+   ]
+  },
+  {
+   "name": "norm_q#316",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 9,
+   "reads": [
+    "HMID#311"
+   ],
+   "writes": [
+    "QBP41_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#325.q"
+   ]
+  },
+  {
+   "name": "bytes_id#317",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 9,
+   "reads": [
+    "QBP41_lo"
+   ],
+   "writes": [
+    "QBP41_b0"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#325.q"
+   ]
+  },
+  {
+   "name": "bytes_q#318",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 9,
+   "reads": [
+    "QBP41_lo"
+   ],
+   "writes": [
+    "QBP41_b0",
+    "QBP41_b1"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#325.q"
+   ]
+  },
+  {
+   "name": "norm_id#330",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 9,
+   "reads": [
+    "HMID#326"
+   ],
+   "writes": [
+    "QBP42_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#340.q"
+   ]
+  },
+  {
+   "name": "norm_q#331",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 9,
+   "reads": [
+    "HMID#326"
+   ],
+   "writes": [
+    "QBP42_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#340.q"
+   ]
+  },
+  {
+   "name": "bytes_id#332",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 9,
+   "reads": [
+    "QBP42_lo"
+   ],
+   "writes": [
+    "QBP42_b0"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#340.q"
+   ]
+  },
+  {
+   "name": "bytes_q#333",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 9,
+   "reads": [
+    "QBP42_lo"
+   ],
+   "writes": [
+    "QBP42_b0",
+    "QBP42_b1"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#340.q"
+   ]
+  },
+  {
+   "name": "norm_id#345",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 9,
+   "reads": [
+    "HMID#341"
+   ],
+   "writes": [
+    "QBP43_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#355.q"
+   ]
+  },
+  {
+   "name": "norm_q#346",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 9,
+   "reads": [
+    "HMID#341"
+   ],
+   "writes": [
+    "QBP43_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#355.q"
+   ]
+  },
+  {
+   "name": "bytes_id#347",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 9,
+   "reads": [
+    "QBP43_lo"
+   ],
+   "writes": [
+    "QBP43_b0"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#355.q"
+   ]
+  },
+  {
+   "name": "bytes_q#348",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 9,
+   "reads": [
+    "QBP43_lo"
+   ],
+   "writes": [
+    "QBP43_b0",
+    "QBP43_b1"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#355.q"
+   ]
+  },
+  {
+   "name": "keyflag#163",
+   "role": "keyflag",
+   "kind": "lin",
+   "sublayer": 11,
+   "reads": [
+    "INROW",
+    "KF"
+   ],
+   "writes": [
+    "MKFLAG"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "norm_id#175",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 11,
+   "reads": [
+    "IAL"
+   ],
+   "writes": [
+    "IK_lo"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "norm_q#177",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 11,
+   "reads": [
+    "IAL"
+   ],
+   "writes": [
+    "IK_lo",
+    "HMID#174"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "keyword#180",
+   "role": "keyword",
+   "kind": "swiglu",
+   "sublayer": 11,
+   "reads": [
+    "FK_lo",
+    "KF"
+   ],
+   "writes": [
+    "MKW_lo"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "keyword#182",
+   "role": "keyword",
+   "kind": "swiglu",
+   "sublayer": 11,
+   "reads": [
+    "FK_hi",
+    "KF"
+   ],
+   "writes": [
+    "MKW_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "bytes_id#205",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 11,
+   "reads": [
+    "QAX1_hi"
+   ],
+   "writes": [
+    "QAX1_b2"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#211.q"
+   ]
+  },
+  {
+   "name": "bytes_q#206",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 11,
+   "reads": [
+    "QAX1_hi"
+   ],
+   "writes": [
+    "QAX1_b2",
+    "QAX1_b3"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#211.q"
+   ]
+  },
+  {
+   "name": "bytes_id#220",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 11,
+   "reads": [
+    "QAX2_hi"
+   ],
+   "writes": [
+    "QAX2_b2"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#226.q"
+   ]
+  },
+  {
+   "name": "bytes_q#221",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 11,
+   "reads": [
+    "QAX2_hi"
+   ],
+   "writes": [
+    "QAX2_b2",
+    "QAX2_b3"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#226.q"
+   ]
+  },
+  {
+   "name": "bytes_id#235",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 11,
+   "reads": [
+    "QAX3_hi"
+   ],
+   "writes": [
+    "QAX3_b2"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#241.q"
+   ]
+  },
+  {
+   "name": "bytes_q#236",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 11,
+   "reads": [
+    "QAX3_hi"
+   ],
+   "writes": [
+    "QAX3_b2",
+    "QAX3_b3"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#241.q"
+   ]
+  },
+  {
+   "name": "bytes_id#257",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 11,
+   "reads": [
+    "QBP1_hi"
+   ],
+   "writes": [
+    "QBP1_b2"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#263.q"
+   ]
+  },
+  {
+   "name": "bytes_q#258",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 11,
+   "reads": [
+    "QBP1_hi"
+   ],
+   "writes": [
+    "QBP1_b2",
+    "QBP1_b3"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#263.q"
+   ]
+  },
+  {
+   "name": "bytes_id#272",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 11,
+   "reads": [
+    "QBP2_hi"
+   ],
+   "writes": [
+    "QBP2_b2"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#278.q"
+   ]
+  },
+  {
+   "name": "bytes_q#273",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 11,
+   "reads": [
+    "QBP2_hi"
+   ],
+   "writes": [
+    "QBP2_b2",
+    "QBP2_b3"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#278.q"
+   ]
+  },
+  {
+   "name": "bytes_id#287",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 11,
+   "reads": [
+    "QBP3_hi"
+   ],
+   "writes": [
+    "QBP3_b2"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#293.q"
+   ]
+  },
+  {
+   "name": "bytes_q#288",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 11,
+   "reads": [
+    "QBP3_hi"
+   ],
+   "writes": [
+    "QBP3_b2",
+    "QBP3_b3"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#293.q"
+   ]
+  },
+  {
+   "name": "bytes_id#304",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 11,
+   "reads": [
+    "BP4_hi"
+   ],
+   "writes": [
+    "BP4_b2"
+   ],
+   "in_alu_slice": true,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#310.q"
+   ]
+  },
+  {
+   "name": "bytes_q#305",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 11,
+   "reads": [
+    "BP4_hi"
+   ],
+   "writes": [
+    "BP4_b2",
+    "BP4_b3"
+   ],
+   "in_alu_slice": true,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#310.q"
+   ]
+  },
+  {
+   "name": "bytes_id#319",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 11,
+   "reads": [
+    "QBP41_hi"
+   ],
+   "writes": [
+    "QBP41_b2"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#325.q"
+   ]
+  },
+  {
+   "name": "bytes_q#320",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 11,
+   "reads": [
+    "QBP41_hi"
+   ],
+   "writes": [
+    "QBP41_b2",
+    "QBP41_b3"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#325.q"
+   ]
+  },
+  {
+   "name": "bytes_id#334",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 11,
+   "reads": [
+    "QBP42_hi"
+   ],
+   "writes": [
+    "QBP42_b2"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#340.q"
+   ]
+  },
+  {
+   "name": "bytes_q#335",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 11,
+   "reads": [
+    "QBP42_hi"
+   ],
+   "writes": [
+    "QBP42_b2",
+    "QBP42_b3"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#340.q"
+   ]
+  },
+  {
+   "name": "bytes_id#349",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 11,
+   "reads": [
+    "QBP43_hi"
+   ],
+   "writes": [
+    "QBP43_b2"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#355.q"
+   ]
+  },
+  {
+   "name": "bytes_q#350",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 11,
+   "reads": [
+    "QBP43_hi"
+   ],
+   "writes": [
+    "QBP43_b2",
+    "QBP43_b3"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#355.q"
+   ]
+  },
+  {
+   "name": "norm_id#178",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 13,
+   "reads": [
+    "HMID#174"
+   ],
+   "writes": [
+    "IK_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "norm_q#179",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 13,
+   "reads": [
+    "HMID#174"
+   ],
+   "writes": [
+    "IK_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "keyword#181",
+   "role": "keyword",
+   "kind": "swiglu",
+   "sublayer": 13,
+   "reads": [
+    "IK_lo",
+    "INROW"
+   ],
+   "writes": [
+    "MKW_lo"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "norm_id#1455",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 13,
+   "reads": [
+    "SPN_lo"
+   ],
+   "writes": [
+    "QSP1_lo"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1468.q"
+   ]
+  },
+  {
+   "name": "norm_q#1457",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 13,
+   "reads": [
+    "SPN_lo"
+   ],
+   "writes": [
+    "QSP1_lo",
+    "HMID#1454"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1468.q"
+   ]
+  },
+  {
+   "name": "norm_id#1470",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 13,
+   "reads": [
+    "SPN_lo"
+   ],
+   "writes": [
+    "QSP2_lo"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1483.q"
+   ]
+  },
+  {
+   "name": "norm_q#1472",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 13,
+   "reads": [
+    "SPN_lo"
+   ],
+   "writes": [
+    "QSP2_lo",
+    "HMID#1469"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1483.q"
+   ]
+  },
+  {
+   "name": "norm_id#1485",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 13,
+   "reads": [
+    "SPN_lo"
+   ],
+   "writes": [
+    "QSP3_lo"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1498.q"
+   ]
+  },
+  {
+   "name": "norm_q#1487",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 13,
+   "reads": [
+    "SPN_lo"
+   ],
+   "writes": [
+    "QSP3_lo",
+    "HMID#1484"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1498.q"
+   ]
+  },
+  {
+   "name": "keyword#183",
+   "role": "keyword",
+   "kind": "swiglu",
+   "sublayer": 15,
+   "reads": [
+    "IK_hi",
+    "INROW"
+   ],
+   "writes": [
+    "MKW_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "bytes_id#184",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 15,
+   "reads": [
+    "MKW_lo"
+   ],
+   "writes": [
+    "MK_b0"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "bytes_q#185",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 15,
+   "reads": [
+    "MKW_lo"
+   ],
+   "writes": [
+    "MK_b0",
+    "MK_b1"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "norm_id#1456",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 15,
+   "reads": [
+    "SPN_hi"
+   ],
+   "writes": [
+    "HMID#1454"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1468.q"
+   ]
+  },
+  {
+   "name": "bytes_id#1460",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 15,
+   "reads": [
+    "QSP1_lo"
+   ],
+   "writes": [
+    "QSP1_b0"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1468.q"
+   ]
+  },
+  {
+   "name": "bytes_q#1461",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 15,
+   "reads": [
+    "QSP1_lo"
+   ],
+   "writes": [
+    "QSP1_b0",
+    "QSP1_b1"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1468.q"
+   ]
+  },
+  {
+   "name": "norm_id#1471",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 15,
+   "reads": [
+    "SPN_hi"
+   ],
+   "writes": [
+    "HMID#1469"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1483.q"
+   ]
+  },
+  {
+   "name": "bytes_id#1475",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 15,
+   "reads": [
+    "QSP2_lo"
+   ],
+   "writes": [
+    "QSP2_b0"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1483.q"
+   ]
+  },
+  {
+   "name": "bytes_q#1476",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 15,
+   "reads": [
+    "QSP2_lo"
+   ],
+   "writes": [
+    "QSP2_b0",
+    "QSP2_b1"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1483.q"
+   ]
+  },
+  {
+   "name": "norm_id#1486",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 15,
+   "reads": [
+    "SPN_hi"
+   ],
+   "writes": [
+    "HMID#1484"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1498.q"
+   ]
+  },
+  {
+   "name": "bytes_id#1490",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 15,
+   "reads": [
+    "QSP3_lo"
+   ],
+   "writes": [
+    "QSP3_b0"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1498.q"
+   ]
+  },
+  {
+   "name": "bytes_q#1491",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 15,
+   "reads": [
+    "QSP3_lo"
+   ],
+   "writes": [
+    "QSP3_b0",
+    "QSP3_b1"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1498.q"
+   ]
+  },
+  {
+   "name": "bytes_id#186",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 17,
+   "reads": [
+    "MKW_hi"
+   ],
+   "writes": [
+    "MK_b2"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "bytes_q#187",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 17,
+   "reads": [
+    "MKW_hi"
+   ],
+   "writes": [
+    "MK_b2",
+    "MK_b3"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": true,
+   "terminals": [
+    "head:memory#1453.k",
+    "head:memory#1468.k",
+    "head:memory#1483.k",
+    "head:memory#1498.k",
+    "head:memory#196.k",
+    "head:memory#211.k",
+    "head:memory#226.k",
+    "head:memory#241.k",
+    "head:memory#248.k",
+    "head:memory#263.k",
+    "head:memory#278.k",
+    "head:memory#293.k",
+    "head:memory#310.k",
+    "head:memory#325.k",
+    "head:memory#340.k",
+    "head:memory#355.k"
+   ]
+  },
+  {
+   "name": "norm_id#1458",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 17,
+   "reads": [
+    "HMID#1454"
+   ],
+   "writes": [
+    "QSP1_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1468.q"
+   ]
+  },
+  {
+   "name": "norm_q#1459",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 17,
+   "reads": [
+    "HMID#1454"
+   ],
+   "writes": [
+    "QSP1_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1468.q"
+   ]
+  },
+  {
+   "name": "norm_id#1473",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 17,
+   "reads": [
+    "HMID#1469"
+   ],
+   "writes": [
+    "QSP2_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1483.q"
+   ]
+  },
+  {
+   "name": "norm_q#1474",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 17,
+   "reads": [
+    "HMID#1469"
+   ],
+   "writes": [
+    "QSP2_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1483.q"
+   ]
+  },
+  {
+   "name": "norm_id#1488",
+   "role": "norm_id",
+   "kind": "lin",
+   "sublayer": 17,
+   "reads": [
+    "HMID#1484"
+   ],
+   "writes": [
+    "QSP3_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1498.q"
+   ]
+  },
+  {
+   "name": "norm_q#1489",
+   "role": "norm_q",
+   "kind": "round",
+   "sublayer": 17,
+   "reads": [
+    "HMID#1484"
+   ],
+   "writes": [
+    "QSP3_hi"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1498.q"
+   ]
+  },
+  {
+   "name": "bytes_id#1462",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 19,
+   "reads": [
+    "QSP1_hi"
+   ],
+   "writes": [
+    "QSP1_b2"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1468.q"
+   ]
+  },
+  {
+   "name": "bytes_q#1463",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 19,
+   "reads": [
+    "QSP1_hi"
+   ],
+   "writes": [
+    "QSP1_b2",
+    "QSP1_b3"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1468.q"
+   ]
+  },
+  {
+   "name": "bytes_id#1477",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 19,
+   "reads": [
+    "QSP2_hi"
+   ],
+   "writes": [
+    "QSP2_b2"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1483.q"
+   ]
+  },
+  {
+   "name": "bytes_q#1478",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 19,
+   "reads": [
+    "QSP2_hi"
+   ],
+   "writes": [
+    "QSP2_b2",
+    "QSP2_b3"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1483.q"
+   ]
+  },
+  {
+   "name": "bytes_id#1492",
+   "role": "bytes_id",
+   "kind": "lin",
+   "sublayer": 19,
+   "reads": [
+    "QSP3_hi"
+   ],
+   "writes": [
+    "QSP3_b2"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1498.q"
+   ]
+  },
+  {
+   "name": "bytes_q#1493",
+   "role": "bytes_q",
+   "kind": "round",
+   "sublayer": 19,
+   "reads": [
+    "QSP3_hi"
+   ],
+   "writes": [
+    "QSP3_b2",
+    "QSP3_b3"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "head:memory#1498.q"
+   ]
+  },
+  {
+   "name": "and#1639",
+   "role": "and",
+   "kind": "relu",
+   "sublayer": 41,
+   "reads": [
+    "ROLE_STK_4",
+    "STOREF"
+   ],
+   "writes": [
+    "G_MST"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "lane:G_MST"
+   ]
+  },
+  {
+   "name": "andn2#1640",
+   "role": "andn2",
+   "kind": "relu",
+   "sublayer": 41,
+   "reads": [
+    "PRTF_F",
+    "ROLE_STK_4",
+    "STOREF"
+   ],
+   "writes": [
+    "G_MNP"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "lane:G_MNP"
+   ]
+  },
+  {
+   "name": "and#1641",
+   "role": "and",
+   "kind": "relu",
+   "sublayer": 41,
+   "reads": [
+    "PRTF_F",
+    "ROLE_STK_4"
+   ],
+   "writes": [
+    "G_THEND"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "lane:G_THEND"
+   ]
+  },
+  {
+   "name": "and#1642",
+   "role": "and",
+   "kind": "relu",
+   "sublayer": 41,
+   "reads": [
+    "PRTF_F",
+    "ROLE_MEM_1"
+   ],
+   "writes": [
+    "G_THSTART"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "lane:G_THSTART"
+   ]
+  },
+  {
+   "name": "andn#1643",
+   "role": "andn",
+   "kind": "relu",
+   "sublayer": 41,
+   "reads": [
+    "REQ_F",
+    "ROLE_MEM_8"
+   ],
+   "writes": [
+    "G_END"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "lane:G_END"
+   ]
+  },
+  {
+   "name": "and#1644",
+   "role": "and",
+   "kind": "relu",
+   "sublayer": 41,
+   "reads": [
+    "REQ_F",
+    "ROLE_MEM_8"
+   ],
+   "writes": [
+    "G_TOOL"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "lane:G_TOOL"
+   ]
+  },
+  {
+   "name": "and#1645",
+   "role": "and",
+   "kind": "relu",
+   "sublayer": 43,
+   "reads": [
+    "HALT_IN",
+    "ROLE_END_0"
+   ],
+   "writes": [
+    "G_HALT"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "lane:G_HALT"
+   ]
+  },
+  {
+   "name": "andn#1646",
+   "role": "andn",
+   "kind": "relu",
+   "sublayer": 43,
+   "reads": [
+    "HALT_IN",
+    "ROLE_END_0"
+   ],
+   "writes": [
+    "G_PCM"
+   ],
+   "in_alu_slice": false,
+   "in_key_slice": false,
+   "terminals": [
+    "lane:G_PCM"
+   ]
+  }
+ ]
+}
