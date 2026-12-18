@@ -7,12 +7,14 @@ import { E, put, free, filesHandle, progArgs, interMode, encodeRound, decodeRes,
 
 export class Verifier {
   // cells: "sel" (selected-candidate evaluation) | "all" (every candidate + one-hot commit)
-  constructor({ prog, img, files, interactive, cells, K }) {
+  constructor({ prog, img, files, interactive, cells, K, rule }) {
     this.prog = prog; this.interactive = interactive; this.K = K; this.cells = cells || "sel";
     const a = progArgs(prog, img);
     this.h = E.ver_new(a.ops[0], a.imms[0], prog.n, img.dataBase >>> 0, a.data[0], a.data[1], img.stackTop >>> 0,
       (img.memSize || 0) >>> 0, filesHandle(files), interMode(interactive), this.cells === "all" ? 1 : 0, K === undefined ? 0 : K);
     free(a.ops); free(a.imms); free(a.data);
+    // rule C1' (segment-granular; opt-in, DOOM_MIRROR_DRAFT.md §11); default rule C0-C7
+    if (rule === "c1p") E.ver_set_c1p(this.h, 1);
   }
   get verifiedSteps() { return E.ver_verified_steps(this.h); }
   addInput(k, bytes) { const b = put(Uint8Array.from(bytes)); E.ver_add_input(this.h, k, b[0], b[1]); free(b); }

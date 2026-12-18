@@ -21,8 +21,10 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
 
 const { Draft: WasmDraft } = await import("./draft_wasm.js");
 const { Verifier } = await import("./verifier.js"); // WebAssembly (doom_rt.wasm)
+const { FastPass, Expander } = await import("./fast_wasm.js"); // checkpoint-parallel draft (untrusted)
 
-let role = null, draft = null, ver = null, cfg = null;
+let role = null, draft = null, ver = null, cfg = null, fast = null, exp = null;
+let tFast = 0, tExpand = 0;
 let inputLog = new Map();
 let waiting = null; // draft: pending 'run' while waiting for an input batch
 const queue = []; // verifier: messages waiting for input batches
@@ -63,7 +65,42 @@ function pump() {
   }
 }
 
-onMsg((m) => {
+// fast pass (role "fast") and expanders (role "expand"): see fast_wasm.js / pipeline.js
+function fastMsg(m) {
+  if (m.type === "fastrun") {
+    const t0 = performance.now();
+    let out;
+    try { out = fast.run(m.r, cfg.S, cfg.K, m.maxSteps, cfg.rule === "c1p"); }
+    catch (e) { post({ type: "drafterror", error: String(e.message || e) }); return; }
+    tFast += performance.now() - t0;
+    const st = { fastMs: tFast, fastSteps: fast.steps(0), mirSteps: fast.steps(1), slowSteps: fast.steps(2) };
+    if (cfg.rule === "c1p") {
+      const tr = [out.states.buffer, out.dAddr.buffer, out.dVal.buffer, out.dOff.buffer, out.segLen.buffer];
+      for (const o of out.outs) tr.push(o.buffer);
+      post(Object.assign({ type: "c1pround", r: m.r, round: out }, st), tr);
+    } else post(Object.assign({ type: "ckpt", r: m.r, buf: out.buffer }, st), [out.buffer]);
+  } else if (m.type === "input") fast.addInput(m.k, m.bytes);
+}
+function expMsg(m) {
+  if (m.type === "expand") {
+    const t0 = performance.now();
+    let r;
+    try { r = exp.expand(new Uint8Array(m.buf)); }
+    catch (e) { post({ type: "drafterror", error: String(e.message || e) }); return; }
+    tExpand += performance.now() - t0;
+    const tr = [r.states.buffer, r.dAddr.buffer, r.dVal.buffer, r.dOff.buffer, r.segLen.buffer];
+    for (const o of r.outs) tr.push(o.buffer);
+    post({ type: "xround", r: m.r, round: r, expandMs: tExpand }, tr);
+  } else if (m.type === "xapply") {
+    try { exp.apply(new Uint8Array(m.buf)); }
+    catch (e) { post({ type: "drafterror", error: String(e.message || e) }); }
+  } else if (m.type === "input") exp.addInput(m.k, m.bytes);
+  else if (m.type === "recycle") exp.recycle(m.buf);
+}
+
+onMsg(async (m) => {
+  if (role === "fast" && m.type !== "init") { fastMsg(m); return; }
+  if (role === "expand" && m.type !== "init") { expMsg(m); return; }
   if (m.type === "init") {
     cfg = m;
     role = m.role;
@@ -72,8 +109,14 @@ onMsg((m) => {
     const files = new Map([["doom1.wad", new Uint8Array(m.wadBytes)]]);
     if (m.input0) inputLog.set(0, Array.from(m.input0));
     if (role === "draft") draft = m.draft === "js" ? new JsDraft(prog, img, files, m.interactive, logFn) : new WasmDraft(prog, img, files, m.interactive, logFn);
+    else if (role === "fast") {
+      // the messages that arrive while doom_fast.wasm compiles are queued by the orchestrator
+      // (it waits for "ready")
+      try { fast = await FastPass.create(prog, img, files, m.interactive, logFn, m.draft === "mirror"); }
+      catch (e) { post({ type: "drafterror", error: String(e.message || e) }); return; }
+    } else if (role === "expand") exp = new Expander(prog, img, files, m.interactive, logFn, !m.noExpanderCheck);
     else {
-      ver = new Verifier({ prog, img, files, interactive: m.interactive, cells: m.cells, K: m.K });
+      ver = new Verifier({ prog, img, files, interactive: m.interactive, cells: m.cells, K: m.K, rule: m.rule });
       if (m.input0) ver.addInput(0, m.input0);
     }
     post({ type: "ready", role, nTranslated: prog.n });

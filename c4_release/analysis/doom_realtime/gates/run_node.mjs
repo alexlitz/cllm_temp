@@ -14,13 +14,15 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, arr) => {
 }, []));
 const here = new URL("..", import.meta.url).pathname;
 const mode = args.mode || "e1m1";
-const imgPath = mode === "title" ? here + "../web_canonical/web/doom_title.c4img"
+// --img / --ref: another E1M1 image and its reference (e.g. the faithful image
+// ../doom_fidelity/doom_fidelity.c4img with ../doom_fidelity/results/fidelity_script26_ref.json)
+const imgPath = args.img ? args.img : mode === "title" ? here + "../web_canonical/web/doom_title.c4img"
   : here + "../browser_webgpu/web/doom_interactive_level32.c4img";
 const toAB = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
 const img = toAB(readFileSync(imgPath));
 const wad = toAB(readFileSync(here + "../browser_webgpu/web/doom1.wad"));
-const ref = JSON.parse(readFileSync(here + "../browser_webgpu/web/doom_interactive_level32_ref.json"));
-const want = new Map(ref.frames.map((f) => [f.frame, f.sha256]));
+const ref = JSON.parse(readFileSync(args.ref || here + "../browser_webgpu/web/doom_interactive_level32_ref.json"));
+const want = new Map(ref.frames.map((f) => [f.frame !== undefined ? f.frame : f.k, f.sha256]));
 const spawn = () => {
   const w = new Worker(new URL("../web/worker.js", import.meta.url));
   const o = { postMessage: (m, t) => w.postMessage(m, t), terminate: () => w.terminate(), onmessage: null };
@@ -33,6 +35,7 @@ const frames = [];
 const p = new Pipeline({
   spawn, imgBytes: img, wadBytes: wad, mode, workers: Number(args.workers || 4),
   K: Number(args.K || 8192), S: Number(args.S || 32), cells: args.cells || "sel", draft: args.draft || "wasm",
+  expanders: Number(args.expanders || 3), rule: args.rule || "c0c7",
   tamper: args.tamper || "", maxSteps: args.steps ? Number(args.steps) : Infinity,
   maxFrames: args.frames ? Number(args.frames) : Infinity,
   onFrame: (f) => {
@@ -57,7 +60,9 @@ const out = {
   frames, framesEqualCommitted: frames.filter((f) => f.equalsCommitted === true).length,
   framesWithCommitted: frames.filter((f) => f.equalsCommitted !== null).length,
   wallS: (Date.now() - t0) / 1000, pipelineWallS: s.wallMs / 1000, acceptedStepsPerS: s.acceptedPerS,
-  draftCpuS: s.draftMs / 1000, textTail: s.textTail,
+  draftCpuS: s.draftMs / 1000, textTail: s.textTail, rule: p.o.rule, expanders: p.par ? p.o.expanders : 0,
+  fastCpuS: s.fastMs / 1000, expandCpuMaxS: s.expandMs / 1000, fastSteps: s.fastSteps, draftError: s.draftError,
+  img: imgPath, verifiedFpsAfterFirst: frames.length > 1 ? (frames.length - 1) / (frames[frames.length - 1].wallS - frames[0].wallS) : null,
   host: { node: process.version, cpus: os.cpus().length, loadavg: os.loadavg(), time: new Date().toISOString() },
 };
 if (mode === "title") {

@@ -1,2 +1,4 @@
 target/
 dist/
+# 17.8 MB, program-specific; rebuilt by build_wasm_mirror.sh (sha256 recorded in docs/BROWSER_FAITHFUL.md)
+web/doom_fast.wasm

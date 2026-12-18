@@ -7,6 +7,9 @@ description = "Native/WASM sound speculative verifier: llmvm-fp64 step (port of 
 [features]
 # fp64 value audit (DOOM_REALTIME_2 §C): records every named intermediate of the step; off by default
 audit = []
+# browser fast pass: the E1M1 mirror (aot/gen_mirror.py --wasm) linked into the module
+# (build_wasm_mirror.sh -> web/doom_fast.wasm)
+mirror_linked = []
 
 [lib]
 crate-type = ["rlib"]

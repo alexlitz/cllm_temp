@@ -355,3 +355,231 @@ pub unsafe extern "C" fn battery_run(inp: *const f64, ni: usize, words: *const f
     o.extend_from_slice(j.as_bytes());
     v as u32
 }
+
+// ---------------------------------------------------------------------------------------
+// Checkpoint-parallel draft in the browser (DOOM_MIRROR_DRAFT.md §1-2; BROWSER_FAITHFUL.md).
+// All of it UNTRUSTED.  The FAST PASS (web/doom_fast.wasm: this crate + the E1M1 mirror,
+// feature `mirror_linked`) emits one Checkpoint per round; EXPANDERS (web/doom_rt.wasm)
+// resume the recording draft from a checkpoint they own and apply the store set of every
+// other round.  The orchestrator (web/pipeline.js) routes the checkpoints and hands the
+// expanded Rounds, in round order, to the unchanged verifiers (rule C0-C7).
+//
+// Checkpoint wire format (little-endian, 4-byte aligned):
+//   u32 r, n_seg, k; u32 start[4]; u32 halted0; [bytes ext0]; f64 n; u32 end[4];
+//   u32 halted; u32 needInput+1; [u32 cnt][u32 x cnt] d_addr; [bytes] d_val;
+//   u32 npages; npages x (u32 page, [bytes]); [bytes] stdout; [bytes] end_ext
+// ---------------------------------------------------------------------------------------
+use crate::mirror::{Checkpoint, Expander, FastPass, Mir};
+
+static mut FASTS: Vec<Option<Box<FastPass>>> = Vec::new();
+static mut EXPS: Vec<Option<Box<Expander>>> = Vec::new();
+
+fn encode_ckpt(c: &Checkpoint, o: &mut Vec<u8>) {
+    o.clear();
+    put_u32(o, c.r as u32);
+    put_u32(o, c.n_seg as u32);
+    put_u32(o, c.k as u32);
+    for x in c.start {
+        put_u32(o, x);
+    }
+    put_u32(o, c.halted0 as u32);
+    put_bytes(o, c.ext0.as_bytes());
+    put_f64(o, c.n as f64);
+    for x in c.end {
+        put_u32(o, x);
+    }
+    put_u32(o, c.halted as u32);
+    put_u32(o, c.need_input.map(|x| x + 1).unwrap_or(0));
+    put_words(o, &c.d_addr);
+    put_bytes(o, &c.d_val);
+    put_u32(o, c.pages.len() as u32);
+    for (pg, b) in &c.pages {
+        put_u32(o, *pg);
+        put_bytes(o, b);
+    }
+    put_bytes(o, &c.stdout);
+    put_bytes(o, c.end_ext.as_bytes());
+}
+fn decode_ckpt(b: &[u8]) -> Option<Checkpoint> {
+    let mut r = Rd { b, i: 0 };
+    let rr = r.u32()? as usize;
+    let n_seg = r.u32()? as usize;
+    let k = r.u32()? as usize;
+    let start = [r.u32()?, r.u32()?, r.u32()?, r.u32()?];
+    let halted0 = r.u32()? != 0;
+    let ext0 = String::from_utf8(r.bytes()?).ok()?;
+    let n = r.f64()? as u64;
+    let end = [r.u32()?, r.u32()?, r.u32()?, r.u32()?];
+    let halted = r.u32()? != 0;
+    let ni = r.u32()?;
+    let d_addr = r.u32s()?;
+    let d_val = r.bytes()?;
+    let np = r.u32()? as usize;
+    let mut pages = Vec::with_capacity(np.min(1 << 16));
+    for _ in 0..np {
+        let pg = r.u32()?;
+        pages.push((pg, r.bytes()?.into_boxed_slice()));
+    }
+    let stdout = r.bytes()?;
+    let end_ext = String::from_utf8(r.bytes()?).ok()?;
+    if d_val.len() != d_addr.len() {
+        return None;
+    }
+    Some(Checkpoint { r: rr, n_seg, k, start, halted0, ext0, n, end, halted, need_input: if ni == 0 { None } else { Some(ni - 1) }, d_addr, d_val, pages, stdout, end_ext })
+}
+
+/// 1 if this module carries a linked mirror (web/doom_fast.wasm), else 0
+#[no_mangle]
+pub extern "C" fn fast_has_mirror() -> u32 {
+    cfg!(feature = "mirror_linked") as u32
+}
+/// the linked mirror's instruction count (0 without one)
+#[no_mangle]
+pub extern "C" fn fast_mirror_n() -> u32 {
+    #[cfg(feature = "mirror_linked")]
+    {
+        return Mir::linked().map(|m| m.n).unwrap_or(0);
+    }
+    #[allow(unreachable_code)]
+    0
+}
+
+/// the fast pass; use_mirror = 0 runs it on the interpreter alone (same checkpoints, slower)
+#[no_mangle]
+#[allow(static_mut_refs, clippy::too_many_arguments, unused_mut)]
+pub unsafe extern "C" fn fast_new(ops: *const i32, imms: *const f64, n: usize, data_base: u32, data: *const u8, dn: usize, stack_top: u32, mem_size: u32, files: u32, interactive: u32, in0: *const u8, in0n: usize, has_in0: u32, use_mirror: u32) -> u32 {
+    let (prog, img) = prog_img(ops, imms, n, data_base, data, dn, stack_top, mem_size);
+    let f: Files = Arc::new(FILES[files as usize].clone());
+    let log = mk_log(interactive, if has_in0 != 0 { Some(sl(in0, in0n).to_vec()) } else { None });
+    let mut mir: Option<Mir> = None;
+    if use_mirror != 0 {
+        #[cfg(feature = "mirror_linked")]
+        {
+            match Mir::linked() {
+                Ok(m) if m.n as usize == n => mir = Some(m),
+                Ok(m) => {
+                    ERR = format!("the linked mirror is for a program of {} instructions, this one has {}", m.n, n);
+                    return u32::MAX;
+                }
+                Err(e) => {
+                    ERR = e;
+                    return u32::MAX;
+                }
+            }
+        }
+        if mir.is_none() {
+            ERR = "this module has no linked mirror (use web/doom_fast.wasm)".into();
+            return u32::MAX;
+        }
+    }
+    FASTS.push(Some(Box::new(FastPass::new(prog, &img, f, log, mir))));
+    (FASTS.len() - 1) as u32
+}
+#[no_mangle]
+#[allow(static_mut_refs)]
+pub unsafe extern "C" fn fast_add_input(h: u32, kk: u32, p: *const u8, n: usize) {
+    if let InputLog::Keys(m) = &mut FASTS[h as usize].as_mut().unwrap().log {
+        m.insert(kk, sl(p, n).to_vec());
+    }
+}
+/// one round: c1p = 0 -> the checkpoint (wire format above) in OUT; c1p = 1 -> rule C1'
+/// (opt-in): the one-segment Round (round wire format) in OUT.  0 = ok, 1 = error.
+#[no_mangle]
+#[allow(static_mut_refs)]
+pub unsafe extern "C" fn fast_run(h: u32, r: u32, nseg: u32, k: u32, max_steps: f64, c1p: u32) -> u32 {
+    let fp = FASTS[h as usize].as_mut().unwrap();
+    let ms = if max_steps.is_finite() && max_steps >= 0.0 { max_steps as u64 } else { u64::MAX };
+    fp.block_aligned = c1p != 0;
+    match fp.run_round(r as usize, nseg as usize, k as usize, ms) {
+        Ok(cp) => {
+            if c1p != 0 {
+                encode(&cp.to_c1p_round(), out());
+            } else {
+                encode_ckpt(&cp, out());
+            }
+            0
+        }
+        Err(e) => {
+            ERR = e;
+            1
+        }
+    }
+}
+/// which = 0: steps, 1: mirror steps, 2: interpreted steps
+#[no_mangle]
+#[allow(static_mut_refs)]
+pub unsafe extern "C" fn fast_steps(h: u32, which: u32) -> f64 {
+    let fp = FASTS[h as usize].as_ref().unwrap();
+    (match which {
+        0 => fp.steps,
+        1 => fp.mir_steps,
+        _ => fp.slow_steps,
+    }) as f64
+}
+
+#[no_mangle]
+#[allow(static_mut_refs, clippy::too_many_arguments)]
+pub unsafe extern "C" fn exp_new(ops: *const i32, imms: *const f64, n: usize, data_base: u32, data: *const u8, dn: usize, stack_top: u32, mem_size: u32, files: u32, interactive: u32, in0: *const u8, in0n: usize, has_in0: u32) -> u32 {
+    let (prog, img) = prog_img(ops, imms, n, data_base, data, dn, stack_top, mem_size);
+    let f: Files = Arc::new(FILES[files as usize].clone());
+    let log = mk_log(interactive, if has_in0 != 0 { Some(sl(in0, in0n).to_vec()) } else { None });
+    EXPS.push(Some(Box::new(Expander::new(prog, &img, f, log))));
+    (EXPS.len() - 1) as u32
+}
+#[no_mangle]
+#[allow(static_mut_refs)]
+pub unsafe extern "C" fn exp_add_input(h: u32, kk: u32, p: *const u8, n: usize) {
+    if let InputLog::Keys(m) = &mut EXPS[h as usize].as_mut().unwrap().d.log {
+        m.insert(kk, sl(p, n).to_vec());
+    }
+}
+/// a round this expander does not own: apply its store set.  0 = ok, 1 = malformed.
+#[no_mangle]
+#[allow(static_mut_refs)]
+pub unsafe extern "C" fn exp_apply(h: u32, p: *const u8, n: usize) -> u32 {
+    match decode_ckpt(sl(p, n)) {
+        Some(cp) => {
+            EXPS[h as usize].as_mut().unwrap().apply(&cp);
+            0
+        }
+        None => {
+            ERR = "malformed checkpoint".into();
+            1
+        }
+    }
+}
+/// a round it owns: expand to the ordinary Round (by-reference encoding, as draft_run).
+/// 0 = ok, 1 = error (rt_err_*).
+#[no_mangle]
+#[allow(static_mut_refs)]
+pub unsafe extern "C" fn exp_expand(h: u32, p: *const u8, n: usize) -> u32 {
+    let Some(cp) = decode_ckpt(sl(p, n)) else {
+        ERR = "malformed checkpoint".into();
+        return 1;
+    };
+    let x = EXPS[h as usize].as_mut().unwrap();
+    match x.expand(&cp) {
+        Ok(r) => {
+            encode_mode(&r, out(), true);
+            LAST = Some(r);
+            0
+        }
+        Err(e) => {
+            ERR = e;
+            1
+        }
+    }
+}
+/// keep (1) or drop (0) the expander's own consistency check (expanded end == checkpoint end);
+/// off only for negative controls, so that a lying checkpoint reaches the verifier
+#[no_mangle]
+#[allow(static_mut_refs)]
+pub unsafe extern "C" fn exp_set_check(h: u32, on: u32) {
+    EXPS[h as usize].as_mut().unwrap().check = on != 0;
+}
+/// rule C1' (segment-granular; opt-in) on a verifier
+#[no_mangle]
+#[allow(static_mut_refs)]
+pub unsafe extern "C" fn ver_set_c1p(h: u32, on: u32) {
+    VERS[h as usize].as_mut().unwrap().rule_c1p = on != 0;
+}
