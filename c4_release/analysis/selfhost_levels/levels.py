@@ -126,6 +126,9 @@ def compiler_source(a):
 def save(a, name, obj):
     os.makedirs(RESULTS, exist_ok=True)
     p = os.path.join(RESULTS, f"{a.machine}_{name}_{a.tag}.json")
+    fl = sys.modules.get("c4vm_minflop_fp32.fp32_limb")
+    obj = dict(obj, runtime=os.environ.get("LLMVM_RUNTIME", a.machine),       # llmvm-mixed: "mixed"
+               lane_vm_class=getattr(getattr(fl, "Fp32LimbFullISAVM", None), "__name__", None))
     json.dump(obj, open(p, "w"), indent=1)
     print("wrote", p, flush=True)
     return p
@@ -152,7 +155,8 @@ def cmd_l1(a):
     save(a, "l1", dict(level="L1", compiler="C0 system_prompt.json", compiler_sha=sha(cw, cd),
                        programs=out, args=vars(a)))
     ok = all(r["pass"] for r in out)
-    print(f"PROOF_RESULT: {'PROVEN' if ok else 'REFUTED'} L1 {a.machine} runtime: C0 compiles "
+    print(f"PROOF_RESULT: {'PROVEN' if ok else 'REFUTED'} L1 {a.machine} runtime "
+          f"(LLMVM_RUNTIME={os.environ.get('LLMVM_RUNTIME', a.machine)}): C0 compiles "
           + "; ".join(f"{r['program']} {r['run']['accepted']} steps code==host {r['code_equal_host']} "
                       f"data==host {r['data_equal_host']} exit {r['compiled_run']['exit']}"
                       for r in out))
