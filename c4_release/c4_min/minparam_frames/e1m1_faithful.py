@@ -1,0 +1,268 @@
+"""E1M1 on the 35-byte frame networks with the FAITHFUL program image (docs/DOOM_PORT_FIDELITY.md:
+analysis/doom_fidelity/doom_fidelity.c4img, sha256 b0737433..., frames == native linuxdoom-1.10).
+*[draft — AI-written, pending review]*  docs/FRAMES_DOOM_FAITHFUL.md
+
+Wiring is the old image's (doom_e1m1): doom_frames.prepare (ABI translation + result stubs,
+cursor word 0xBFFFFC), E1M1Tool (keyboard host rule of doom_rt keys mode, fd-0 READ as a tool
+request, frame lines hashed from the host's own stdout).  The keyboard batches come from the
+fidelity agent's key files (results/keys_*.bin: repeated (u32 batch, u32 len, bytes); a missing
+batch is ff 00, as refvm_dump's KeyHost).  The scripted file equals doom_e1m1.batch_for_frame.
+
+    reference:  python -m c4_min.minparam_frames.e1m1_faithful ref --frames 26 --keys script --out X.json --ckpt-dir D
+    GPU:        python -m c4_min.minparam_frames.e1m1_faithful gpu --kind fp64 --ckpt D/frame00_read.pkl --out DIR --frames 26
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import pickle
+import struct
+import time
+from pathlib import Path
+
+import numpy as np
+
+from . import codec as C
+from . import doom_e1m1 as E
+from . import doom_frames as D
+from .frref import FastRef, FastStream
+
+ROOT = Path(__file__).resolve().parents[2]
+FID = ROOT / "analysis" / "doom_fidelity"
+FID_IMG = FID / "doom_fidelity.c4img"
+FID_SHA = "b0737433e832fcfd469412374dfcc4fb2c6e27d6105cd75b2e941fc85560b43a"
+F = C.FRAME
+
+
+def load_keys(name):
+    p = Path(name)
+    if not p.exists():
+        p = FID / "results" / f"keys_{name}.bin"
+    b = p.read_bytes()
+    i, d = 0, {}
+    while i < len(b):
+        k, n = struct.unpack_from("<II", b, i)
+        i += 8
+        d[k] = bytes(b[i:i + n])
+        i += n
+    return lambda k: d.get(k, b"\xff\x00")
+
+
+def script_ref_frames():
+    r = json.loads((FID / "results" / "fidelity_script26_ref.json").read_text())
+    return {int(f["k"]): f["sha256"] for f in r["frames"]}
+
+
+def load_program(img=FID_IMG, expect=FID_SHA, compact=False):
+    return E.load_program(Path(img), expect_sha=expect, compact=compact)
+
+
+def make_tool(keys="script", planar=False, wad=None):
+    t = E.E1M1Tool(wad if wad is not None else E.read_wad(), script=load_keys(keys))
+    t.planar = planar
+    return t
+
+
+def save_state(path: Path, st, extra):
+    tmp = Path(path).with_suffix(".tmp")
+    with open(tmp, "wb") as f:
+        pickle.dump(dict(ref=st, **extra), f, protocol=pickle.HIGHEST_PROTOCOL)
+    os.replace(tmp, path)
+
+
+# ------------------------------------------------------------------ reference (native, fast)
+def reference(frames=26, keys="script", img=FID_IMG, expect=FID_SHA, compact=False, planar=False,
+              want=None, ckpt_dir=None, ckpt_frames=(0,), log=print, stop_on_mismatch=True):
+    """Frame reference on FastRef: per-frame sha256 (vs `want`), steps per frame, input rows,
+    the opcode-free counters, and Ref.state() checkpoints at the fd-0 read that detects frame k."""
+    prog = load_program(img, expect, compact)
+    tool = make_tool(keys, planar)
+    fr = FastRef(prog, tool)
+    out_buf = np.empty(35 * (1 << 20) + 1, np.uint16)
+    rec, reads = [], []
+    t0 = time.time()
+    nf = 0
+    n_req = 0
+    bad = None
+    while len(tool.frames) < frames:
+        toks, evs, halted = fr.run(1 << 20, out_buf)
+        if halted:
+            raise SystemExit("E1M1 halted")
+        for _, add in evs:
+            n_req += 1
+        while nf < len(tool.frames):
+            sha = tool.frames[nf]
+            eq = None if want is None else want.get(nf) == sha
+            rec.append(dict(frame=nf, sha256=sha, equal=eq, detected_at_step=fr.steps, n_input=fr.n_input))
+            log(json.dumps(rec[-1]))
+            if ckpt_dir is not None and nf in ckpt_frames:
+                save_state(Path(ckpt_dir) / f"frame{nf:02d}_read.pkl", fr.state(),
+                           dict(label=f"frame {nf} (at the fd-0 read that detected it)", frame=nf,
+                                image_sha256=prog["image"]["sha256"], compact=compact, planar=planar, keys=str(keys),
+                                translation_sha256=prog["translation_sha256"]))
+            if eq is False and bad is None:
+                bad = nf
+            nf += 1
+        if bad is not None and stop_on_mismatch:
+            break
+    per = [dict(frame=r["frame"], steps=r["detected_at_step"] - p["detected_at_step"],
+                tokens=F * (r["detected_at_step"] - p["detected_at_step"]),
+                input_rows=r["n_input"] - p["n_input"]) for p, r in zip(rec, rec[1:])]
+    return dict(program=dict(image_sha256=prog["image"]["sha256"], n_code=prog["n_doom"], compact=compact,
+                             planar=planar, translated=len(prog["code"]),
+                             translation_sha256=prog["translation_sha256"], data_bytes=len(prog["data"])),
+                keys=str(keys), frames=rec, n_frames=len(rec),
+                all_equal=None if want is None else all(r["equal"] for r in rec), first_mismatch=bad,
+                steps=fr.steps, tokens=F * fr.steps, per_frame=per, requests=n_req, input_rows_total=fr.n_input,
+                reserved_input_rows=D.GAP_ROWS_FP32, wall_s=round(time.time() - t0, 1),
+                stdout_hash_chain=tool.hash_hex)
+
+
+# ------------------------------------------------------------------ GPU (seed frame-0 checkpoint, one long chunk)
+def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=15.0, keys="script",
+        img=FID_IMG, expect=FID_SHA, compact=False, planar=False, want=None, ckpt_every=1200.0,
+        prefill_chunk=4096, max_tokens=None):
+    import torch
+    from .batch_u import EvictBatchRunner
+    from .doom_gpu import Verifier, make_runner, wait_gpu, cache_by_role
+    from .doom_run import Host, build_net
+    from .e1m1_lanes import frame_ids, memory_words
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    t_all = time.time()
+    prog = load_program(img, expect, compact)
+    spec, net = build_net(kind)
+    fpr = spec.fingerprint()
+    lay = D.prompt_layout(prog)
+    pin = D.entry_len_rows(prog)
+    wad = E.read_wad()
+    fr = FastRef(prog, make_tool(keys, planar, wad))
+    host = Host(prog, make_tool(keys, planar, wad))
+    stc = pickle.load(open(ckpt, "rb"))
+    assert stc.get("translation_sha256", prog["translation_sha256"]) == prog["translation_sha256"]
+    ck = out_dir / "ckpt.pkl"
+    logf = lambda m: print(json.dumps(m), flush=True)
+    # ---- the frame S after the checkpoint (first frame with no I/O event), its regs, memory words
+    fr.load(stc["ref"])
+    while True:
+        pc_prev = fr.pc
+        f, ev = fr.step()
+        if ev is None:
+            break
+    S0 = fr.steps
+    seed_info = None
+    if not ck.exists():
+        t0 = time.time()
+        R = EvictBatchRunner(net)
+        head = lay["head"]
+        for i in range(0, len(head), prefill_chunk):
+            R.feed_many(head[i:i + prefill_chunk])
+            R.commit()
+        prefill_s = round(time.time() - t0, 1)
+        words = memory_words(fr, prog)
+        regs = dict(ax=fr.ax, sp=fr.sp, bp=fr.bp, stk=fr.mem.rw(fr.sp))
+        last_pos = lay["seed_pos"] + 36 + F * (S0 - 1)
+        toks = []
+        for a, wv in words:
+            toks += frame_ids(0, mrow=(a, wv), **regs)
+        toks += frame_ids(pc_prev, **regs)
+        seed_info = dict(memory_frames=len(words), seed_tokens=len(toks) + F, prefill_s=prefill_s)
+    wait_gpu(dev, need_gib, logf)
+    G = make_runner(net, dev)
+    stream = FastStream(fr)
+    V = Verifier(G, stream, host, pin, out_dir, f"e1m1-faithful-{kind}", fpr, prog, lay["gap_len"], len(prog["data"]))
+    if ck.exists():
+        V.load(ck)
+        V.log(dict(event="resume", tokens=V.S["n_em"], frames=len(V.S["frames"])))
+    else:
+        G.load_cpu_runner(R)
+        del R
+        t0 = time.time()
+        G.next_pos = last_pos - len(toks)
+        for i in range(0, len(toks), chunk):
+            G.feed_chunk(toks[i:i + chunk])
+        assert G.next_pos == last_pos
+        G.feed_chunk(f[:-1])
+        torch.cuda.synchronize(G.dev)
+        V.S["last"] = f[-1]
+        host.mem.pages = {k: bytearray(p) for k, p in fr.mem.pages.items()}
+        host.n_input = fr.n_input
+        host.tool.load(fr.tool.state())
+        host.stdout = host.tool.stdout
+        host.prev_pc = fr.pc
+        seed_info.update(seed_s=round(time.time() - t0, 1), start_step=S0, cache=G.cache_rows(),
+                         by_role=cache_by_role(G), frames_before=len(host.tool.frames), n_input=fr.n_input)
+        V.S["seed"] = seed_info
+        V.log(dict(event="seeded", **seed_info))
+    V.S.setdefault("start_step", S0)
+    want = want or {}
+
+    def on_frame(r):
+        r["equal"] = want.get(r["k"]) == r["sha256"] if want else None
+    V.on_frame = on_frame
+    res = V.run(chunk, max_tokens=max_tokens, frames=frames, ckpt_every=ckpt_every)
+    frs = V.S["frames"]
+    gaps = [b["seg_wall_s"] - a["seg_wall_s"] for a, b in zip(frs, frs[1:])]
+    tok_gaps = [b["tokens"] - a["tokens"] for a, b in zip(frs, frs[1:])]
+    res.update(event="end", kind=kind, fingerprint=fpr[:16], translation_sha256=prog["translation_sha256"],
+               image_sha256=prog["image"]["sha256"], compact=compact, planar=planar, keys=str(keys),
+               exact=V.S["bad"] is None, first_bad=V.S["bad"], start_step=V.S["start_step"],
+               frames_verified=frs, frames_equal=sum(1 for x in frs if x.get("equal")),
+               seed=V.S.get("seed"), stream_sha256=V.final_hash(), dev=dev, chunk=chunk,
+               tokens_per_frame=tok_gaps, seconds_per_frame=[round(g, 1) for g in gaps],
+               total_s=round(time.time() - t_all, 1))
+    if len(frs) >= 2:
+        res["verified_fps_frames_after_first"] = round((len(frs) - 1) / max(sum(gaps), 1e-9), 6)
+    (out_dir / "result.json").write_text(json.dumps(res, indent=1))
+    V.log(res)
+    return res
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("what", choices=["ref", "gpu"])
+    ap.add_argument("--frames", type=int, default=26)
+    ap.add_argument("--keys", default="script")
+    ap.add_argument("--img", default=str(FID_IMG))
+    ap.add_argument("--expect", default=FID_SHA, help="image sha256 ('' = any)")
+    ap.add_argument("--compact", action="store_true")
+    ap.add_argument("--planar", action="store_true")
+    ap.add_argument("--want", default="script26", help="script26 | <frames json with k/sha256> | ''")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--ckpt-dir", default=None)
+    ap.add_argument("--ckpt-frames", default="0")
+    ap.add_argument("--ckpt", default=None)
+    ap.add_argument("--kind", default="fp64")
+    ap.add_argument("--chunk", type=int, default=2_100_000)
+    ap.add_argument("--dev", default="cuda:1")
+    ap.add_argument("--need-gib", type=float, default=15.0)
+    ap.add_argument("--max-tokens", type=int, default=None)
+    ap.add_argument("--no-stop", action="store_true")
+    a = ap.parse_args()
+    expect = a.expect or None
+    if a.want == "script26":
+        want = script_ref_frames()
+    elif a.want:
+        j = json.loads(Path(a.want).read_text())
+        fl = j["frames"] if isinstance(j, dict) else j
+        want = {int(x.get("k", x.get("frame"))): x["sha256"] for x in fl}
+    else:
+        want = None
+    if a.what == "ref":
+        if a.ckpt_dir:
+            Path(a.ckpt_dir).mkdir(parents=True, exist_ok=True)
+        r = reference(a.frames, a.keys, a.img, expect, a.compact, a.planar, want, a.ckpt_dir,
+                      {int(x) for x in a.ckpt_frames.split(",") if x}, stop_on_mismatch=not a.no_stop)
+        Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.out).write_text(json.dumps(r, indent=1))
+        print(json.dumps({k: v for k, v in r.items() if k not in ("frames", "per_frame")}))
+        raise SystemExit(0 if r["all_equal"] in (True, None) else 1)
+    r = gpu(a.kind, a.ckpt, a.out, a.frames, a.chunk, a.dev, a.need_gib, a.keys, a.img, expect, a.compact,
+            a.planar, want, max_tokens=a.max_tokens)
+    raise SystemExit(0 if r["exact"] else 1)
+
+
+if __name__ == "__main__":
+    main()

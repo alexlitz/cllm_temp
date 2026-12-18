@@ -51,7 +51,12 @@ def make_runner(net, dev, check=False):
             if not (c.cam and c.dcap and c.window is not None):
                 return G2.GpuFrameRunner2._lookup(self, c, hd, q, r, cpos, cK, cV)
             return lookup_capped(self, c, hd, q, r, cpos, cK, cV)
-    return Runner(net, dev=dev, evict=True, check=check)
+    G = Runner(net, dev=dev, evict=True, check=check)
+    if os.environ.get("DOOM_GPU_PROF") == "1":
+        G.prof = {}
+    if os.environ.get("DOOM_GPU_PLAIN_LOOKUP") == "1":
+        G._lookup = lambda *a: G2.GpuFrameRunner2._lookup(G, *a)
+    return G
 
 
 def lookup_capped(self, c, hd, q, r, cpos, cK, cV):
@@ -306,7 +311,9 @@ class Verifier:
                     gpu_s=round(S["gpu_s"], 1), ref_s=round(S["ref_s"], 1), host_s=round(S["host_s"], 1),
                     ckpt_s=round(S["ckpt_s"], 1),
                     gpu_peak_gib=round(torch.cuda.max_memory_allocated(self.G.dev) / 2 ** 30, 2),
-                    hchain=S["H"][:16])
+                    hchain=S["H"][:16],
+                    prof=None if self.G.prof is None else {k: round(v, 2) for k, v in sorted(
+                        self.G.prof.items(), key=lambda kv: -kv[1])[:12]})
 
 
 # ------------------------------------------------------------------ title
