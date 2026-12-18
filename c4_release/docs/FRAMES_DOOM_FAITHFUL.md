@@ -203,6 +203,37 @@ checkpoint made with `e1m1_faithful ref --frames 81 --keys walk_7 --want refvm_f
 
 GPU time used for the fp32 E1M1 runs in total: ~3.8 h of wall on cuda:1 (lean 15 min, script 47 min, walk_7 2.8 h).
 
+### 3.6 The same runs on llmvm-mixed `1b63ba67`, under its dtype plan (2026-12-18)
+
+*[draft — AI-written, pending review]* Branch `wave8/mixed-frames-closeout`. These are the commands of §3.5 with
+`--kind mixed-plan`: `doom_run.build_net` compiles the mixed Doom build with `mixed.compile_plan`, and
+`GpuFrameRunner2` runs the 864 fp32-designated cells in float32 and everything else in float64
+(`LLMVM_MIXED.md` §5.5). The reference checkpoints are the same, the chunk is 2.1M rows, and the GPU was
+cuda:1 (cuda:0 busy with the 0.5B boot). No code, build or weight was changed, and nothing failed. Runner
+script: `~/c4_runs/wave8_mixedframes/gpu_queue.sh`.
+
+| | faithful `b0737433`, script | lean `17efb14b` (out+mem+loop, compact) |
+|---|---|---|
+| seed (tokens, one time) | 613,914 memory frames, 21,487,060 tokens | 645,762 memory frames, 22,601,740 tokens |
+| tokens verified after the seed, every one == reference | **13,148,811,305** (375,680,323 steps), no mismatch | **2,726,804,885** (77,908,711 steps), no mismatch |
+| frames == native (`fidelity_script26_ref.json`) | **1–25: 25/25** | **1–10: 10/10** |
+| stream hash | `8c883187…` == fp64 == fp32 | `05749b3d…` == fp64 == fp32 |
+| tokens per frame | 517.4M–546.8M | 270.2M–276.3M |
+| seconds per frame | 119.3–126.0 | 62.2–64.8 |
+| **verified fps** (frames 1→last) | **0.0082** | **0.0158** |
+| decode wall / rate | 3,039 s / 4.33M tok/s | 632 s / 4.32M tok/s |
+| time split | GPU 2,774 s (91%), host 229 s, draft 34 s | GPU 580 s, host 44 s, draft 7 s |
+| CPU prefill | 116 s | 75 s |
+| requests / input rows during the run | 29 / 8,374 | 22 / 4,206 |
+| live cache rows (end) / peak GPU memory | 3,058,245 / **21.1 GiB** | 2,853,663 / **20.9 GiB** |
+| result | `e1m1_faithful_mixedplan_gpu.json` (+ `_log.jsonl`) | `e1m1_lean_mixedplan_gpu.json` (+ `_log.jsonl`) |
+
+Peak GPU memory is ~1.7× the fp32 runs' (12.6 GiB). mixed F carries 1,076 lanes against fp32 F's 1,261, but its
+residual and attention are float64, and the fp32 pack's gathered input copy comes on top. On a 24 GiB card this
+leaves ~3 GiB. The fps differences against §3.4/§3.5 reflect the shared machine, not the build.
+
+MIXED_WALK7_PLACEHOLDER
+
 ## 4. Lean faithful image
 
 `analysis/frames_e1m1/lean/build_lean.py` gained `--src`: the lean patches applied to the
