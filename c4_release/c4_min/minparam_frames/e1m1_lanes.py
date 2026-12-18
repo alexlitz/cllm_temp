@@ -267,7 +267,7 @@ def run_lane(kind, ckpt, steps, out, prefix_cache=None, img=None, compact=False,
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", choices=("fp64", "fp32"), default="fp64")
+    ap.add_argument("--kind", choices=("fp64", "fp32", "mixed"), default="fp64")
     ap.add_argument("--from", dest="ckpt", default="start")
     ap.add_argument("--steps", type=int, default=20000)
     ap.add_argument("--out", type=Path, required=True)

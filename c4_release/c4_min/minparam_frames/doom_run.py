@@ -41,6 +41,8 @@ def build_net(kind, moe=False):
     """the Doom variant build; moe=True: its MoE organisation (moe.py, opt-in)."""
     if kind == "fp64":
         from . import fp64 as M
+    elif kind == "mixed":
+        from . import mixed as M
     else:
         from . import fp32 as M
     spec = M.build(io="tool", signed_divmod=True, unbounded=True, fetch24=True, ext_io=True)
@@ -327,7 +329,7 @@ def log(out_dir, msg, verbose):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", choices=("fp64", "fp32"), default="fp64")
+    ap.add_argument("--kind", choices=("fp64", "fp32", "mixed"), default="fp64")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--chunk", type=int, default=35 * 32)
     ap.add_argument("--ckpt-every", type=float, default=1800.0)

@@ -19,6 +19,8 @@ def get_net(kind: str = "fp64", unbounded: bool = False, cam_dcap=None):
             from . import fp64 as M
         elif kind == "fp32":
             from . import fp32 as M
+        elif kind == "mixed":
+            from . import mixed as M
         else:
             raise KeyError(kind)
         spec = M.build(unbounded=unbounded, cam_dcap=cam_dcap) if unbounded else M.build()

@@ -172,7 +172,7 @@ def main():
     ap.add_argument("--corpus", choices=["88", "1096"])
     ap.add_argument("--ioset", nargs="*")
     ap.add_argument("--names", nargs="*", default=[])
-    ap.add_argument("--kind", choices=["fp64", "fp32"], default="fp64")
+    ap.add_argument("--kind", choices=["fp64", "fp32", "mixed"], default="fp64")
     ap.add_argument("--io", default=None, choices=[None, "neural", "tool"])
     ap.add_argument("--drafts", nargs="+", default=["honest"])
     ap.add_argument("--plain", action="store_true")
