@@ -1129,3 +1129,36 @@ python3 gates/peer_closed_loop.py OUT random bot:5 remote slow bursty flaky   # 
 ```
 
 The peer is any program that speaks §17.1; `doom_peer.py` is about 300 lines of Python.
+
+## 18. Local wasm distribution (not deployed)
+
+*[draft -- AI-written, pending review]* `build_wasm.sh` rebuilt `web/doom_rt.wasm` from this
+branch (sha256 `edde2695…`). It includes the §16 stamp-table change; on wasm32 the tables are
+leaked boxes and are zeroed by fill.
+
+One fix was needed: the draft read `Instant::now()` even with profiling off, and that panics on
+wasm32-unknown-unknown. It now reads the clock only when profiling.
+
+`make_dist.py` assembles `dist/canonical/` (gitignored) and `dist/MANIFEST.json` (md5 per file;
+copy in `results/mirror/wasm_dist/`). Nothing was deployed.
+
+This is the browser pipeline of §1–8: the wasm draft plus the wasm llmvm-fp64 step verifier,
+default rule C0–C7. The mirror, rule C1′ and the GPU path are native only.
+
+Tested, all PASS:
+
+| gate | result |
+|---|---|
+| node, E1M1 (`gates/run_node.mjs --frames 26`) | 26/26 == committed |
+| node, title boot→HALT | HALT verified, stdout `f2a03561…`, line `2e883404…`, 97,552,051 steps |
+| `gates/tamper_node.mjs` | 7/7 rejected by the predicted check |
+| `gates/port_battery_wasm.mjs` | 200,000 cases plus 2,016,640 div/mod cases, 0 mismatches |
+| headless Chromium on the local dist (`gates/headless_gate.py --frames 26`, served on 127.0.0.1) | E1M1 26/26 in 20.6 s, title PASS, 6/6 tampers rejected (`results/headless_mirror_local.json`) |
+
+Serve it locally with:
+
+```
+python3 make_dist.py
+python3 -m http.server -d dist 8000 --bind 127.0.0.1
+# then open http://127.0.0.1:8000/canonical/canonical.html
+```

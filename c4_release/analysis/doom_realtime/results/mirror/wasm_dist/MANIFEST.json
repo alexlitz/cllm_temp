@@ -1,0 +1,19 @@
+{
+ "canonical.html": "43e546393001d906082707b92ada6000",
+ "doom1.wad": "f0cefca49926d00903cf57551d901abe",
+ "doom_interactive_level32.c4img": "22fadb1e8f8106cc8e265f9c52676aa1",
+ "doom_interactive_level32_ref.json": "959038bd6b22fa603ef472af8cbc67f3",
+ "doom_io.js": "b518f31056db8208edec1d69d03e1401",
+ "doom_rt.wasm": "e31acd2a08b6ec34647af36e7a7fd8c7",
+ "doom_title.c4img": "2bb59eeab898a980d4320e34da3c90ce",
+ "draft.js": "c5b1387dcce30f925284d59ad21eefd6",
+ "draft_wasm.js": "8e7cecd16b2608c848487033fc138e7e",
+ "mem.js": "d5191d8d9ecd4fac521708f191fc08ec",
+ "pipeline.js": "c737185590c134b7a4511b3ffa470bfa",
+ "playpal.json": "c2d5a29b8f85c8d96802f723a0e9209d",
+ "program.js": "0261cf205df248e992f16c456ad8f4cf",
+ "rt_wasm.js": "bedcfa9c8db9173395a8be5b61939f74",
+ "sha256.js": "a097d548abf8af1f5fabeebec72a2a89",
+ "verifier.js": "2e978fc2bfc1647557fb37d392af3a96",
+ "worker.js": "a38f8742356c8a4c770f8368c7a15046"
+}
