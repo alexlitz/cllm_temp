@@ -207,9 +207,9 @@ def apply(text, patches, what):
     return text
 
 
-def build(patches, out_path):
+def build(patches, out_path, src=None):
     import build_interactive_image as B
-    src_path = B._find_src()
+    src_path = Path(src) if src else B._find_src()
     src = src_path.read_text()
     stdlib = (B.C4_RELEASE / "src" / "stdlib" / "memory.c4").read_text()
     for p in patches:
@@ -240,9 +240,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--patches", default="fix,out,mem")
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--src", default=None, help="port source (default: the committed one); the faithful "
+                    "image: analysis/doom_fidelity/fidelity_patches.py applied to it")
     a = ap.parse_args()
     ps = [p for p in a.patches.split(",") if p]
-    r = build(ps, a.out)
+    r = build(ps, a.out, a.src)
     print(json.dumps(r, indent=1))
 
 
