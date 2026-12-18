@@ -78,7 +78,7 @@ frame network. 0.5B column: `SELFHOST_05B_LEVELS.md` (branch `feat/selfhost-05b-
 | **L4** no host compiler after the seed | **PASS** [^l4r] | **PASS** 3/3 [^l4r32] | — [^l3f] | — |
 | **L5a** mechanism-form self-simulation, depth 1 | **PASS** 10 programs [^l5a] | **PASS** 8 programs [^l5a] | — not built [^l5a] | — not built |
 | **L5a** depth 2 | — not run [^l5a] | — | — | — |
-| **L5b** literal float forward | — | — | **PASS** fp64 on fp64, targets imm2 + addsi [^l5b] | runs: see [^l5b] |
+| **L5b** literal float forward | — | — | **PASS** fp64 on fp64, targets imm2 + addsi [^l5b] | **PASS** fp32 (unbounded build) on itself, imm2 + addsi [^l5b] |
 
 [^l1r]: `levels.py l1` (`results/fp64_l1_local.json`, `fp32_l1_local.json`): C0 (the shipped
     `system_prompt.json`) on the shipped package datapath, every step verified by
@@ -313,7 +313,7 @@ The c4 program (an interpreter over the network's own weight tables) equals the 
 bit for bit at every sublayer of every row on the 1,096 corpus. On the frame network itself
 (GPU-verified, every outer token == reference): **fp64 on fp64, target `IMM 7; HALT`:
 3,163,212,396 outer tokens, the emulated network's 71 tokens == the real network's stream**
-(2,120 s, 17.2 s per inner token); **addsi (7 steps, store + load): 8,889,897,276 outer tokens, 246/246 emulated tokens == real** (4,216 s). Later targets (addsi, cnt5) and fp32-on-fp32 (the unbounded
+(2,120 s, 17.2 s per inner token); **addsi (7 steps, store + load): 8,889,897,276 outer tokens, 246/246 emulated tokens == real** (4,216 s). fp32 on fp32 (unbounded build): imm2 3,626,336,771 and addsi 10,764,047,946 outer tokens, 71/71 and 246/246 emulated tokens == real. fp64 cnt5 on the *bounded* build was REFUTED at its memory-read horizon (a word unwritten for > 2^34 − 24 rows is lost; SELFSIM_L5B §5.2) and is rerun on the unbounded build. Further runs and fp32-on-fp32 (the unbounded
 fp32 build; the bounded one stops at 2^24 positions) are reported in `SELFSIM_L5B.md` §5.
 
 
