@@ -38,10 +38,12 @@ def get_io_net(kind, mode, unbounded=False, doom=False):
     if key not in _NETS:
         if kind == "fp64":
             from c4_min.minparam_frames import fp64 as M
-        elif kind == "mixed":
+        elif kind in ("mixed", "mixed-plan"):
             from c4_min.minparam_frames import mixed as M
-        else:
+        elif kind == "fp32":
             from c4_min.minparam_frames import fp32 as M
+        else:
+            raise KeyError(kind)
         if doom:        # the Doom variant (docs/FRAMES_DOOM.md)
             assert mode == "tool"
             spec = M.build(io="tool", signed_divmod=True, unbounded=True, fetch24=True, ext_io=True)
@@ -50,7 +52,11 @@ def get_io_net(kind, mode, unbounded=False, doom=False):
                 spec = moe_spec(spec)
         else:
             spec = M.build(io=mode, unbounded=unbounded)
-        _NETS[key] = (spec, spec.compile())
+        if kind == "mixed-plan":    # fp32-designated cells evaluated in float32 (LLMVM_MIXED.md §5.5)
+            assert doom != "moe"
+            _NETS[key] = (spec, M.compile_plan(spec))
+        else:
+            _NETS[key] = (spec, spec.compile())
     return _NETS[key]
 
 
@@ -100,7 +106,7 @@ def to_fetch24(ctx):
 def main():
     from c4_min import io05b_gate as G      # cases() and gcc_run() of the 0.5B gate
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", default="fp64", choices=["fp64", "fp32", "mixed"])
+    ap.add_argument("--kind", default="fp64", choices=["fp64", "fp32", "mixed", "mixed-plan"])
     ap.add_argument("--mode", default="neural", choices=IO.MODES)
     ap.add_argument("--set", nargs="+", default=["asm"])
     ap.add_argument("--names", nargs="*", default=[])
