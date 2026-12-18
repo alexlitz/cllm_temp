@@ -27,6 +27,7 @@ enum Up {
     Round(Round, f64),
     NeedInput(u32),
     Key(u8, u8),
+    PeerKey(u64, u8, u8),
     Tick,
     DraftEnd(Option<String>),
     Results(usize, bool, Vec<(usize, Res)>),
@@ -159,8 +160,17 @@ fn main() {
     //   poisson:MEAN_MS:SEED | trace:NAME:SEED (idle | walk | combat | turns) | script (the
     //   committed batches through keys mode)
     // --view: live play in this terminal (keyboard in, verified frames out)
+    // --input-peer tcp:HOST:PORT | unix:PATH | cmd:COMMAND: closed-loop play (src/peer.rs): the
+    //   peer sees every verified frame and sends key events at any time
     let view = args.contains_key("view");
-    let events_s = if view { Some("live".to_string()) } else { args.get("events").cloned() };
+    let peer_spec = args.get("input-peer").cloned();
+    let events_s = if view {
+        Some("live".to_string())
+    } else if let Some(p) = &peer_spec {
+        Some(format!("peer:{p}"))
+    } else {
+        args.get("events").cloned()
+    };
     let keys_mode = events_s.is_some();
     let script_keys = events_s.as_deref() == Some("script");
     let log = if keys_mode {
@@ -766,6 +776,16 @@ fn main() {
             }
         });
     }
+    let t_peer0 = Instant::now();
+    let peer_hub = peer_spec.as_ref().map(|spec| {
+        let up_p = std::sync::Mutex::new(up_tx.clone());
+        let pal = doom_rt::view::playpal(&std::fs::read(&wad_path).unwrap());
+        let scale: usize = arg(&args, "peer-scale", "1").parse().unwrap();
+        let cap: usize = arg(&args, "peer-queue", "4").parse().unwrap();
+        doom_rt::peer::Hub::start(spec, pal, scale, cap, t_peer0, move |seq, _pt, ty, kc| {
+            let _ = up_p.lock().unwrap().send(Up::PeerKey(seq, ty, kc));
+        })
+    });
     // --lead D | inf | adaptive:N (lead 1 while keys are stable, lock-step for N tics after a change)
     let lead_s = arg(&args, "lead", "inf");
     let lead_fixed: Option<i64> = if lead_s == "inf" || lead_s.starts_with("adaptive") { None } else { Some(lead_s.parse().unwrap()) };
@@ -776,6 +796,16 @@ fn main() {
     // ---------------- trusted orchestrator ----------------
     let mut tamper = args.get("tamper").and_then(|t| Tamper::parse(t));
     let mut pending_keys: Vec<(f64, u8, u8)> = Vec::new();
+    let mut pending_seqs: Vec<Option<u64>> = Vec::new();
+    // --record-keys FILE: every key event as it arrives ("seconds after frame 0 is verified, type,
+    // code"), replayable by peers/doom_peer.py replay
+    let record_keys = args.get("record-keys").cloned();
+    let mut rec_keys: Vec<(f64, u8, u8)> = Vec::new();
+    let mut frame0_t: Option<f64> = None;
+    // internal latency of peer events, for the frame messages: kb -> arrival times
+    let mut peer_ev: HashMap<u32, Vec<f64>> = HashMap::new();
+    let mut peer_lat: std::collections::VecDeque<f64> = Default::default();
+    let mut peer_fps_t: std::collections::VecDeque<f64> = Default::default();
     let mut need: Option<(u32, f64)> = None;
     let mut ev_log: Vec<(f64, u8, u8, u32)> = Vec::new();
     let mut commit_log: Vec<(u32, f64, usize, i64)> = Vec::new();
@@ -788,7 +818,7 @@ fn main() {
     let mut view_first_ev: HashMap<u32, f64> = HashMap::new();
     let mut stall_s = 0.0f64;
     let mut scanner = Scanner::new();
-    scanner.keep_pixels = view;
+    scanner.keep_pixels = view || peer_hub.is_some();
     let (mut next_r, mut consume_r) = (0usize, 0usize);
     let mut drafted: u64 = 0;
     let mut accepted: u64 = 0;
@@ -800,7 +830,7 @@ fn main() {
     let mut rejected: Option<String> = None;
     let mut prev_end: Option<([f64; 4], String)> = None;
     let (mut draft_s, mut orch_s) = (0.0f64, 0.0f64);
-    let t_start = Instant::now();
+    let t_start = t_peer0;
     let mut last_print = 0.0;
     let mut frames_json: Vec<String> = Vec::new();
     let mut equal_committed = 0usize;
@@ -811,12 +841,20 @@ fn main() {
     let mut batch_nd = 0usize;
     let mut batches_sent = 0usize;
     let mut results: BTreeMap<usize, Res> = BTreeMap::new();
+    let mut frames_seen = 0usize;
     let mut first_draft_round_s: Option<f64> = None;
     'outer: while let Ok(m) = up_rx.recv() {
         let tm = Instant::now();
         match m {
             Up::Tick => {}
-            Up::Key(ty, kc) => pending_keys.push((t_start.elapsed().as_secs_f64(), ty, kc)),
+            Up::Key(ty, kc) | Up::PeerKey(_, ty, kc) => {
+                let t = t_start.elapsed().as_secs_f64();
+                pending_keys.push((t, ty, kc));
+                pending_seqs.push(if let Up::PeerKey(seq, ..) = m { Some(seq) } else { None });
+                if record_keys.is_some() {
+                    rec_keys.push((t - frame0_t.unwrap_or(t), ty, kc));
+                }
+            }
             Up::NeedInput(kb) => need = Some((kb, t_start.elapsed().as_secs_f64())),
             Up::Round(mut rd, dt) => {
                 draft_s += dt;
@@ -927,6 +965,9 @@ fn main() {
                                 eprintln!("frame {} sha {} line {} committed {:?} at {} steps, {:.2} s", f.k, f.sha256.as_deref().unwrap_or("null").get(..16).unwrap_or(""), &f.line_sha256[..8], eq, f.accepted_steps, f.wall_s);
                             }
                             frames_json.push(format!("{{\"k\":{},\"sha256\":{},\"lineSha256\":\"{}\",\"equalsCommitted\":{},\"acceptedSteps\":{},\"wallS\":{:.4}}}", f.k, f.sha256.as_deref().map(jstr).unwrap_or("null".into()), f.line_sha256, eq.map(|x| x.to_string()).unwrap_or("null".into()), f.accepted_steps, f.wall_s));
+                            if frame0_t.is_none() {
+                                frame0_t = Some(f.wall_s);
+                            }
                             if f.k == 0 {
                                 if let Some(kt) = key_thread.take() {
                                     std::thread::spawn(kt);
@@ -944,8 +985,37 @@ fn main() {
                             }
                         }
                     }
+                    // every new frame's pixels are taken here (none stay in scanner.frames)
+                    let nf = scanner.frames.len();
+                    let mut last_px: Option<Vec<u8>> = None;
+                    for fi in frames_seen..nf {
+                        let f = &mut scanner.frames[fi];
+                        let Some(px) = f.pixels.take() else { continue };
+                        if let Some(h) = &peer_hub {
+                            let w = f.wall_s;
+                            peer_fps_t.push_back(w);
+                            while peer_fps_t.front().is_some_and(|&t0| w - t0 > 1.0) {
+                                peer_fps_t.pop_front();
+                            }
+                            if let Some(v) = peer_ev.remove(&(f.k as u32)) {
+                                for ta in v {
+                                    peer_lat.push_back(w - ta);
+                                    if peer_lat.len() > 200 {
+                                        peer_lat.pop_front();
+                                    }
+                                }
+                            }
+                            let mut sl: Vec<f64> = peer_lat.iter().copied().collect();
+                            sl.sort_by(|a, b| a.partial_cmp(b).unwrap());
+                            let q = |p: f64| if sl.is_empty() { -1.0 } else { (sl[((p * (sl.len() - 1) as f64).round()) as usize] * 1e3) as f32 };
+                            h.frame(f.k as u32, w, peer_fps_t.len() as f32, q(0.5), q(0.95), &px);
+                        }
+                        last_px = Some(px);
+                    }
+                    frames_seen = nf;
                     if view {
                         if let Some(f) = scanner.frames.last_mut() {
+                            f.pixels = last_px.take();
                             if let Some(px) = f.pixels.take() {
                                 view_buf.clear();
                                 let st = format!("verified frame {}  |  {} verified fps (last 1 s)  |  last input -> verified frame: {}  |  port verifier, rule C1'  |  arrows/WASD move, space fire, e use, q quit", f.k, view_fps_t.len(), view_lat.map(|x| format!("{:.0} ms", x * 1e3)).unwrap_or("-".into()));
@@ -997,10 +1067,14 @@ fn main() {
                     doom_rt::io::batch_for_frame(kb)
                 } else {
                     let mut b = Vec::new();
-                    for &(ta, ty, kc) in &pending_keys {
+                    for (i, &(ta, ty, kc)) in pending_keys.iter().enumerate() {
                         b.push(ty);
                         b.push(kc);
                         ev_log.push((ta, ty, kc, kb));
+                        if let (Some(h), Some(Some(seq))) = (&peer_hub, pending_seqs.get(i)) {
+                            h.ack(*seq, kb, ta, t);
+                            peer_ev.entry(kb).or_default().push(ta);
+                        }
                     }
                     if let Some(&(ta, _, _)) = pending_keys.first() {
                         view_first_ev.insert(kb, ta);
@@ -1015,6 +1089,7 @@ fn main() {
                 }
                 commit_log.push((kb, t, pending_keys.len(), kb as i64 - shown));
                 pending_keys.clear();
+                pending_seqs.clear();
                 shared_inputs.lock().unwrap().push((kb, b.clone()));
                 for tx in &vtx {
                     tx.send(Down::Input(kb, b.clone())).unwrap();
@@ -1046,6 +1121,15 @@ fn main() {
     let wall = t_start.elapsed().as_secs_f64();
     if view {
         doom_rt::view::restore();
+    }
+    if let Some(h) = &peer_hub {
+        let why = if let Some(r) = &rejected { format!("rejected {r}") } else if max_wall_s > 0.0 && wall > max_wall_s { "max-wall-s".into() } else { "end".into() };
+        h.end(&why);
+        h.drain(2.0);
+    }
+    if let Some(p) = &record_keys {
+        let txt: String = rec_keys.iter().map(|(t, ty, kc)| format!("{:.4} {} {}\n", t.max(0.0), ty, kc)).collect();
+        std::fs::write(p, txt).unwrap();
     }
     drop(gtx);
     let full_stop = rejected.is_none() && gpu_err.is_none() && draft_done && consume_r == next_r;
@@ -1079,7 +1163,18 @@ fn main() {
     }
     let keys_json = if keys_mode {
         let ft: Vec<f64> = scanner.frames.iter().map(|f| f.wall_s).collect();
-        doom_rt::keys::report(&ev_log, &ft, &commit_log, stall_s, &lead_s, events_s.as_deref().unwrap_or(""))
+        let r = doom_rt::keys::report(&ev_log, &ft, &commit_log, stall_s, &lead_s, events_s.as_deref().unwrap_or(""));
+        match &peer_hub {
+            Some(h) => format!(
+                "{},\"peer\":{{\"connects\":{},\"keysReceived\":{},\"framesDroppedForPeer\":{},\"scale\":{}}}}}",
+                &r[..r.len() - 1],
+                h.connects.load(Ordering::SeqCst),
+                h.keys.load(Ordering::SeqCst),
+                h.dropped.load(Ordering::SeqCst),
+                h.scale
+            ),
+            None => r,
+        }
     } else {
         "null".to_string()
     };

@@ -804,6 +804,9 @@ fn pc_ret_idx(ret_pc: u32) -> usize {
 fn malloc_prof(site: u32, size: u32) {
     #[allow(static_mut_refs)]
     let m = unsafe { MALLOC_SITES.get_or_insert_with(Default::default) };
+    if std::env::var_os("REFVM_CALL_PRINT").is_some() {
+        eprintln!("refvm-call: target {} from return index {site} arg0 {size:#x}", unsafe { MALLOC_IDX });
+    }
     let e = m.entry(site).or_insert((0, 0));
     e.0 += 1;
     e.1 += ((size as u64) + 7) / 8 * 8;
