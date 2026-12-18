@@ -1,0 +1,12 @@
+{
+ "trace": "script",
+ "frames": 26,
+ "compared": 26,
+ "equal": 26,
+ "differing": 0,
+ "port_frames": 26,
+ "native_frames": 26,
+ "classes": {},
+ "ub_frames": 0,
+ "diff_frames": 0
+}

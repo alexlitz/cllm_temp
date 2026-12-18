@@ -339,6 +339,14 @@ patch("static_stface",
               ("lastcalc", "0", None),
               ("oldhealth", "-1", "     oldhealth = -1;\n")])(s)))
 
+patch("static_largeammo",
+      "st_stuff.c ST_updateWidgets `static int largeammo = 1994;` (\"n/a\"): as a local, "
+      "w_ready.num = &largeammo pointed into a dead stack frame, so the fist/chainsaw ammo field "
+      "showed whatever the stack held (a \"0\" instead of blank).  (Found by the escaping-&local "
+      "scan: the only such site.)",
+      fn=static_locals("ST_updateWidgets", "int ST_updateWidgets()\n{", [
+          ("largeammo", "1994", "     largeammo = 1994; \n")]))
+
 patch("fs_init", "emit __fid_static_init() (initialisers of the restored statics); must run "
       "after the static_* patches", fn=_fs_init)
 
@@ -802,6 +810,387 @@ def _english_fn(src):
 
 
 patch("english", "French dstrings -> English (vanilla default build)", fn=_english_fn)
+
+
+# ---------------------------------------------------------------------------------------------
+# J. m_cheat.c.  cheatseq_t {unsigned char *sequence, *p}: the port stores each sequence as an
+#    int array (one word per byte) but its cht_CheckCheat / cht_GetParam dereference `cht->p`
+#    with an int-typed `*cht[1]` and step it with `cht[1]++` (+1 byte, not +1 word), and
+#    cht_GetParam pre-increments `buffer`.  Rewritten over the word arrays with vanilla's logic.
+#    (Reached on every key press: ST_Responder tries each cheat.)
+# ---------------------------------------------------------------------------------------------
+CHT_CHECK = """cht_CheckCheat
+( int *	cht,
+  char		key )
+{
+int i;
+int rc;
+int *p;
+    rc = 0;
+    if (firsttime)
+    {
+	firsttime = 0;
+	i=0;
+    while (i<256) {
+cheat_xlate_table[i] = ((((((i))&1)<<7) + ((((i))&2)<<5) + (((i))&4) + ((((i))&8)<<1)   + ((((i))&16)>>1) + (((i))&32) + ((((i))&64)>>5) + ((((i))&128)>>7)));
+    i++;
+    }
+    }
+    if (((cht[1]) == 0))
+	cht[1] = cht[0];
+    p = (int *)cht[1];
+    if (p[0] == 0) {
+	p[0] = key & 255;
+	cht[1] = p + 1;
+    }
+    else if (cheat_xlate_table[key & 255] == p[0])
+	cht[1] = p + 1;
+    else
+	cht[1] = cht[0];
+    p = (int *)cht[1];
+    if (p[0] == 1)
+	cht[1] = p + 1;
+    else if (p[0] == 0xff)
+    {
+	cht[1] = cht[0];
+	rc = 1;
+    }
+    return rc;
+}
+"""
+CHT_PARAM = """cht_GetParam
+( int *	cht,
+  char*		buffer )
+{
+int *p;
+int c;
+    p = (int *)cht[0];
+    while (p[0] != 1)
+	p = p + 1;
+    p = p + 1;
+    c = 1;
+    while (c) {
+	c = p[0];
+	*buffer = c;
+	buffer = buffer + 1;
+	p[0] = 0;
+	p = p + 1;
+	if (p[0] == 0xff)
+	    c = 0;
+    }
+    if (p[0] == 0xff)
+	*buffer = 0;
+    return 0;
+}
+"""
+
+
+def _replace_func(header, new):
+    def fn(src):
+        a, b = _func_span(src, header)
+        return src[:a] + new + src[b:]
+    return fn
+
+
+patch("cheats", "m_cheat.c cht_CheckCheat / cht_GetParam over the port's word-per-byte sequences",
+      fn=lambda s: _replace_func("cht_GetParam\n(", CHT_PARAM)(_replace_func("cht_CheckCheat\n(", CHT_CHECK)(s)))
+
+
+# ---------------------------------------------------------------------------------------------
+# K. String literals.  The transpiler ran its macro/enum substitution INSIDE string literals:
+#    "HU_Init: Setting up heads up display." -> "Setting 0 heads 0 display", "shareware" -> "0",
+#    "waiting" -> "2", "down" -> "1", "open" -> "3", "unknown" -> "3", "!  OH" -> "((OH) == 0)" ...
+#    Each port literal that is not a vanilla literal is matched to the vanilla literal (from
+#    gcc -E of the vanilla modules, adjacent literals concatenated) whose word sequence differs
+#    only where the port has a number or a parenthesised expression; it is then restored.
+#    Literals of the port's own platform layer (wad_reader, zone, sound debug) are untouched:
+#    they have no vanilla counterpart that satisfies the rule.
+# ---------------------------------------------------------------------------------------------
+_TOKS = re.compile(r"\(\(?[^()]*(?:\([^()]*\)[^()]*)*\)\)?|[A-Za-z_][A-Za-z0-9_]*|\d+|\S")
+
+
+def _vanilla_literals():
+    import glob, subprocess, tempfile
+    van = set()
+    pp = Path(tempfile.mkdtemp(prefix="fid_lits_"))
+    vdir = Path("/home/alexlitz/Documents/misc/c4_doom/.wt-byod/id_port/linuxdoom-1.10")
+    fake = Path(__file__).resolve().parent / "audit" / "fake_libc"
+    seq = re.compile(r'(?:"(?:[^"\\\n]|\\.)*"\s*)+')
+    for m in sorted(vdir.glob("*.c")):
+        out = subprocess.run(["gcc", "-E", "-m32", "-nostdinc", f"-I{fake}", "-DNORMALUNIX", "-DLINUX", str(m)],
+                             capture_output=True, text=True, encoding="latin-1").stdout
+        for s in seq.finditer(out):
+            van.add("".join(_cdecode(x) for x in re.findall(r'"((?:[^"\\\n]|\\.)*)"', s.group(0))))
+    return van
+
+
+_IDVALS = None
+
+
+def _identifier_values():
+    """enumerator and numeric #define values of the vanilla sources (what the transpiler's
+    in-string substitution could have produced)."""
+    global _IDVALS
+    if _IDVALS is not None:
+        return _IDVALS
+    import glob, subprocess
+    import pycparser
+    from pycparser import c_ast, c_generator
+    vals = {}
+    vdir = Path("/home/alexlitz/Documents/misc/c4_doom/.wt-byod/id_port/linuxdoom-1.10")
+    for h in sorted(vdir.glob("*.[ch]")):
+        for m in re.finditer(r"^#define\s+(\w+)\s+\(?\s*(-?\d+)\s*\)?\s*$", h.read_text(encoding="latin-1"), re.M):
+            vals.setdefault(m.group(1), set()).add(int(m.group(2)))
+    fake = Path(__file__).resolve().parent / "audit" / "fake_libc"
+
+    class V(c_ast.NodeVisitor):
+        def visit_Enum(self, node):
+            if not node.values:
+                return
+            cur = -1
+            for e in node.values.enumerators:
+                if e.value is None:
+                    cur = None if cur is None else cur + 1
+                else:
+                    try:
+                        env = {k: min(v) for k, v in vals.items()}
+                        cur = int(eval(c_generator.CGenerator().visit(e.value).replace("/", "//"), {}, env))
+                    except Exception:
+                        cur = None
+                if cur is not None:
+                    vals.setdefault(e.name, set()).add(cur)
+    for m in sorted(vdir.glob("*.c")):
+        out = subprocess.run(["gcc", "-E", "-m32", "-nostdinc", f"-I{fake}", "-DNORMALUNIX", "-DLINUX", str(m)],
+                             capture_output=True, text=True, encoding="latin-1").stdout
+        out = re.sub(r"\bstatic (nexttic|fuck) = 0;", r"static int \1 = 0;", out)
+        out = re.sub(r"\bregister\s+(outcode1|outcode2|outside)\b", r"register int \1", out)
+        V().visit(pycparser.CParser().parse(out, str(m)))
+    _IDVALS = vals
+    return vals
+
+
+def _subst_only(port_v, van_v):
+    """True if van_v -> port_v replaces only identifier words by numbers / ( ... ) expressions."""
+    import difflib
+    a, b = _TOKS.findall(van_v), _TOKS.findall(port_v)
+    sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
+    changed = False
+    for op, i1, i2, j1, j2 in sm.get_opcodes():
+        if op == "equal":
+            continue
+        if op != "replace":
+            return False
+        va, pb = a[i1:i2], b[j1:j2]
+        if len(va) != len(pb):
+            return False
+        iv = _identifier_values()
+        for x, y in zip(va, pb):
+            if not re.fullmatch(r"\d+", y) or x not in iv or int(y) not in iv[x]:
+                return False
+        changed = True
+    # the whitespace between tokens must also agree
+    return changed and re.sub(r"\S+", "", van_v) .count("\n") == re.sub(r"\S+", "", port_v).count("\n")
+
+
+def _strings_fn(src):
+    import difflib
+    van = _vanilla_literals()
+    vl = sorted(van)
+    start = src.index("// ===== module: am_map.c =====")
+    n = 0
+    def rep(m):
+        nonlocal n
+        v = _cdecode(m.group(1))
+        if v in van or len(v) < 3:
+            return m.group(0)
+        cands = [c for c in difflib.get_close_matches(v, vl, n=6, cutoff=0.6) if _subst_only(v, c)]
+        if len(cands) == 1:
+            n += 1
+            return _cencode(cands[0])
+        assert not cands, (v, cands)
+        return m.group(0)
+    body = _LIT.sub(rep, src[start:])
+    # substitutions the word rule does not cover (struct-field / operator expressions, and
+    # French texts the substitution altered before the `english` pass could match them):
+    # restored to the closest vanilla literal, which was checked by hand (DOOM_PORT_FIDELITY.md)
+    explicit = {
+        "devdata0.wad": "devdatadoom.wad", "devdata1.wad": "devdatadoom2.wad",   # DEVDATA"doom.wad" / DEVDATA"doom2.wad" (doom=0, doom2=1)
+        "(0 - (devmapsE) - 1)%cM%c.wad": None,
+        "(0 - (devmapscdata) - 1)/map0%i.wad": None, "(0 - (devmapscdata) - 1)/map%i.wad": None,
+        "Weird actor[28]!": None, "drawNum: n[1] - (((200) - (32*(1)))) < 0": None,
+        "updateMultIcon: y - (((200) - (32*(1)))) < 0": None,
+        "updateBinIcon: y - (((200) - (32*(1)))) < 0": None,
+        "VOUS AVEZ UN BFG9000((OH) == 0), OUI!": "You got the BFG9000!  Oh, yes.",
+        "110 CD-ROM: DEFAULT.CFG DANS C:\\DOOMDATA\n": "CD-ROM Version: default.cfg from c:\\doomdata\n",
+    }
+    def rep2(m):
+        nonlocal n
+        v = _cdecode(m.group(1))
+        if v in explicit:
+            w = explicit[v] or difflib.get_close_matches(v, vl, n=1, cutoff=0.3)[0]
+            n += 1
+            return _cencode(w)
+        if v.startswith("The Gatekeeper's evil face") and v not in van:
+            ws = [x for x in vl if x.startswith("The Gatekeeper's evil face")]
+            assert len(ws) == 1, len(ws)
+            w = ws[0]
+            n += 1
+            return _cencode(w)
+        return m.group(0)
+    body = _LIT.sub(rep2, body)
+    print(f"  strings: {n} substituted string literals restored", file=sys.stderr)
+    return src[:start] + body
+
+
+patch("for_under_if",
+      "the transpiler's `if (c) for (init; ...)` lowering (as in P_SpawnPlayer's cards): the for-"
+      "init went under the if and the loop ran unconditionally.  The scan of vanilla for a "
+      "braceless `for` as the body of an if found 2 more: d_main.c IdentifyVersion's registered-"
+      "lump check (`if (gamemode == registered) for (i...) if (W_CheckNumForName(name[i])<0) "
+      "I_Error`) and am_map.c AM_initVariables' player search",
+      subs=[("\tif (gamemode == 1)\n\t    i = 0;\n    while (i < 23) {\nif (W_CheckNumForName(name[i])<0)\n"
+             "\t\t    I_Error(\"\\nThis is not the 1 version.\");\n    i++;\n    }",
+             "\tif (gamemode == 1) {\n\t    i = 0;\n    while (i < 23) {\nif (W_CheckNumForName(name[i])<0)\n"
+             "\t\t    I_Error(\"\\nThis is not the 1 version.\");\n    i++;\n    }\n    }"),
+            ("    if (((playeringame[pnum = consoleplayer]) == 0))\n\tpnum=0;\n    __brk0 = 0;\n"
+             "while ((pnum<(4)) && __brk0 == 0) {",
+             "    if (((playeringame[pnum = consoleplayer]) == 0)) {\n\tpnum=0;\n    __brk0 = 0;\n"
+             "while ((pnum<(4)) && __brk0 == 0) {"),
+            ("if (__brk0 == 0) { pnum++; }\n\n    \n}\n", "if (__brk0 == 0) { pnum++; }\n\n    \n}\n    }\n")])
+
+
+patch("strings", "restore vanilla string literals the transpiler's macro pass rewrote (must run "
+      "after `english`)", fn=_strings_fn)
+
+
+patch("backspace_escape",
+      "r_data.c R_InitTextures' progress bar prints \"\\x8\" (backspace); the c4 compiler has no \\x "
+      "escape and printed the two characters 'x8'.  Emitted with putchar(8) (stdout only)",
+      subs=[('printf("\\x8");', "putchar(8);"),
+            ('printf("\\x8\\x8\\x8\\x8\\x8\\x8\\x8\\x8\\x8\\x8");',
+             "putchar(8); putchar(8); putchar(8); putchar(8); putchar(8); "
+             "putchar(8); putchar(8); putchar(8); putchar(8); putchar(8);")])
+
+
+# ---------------------------------------------------------------------------------------------
+# L. Heap.  The image links the compiler stdlib's bump malloc; free() is a no-op.  Doom's own
+#    memory goes through the zone (Z_Malloc/Z_Free on one I_ZoneBase block, as in vanilla), but
+#    the transpiler lowered every local ARRAY/STRUCT (and every function-local static) to a
+#    malloc at each call, so the heap grew every frame (measured on combat seed 11 after the
+#    patches above: 993 B/frame, P_CrossSubsector's divline 60%).  Each such allocation is now
+#    made once and reused; the code that fills it is unchanged.  None of these functions recurses
+#    while its buffer is live.  (vanilla: stack locals / statics; no heap traffic.)
+# ---------------------------------------------------------------------------------------------
+_ONCE = [  # (function header, exact malloc statement)
+    ("P_CrossSubsector (int num)", "    divl = malloc((4) * sizeof(int));"),
+    ("int R_DrawPSprite (int * psp)", "    avis = malloc((15) * sizeof(int));"),
+    ("int R_SortVisSprites ()", "    unsorted = malloc((15) * sizeof(int));"),
+    ("int G_Ticker ()", "    turbomessage = malloc((80) * sizeof(char));"),
+    ("PIT_AddLineIntercepts (int * ld)", "    dl = malloc((4) * sizeof(int));"),
+    ("int PIT_AddThingIntercepts", "    dl = malloc((4) * sizeof(int));"),
+    ("int HU_Responder", "    lastmessage = malloc(((80)+1) * sizeof(char));"),
+    ("int HU_Responder", "    destination_keys = malloc(((4)) * sizeof(char));"),
+    ("ST_Responder (int * ev)", "    buf = malloc((3) * sizeof(char));"),
+    ("ST_Responder (int * ev)", "    buf = malloc(((52)) * sizeof(char));"),
+    ("int I_PostKey", "    ev = malloc(4 * sizeof(int));"),
+    ("AM_Responder\n(", "    buffer = malloc((20) * sizeof(char));"),
+    ("S_StartSound\n(", "    last_saw_origins = malloc((10) * sizeof(int));"),
+    ("int P_NewChaseDir", "    d = malloc((3) * sizeof(int));"),
+    ("P_FindNextHighestFloor\n(", "    heightlist = malloc(((20)) * sizeof(int));"),
+    ("int sprintf1(char *out, char *fmt, int a0)", "    args = malloc(8 * sizeof(int));"),
+    ("int sprintf2(char *out, char *fmt, int a0, int a1)", "    args = malloc(8 * sizeof(int));"),
+    ("int sprintf4(char *out, char *fmt, int a0, int a1, int a2, int a3)", "    args = malloc(8 * sizeof(int));"),
+]
+
+
+def _once_fn(src):
+    k = 0
+    for header, stmt in _ONCE:
+        a, b = _func_span(src, header)
+        body = src[a:b]
+        assert body.count(stmt) == 1, (header, stmt, body.count(stmt))
+        var, rhs = stmt.strip().split(" = ", 1)
+        g = f"__once_{k}"
+        k += 1
+        body = body.replace(stmt, f"    if ({g} == 0) {g} = {rhs}\n    {var} = {g};", 1)
+        pre = a - 4 if (src[:a].endswith("int\n") or src[:a].endswith("int ")) else a
+        src = src[:pre] + f"int {g};\n" + src[pre:a] + body + src[b:]
+    return src
+
+
+patch("heap_once",
+      "per-call malloc of local arrays/structs/statics (bump allocator, free is a no-op): "
+      "allocate once, reuse", fn=_once_fn)
+
+# ---------------------------------------------------------------------------------------------
+# M. I_Error varargs.  vanilla `void I_Error (char *error, ...)`; the port's I_Error has ONE
+#    parameter, and c4 addresses a callee's parameters by its own fixed count, so a call with
+#    extra arguments read its LAST argument as the format string (garbage message).  Calls with
+#    k extra arguments go to arity-matched I_Error<k> wrappers that format with the port's
+#    c4_vsprintf (as its sprintf<k> wrappers do) and then report through I_Error.
+# ---------------------------------------------------------------------------------------------
+def _split_call_args(src, i):
+    """src[i] is just after '('; return (args, index after the matching ')')."""
+    depth, cur, args, instr = 1, "", [], None
+    while True:
+        c = src[i]
+        if instr:
+            cur += c
+            if c == "\\":
+                cur += src[i + 1]; i += 1
+            elif c == instr:
+                instr = None
+        elif c in "\"'":
+            instr = c; cur += c
+        elif c == "(":
+            depth += 1; cur += c
+        elif c == ")":
+            depth -= 1
+            if depth == 0:
+                args.append(cur)
+                return args, i + 1
+            cur += c
+        elif c == "," and depth == 1:
+            args.append(cur); cur = ""
+        else:
+            cur += c
+        i += 1
+
+
+def _ierror_fn(src):
+    out, pos, used = [], 0, set()
+    for m in re.finditer(r"\bI_Error\s*\(", src):
+        if m.start() < pos:
+            continue
+        pre = src[max(0, m.start() - 4):m.start()]
+        if pre.endswith("int "):
+            continue          # the definition
+        args, end = _split_call_args(src, m.end())
+        if len(args) == 1:
+            continue
+        k = len(args) - 1
+        used.add(k)
+        out.append(src[pos:m.start()] + f"I_Error{k}(" + ",".join(args) + ")")
+        pos = end
+    out.append(src[pos:])
+    src = "".join(out)
+    wrappers = "// ==== fidelity: arity-matched I_Error wrappers (vanilla I_Error is variadic) ====\n"
+    for k in sorted(used):
+        ps = ", ".join(f"int a{j}" for j in range(k))
+        fill = "".join(f"    args[{j}] = a{j};\n" for j in range(k))
+        wrappers += (f"int __ierr_args{k};\nint __ierr_buf{k};\n"
+                     f"int I_Error{k}(char *fmt, {ps})\n{{\n    int *args;\n"
+                     f"    if (__ierr_args{k} == 0) {{ __ierr_args{k} = malloc(8 * sizeof(int)); "
+                     f"__ierr_buf{k} = malloc(1024); }}\n    args = __ierr_args{k};\n"
+                     f"    memset(args, 0, 8 * sizeof(int));\n{fill}"
+                     f"    c4_vsprintf(__ierr_buf{k}, fmt, args);\n    return I_Error(__ierr_buf{k});\n}}\n")
+    anchor = "// ==== arity-matched sprintf wrappers ====\n"
+    assert src.count(anchor) == 1
+    print(f"  ierror: {len(out) - 1} varargs I_Error calls rerouted (arities {sorted(used)})", file=sys.stderr)
+    return src.replace(anchor, wrappers + anchor, 1)
+
+
+patch("ierror_varargs", "variadic I_Error calls -> arity-matched wrappers", fn=_ierror_fn)
 
 
 def apply(src, ids):

@@ -256,6 +256,9 @@ impl KeyHost {
                         let list: Vec<String> = self.hashes.iter().enumerate().map(|(k, h)| format!("{{\"k\":{k},\"sha256\":\"{h}\"}}")).collect();
                         std::fs::write(&self.out_path, format!("{{\"what\":\"refvm (c4draft + the host input rule) frame hashes\",\"frames\":[{}]}}", list.join(","))).unwrap();
                         eprintln!("refvm: {} frames written to {}", self.hashes.len(), self.out_path);
+                        if let Ok(jp) = std::env::var("FID_JSROUT") { unsafe { if let Some(m) = &*std::ptr::addr_of!(JT) {
+                            let mut o = String::new(); for (k, (c, b)) in m.iter() { o.push_str(&format!("{} {} {}\n", k, c, b)); } std::fs::write(jp, o).unwrap(); } } }
+                        if let Ok(cp) = std::env::var("FID_COV") { unsafe { std::fs::write(cp, &*std::ptr::addr_of!(COV)).unwrap(); } }
                         std::process::exit(0);
                     }
                 }
@@ -867,6 +870,10 @@ fn main() {
     );
 
     let mut vm = Vm::new(&img, Vec::new());
+    if let Ok(v) = std::env::var("FID_JSRTRACE") { unsafe { JT_TARGET = v.parse().unwrap(); } }
+    if std::env::var("FID_COV").is_ok() {
+        unsafe { COV_ON = true; COV = vec![0u8; img.n_code as usize]; }
+    }
     if let Ok(v) = std::env::var("FID_RING") {
         unsafe { RING_ON = true; RING = vec![(0, 0, 0, 0); v.parse().unwrap_or(64)]; }
     }

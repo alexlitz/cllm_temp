@@ -310,7 +310,36 @@ class Audit(c_ast.NodeVisitor):
         if is_unsigned(t) and t.size < 4 and isinstance(node, (c_ast.ArrayRef, c_ast.StructRef, c_ast.ID, c_ast.UnaryOp)):
             if isinstance(node, c_ast.UnaryOp) and node.op != "*":
                 return
-            self.site(node, "u8", f"read of {t!r} lvalue")
+            self.site(node, "u8", f"read of {t!r} lvalue [{self.lv_kind(node)}]")
+
+    PACKED = {"patch_t", "post_t", "column_t", "mapvertex_t", "mapsidedef_t", "maplinedef_t",
+              "mapsector_t", "mapsubsector_t", "mapseg_t", "mapnode_t", "mapthing_t",
+              "maptexture_t", "mappatch_t", "filelump_t", "wadinfo_t"}
+
+    def struct_name_of(self, e):
+        bt = self._typeof(e.name)
+        if e.type == "->" and bt.k in ("ptr", "array"):
+            bt = bt.to
+        if bt is None or bt.k != "struct":
+            return None
+        for tn, tt in self.env.typedefs.items():
+            if tt.k == "struct" and tt.name == bt.name:
+                return tn
+        return bt.name
+
+    def lv_kind(self, node):
+        """where the narrow value lives in the PORT: a struct field is an 8-byte word slot there
+        (no sign extension), unless the struct is an on-disk packed one; anything reached through
+        a byte pointer / byte array is raw memory (the port's char load sign-extends)."""
+        if isinstance(node, c_ast.StructRef):
+            sn = self.struct_name_of(node)
+            return "packed-field" if sn in self.PACKED else "word-field"
+        if isinstance(node, c_ast.ArrayRef) and isinstance(node.name, c_ast.StructRef):
+            sn = self.struct_name_of(node.name)
+            return "packed-field" if sn in self.PACKED else "word-field-array"
+        if isinstance(node, c_ast.ID):
+            return "variable"
+        return "raw-memory"
 
     def store_check(self, node, lt, rhs, rt):
         pass

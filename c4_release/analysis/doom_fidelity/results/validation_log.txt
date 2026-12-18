@@ -1,0 +1,6 @@
+walk_7: 2948/3000 equal, 52 UB-only, 0 other; first other: None
+combat_7: 1310/3000 equal, 9 UB-only, 1681 other; first other: 1319
+turns_7: 3000/3000 equal, 0 UB-only, 0 other; first other: None
+idle: 3000/3000 equal, 0 UB-only, 0 other; first other: None
+combat_11_soak: 2990/3000 equal, 10 UB-only, 0 other; first other: None
+cheat_test: 58/60 equal, 2 UB-only, 0 other; first other: None

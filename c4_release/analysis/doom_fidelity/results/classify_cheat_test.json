@@ -1,0 +1,23 @@
+{
+ "trace": "cheat_test",
+ "frames": 60,
+ "compared": 60,
+ "equal": 58,
+ "differing": 2,
+ "port_frames": 60,
+ "native_frames": 60,
+ "classes": {
+  "48": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "49": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  }
+ },
+ "ub_frames": 2,
+ "diff_frames": 0
+}

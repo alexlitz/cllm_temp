@@ -80,6 +80,10 @@ pub static mut STACK_HI: u32 = 0;
 pub static mut CUR_PC: u32 = 0;
 pub static mut CUR_BP: u32 = 0;
 pub static mut REPORTED: Vec<u32> = Vec::new();
+pub static mut JT_TARGET: i64 = -1;
+pub static mut JT: Option<std::collections::HashMap<u32, (u64, u64)>> = None;
+pub static mut COV_ON: bool = false;
+pub static mut COV: Vec<u8> = Vec::new();
 pub static mut RING_ON: bool = false;
 pub static mut RING: Vec<(u32, u32, u32, u32)> = Vec::new();
 pub static mut RING_POS: usize = 0;
@@ -227,6 +231,7 @@ impl Vm {
             let imm = unsafe { *fimms.get_unchecked(idx) };
             pc = pc.wrapping_add(8);
             unsafe { if UNINIT_ON { CUR_PC = pc; CUR_BP = bp; }
+                if COV_ON { let c = &mut *std::ptr::addr_of_mut!(COV); let i = ((pc >> 3) as usize).wrapping_sub(1); if i < c.len() { c[i] = 1; } }
                 if RING_ON { let r = &mut *std::ptr::addr_of_mut!(RING); let n = r.len(); r[RING_POS % n] = (pc, sp, bp, ax); RING_POS += 1; } }
             cycle += 1;
             iters += 1;
@@ -320,6 +325,11 @@ impl Vm {
                         }
                     }
                     JSR => {
+                        if JT_TARGET >= 0 && imm == JT_TARGET {
+                            let a = self.ld4(sp) as u64;
+                            let m = (*std::ptr::addr_of_mut!(JT)).get_or_insert_with(Default::default);
+                            let e = m.entry((pc >> 3).wrapping_sub(1)).or_insert((0, 0)); e.0 += 1; e.1 += a;
+                        }
                         sp = sp.wrapping_sub(STRIDE);
                         self.st4(sp, pc);
                         pc = (imm as u32).wrapping_mul(8);
