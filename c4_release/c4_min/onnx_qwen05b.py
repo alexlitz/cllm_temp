@@ -255,16 +255,37 @@ def make_bounded(sess, A, evict=True, **kw):
     import torch
     from . import unbounded_qwen05b as UB
 
+    ins = {i.name: i for i in sess.get_inputs()}
+    c4form = 'tokens' in ins          # c4_min/onnx_c4/export_qwen05b.py (rank-2 form, kd/vd-compacted cache)
+    if c4form:
+        n_tok, n_pos, n_next = 'tokens', 'positions', 'next'
+        nk = lambda L, g: f'pk{2 * L + g}'
+        nv = lambda L, g: f'pv{2 * L + g}'
+        npp = lambda L, g: f'pp{2 * L + g}'
+        ok_ = lambda L, g: f'ko{2 * L + g}'
+        ov_ = lambda L, g: f'vo{2 * L + g}'
+        width = lambda name: int(ins[name].shape[1])
+    else:
+        n_tok, n_pos, n_next = 'input_ids', 'position_ids', 'next_ids'
+        nk = lambda L, g: f'past_k_{L}_{g}'
+        nv = lambda L, g: f'past_v_{L}_{g}'
+        npp = lambda L, g: f'past_pos_{L}_{g}'
+        ok_ = lambda L, g: f'present_k_{L}_{g}'
+        ov_ = lambda L, g: f'present_v_{L}_{g}'
+        width = lambda name: HD
+
     class _VM:
         device, dtype = 'cpu', torch.float32
-        layers = [dict(kd=[np.arange(HD)] * NKV, vd=[np.arange(HD)] * NKV) for _ in range(NL)]
+        layers = [dict(kd=[np.arange(width(nk(L, g))) for g in range(NKV)],
+                       vd=[np.arange(width(nv(L, g))) for g in range(NKV)]) for L in range(NL)]
 
-    pos_inputs = any(i.name.startswith('past_pos_') for i in sess.get_inputs())
+    pos_inputs = npp(0, 0) in ins
 
     class OrtBounded(UB.BoundedVM):
         def reset(self, prompt, code):
             super().reset(prompt, code)
-            self.caches = [[UB.GroupCache(HD, HD, 'cpu', torch.float32) for _ in range(NKV)] for _ in range(NL)]
+            self.caches = [[UB.GroupCache(width(nk(L, g)), width(nv(L, g)), 'cpu', torch.float32) for g in range(NKV)]
+                           for L in range(NL)]
             self.ort_calls = 0
 
         @torch.no_grad()
@@ -280,26 +301,27 @@ def make_bounded(sess, A, evict=True, **kw):
             if self.pending_pos is None:
                 self.gen_hi = max(abspos)
             pos = np.asarray([p - self.base for p in abspos], np.int64)
-            feed = dict(input_ids=np.asarray(ids, np.int64), position_ids=pos)
+            if c4form:      # the c4-form mask is position-only: new rows must be in strictly increasing position order
+                assert S == 1 or bool(np.all(np.diff(pos) > 0)), 'c4-form graph: chunk positions not increasing'
+            feed = {n_tok: np.asarray(ids, np.int64), n_pos: pos}
             rp = np.asarray(self.row_pos, dtype=np.int64)
             for L in range(NL):
                 for g in range(NKV):
                     c = self.caches[L][g]
                     if c.n and S > 1 and not pos_inputs:
                         assert rp[c.rows[:c.n]].max() < pos.min() + self.base, 'cached row not older than the new rows'
-                    feed[f'past_k_{L}_{g}'] = c.K[:c.n].numpy()
-                    feed[f'past_v_{L}_{g}'] = c.V[:c.n].numpy()
+                    feed[nk(L, g)] = c.K[:c.n].numpy()
+                    feed[nv(L, g)] = c.V[:c.n].numpy()
                     if pos_inputs:          # cached rows' positions (same origin as position_ids)
-                        feed[f'past_pos_{L}_{g}'] = rp[c.rows[:c.n]] - self.base
-            names = ['next_ids'] + [f'present_{kv}_{L}_{g}' for L in range(NL) for g in range(NKV) for kv in 'kv']
+                        feed[npp(L, g)] = rp[c.rows[:c.n]] - self.base
+            names = [n_next] + [f(L, g) for L in range(NL) for g in range(NKV) for f in (ok_, ov_)]
             res = dict(zip(names, sess.run(names, feed)))
             self.ort_calls += 1
             for L in range(NL):
                 for g in range(NKV):
-                    self.caches[L][g].append(torch.from_numpy(res[f'present_k_{L}_{g}']),
-                                             torch.from_numpy(res[f'present_v_{L}_{g}']), rows)
+                    self.caches[L][g].append(torch.from_numpy(res[ok_(L, g)]), torch.from_numpy(res[ov_(L, g)]), rows)
             self.tokens.extend(int(i) for i in ids)
-            am = res['next_ids'].tolist()
+            am = res[n_next].tolist()
             return am if all_positions else am[-1]
 
     return OrtBounded(_VM(), A, evict=evict, **kw)
