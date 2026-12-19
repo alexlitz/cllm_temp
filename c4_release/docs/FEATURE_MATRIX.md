@@ -252,7 +252,7 @@ Rule: the queue record wins over prose; a newer result file wins over an older t
 [^fdf32]: *[draft — AI-written, pending review]* `FRAMES_DOOM_FAITHFUL.md` §3.5 (`e1m1_faithful_fp32_gpu.json`,
     `e1m1_walk7_fp32_gpu.json`, `e1m1_lean_fp32_gpu.json`), branch `wave8/fp32-frames-l3a-e1m1`; same evaluator and checkpoints as the fp64 runs,
     nothing changed in the build.
-[^fdx]: *[draft — AI-written, pending review]* `FRAMES_DOOM_FAITHFUL.md` §3.8, branch `wave8/doom-frames-ext`
+[^fdx]: *[draft — AI-written, pending review]* `FRAMES_DOOM_FAITHFUL.md` §3.8, branch `wave8-doom-frames-ext`
     (`e1m1_walk7_fp64_110_gpu.json`, `e1m1_combat7_fp64_100_gpu.json`, `e1m1_combat7_fp32_gpu.json`, `e1m1_walk7_fp32_110_gpu.json`,
     `e1m1_boot_fp64_gpu.json`); same driver and evaluator as [^fdf]; every frame run except the boot run is seeded once at
     frame 0 from a host copy of the reference checkpoint's memory. ~0.01 verified fps (~100 s per frame): not realtime.

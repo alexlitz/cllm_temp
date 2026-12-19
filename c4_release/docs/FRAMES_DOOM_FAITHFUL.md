@@ -268,7 +268,7 @@ The walk_7 trace's frames 1–80 are thus exact through all three frame networks
 
 ### 3.8 Further out: walk_7 past frame 80, combat_7 on fp64 and fp32, boot to frame 0 (2026-12-18/19)
 
-*[draft — AI-written, pending review]* Branch `wave8/doom-frames-ext`. Same driver and evaluator as §3.4–3.5
+*[draft — AI-written, pending review]* Branch `wave8-doom-frames-ext`. Same driver and evaluator as §3.4–3.5
 (`e1m1_faithful gpu`, `GpuFrameRunner2`, chunk 2.1M rows, faithful image `b0737433…`), on **cuda:0** (RTX A5000,
 not shared with another GPU job; cuda:1 ran the mixed runs of §3.6–3.7 at the same time, so host CPU and memory were
 shared; the fp32 walk_7 extension ran on cuda:1 after those finished). One process per GPU; the cuda:0 runs in sequence by `analysis/frames_doom_faithful/runners_wave8_doomext/chain.sh`
