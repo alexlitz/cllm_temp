@@ -81,8 +81,8 @@ u16 local ids; `doom_gpu title-refhash` computes the same hash from the referenc
 | peak GPU memory | 14.5 GiB (chunk 2.1M rows) | 12.6 GiB |
 
 The CPU runs of the same builds (`~/c4_runs/frames_doom/{fp64,fp32}`, docs/FRAMES_DOOM.md §7)
-are left running as the independent check; at the time of writing they were at ~1.0–1.1G tokens
-after 14 h.
+were left running as the independent check; at the time of writing they were at ~1.0–1.1G tokens
+after 14 h. *(2026-12-19: both were stopped by owner decision before finishing; they are not results.)*
 
 Results: `analysis/frames_doom_faithful/title_{fp64,fp32}_gpu.json` (+ `_log.jsonl`).
 
@@ -427,8 +427,8 @@ batch 12, UP, LEFT, FIRE); their frames are in §3.4.
 * The 9-token entries, four opcode tokens and reserved input positions (docs/FRAMES_DOOM.md) still
   need the owner's approval; making `doom_fidelity.c4img` the canonical E1M1 image is the owner's
   decision (DOOM_PORT_FIDELITY.md §1).
-* The CPU title runs (`~/c4_runs/frames_doom/{fp64,fp32}`) are still running as the independent
-  check of the same builds.
+* The CPU title runs (`~/c4_runs/frames_doom/{fp64,fp32}`) were stopped by owner decision
+  (2026-12-19); they are not results.
 
 ## 7. Rerun
 
