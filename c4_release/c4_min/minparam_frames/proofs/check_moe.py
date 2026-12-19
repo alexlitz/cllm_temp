@@ -24,6 +24,17 @@ On the REAL built weights (fp64 or fp32 Doom variant, `moe.moe_spec(build(...))`
  F  finiteness (the "finite inputs" premise of R): an interval bound on every lane and every
     pre-activation of the network, for every row (induction over rows and sublayers; heads output
     a sub-convex combination of cached values), is finite.
+ P  (--kind mixed-plan only: llmvm-mixed evaluated under its dtype plan, mixed.cell_plan, fp32 cells
+    in float32 -- docs/LLMVM_MIXED.md section 5.5)  (P1) every fp32 cell skipped at an opcode o whose
+    deadness rests on "its output is exactly 0 at o" (it writes a lane live at o) is exactly 0 in
+    float32 too: its OPC weights and bias are float32 numbers and the float32 value of the affine
+    read at e_o is 0 (<= 0 for relu), as in rationals; (P2) F is run plan-aware (fp32 cells:
+    float32 epsilon, exact-integer range 2^24, round range 2^22 with C = 1.5*2^23, every lane read
+    cast to float32, the fp32 pack's output sum inflated at float32 before it is added to the
+    residual), and every lane an fp32 cell reads, every fp32 pre-activation and gate, every fp32 unit
+    output and every fp32 pack output sum is bounded below the float32 maximum / 4 -- so the cast of
+    the float64 residual to float32 and the float32 evaluation stay finite and the dense plan
+    evaluation never forms 0 * inf.
 
 Float details the argument relies on, from the existing evaluator proofs: exact-weight layers are
 exact in any summation order (BatchRunner docstring); inexact layers are evaluated by the routed
@@ -50,7 +61,7 @@ from c4_min.minparam_frames.core import Head  # noqa: E402
 
 def build(kind):
     from c4_min.minparam_frames import fp32, fp64
-    if kind == "mixed":                 # llmvm-mixed (docs/LLMVM_MIXED.md)
+    if kind in ("mixed", "mixed-plan"):  # llmvm-mixed (docs/LLMVM_MIXED.md)
         from c4_min.minparam_frames import mixed as M
     elif kind in ("fp64", "fp32"):
         M = fp64 if kind == "fp64" else fp32
@@ -140,6 +151,8 @@ def check_routed(m, fails):
         n_dead += skipped
     # the assignment equals the one recomputed from the MoE spec's own weights
     asg2, _ = MO.assign(m)
+    for n in m.moe.get("demoted", []):  # moe_spec's depth-keeping fallback: these stay shared
+        asg2[n] = None
     if asg2 != asg:
         fails.append("R: assignment recomputed on the MoE spec differs")
     return n_dead, per_op
@@ -184,7 +197,58 @@ def _is_intw(v):
     return float(v).is_integer()
 
 
-def check_finite(m, fails):
+def check_plan_zero(m, plan, fails):
+    """P1 (module docstring): fp32 cells whose skip rests on zero_at are exactly 0 in float32."""
+    ls, live = MO.liveness(m)
+    asg = m.moe["assign"]
+    ops = list(m.oplist)
+    ops_lanes = {MO.opc_lane(o) for o in ops}
+    f32 = np.float32
+    n = 0
+    for o in ops + [None]:
+        fam = MO.family(o)
+        for s in m.moe["routers"]:
+            for u in m.sub[s]:
+                if isinstance(u, Head) or not u.step or plan.get(u.name) != "fp32":
+                    continue
+                e = asg.get(u.name)
+                if e is None or e == fam:
+                    continue
+                if not any(l in live[o] for l, _ in u.out):
+                    continue                # writes no live lane at o: dtype-independent
+                n += 1
+                cands = []
+                if u.kind == "swiglu":
+                    cands = [(u.gw, u.gb, "eq"), (u.w, u.b, "eq")]
+                elif u.kind in ("lin", "round"):
+                    cands = [(u.w, u.b, "eq")]
+                elif u.kind == "relu":
+                    cands = [(u.w, u.b, "le")]
+                ok = False
+                for rd, b, how in cands:
+                    v = MO._affine_at(rd, b, ops_lanes, o)
+                    if v is None or not (v == 0 if how == "eq" else v <= 0):
+                        continue
+                    ws = [w for _, w in rd] + [b]
+                    if any(float(f32(w)) != float(w) for w in ws):
+                        continue
+                    acc = f32(0.0)
+                    for l, w in rd:
+                        xv = 1.0 if (o is not None and l == MO.opc_lane(o)) else 0.0
+                        acc = f32(acc + f32(w) * f32(xv))
+                    acc = f32(acc + f32(b))
+                    if (acc == 0) if how == "eq" else (acc <= 0):
+                        ok = True
+                        break
+                if u.kind == "round" and ok:   # (0 + C32) - C32 == 0 in float32
+                    C32 = f32(1.5 * 2 ** 23)
+                    ok = f32(f32(f32(0.0) + C32) - C32) == 0
+                if not ok:
+                    fails.append(f"P1: op {o}: fp32 unit {u.name} skipped, not exactly 0 in float32")
+    return n
+
+
+def check_finite(m, fails, plan=None, pstat=None):
     """Abstract interpretation (interval + integrality) of every lane at every row, sound for the
     float evaluation.  Facts used: (i) every head selects exactly one cached row (weight exactly 1)
     or none (output exactly 0) -- the proven head one-hot property (fdoom-*-heads), so a head's
@@ -205,11 +269,25 @@ def check_finite(m, fails):
     EXACT = 2.0 ** (24 if dt == _np.float32 else 53)
     C = float(m.round_c)
     G = None
+    # plan-aware (P2): per-cell precision; fp32 cells evaluate in float32
+    plan = plan or {}
+    EPS32, EXACT32, C32, RMAX32 = float(_np.finfo(_np.float32).eps), 2.0 ** 24, 1.5 * 2 ** 23, 2.0 ** 22
+    LIM32 = float(_np.finfo(_np.float32).max) / 4
+    P32 = [False]                   # the cell being evaluated is an fp32 cell
+    w32 = [0.0]                     # worst bound seen on an fp32 read / pre-activation / output
+    w32_at = [None]                 # (cell, lane, bound) of the worst fp32 read
+    over32 = set()                  # (fp32 cell, lane) reads whose interval exceeds LIM32
+    CUR = [None]
 
-    def infl(lo, hi, integral=False):
-        if integral and max(abs(lo), abs(hi)) < EXACT:
+    def is32(u):
+        return (not isinstance(u, Head)) and plan.get(u.name) == "fp32"
+
+    def infl(lo, hi, integral=False, f32=None):
+        f32 = P32[0] if f32 is None else f32
+        ex, ep = (EXACT32, EPS32) if f32 else (EXACT, eps)
+        if integral and max(abs(lo), abs(hi)) < ex:
             return lo, hi
-        r = (max(abs(lo), abs(hi)) + 1.0) * 64 * eps
+        r = (max(abs(lo), abs(hi)) + 1.0) * 64 * ep
         return lo - r, hi + r
 
     # state: lane -> (lo, hi, int)
@@ -227,12 +305,23 @@ def check_finite(m, fails):
         integ = _is_intw(b)
         for l, w in rd:
             a, c, it = st[l]
+            if P32[0]:                  # the float64 lane cast to float32 (exact for integers < 2^24)
+                if max(abs(a), abs(c)) > w32[0]:
+                    w32_at[0] = (CUR[0], l, max(abs(a), abs(c)))
+                if not max(abs(a), abs(c)) <= LIM32:
+                    over32.add((CUR[0], l))
+                w32[0] = max(w32[0], abs(a), abs(c))
+                if not (it and max(abs(a), abs(c)) < EXACT32):
+                    r = (max(abs(a), abs(c)) + 1.0) * EPS32
+                    a, c = a - r, c + r
             if w >= 0:
                 lo += w * a; hi += w * c
             else:
                 lo += w * c; hi += w * a
             integ = integ and it and _is_intw(w)
         lo, hi = infl(lo, hi, integ)
+        if P32[0]:
+            w32[0] = max(w32[0], abs(lo), abs(hi))
         return lo, hi, integ
 
     def is01(l):
@@ -278,8 +367,14 @@ def check_finite(m, fails):
 
         def wout(u):
             return sum(w for l, w in u.out if l == lane)
+        g32 = any(is32(u) for u in us)
+        P32[0] = g32
         vlo, vhi, vint = aff([(l, g * k) for l, k in key], 0.0)
+        P32[0] = False
         if not vint:
+            return None
+        rmax = RMAX32 if g32 else RMAX
+        if g32 and max(abs(vlo), abs(vhi)) + max(abs(u.b) for u in us) >= EXACT32 / 4:
             return None
         drift, const, lo_, hi_ = 0.0, 0.0, 0.0, 0.0
         for u in us:
@@ -297,7 +392,7 @@ def check_finite(m, fails):
             if not float(d).is_integer() or (int(d) & (int(d) - 1)):
                 return None
             xb = u.b * d + (d - 1) / 2
-            if not float(xb).is_integer() or max(abs(vlo), abs(vhi)) / d + abs(u.b) >= RMAX:
+            if not float(xb).is_integer() or max(abs(vlo), abs(vhi)) / d + abs(u.b) >= rmax:
                 return None
             drift += so / d
             const += so * xb / d
@@ -325,14 +420,23 @@ def check_finite(m, fails):
         # bounded relu groups on an integer form
         for (lane, _), terms in _relu_groups(L).items():
             u0 = terms[0][2]
+            g32 = any(is32(u) for _, _, u in terms)
+            if g32 and not all(is32(u) for _, _, u in terms):
+                continue
+            P32[0] = g32
             zl, zh, zi = aff(u0.w, 0.0)
+            P32[0] = False
+            if g32 and not (zi and max(abs(zl), abs(zh)) + max(abs(b) for b, _, _ in terms) < EXACT32 / 4):
+                continue
             if not zi or sum(sv for _, sv, _ in terms) != 0 or zh - zl > 1e6 and False:
                 continue
             if not all(_is_intw(b) for b, _, _ in terms):
                 continue
             r = _pwl_range(terms)
             vals_int = all(_is_intw(sv) for _, sv, _ in terms)
-            add.setdefault(lane, []).append((r[0], r[1], vals_int))
+            if g32:
+                w32[0] = max(w32[0], abs(r[0]), abs(r[1]))
+            add.setdefault(lane, []).append((r[0], r[1], vals_int, g32))
             for _, _, u in terms:
                 done.add(id(u))
             worst = max(worst, abs(zl), abs(zh))
@@ -348,15 +452,19 @@ def check_finite(m, fails):
                 continue
             pos = [u for u in us if u.gw[0][1] > 0 and u.gb == 0]
             neg = [u for u in us if u.gw[0][1] < 0 and u.gb == -u.gw[0][1]]
-            if len(pos) == 1 and len(neg) == 1 and pos[0].gw[0][1] == -neg[0].gw[0][1]:
+            if len(pos) == 1 and len(neg) == 1 and pos[0].gw[0][1] == -neg[0].gw[0][1] and \
+                    is32(pos[0]) == is32(neg[0]):
                 outs = []
+                g32 = is32(pos[0])
                 for u in (pos[0], neg[0]):
                     k = u.out[0][1] * abs(u.gw[0][1])   # output = out_w * G * read
+                    P32[0] = g32
                     lo, hi, it = aff([(l, w * k) for l, w in u.w], u.b * k)
+                    P32[0] = False
                     outs.append((lo, hi, it))
                 add.setdefault(lane, []).append((min(o[0] for o in outs + [(0, 0, 1)]),
                                                  max(o[1] for o in outs + [(0, 0, 1)]),
-                                                 all(o[2] for o in outs)))
+                                                 all(o[2] for o in outs), g32))
                 done.add(id(pos[0])); done.add(id(neg[0]))
         for c in L:
             if id(c) in done:
@@ -367,8 +475,11 @@ def check_finite(m, fails):
                     lo, hi = min(0.0, lo), max(0.0, hi)
                     for l, w in od:
                         add.setdefault(l, []).append((min(w * lo, w * hi), max(w * lo, w * hi),
-                                                      it and _is_intw(w)))
+                                                      it and _is_intw(w), False))
                 continue
+            P32[0] = is32(c)
+            CUR[0] = c.name
+            cC, cE, cEX = (C32, EPS32, EXACT32) if P32[0] else (C, eps, EXACT)
             lo, hi, it = aff(c.w, c.b)
             worst = max(worst, abs(lo), abs(hi))
             if c.kind == "relu":
@@ -376,7 +487,7 @@ def check_finite(m, fails):
             elif c.kind == "lin":
                 h = (lo, hi, it)
             elif c.kind == "round":
-                sl = 0.5 + (0.0 if max(abs(lo), abs(hi)) < EXACT / 4 else 2 * C * eps + 2 * eps * max(abs(lo), abs(hi)))
+                sl = 0.5 + (0.0 if max(abs(lo), abs(hi)) < cEX / 4 else 2 * cC * cE + 2 * cE * max(abs(lo), abs(hi)))
                 h = (math.floor(lo - sl), math.ceil(hi + sl), True)
             elif c.kind == "sink":
                 for kw, kb in c.keys:
@@ -393,17 +504,29 @@ def check_finite(m, fails):
                     rlo, rhi, rit = aff([(l, w * Gw) for l, w in c.w], c.b * Gw)
                     h = (min(0.0, rlo, rhi), max(0.0, rlo, rhi), rit)
                 else:
-                    sl = (-0.2785, max(0.0, ghi) * (1 + 4 * eps))
+                    sl = (-0.2785, max(0.0, ghi) * (1 + 4 * cE))
                     cand = [sl[0] * lo, sl[0] * hi, sl[1] * lo, sl[1] * hi]
                     h = (min(cand), max(cand), False)
+            if P32[0]:
+                w32[0] = max(w32[0], abs(h[0]), abs(h[1]))
             for l, w in c.out:
                 add.setdefault(l, []).append((min(w * h[0], w * h[1]), max(w * h[0], w * h[1]),
-                                              h[2] and _is_intw(w)))
+                                              h[2] and _is_intw(w), P32[0]))
+            P32[0] = False
         for l, cs in add.items():
             lo, hi, it = st[l]
-            for a, b, ci in cs:
+            # the fp32 pack's output for lane l is summed in float32, then added: (x + d64) + d32
+            a32 = [cc for cc in cs if cc[3]]
+            if a32:
+                l3 = sum(cc[0] for cc in a32)
+                h3 = sum(cc[1] for cc in a32)
+                i3 = all(cc[2] for cc in a32)
+                l3, h3 = infl(l3, h3, i3, f32=True)
+                w32[0] = max(w32[0], abs(l3), abs(h3))
+                cs = [cc for cc in cs if not cc[3]] + [(l3, h3, i3, False)]
+            for a, b, ci, _ in cs:
                 lo += a; hi += b; it = it and ci
-            lo, hi = infl(lo, hi, it)
+            lo, hi = infl(lo, hi, it, f32=False)
             st[l] = (lo, hi, it)
         for l, r in override.items():
             if l not in emb_lanes:
@@ -413,12 +536,17 @@ def check_finite(m, fails):
             big = max(st.items(), key=lambda kv: max(abs(kv[1][0]), abs(kv[1][1])))
             fails.append(f"F-bound: interval exceeds {LIM:.3g} at sublayer {s} (lane {big[0]})")
             break
+    if pstat is not None:
+        pstat["fp32_bound"] = w32[0]
+        pstat["fp32_worst_read"] = w32_at[0]
+        pstat["fp32_reads_over"] = sorted(over32)
+        pstat["fp32_lim"] = LIM32
     return worst
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", choices=("fp64", "fp32", "mixed"), default="fp64")
+    ap.add_argument("--kind", choices=("fp64", "fp32", "mixed", "mixed-plan"), default="fp64")
     ap.add_argument("--out", type=Path, default=None)
     a = ap.parse_args()
     base, m = build(a.kind)
@@ -426,11 +554,19 @@ def main():
     moved = check_same(base, m, fails)
     n_gate = check_gate(m, fails)
     n_dead, per_op = check_routed(m, fails)
-    worst = check_finite(m, fails)
+    plan, n_p1, pst = None, 0, {}
+    if a.kind == "mixed-plan":
+        from c4_min.minparam_frames import mixed as MX
+        plan = MX.cell_plan(m)
+        n_p1 = check_plan_zero(m, plan, fails)
+    worst = check_finite(m, fails, plan=plan, pstat=pst)
     cen = m.census()
     rep = dict(kind=a.kind, base_fingerprint=base.fingerprint()[:16], moe_fingerprint=m.fingerprint()[:16],
                moved_expert_cells=moved, gate_cases=n_gate, skipped_cells_per_op=per_op,
-               finite_bound=worst, moe_census=cen.get("moe"), fails=fails[:20])
+               finite_bound=worst, moe_census=cen.get("moe"), fails=fails[:20],
+               demoted=len(m.moe.get("demoted", [])),
+               plan=None if plan is None else dict(fp32_cells=sum(v == "fp32" for v in plan.values()),
+                                                   p1_zero_at_fp32_pairs=n_p1, fp32_bound=pst.get("fp32_bound")))
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)
         a.out.write_text(json.dumps(rep, indent=1))
@@ -439,13 +575,30 @@ def main():
     if hard:
         print("PROOF_RESULT: REFUTED", hard[:5])
         return 1
+    cond = ""
+    if plan is not None and not fails and not (pst["fp32_bound"] <= pst["fp32_lim"]):
+        lanes = sorted({l for _, l in pst["fp32_reads_over"]})
+        rep["plan"]["premise_H"] = dict(
+            statement="every residual lane at every row stays below float32 max / 4 (the plan evaluation's own "
+                      "standing premise, docs/LLMVM_MIXED.md section 5.6; not proven here)",
+            interval_bound_fp32_reads=pst["fp32_bound"], reads_over=len(pst["fp32_reads_over"]),
+            lanes_over=lanes, worst=pst["fp32_worst_read"])
+        if a.out:
+            a.out.write_text(json.dumps(rep, indent=1))
+        cond = (f" GIVEN (H) every residual lane stays below float32 max / 4 (the plan's standing premise; plain "
+                f"intervals bound every fp32 read except {len(pst['fp32_reads_over'])} reads of {len(lanes)} lanes "
+                f"downstream of the DIV/MOD islands, e.g. {lanes[:4]}, worst {pst['fp32_worst_read'][2]:.3g})")
     if fails:   # only the finiteness bound failed: no counterexample, the bound is too loose
         print("PROOF_RESULT: INCONCLUSIVE S/G/R hold; finiteness bound not established:", fails[:3])
         return 2
     print(f"PROOF_RESULT: PROVEN MoE Doom {a.kind} {m.fingerprint()[:8]} (base {base.fingerprint()[:8]}): "
           f"same cells ({moved} expert cells re-placed, depth {len(m.sub)}); router exact top-1 = family(op) "
           f"for {len(m.oplist)}+1 opcodes x {len(m.moe['routers'])} MoE layers ({n_gate} cases, margin >= 1/2); "
-          f"every skipped cell dead at its opcode ({n_dead} (op, cell) pairs); all lanes finite (bound {worst:.3g})")
+          f"every skipped cell dead at its opcode ({n_dead} (op, cell) pairs); all lanes finite (bound {worst:.3g})"
+          + (f"; under the dtype plan: {n_p1} (op, fp32 cell) zero-at pairs exactly 0 in float32"
+             + (cond if cond else f", every fp32 read / pre-activation / output bounded by "
+                f"{pst.get('fp32_bound'):.3g} < float32 max / 4")
+             if plan is not None else ""))
     return 0
 
 

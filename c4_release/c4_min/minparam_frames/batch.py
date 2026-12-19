@@ -175,10 +175,10 @@ def _units_mat(L, Xfull, pre, g, C):
     return h
 
 
-def _units_row(L, x, C):
+def _units_row(L, x, C, mask=None):
     """the per-token code (core._units_vec): Wout @ h for one row, full matrices"""
     from .core import _units_vec
-    return _units_vec(L, x, C)
+    return _units_vec(L, x, C, mask)
 
 
 class BatchRunner:
@@ -457,23 +457,38 @@ class BatchRunner:
             # mixed-precision plan: both parts read the sublayer input X; the fp32 part reads it
             # cast to float32, evaluates in float32 and its float32 output is added to X
             upd = []
+            route = None
+            srows = np.nonzero(stepm)[0]
+            if "route" in layer and getattr(self, "moe", "routed") == "routed" and len(srows):
+                # MoE under the plan: top-1 route per step row from the float64 residual; every
+                # unit of the "all" packs is evaluated and the other experts' outputs are x 0
+                # (core.Runner's routed semantics; exact layers: any summation order)
+                Rt = layer["route"]
+                route = np.argmax(X[srows] @ Rt["Wr"].T + Rt["br"], axis=1)
+                if getattr(self, "route_log", None) is not None:
+                    self.route_log.append((li, np.bincount(route, minlength=len(Rt["experts"]))))
             for tag, C in (("p64", self.C), ("p32", self.net.C32)):
                 Gp, Lp = G[tag], layer[tag]
-                for which, rows in (("all", np.nonzero(stepm)[0]), ("ns", np.nonzero(~stepm)[0])):
+                for which, rows in (("all", srows), ("ns", np.nonzero(~stepm)[0])):
                     if Gp[which] is None or not len(rows):
                         continue
                     L, g = Lp[which], Gp[which]
                     pdt = L["Win"].dtype
+                    masks = None
+                    if route is not None and which == "all":
+                        masks = np.stack(layer["route"]["masks_" + tag])[route]     # (rows, H)
                     if not Gp["exact"][which]:
-                        for r_ in rows:
+                        for j, r_ in enumerate(rows):
                             x = X[r_].astype(pdt)
-                            upd.append((r_, None, _units_row(L, x, C)))
+                            upd.append((r_, None, _units_row(L, x, C, None if masks is None else masks[j])))
                         continue
                     Xg = X[np.ix_(rows, g["inl"])].astype(pdt)
                     pre = Xg @ g["WinT"] + L["b"]
                     gg = (Xg @ g["WgT"] + L["bg"]) if g["WgT"] is not None else None
                     Xf = X[rows].astype(pdt) if L["sinks"] else None
                     h = _units_mat(L, Xf, pre, gg, C)
+                    if masks is not None:
+                        h = np.where(masks, h, pdt.type(0.0))
                     upd.append((rows, g["outl"], h @ g["WoutT"]))
             for rows, outl, d in upd:
                 if outl is None:
