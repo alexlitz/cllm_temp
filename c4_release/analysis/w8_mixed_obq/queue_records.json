@@ -1,10 +1,66 @@
 [
  {
+  "id": "w8mx-bundlers-all-0of8",
+  "state": "done",
+  "verdict": "PROVEN",
+  "wall_s": 1762.6,
+  "finished": "2026-12-19 13:10:54",
+  "result": "PROOF_RESULT: PROVEN bundlers mixed-plan doom: 137/137 bundled programs: C4-C bundler output == Python bundler byte for byte, bundle tokens == reference, exit == reference"
+ },
+ {
+  "id": "w8mx-bundlers-all-1of8",
+  "state": "done",
+  "verdict": "PROVEN",
+  "wall_s": 2851.0,
+  "finished": "2026-12-19 13:31:10",
+  "result": "PROOF_RESULT: PROVEN bundlers mixed-plan doom: 137/137 bundled programs: C4-C bundler output == Python bundler byte for byte, bundle tokens == reference, exit == reference"
+ },
+ {
   "id": "w8mx-bundlers-all-2of8",
   "state": "done",
   "verdict": "PROVEN",
   "wall_s": 990.7,
   "finished": "2026-12-19 12:43:39",
+  "result": "PROOF_RESULT: PROVEN bundlers mixed-plan doom: 137/137 bundled programs: C4-C bundler output == Python bundler byte for byte, bundle tokens == reference, exit == reference"
+ },
+ {
+  "id": "w8mx-bundlers-all-3of8",
+  "state": "done",
+  "verdict": "PROVEN",
+  "wall_s": 3381.6,
+  "finished": "2026-12-19 13:43:25",
+  "result": "PROOF_RESULT: PROVEN bundlers mixed-plan doom: 137/137 bundled programs: C4-C bundler output == Python bundler byte for byte, bundle tokens == reference, exit == reference"
+ },
+ {
+  "id": "w8mx-bundlers-all-4of8",
+  "state": "done",
+  "verdict": "PROVEN",
+  "wall_s": 1681.2,
+  "finished": "2026-12-19 13:25:02",
+  "result": "PROOF_RESULT: PROVEN bundlers mixed-plan doom: 137/137 bundled programs: C4-C bundler output == Python bundler byte for byte, bundle tokens == reference, exit == reference"
+ },
+ {
+  "id": "w8mx-bundlers-all-5of8",
+  "state": "done",
+  "verdict": "PROVEN",
+  "wall_s": 750.5,
+  "finished": "2026-12-19 12:47:03",
+  "result": "PROOF_RESULT: PROVEN bundlers mixed-plan doom: 137/137 bundled programs: C4-C bundler output == Python bundler byte for byte, bundle tokens == reference, exit == reference"
+ },
+ {
+  "id": "w8mx-bundlers-all-6of8",
+  "state": "done",
+  "verdict": "PROVEN",
+  "wall_s": 7748.0,
+  "finished": "2026-12-19 15:20:02",
+  "result": "PROOF_RESULT: PROVEN bundlers mixed-plan doom: 137/137 bundled programs: C4-C bundler output == Python bundler byte for byte, bundle tokens == reference, exit == reference"
+ },
+ {
+  "id": "w8mx-bundlers-all-7of8",
+  "state": "done",
+  "verdict": "PROVEN",
+  "wall_s": 1185.0,
+  "finished": "2026-12-19 12:57:01",
   "result": "PROOF_RESULT: PROVEN bundlers mixed-plan doom: 137/137 bundled programs: C4-C bundler output == Python bundler byte for byte, bundle tokens == reference, exit == reference"
  },
  {
@@ -48,6 +104,14 @@
   "result": "PROOF_RESULT: PROVEN C4-C ONNX runtime (native gcc -m32) mixed-plan doom 1b63ba67: corpus 1096 every 1 shard 3/4: 273/273 programs every emitted token == reference (516208 tokens; 1 skipped > 100000)"
  },
  {
+  "id": "w8mx-c4onnx-native-long-100734",
+  "state": "done",
+  "verdict": "PROVEN",
+  "wall_s": 7010.7,
+  "finished": "2026-12-19 14:16:35",
+  "result": "PROOF_RESULT: PROVEN C4-C ONNX runtime (native gcc -m32) mixed-plan doom 1b63ba67: corpus 1096 every 40 shard 0/1: 1/1 programs every emitted token == reference (292916 tokens; 0 skipped > 10000000)"
+ },
+ {
   "id": "w8mx-c4onnx-native-long-100747",
   "state": "done",
   "verdict": "PROVEN",
@@ -62,6 +126,14 @@
   "wall_s": 4322.2,
   "finished": "2026-12-19 12:41:31",
   "result": "PROOF_RESULT: PROVEN C4-C ONNX runtime (native gcc -m32) mixed-plan doom 1b63ba67: corpus 1096 every 40 shard 0/1: 4/4 programs every emitted token == reference (445904 tokens; 0 skipped > 10000000)"
+ },
+ {
+  "id": "w8mx-c4onnx-refvm-100000",
+  "state": "done",
+  "verdict": "PROVEN",
+  "wall_s": 7312.0,
+  "finished": "2026-12-19 15:26:54",
+  "result": "PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: mixed-plan doom program 100000: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 7306.4 s"
  },
  {
   "id": "w8mx-c4onnx-regress-05b-every100",
@@ -272,6 +344,14 @@
   "result": "PROOF_RESULT: PROVEN mixed signed-DIV/MOD build Doom variant (fetch24+ext_io, tool, unbounded) MoE d9005919 step core: 39 opcodes (LEA,IMM,JMP,JSR,BZ,BNZ,ENT,ADJ,LEV,LI,SI,PSH,OR,XOR,AND,EQ,NE,LT,GT,LE,GE,SHL,SHR,ADD,SUB,MUL,MOD,HALT,NOP,LC,SC,PRTF,READ,OPEN,CLOS,LSEEK,FSTAT,GETCHAR,PUTCHAR) equal the reference step for all 32-bit inputs; next-frame byte cells exact; float evaluation exact on live cells (no round ties, gates integral); under the mixed dtype plan (mixed.cell_plan: fp32 cells exact at mant 24, any summation order; round range 2^22; fp64 islands/attention at mant 53); negative co"
  },
  {
+  "id": "w8mx-quine-cmodel-reduced",
+  "state": "done",
+  "verdict": "TIMEOUT",
+  "wall_s": 14401.8,
+  "finished": "2026-12-19 15:32:04",
+  "result": ""
+ },
+ {
   "id": "w8mx-quine-gpu-full",
   "state": "done",
   "verdict": "PROVEN",
@@ -296,80 +376,8 @@
   "result": "PROOF_RESULT: PROVEN quine refvm: {'mode': 'refvm', 'source': '/tmp/w8mx_q_qr/quine.c', 'source_bytes': 968180, 'sha256': 'd9e8e1ab4efdc3cecf573c1c0a7b1a544b046856ff9cfe930102ee1ceeebdaec', 'T_bytes': 90567, 'P_bytes': 265579, 'onnx_bytes': 262967, 'fingerprint': 'e9fdcdd8c64410d1', 'printer_instructions': 322, 'data_rows': 356154, 'output_equals_source': True, 'out_bytes': 968180, 'n_code': 31019, 'vm_s': 19.1, 's': 21.6}"
  },
  {
-  "id": "w8mx-bundlers-all-0of8",
+  "id": "w8mx-quine-cmodel-reduced-mini10",
   "state": "running",
-  "verdict": null,
-  "wall_s": null,
-  "finished": null,
-  "result": ""
- },
- {
-  "id": "w8mx-bundlers-all-1of8",
-  "state": "running",
-  "verdict": null,
-  "wall_s": null,
-  "finished": null,
-  "result": ""
- },
- {
-  "id": "w8mx-bundlers-all-5of8",
-  "state": "running",
-  "verdict": null,
-  "wall_s": null,
-  "finished": null,
-  "result": ""
- },
- {
-  "id": "w8mx-bundlers-all-7of8",
-  "state": "running",
-  "verdict": null,
-  "wall_s": null,
-  "finished": null,
-  "result": ""
- },
- {
-  "id": "w8mx-c4onnx-native-long-100734",
-  "state": "running",
-  "verdict": null,
-  "wall_s": null,
-  "finished": null,
-  "result": ""
- },
- {
-  "id": "w8mx-quine-cmodel-reduced",
-  "state": "running",
-  "verdict": null,
-  "wall_s": null,
-  "finished": null,
-  "result": ""
- },
- {
-  "id": "w8mx-bundlers-all-3of8",
-  "state": "pending",
-  "verdict": null,
-  "wall_s": null,
-  "finished": null,
-  "result": ""
- },
- {
-  "id": "w8mx-bundlers-all-4of8",
-  "state": "pending",
-  "verdict": null,
-  "wall_s": null,
-  "finished": null,
-  "result": ""
- },
- {
-  "id": "w8mx-bundlers-all-6of8",
-  "state": "pending",
-  "verdict": null,
-  "wall_s": null,
-  "finished": null,
-  "result": ""
- },
- {
-  "id": "w8mx-c4onnx-refvm-100000",
-  "state": "pending",
   "verdict": null,
   "wall_s": null,
   "finished": null,

@@ -395,8 +395,8 @@ is dead at its opcode, 25,285 (op, cell) pairs) as for fp64/fp32. New for the pl
 *[draft — AI-written, pending review]* Same branch. The fp32/fp64 tooling, kind `mixed-plan`. Details:
 `CHECKLIST_ONNX_BUNDLER_QUINE.md` §10. Summary:
 * **C4-C ONNX runtime** (`c4onnx.c` now holds binary32 and binary64 tensors in one graph, with Cast between them):
-  native gcc `-m32`, corpus 1,096 @NATIVE@. On the reference c4 VM: @REFVM@.
-* **Bundlers** (Python and C4 C): @BUNDLES@.
+  native gcc `-m32`, corpus 1,096 **1,096/1,096** (2,819,436 tokens == reference; `w8mx-c4onnx-native-*`, 7 records). On the reference c4 VM (the runtime's compiler32 bytecode on the package's Python c4 VM): program 100000, 176/176 tokens == reference, stdout == native (`w8mx-c4onnx-refvm-100000` PROVEN, 7,306 s); a 2,217-node hash comparison of the first graph run matched first.
+* **Bundlers** (Python and C4 C): whole test_suite_1000 **1,096/1,096** (`w8mx-bundlers-all-{0..7}of8`: listing == compiler32, C4-C bundler == Python bundler byte for byte, bundle tokens (2,819,436) and exit == reference); the C4-C bundler on the reference c4 VM == the Python bundler for program 100000.
 * **Quine** (`quine.c` 968,180 B, `d9e8e1ab…`, holding the mixed neural-I/O unbounded signed build `e9fdcdd8`):
   native and reference-VM output == source; printed by the frame network on GPU under the plan: **864,540,426
   tokens == reference, output == source**, 1,696 s.
