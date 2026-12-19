@@ -1,0 +1,150 @@
+{
+ "kind": "fp64",
+ "variant": "doom",
+ "export": {
+  "nodes": 2048,
+  "initializers": 743,
+  "op_types": [
+   "Add",
+   "ArgMax",
+   "Cast",
+   "Concat",
+   "Div",
+   "Exp",
+   "Gather",
+   "GreaterOrEqual",
+   "Identity",
+   "MatMul",
+   "Max",
+   "Min",
+   "Mod",
+   "Mul",
+   "Neg",
+   "ReduceMax",
+   "ReduceSum",
+   "Relu",
+   "Sigmoid",
+   "Sub",
+   "Transpose",
+   "Unsqueeze",
+   "Where"
+  ],
+  "bytes": 19595304,
+  "sparse_moved": 288,
+  "sparse_bytes": 217596,
+  "fingerprint": "cc937c2703dbb713",
+  "kind": "fp64",
+  "variant": "doom",
+  "export_s": 0.4
+ },
+ "exe": "/tmp/w8mx_q_regfp64/c4onnx_84a5ae64dc5c",
+ "select": true,
+ "corpus": "1096",
+ "every": 100,
+ "shard": "0/1",
+ "rows": {
+  "100000": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.16,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100100": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.16,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100200": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.17,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100300": {
+   "tokens": 876,
+   "prompt": 280,
+   "s": 0.8,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 280
+  },
+  "100400": {
+   "tokens": 246,
+   "prompt": 118,
+   "s": 0.22,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 118
+  },
+  "100500": {
+   "tokens": 8716,
+   "prompt": 379,
+   "s": 11.38,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 379
+  },
+  "100600": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 0.54,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100700": {
+   "tokens": 561,
+   "prompt": 316,
+   "s": 0.57,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 316
+  },
+  "100800": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.24,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100900": {
+   "tokens": 5216,
+   "prompt": 406,
+   "s": 5.68,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 406
+  },
+  "101000": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.16,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  }
+ },
+ "passed": 11,
+ "failed": 0,
+ "skipped_long": 0,
+ "tokens_checked": 17196
+}

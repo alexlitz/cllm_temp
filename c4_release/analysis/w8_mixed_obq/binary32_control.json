@@ -1,0 +1,161 @@
+{
+ "fingerprint": "1b63ba6770c464a7",
+ "exe": "/tmp/w8mx_q_ctl/c4onnx_84a5ae64dc5c",
+ "graphs": {
+  "plan": {
+   "float_inits": 69,
+   "double_inits": 482,
+   "casts_to_float": 16
+  },
+  "split": {
+   "float_inits": 72,
+   "double_inits": 479,
+   "casts_to_float": 17,
+   "c4_wrong_programs": 1
+  },
+  "wrap32": {
+   "float_inits": 69,
+   "double_inits": 482,
+   "casts_to_float": 16,
+   "c4_wrong_programs": 2
+  }
+ },
+ "rows": [
+  {
+   "graph": "plan",
+   "case": "MUL(0xffffffff,0xffffffff)",
+   "tokens": 176,
+   "c4_equal_ref": true,
+   "c4_equal_python_plan": true,
+   "python_equal_ref": true,
+   "s": 0.6
+  },
+  {
+   "graph": "plan",
+   "case": "MUL(0x12345678,0x9abcdef1)",
+   "tokens": 176,
+   "c4_equal_ref": true,
+   "c4_equal_python_plan": true,
+   "python_equal_ref": true,
+   "s": 0.5
+  },
+  {
+   "graph": "plan",
+   "case": "DIV(0xffffffff,0x3)",
+   "tokens": 176,
+   "c4_equal_ref": true,
+   "c4_equal_python_plan": true,
+   "python_equal_ref": true,
+   "s": 0.5
+  },
+  {
+   "graph": "plan",
+   "case": "DIV(0x7fffffff,0xfffe)",
+   "tokens": 176,
+   "c4_equal_ref": true,
+   "c4_equal_python_plan": true,
+   "python_equal_ref": true,
+   "s": 0.6
+  },
+  {
+   "graph": "plan",
+   "case": "MOD(0x12345678,0x9abc)",
+   "tokens": 176,
+   "c4_equal_ref": true,
+   "c4_equal_python_plan": true,
+   "python_equal_ref": true,
+   "s": 0.5
+  },
+  {
+   "graph": "split",
+   "case": "MUL(0xffffffff,0xffffffff)",
+   "tokens": 176,
+   "c4_equal_ref": true,
+   "c4_equal_python_plan": true,
+   "python_equal_ref": true,
+   "s": 0.6
+  },
+  {
+   "graph": "split",
+   "case": "MUL(0x12345678,0x9abcdef1)",
+   "tokens": 176,
+   "c4_equal_ref": false,
+   "c4_equal_python_plan": true,
+   "python_equal_ref": false,
+   "s": 0.6
+  },
+  {
+   "graph": "split",
+   "case": "DIV(0xffffffff,0x3)",
+   "tokens": 176,
+   "c4_equal_ref": true,
+   "c4_equal_python_plan": true,
+   "python_equal_ref": true,
+   "s": 0.6
+  },
+  {
+   "graph": "split",
+   "case": "DIV(0x7fffffff,0xfffe)",
+   "tokens": 176,
+   "c4_equal_ref": true,
+   "c4_equal_python_plan": true,
+   "python_equal_ref": true,
+   "s": 0.6
+  },
+  {
+   "graph": "split",
+   "case": "MOD(0x12345678,0x9abc)",
+   "tokens": 176,
+   "c4_equal_ref": true,
+   "c4_equal_python_plan": true,
+   "python_equal_ref": true,
+   "s": 0.6
+  },
+  {
+   "graph": "wrap32",
+   "case": "MUL(0xffffffff,0xffffffff)",
+   "tokens": 176,
+   "c4_equal_ref": false,
+   "c4_equal_python_plan": true,
+   "python_equal_ref": false,
+   "s": 0.5
+  },
+  {
+   "graph": "wrap32",
+   "case": "MUL(0x12345678,0x9abcdef1)",
+   "tokens": 176,
+   "c4_equal_ref": false,
+   "c4_equal_python_plan": true,
+   "python_equal_ref": false,
+   "s": 0.6
+  },
+  {
+   "graph": "wrap32",
+   "case": "DIV(0xffffffff,0x3)",
+   "tokens": 176,
+   "c4_equal_ref": true,
+   "c4_equal_python_plan": true,
+   "python_equal_ref": true,
+   "s": 0.5
+  },
+  {
+   "graph": "wrap32",
+   "case": "DIV(0x7fffffff,0xfffe)",
+   "tokens": 176,
+   "c4_equal_ref": true,
+   "c4_equal_python_plan": true,
+   "python_equal_ref": true,
+   "s": 0.5
+  },
+  {
+   "graph": "wrap32",
+   "case": "MOD(0x12345678,0x9abc)",
+   "tokens": 176,
+   "c4_equal_ref": true,
+   "c4_equal_python_plan": true,
+   "python_equal_ref": true,
+   "s": 0.5
+  }
+ ],
+ "pass": true
+}

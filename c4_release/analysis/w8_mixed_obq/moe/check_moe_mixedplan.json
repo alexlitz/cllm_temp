@@ -1,0 +1,114 @@
+{
+ "kind": "mixed-plan",
+ "base_fingerprint": "1b63ba6770c464a7",
+ "moe_fingerprint": "d90059195c948df5",
+ "moved_expert_cells": 0,
+ "gate_cases": 720,
+ "skipped_cells_per_op": {
+  "0": 586,
+  "1": 586,
+  "2": 586,
+  "3": 586,
+  "4": 586,
+  "5": 586,
+  "6": 586,
+  "7": 586,
+  "8": 586,
+  "9": 586,
+  "10": 586,
+  "11": 586,
+  "12": 586,
+  "13": 586,
+  "14": 291,
+  "15": 291,
+  "16": 291,
+  "17": 637,
+  "18": 637,
+  "19": 637,
+  "20": 637,
+  "21": 637,
+  "22": 637,
+  "23": 291,
+  "24": 291,
+  "25": 648,
+  "26": 648,
+  "27": 654,
+  "28": 494,
+  "29": 494,
+  "30": 586,
+  "31": 586,
+  "32": 586,
+  "33": 586,
+  "34": 586,
+  "35": 586,
+  "36": 586,
+  "37": 586,
+  "38": 586,
+  "39": 586,
+  "40": 586,
+  "41": 586,
+  "64": 586,
+  "65": 586,
+  "None": 662
+ },
+ "finite_bound": 9.819651146038297e+40,
+ "moe_census": {
+  "per_expert": {
+   "nonstep": {
+    "units": 172,
+    "weights": 656
+   },
+   "shared": {
+    "units": 411,
+    "weights": 1362
+   },
+   "BIT": {
+    "units": 371,
+    "weights": 3009
+   },
+   "CMP": {
+    "units": 25,
+    "weights": 101
+   },
+   "ADDSUB": {
+    "units": 14,
+    "weights": 44
+   },
+   "MUL": {
+    "units": 8,
+    "weights": 24
+   },
+   "DIVMOD": {
+    "units": 168,
+    "weights": 521
+   },
+   "CTRL": {
+    "units": 76,
+    "weights": 316
+   }
+  },
+  "router_weights": 720,
+  "moe_layers": 16
+ },
+ "fails": [],
+ "demoted": 73,
+ "plan": {
+  "fp32_cells": 864,
+  "p1_zero_at_fp32_pairs": 1797,
+  "fp32_bound": 9.800434752209172e+40,
+  "premise_H": {
+   "statement": "every residual lane at every row stays below float32 max / 4 (the plan evaluation's own standing premise, docs/LLMVM_MIXED.md section 5.6; not proven here)",
+   "interval_bound_fp32_reads": 9.800434752209172e+40,
+   "reads_over": 4,
+   "lanes_over": [
+    "AXN_lo",
+    "MOD_lo"
+   ],
+   "worst": [
+    "dispatch#1332",
+    "AXN_lo",
+    4.900141437292138e+40
+   ]
+  }
+ }
+}

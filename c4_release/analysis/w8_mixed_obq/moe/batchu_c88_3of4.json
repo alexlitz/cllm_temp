@@ -1,0 +1,471 @@
+{
+ "kind": "mixed-plan",
+ "variant": "doom-moe",
+ "shard": "3/4",
+ "fingerprint": "d90059195c948df5",
+ "ok": true,
+ "rows": [
+  {
+   "id": 1,
+   "plain_exact": true,
+   "tokens": 176,
+   "honest": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 234
+   },
+   "flip97": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 313
+   },
+   "empty": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 234
+   },
+   "s": 0.9
+  },
+  {
+   "id": 151,
+   "plain_exact": true,
+   "tokens": 176,
+   "honest": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 233
+   },
+   "flip97": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 312
+   },
+   "empty": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 233
+   },
+   "s": 0.9
+  },
+  {
+   "id": 1007,
+   "plain_exact": true,
+   "tokens": 176,
+   "honest": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 234
+   },
+   "flip97": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 313
+   },
+   "empty": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 234
+   },
+   "s": 0.8
+  },
+  {
+   "id": 1032,
+   "plain_exact": true,
+   "tokens": 71,
+   "honest": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 93
+   },
+   "flip97": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 93
+   },
+   "empty": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 93
+   },
+   "s": 0.5
+  },
+  {
+   "id": 1006,
+   "plain_exact": true,
+   "tokens": 176,
+   "honest": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 234
+   },
+   "flip97": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 313
+   },
+   "empty": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 234
+   },
+   "s": 0.9
+  },
+  {
+   "id": 1001,
+   "plain_exact": true,
+   "tokens": 176,
+   "honest": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 235
+   },
+   "flip97": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 314
+   },
+   "empty": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 235
+   },
+   "s": 0.8
+  },
+  {
+   "id": 876,
+   "plain_exact": true,
+   "tokens": 281,
+   "honest": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 376
+   },
+   "flip97": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 565
+   },
+   "empty": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 376
+   },
+   "s": 1.2
+  },
+  {
+   "id": 826,
+   "plain_exact": true,
+   "tokens": 281,
+   "honest": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 376
+   },
+   "flip97": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 565
+   },
+   "empty": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 376
+   },
+   "s": 1.2
+  },
+  {
+   "id": 551,
+   "plain_exact": true,
+   "tokens": 386,
+   "honest": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 541
+   },
+   "flip97": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 786
+   },
+   "empty": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 541
+   },
+   "s": 1.7
+  },
+  {
+   "id": 676,
+   "plain_exact": true,
+   "tokens": 701,
+   "honest": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 991
+   },
+   "flip97": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 1402
+   },
+   "empty": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 991
+   },
+   "s": 3.0
+  },
+  {
+   "id": 626,
+   "plain_exact": true,
+   "tokens": 526,
+   "honest": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 728
+   },
+   "flip97": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 1064
+   },
+   "empty": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 728
+   },
+   "s": 2.2
+  },
+  {
+   "id": 401,
+   "plain_exact": true,
+   "tokens": 246,
+   "honest": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 346
+   },
+   "flip97": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 498
+   },
+   "empty": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 346
+   },
+   "s": 1.1
+  },
+  {
+   "id": 376,
+   "plain_exact": true,
+   "tokens": 246,
+   "honest": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 346
+   },
+   "flip97": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 498
+   },
+   "empty": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 346
+   },
+   "s": 1.2
+  },
+  {
+   "id": 476,
+   "plain_exact": true,
+   "tokens": 2626,
+   "honest": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 3042
+   },
+   "flip97": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 4602
+   },
+   "empty": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 3042
+   },
+   "s": 10.0
+  },
+  {
+   "id": 526,
+   "plain_exact": true,
+   "tokens": 7106,
+   "honest": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 7935
+   },
+   "flip97": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 11191
+   },
+   "empty": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 7935
+   },
+   "s": 26.0
+  },
+  {
+   "id": 201,
+   "plain_exact": true,
+   "tokens": 176,
+   "honest": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 234
+   },
+   "flip97": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 313
+   },
+   "empty": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 234
+   },
+   "s": 0.9
+  },
+  {
+   "id": 951,
+   "plain_exact": true,
+   "tokens": 1086,
+   "honest": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 1418
+   },
+   "flip97": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 1981
+   },
+   "empty": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 1418
+   },
+   "s": 4.3
+  },
+  {
+   "id": 701,
+   "plain_exact": true,
+   "tokens": 561,
+   "honest": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 906
+   },
+   "flip97": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 1252
+   },
+   "empty": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 906
+   },
+   "s": 2.4
+  },
+  {
+   "id": 776,
+   "plain_exact": true,
+   "tokens": 5461,
+   "honest": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 6131
+   },
+   "flip97": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 8710
+   },
+   "empty": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 6131
+   },
+   "s": 19.9
+  },
+  {
+   "id": 51,
+   "plain_exact": true,
+   "tokens": 176,
+   "honest": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 233
+   },
+   "flip97": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 312
+   },
+   "empty": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 233
+   },
+   "s": 0.9
+  },
+  {
+   "id": 251,
+   "plain_exact": true,
+   "tokens": 316,
+   "honest": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 445
+   },
+   "flip97": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 658
+   },
+   "empty": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 445
+   },
+   "s": 1.4
+  },
+  {
+   "id": 326,
+   "plain_exact": true,
+   "tokens": 596,
+   "honest": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 825
+   },
+   "flip97": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 1184
+   },
+   "empty": {
+    "tokens_equal": true,
+    "residuals_equal": true,
+    "dominated": 825
+   },
+   "s": 2.5
+  }
+ ]
+}
