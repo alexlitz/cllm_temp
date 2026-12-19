@@ -199,7 +199,7 @@ checkpoint made with `e1m1_faithful ref --frames 81 --keys walk_7 --want refvm_f
 | decode wall / rate | 9,830 s / 4.24M tok/s; GPU 8,848 s (90%), host 847 s, draft 131 s |
 | requests / input rows during the run | 80 / 486 |
 | live cache rows (end) / peak GPU | 3,046,550 / 12.6 GiB |
-| stream hash | `3094ee74…` (no fp64 run of this trace to compare with) |
+| stream hash | `3094ee74…` (== fp64's and mixed's, §3.6 / §3.7) |
 
 GPU time used for the fp32 E1M1 runs in total: ~3.8 h of wall on cuda:1 (lean 15 min, script 47 min, walk_7 2.8 h).
 
@@ -247,6 +247,23 @@ leaves ~3 GiB. The fps differences against §3.4/§3.5 reflect the shared machin
 | stream hash | `3094ee74…` **== fp32's** (§3.5) |
 
 GPU time for the mixed E1M1 runs: ~3.9 h of wall on cuda:1 (lean 12 min, script 53 min, walk_7 2.7 h).
+
+### 3.7 walk_7 frames 1–80 on fp64 `cc937c27` (2026-12-19)
+
+*[draft — AI-written, pending review]* The fp32 walk_7 command of §3.5 run with `--kind fp64`
+(`~/c4_runs/wave8_mixedframes/gpu_queue.sh`; result `e1m1_walk7_fp64_gpu.json` + `_log.jsonl`), cuda:1:
+
+| | faithful `b0737433`, walk_7, fp64 `cc937c27` |
+|---|---|
+| tokens verified after the seed, every one == reference | **41,712,875,400** (1,191,796,440 steps), no mismatch |
+| frames == refvm (== native on these frames) | **1–80: 80/80** |
+| tokens / seconds per frame | 494.8M–546.8M / 101.3–113.1 s |
+| **verified fps** | **0.0093** |
+| decode wall / rate | 8,585 s / 4.86M tok/s; GPU 7,848 s (91%), host 646 s, draft 85 s |
+| live cache rows (end) / peak GPU | 3,046,550 / 14.5 GiB |
+| stream hash | `3094ee74…` **== fp32 == mixed** |
+
+The walk_7 trace's frames 1–80 are thus exact through all three frame networks, with the same token stream.
 
 ## 4. Lean faithful image
 
@@ -327,6 +344,9 @@ batch 12, UP, LEFT, FIRE); their frames are in §3.4.
   Not built.
 * **fp32 E1M1 through the network**: done 2026-12-18 (§3.5): faithful script 25/25 and walk_7 80/80, lean 10/10.
   Not run on fp32: combat_7 or any trace past frame 80; the boot to frame 0 through the network.
+* **mixed E1M1 through the network** (under the dtype plan): done 2026-12-18 (§3.6): script 25/25, walk_7 80/80,
+  lean 10/10. **fp64 walk_7** frames 1–80: done 2026-12-19 (§3.7). Not run on any build: combat_7, frames past 80,
+  the boot to frame 0 through the network.
 * The seed at frame 0 is a host-chosen copy of a reference checkpoint (as in the earlier E1M1
   runs); the boot to frame 0 (8.17G tokens on the faithful image) was not run through the network
   here. At the measured rate it is ~40 min of GPU time (*derived*).
