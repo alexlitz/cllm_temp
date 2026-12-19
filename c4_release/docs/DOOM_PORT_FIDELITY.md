@@ -271,6 +271,43 @@ On the fidelity image it runs 3,000 frames with no I_Error, and its frames equal
 diverged at frame 634. The varargs defect is fixed by `ierror_varargs`: 49 calls are routed
 to arity-matched `I_Error1/2/3`.
 
+### 5.5 The faithful image on the three runtime packages, under each package's own sound verifier (wave 8, 2026-12-18/19)
+
+*[draft — AI-written, pending review]* Branch `wave8-runtime-mixed-selfhost-l5b-doom`. Driver
+`analysis/runtime_w8/faithful_doom.py`; results in `analysis/runtime_w8/results/faithful_e1m1_*.json`.
+
+**What runs.** `analysis/speculation_all/doom/e1m1_verify.py`, from boot. This is the package verifier, not the
+ported realtime pipeline. Its lanes call the package's own `step()` on the signed-divide-translated stream,
+under checks C0–C6 with full-memory seams. I/O runs per lane through the serial boundary code. The host
+input rule is part of the checked seam state. The draft is the plain-bytes reference and is untrusted.
+
+The only changes are opt-in environment overrides in `c4_min/doom_indefinite/common.py`:
+* `C4_DOOM_IMG` / `C4_DOOM_REF_JSON` select this image and its reference;
+* `C4_DOOM_KEYS` selects a recorded key file.
+
+With them unset, the committed image and its reference are used, as before. Every verified frame's sha256
+is compared with `results/fidelity_script26_ref.json` (scripted input), or with the walk_7 reference
+`analysis/runtime_w8/results/walk7_ref121.json`. That file comes from `e1m1_faithful ref --keys walk_7
+--frames 121`; its frames 1–80 equal the fp32 frame network's walk_7 run. The first UB-only walk_7 frame
+is 1,049, so these frames equal native.
+
+| package (lanes) | input | steps, all accepted | frames == reference | wall | accepted steps/s | s per frame after frame 0 | verified fps *(derived: 1 / mean s per frame)* | queue (TEST) |
+|---|---|---|---|---|---|---|---|---|
+| llmvm-fp64 `c4-vm-minflop` (`Fp64WholeFullISAVM`) | scripted | 602,521,600 | **26/26** (frames 0–25) | 3,131 s | 192,423 | 76.1–84.6 (mean 79.0) | 0.0127 | `w8rt-faithful-e1m1-fp64` PASS |
+| llmvm-fp64 | walk_7 key trace | 1,946,675,200 | **121/121** (frames 0–120) | 9,899 s | 196,653 | 63.4–80.5 (mean 73.2) | 0.0137 | `w8rt-faithful-walk7-fp64` PASS |
+| llmvm-mixed `c4-vm-minflop-mixed` (`MixedFullISAVM`) | scripted | 602,521,600 | **26/26** | 14,164 s | 42,539 | 343.2–366.5 (mean 353.5) | 0.00283 | `w8rt-faithful-e1m1-mixed` PASS |
+| llmvm-fp32 `c4-vm-minflop-fp32` (`Fp32LimbFullISAVM`) | scripted | 602,521,600 | **26/26** | 23,260 s | 25,904 | 563.6–618.4 (mean 580.8) | 0.00172 | `w8rt-faithful-e1m1-fp32` PASS |
+
+Setup: 3 verifier workers + the draft process, CPU, B = 256, K = 200, on a shared box. Frame 0 is verified
+at 226,099,200 steps (translated stream).
+
+**What verifies what.** These rows verify the **runtime packages' step code**: state-vector cells, CAM
+write log, host I/O boundary. They are not "verified by the network". That phrase is reserved for the token
+computation of TESTING_CHECKLIST.md: the frame networks, `FRAMES_DOOM_FAITHFUL.md`, faithful frames 1–25 at
+0.0067 (fp64 F) and 0.0092 (fp32 F) verified fps. They are also not the ported realtime pipeline
+(DOOM_MIRROR_DRAFT §19, 63.92 fps). That pipeline is a Rust/CUDA port of the fp64 step, equal to the package
+by battery.
+
 ## 6. What remains, and why
 
 - **UB pixels** (§5.2). This is vanilla behaviour that depends on vanilla's heap layout. It is

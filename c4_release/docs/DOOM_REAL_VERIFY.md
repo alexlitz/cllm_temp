@@ -9,6 +9,15 @@ network's own gate), no external memory or logic (memory and code reads are atte
 cache; proven-exact eviction allowed), causal, token input only, ONNX-exportable; base ISA
 (19.09M steps per E1M1 frame); batch-verified teacher-forced on GPU.
 
+**Wave 8 addendum (2026-12-19)** *[draft — AI-written, pending review]*: the faithful image `b0737433` now
+also runs on the three runtime packages, under each package's own sound verifier (CPU, 3 workers):
+* fp64 R: 26/26 scripted frames == native at 0.0127 frames/s, and walk_7 121/121 at 0.0137;
+* mixed R: 26/26 at 0.00283;
+* fp32 R: 26/26 at 0.00172.
+
+Details are in DOOM_PORT_FIDELITY.md §5.5. These rows verify the packages' step code. They are **not**
+"verified by the network": the token-level rows of this document and of FRAMES_DOOM_FAITHFUL.md are.
+
 ## 0. Status 2026-12-17 (evening)
 
 The frame network batch-verifies Doom title chunks on GPU at **2.6–2.85M tokens/s (75–82K steps/s)
