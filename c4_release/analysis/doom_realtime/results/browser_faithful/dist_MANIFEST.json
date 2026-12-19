@@ -1,0 +1,102 @@
+{
+ "canonical.html": {
+  "bytes": 15200,
+  "md5": "ada97e46f575ad8ce639e802e40202fa",
+  "sha256": "6d5aec4eaf56b0988702a020258bc389c792a0b3d03a50f3dba9108dc0160498"
+ },
+ "ckpt.js": {
+  "bytes": 946,
+  "md5": "4dc10f6b567e939cccfa3a0125909e69",
+  "sha256": "97b54b3414d85782b2b0e97c21f2fb5651758652b1a816ca65c6d5d30c7cb13c"
+ },
+ "doom1.wad": {
+  "bytes": 4196020,
+  "md5": "f0cefca49926d00903cf57551d901abe",
+  "sha256": "1d7d43be501e67d927e415e0b8f3e29c3bf33075e859721816f652a526cac771"
+ },
+ "doom_fast.wasm": {
+  "bytes": 17792168,
+  "md5": "18740ae117c34ce3e231abb49a4089c7",
+  "sha256": "1c0eaab476d2d16e10680117a39bf49dd98020e1a7e92d5b810c0021c3888f23"
+ },
+ "doom_fidelity.c4img": {
+  "bytes": 5261069,
+  "md5": "c107d8da5f6df07176f195d26b686698",
+  "sha256": "b0737433e832fcfd469412374dfcc4fb2c6e27d6105cd75b2e941fc85560b43a"
+ },
+ "doom_fidelity_native_ref.json": {
+  "bytes": 2493,
+  "md5": "762d57ba3c3279849b6a27669648980c",
+  "sha256": "7ec9129d395047d3027e9958e02ad2041b593b9913ef72022e356602d04c199a"
+ },
+ "doom_io.js": {
+  "bytes": 13642,
+  "md5": "b518f31056db8208edec1d69d03e1401",
+  "sha256": "e56b6c6c137fb1ee27651c694ebdff9feacdcc350ed6954bd0ed8178e9bef74d"
+ },
+ "doom_rt.wasm": {
+  "bytes": 376865,
+  "md5": "82a40a79637ba4c3e9d01ac53d2ad212",
+  "sha256": "d4847132b293d1b1d20df0f98f2da59699992cfaa7192b22f54f728d67bfa037"
+ },
+ "doom_title.c4img": {
+  "bytes": 5008314,
+  "md5": "2bb59eeab898a980d4320e34da3c90ce",
+  "sha256": "b25432165f855b703236af0dc5e2dc17a6eab84dc2ee6339b474065185c16949"
+ },
+ "draft.js": {
+  "bytes": 8344,
+  "md5": "c5b1387dcce30f925284d59ad21eefd6",
+  "sha256": "158138f2ab3aca883076a414392caf28e67615217211e506bd770d58e2d32a10"
+ },
+ "draft_wasm.js": {
+  "bytes": 1577,
+  "md5": "8e7cecd16b2608c848487033fc138e7e",
+  "sha256": "d785221ad0a5b2da48ea1300e4e5db468a38857557c5800d592ee40d33edaa51"
+ },
+ "fast_wasm.js": {
+  "bytes": 5204,
+  "md5": "9e63f308e33a7e8d03e86260fd76aaa5",
+  "sha256": "5e829344ed2f24a9f14ca5e8ab0fd9fc1f1c5794c011e0bdbcdb859e5e18846d"
+ },
+ "mem.js": {
+  "bytes": 1488,
+  "md5": "d5191d8d9ecd4fac521708f191fc08ec",
+  "sha256": "d50cc04d65e62afc1d72605c281fb4a49f3b21264bce88b36c1e5e89bf7e0254"
+ },
+ "pipeline.js": {
+  "bytes": 21261,
+  "md5": "8c8c04ea5cb4c4788b6fb4b479f2e42d",
+  "sha256": "cf6b9276d1c123f3f6beae592133f1b86fce18955bfe04a3a225032d5cd28a85"
+ },
+ "playpal.json": {
+  "bytes": 3852,
+  "md5": "c2d5a29b8f85c8d96802f723a0e9209d",
+  "sha256": "605a44908a74fb55ef139f05a781d612b6f58ed99c87cbd8dc07b805ffe999bc"
+ },
+ "program.js": {
+  "bytes": 6195,
+  "md5": "0261cf205df248e992f16c456ad8f4cf",
+  "sha256": "65aa4e333462d934710bfb1a7975b7f5addead1d4435de76f1d280bb81cff7b6"
+ },
+ "rt_wasm.js": {
+  "bytes": 7723,
+  "md5": "bedcfa9c8db9173395a8be5b61939f74",
+  "sha256": "b82b6ae98d268812807a13e330db3c824670943e18d0023ded09039876f190d6"
+ },
+ "sha256.js": {
+  "bytes": 3473,
+  "md5": "a097d548abf8af1f5fabeebec72a2a89",
+  "sha256": "4c0a658309aa404420dc58652984dbce6e6999e54adc68b8ca4c071d7d1adf64"
+ },
+ "verifier.js": {
+  "bytes": 2365,
+  "md5": "7e79418f40e81d32cb77d82bd4e34405",
+  "sha256": "0f5a27d1790487db031bc010281251023bf8b06574c11a744f432b8d0d340eff"
+ },
+ "worker.js": {
+  "bytes": 6578,
+  "md5": "6b45eb6a6b0cd4b80b8832dbdaf927de",
+  "sha256": "de9a448a11eab5b37ae907c5d3e43f747f2aaff377238e39d4c054d6c0a99751"
+ }
+}

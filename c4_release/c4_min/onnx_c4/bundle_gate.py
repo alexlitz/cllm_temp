@@ -65,6 +65,10 @@ def main():
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--refvm", type=int, default=0, help="program id to also bundle on the reference VM")
     ap.add_argument("--keep", type=Path, default=None, help="directory to keep one bundle + exe")
+    ap.add_argument("--q05b-model", type=Path, default=None,
+                    help="llmvm-qwen2.5-0.5b step graph (export_qwen05b.py); reference = the 0.5B trace (needs --npz)")
+    ap.add_argument("--npz", type=Path, default=None)
+    ap.add_argument("--ids", default="", help="comma-separated corpus indices (0-based) instead of --every")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
     from c4vm_minflop import api as PKG
@@ -72,20 +76,33 @@ def main():
     from test_suite_1000 import generate_test_programs
     work = B.BUILD / "bundle_gate"
     work.mkdir(parents=True, exist_ok=True)
-    model = work / f"{a.kind}_{a.variant}.onnx"
-    spec, net, info = B.export_model(a.kind, a.variant, model)
-    onnx_bytes = model.read_bytes()
+    if a.q05b_model:
+        from c4_min.onnx_c4 import gate05b as G5
+        FQ, LRV, FX5, A05, V05, _meta = G5.load(a.npz)
+        onnx_bytes = a.q05b_model.read_bytes()
+        info = dict(fingerprint=__import__("hashlib").sha256(onnx_bytes).hexdigest())
+        a.kind, a.variant = "qwen05b", a.q05b_model.parent.name
+    else:
+        model = work / f"{a.kind}_{a.variant}.onnx"
+        spec, net, info = B.export_model(a.kind, a.variant, model)
+        onnx_bytes = model.read_bytes()
     cc = gcc(COMPILER, work / "c4cc")
     cb_src = work / "c4bundler.c"
     cb_src.write_text((B.HERE / "c4bundler.c").read_text())
     cb = gcc(cb_src, work / ("c4bundler_" + str(abs(hash(cb_src.read_text())) % 10 ** 8)))
     flags = B.F_TOKENS | B.F_EXIT | B.F_SELECT | (B.F_FETCH24 if a.variant == "doom" else 0)
+    if a.q05b_model:
+        flags = B.F_TOKENS | B.F_EXIT          # the 0.5B driver: v5 prompt + v5 eviction policy (graph metadata)
+    ids = set(int(x) for x in a.ids.split(",") if x)
     rows = {}
     si, sn = map(int, a.shard.split("/"))
     progs = generate_test_programs()
     for idx, (src, expected, desc) in enumerate(progs):
         pid = 100000 + idx
-        if not (pid == a.refvm or (idx % a.every == 0 and (idx // a.every) % sn == si)):
+        if ids:
+            if idx not in ids and pid != a.refvm:
+                continue
+        elif not (pid == a.refvm or (idx % a.every == 0 and (idx // a.every) % sn == si)):
             continue
         t0 = time.time()
         row = dict(desc=desc)
@@ -101,8 +118,18 @@ def main():
             rows[str(pid)] = row
             continue
         code = BD.code_from_words(words)
-        ref, want = RR.reference_tokens(code)
-        want = [t - C.VBASE for t in want]
+        if a.q05b_model:
+            trace = A05.ref_steps(code, max_steps=20000)
+            halted = bool(trace and trace[-1]['halt'])
+            want = LRV.expected_tokens(A05, trace, halted)
+            ref = dict(exit=(sum((want[-36 + 6 + j] - A05.VBASE) << (8 * j) for j in range(4)) if halted else -1))
+            if not halted:
+                row["verdict"] = "skipped_reference_not_halted"
+                rows[str(pid)] = row
+                continue
+        else:
+            ref, want = RR.reference_tokens(code)
+            want = [t - C.VBASE for t in want]
         mt = len(want) + 35
         py_text = BD.bundle_text(onnx_bytes, code, flags, mt)
         r = subprocess.run([str(cb)], input=container(lst, onnx_bytes, flags, mt), capture_output=True)
@@ -113,6 +140,8 @@ def main():
         exe = work / f"b_{pid}"
         BD.build_exe(bc, exe)
         rr = subprocess.run([str(exe)], capture_output=True)
+        if a.q05b_model:   # the reference exit: the expected program exit (test_suite) and the trace's last AX agree
+            row["expected_exit_suite"] = expected & 255
         toks, end = B.parse_tokens(rr.stdout.decode("latin-1"))
         row.update(bundle_bytes=len(py_text), exe_bytes=os.path.getsize(exe),
                    tokens_equal_reference=toks == want, exit_status=rr.returncode,
@@ -124,7 +153,10 @@ def main():
             from c4_min.onnx_c4.refvm_run import ref_run
             t1 = time.time()
             rv = ref_run((B.HERE / "c4bundler.c").read_text(), container(lst, onnx_bytes, flags, mt),
-                         ["c4bundler"], 10 ** 10)
+                         ["c4bundler"], 10 ** 11,
+                         # the 0.5B container is ~10.8 MB: the bundler's 16 MB input buffer must sit above the
+                         # stack (opt-in above_data loader layout); the frame-network runs used the default
+                         layout="above_data" if a.q05b_model else "default")
             row["refvm_bundler_identical"] = rv["stdout"].decode("latin-1") == py_text
             row["refvm_s"] = round(time.time() - t1, 1)
             if not row["refvm_bundler_identical"]:

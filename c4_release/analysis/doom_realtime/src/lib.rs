@@ -16,7 +16,6 @@ pub mod keys;
 pub mod limb;
 pub mod macros;
 pub mod mem;
-#[cfg(not(target_arch = "wasm32"))]
 pub mod mirror;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod peer;
