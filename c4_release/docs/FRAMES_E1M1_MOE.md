@@ -317,6 +317,13 @@ unchanged). Two changes to the tooling:
 | step cells: shared / experts | 411 / BIT 371, DIVMOD 168, CTRL 76, CMP 25, ADDSUB 14, MUL 8 |
 | router weights | 720 (16 × 45) |
 
+**Under the plan, now unconditional (2026-12-19, branch `proof/mixed-premise-h`).** `w8mx-moe-check-plan` was
+conditional on premise (H): every residual lane below float32 max / 4. (H) is now proven for `d9005919`:
+`ph-mixed-moe-d9005919`, and `check_moe --kind mixed-plan --premise-h` = `w8mx-moe-check-plan-h`, which proves the
+two DIV/MOD island lemmas in the same run. Every lane is ≤ 6.34·10^29, MOD_lo reads ≤ 65,535 and AXN_lo reads
+≤ 2.25·10^15. The interval analysis is skip-aware, so it covers the routed evaluation (non-routed experts' outputs
+0) as well as the dense one. Details: `LLMVM_MIXED.md` §5.10.
+
 ## 6. What remains
 
 1. A lane crossing an fd-0 read (keyboard request plus frame line) on the network. On CPU that is about
