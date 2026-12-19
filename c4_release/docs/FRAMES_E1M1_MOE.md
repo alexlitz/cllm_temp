@@ -266,6 +266,8 @@ steps from step 150M to frame 25.
 | corpus 1,096 (4 shards) | **1,096/1,096** (4 shards PROVEN; 2,819,436 tokens) | **1,096/1,096** (4 shards PROVEN) |
 | io05b tool sets asm + tool + argv (per-token evaluator, routed, eviction) | **6/6** (293,551 tokens; stdout == reference and gcc) | **6/6** (293,551 tokens) |
 
+The mixed MoE variant's gates (under the dtype plan) are in `LLMVM_MIXED.md` §5.8.
+
 ## 5. ONNX export (`onnx_export.py`)
 
 The frame network is written as a standard ONNX graph (opset 17, float64 for fp64 builds). It takes
@@ -292,6 +294,28 @@ skipped and counted. The KV-cache / eviction path is not part of the ONNX graph.
 
 Not done: ONNX of the MoE routing itself, i.e. a data-dependent top-1 expert (If/Gather). Its
 all-cells equivalent is the graph above. Also not done: an ONNX decoder with a KV cache.
+
+### 4.5 MoE variant of llmvm-mixed, under its dtype plan (wave 8, 2026-12-19)
+
+*[draft — AI-written, pending review]* Branch `wave8-mixed-obq-moe`. Details and records: `LLMVM_MIXED.md` §5.8.
+`moe_spec` applied to the mixed Doom build `1b63ba67` gives the MoE build **`d9005919`** (opt-in; `1b63ba67`
+unchanged). Two changes to the tooling:
+
+- **Depth-keeping fallback in `moe_spec`.** Routing every expert cell would make mixed 46 sublayers deep instead
+  of 44: two DIVMOD cells sit in sublayer 5, before the OPC lanes are ready. Only in that case, the expert cells that
+  the base build schedules no later than the OPC-ready sublayer stay shared (73 cells: 68 BIT, 3 MUL, 2 DIVMOD).
+  The fp64 / fp32 MoE builds never reach the fallback and keep `68fc2cb9` / `3adb06f6` (checked; the fp32 check
+  re-ran PROVEN, `w8mx-moe-check-fp32-regress`).
+- **Routing under the plan.** `core.Compiled(plan=...)` used to reject MoE specs. Now each plan pack (fp64, fp32)
+  gets per-route unit masks. The router is evaluated on the float64 residual. `core.Runner` and
+  `BatchRunner` / `EvictBatchRunner` evaluate every unit and set the other experts' outputs to 0 (the same "routed"
+  semantics as `core.Runner` on fp64/fp32).
+
+| | mixed MoE `d9005919` |
+|---|---|
+| MoE layers / depth | 16 / 44 (0 cells re-placed) |
+| step cells: shared / experts | 411 / BIT 371, DIVMOD 168, CTRL 76, CMP 25, ADDSUB 14, MUL 8 |
+| router weights | 720 (16 × 45) |
 
 ## 6. What remains
 

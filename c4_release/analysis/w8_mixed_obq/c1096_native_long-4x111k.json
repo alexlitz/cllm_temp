@@ -1,0 +1,87 @@
+{
+ "kind": "mixed-plan",
+ "variant": "doom",
+ "export": {
+  "nodes": 2217,
+  "initializers": 821,
+  "op_types": [
+   "Add",
+   "ArgMax",
+   "Cast",
+   "Concat",
+   "Div",
+   "Exp",
+   "Gather",
+   "GreaterOrEqual",
+   "Identity",
+   "MatMul",
+   "Max",
+   "Min",
+   "Mod",
+   "Mul",
+   "Neg",
+   "ReduceMax",
+   "ReduceSum",
+   "Relu",
+   "Sigmoid",
+   "Sub",
+   "Transpose",
+   "Unsqueeze",
+   "Where"
+  ],
+  "bytes": 33880060,
+  "sparse_moved": 320,
+  "sparse_bytes": 266165,
+  "fingerprint": "1b63ba6770c464a7",
+  "kind": "mixed-plan",
+  "variant": "doom",
+  "export_s": 0.4
+ },
+ "exe": "/tmp/w8mx_q_long-4x111k/c4onnx_84a5ae64dc5c",
+ "select": true,
+ "corpus": "1096",
+ "every": 40,
+ "shard": "0/1",
+ "rows": {
+  "100728": {
+   "tokens": 111476,
+   "prompt": 379,
+   "s": 1051.32,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 379
+  },
+  "100732": {
+   "tokens": 111476,
+   "prompt": 379,
+   "s": 1074.33,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 379
+  },
+  "100737": {
+   "tokens": 111476,
+   "prompt": 379,
+   "s": 1090.06,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 379
+  },
+  "100745": {
+   "tokens": 111476,
+   "prompt": 379,
+   "s": 1100.72,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 379
+  }
+ },
+ "passed": 4,
+ "failed": 0,
+ "skipped_long": 0,
+ "tokens_checked": 445904
+}

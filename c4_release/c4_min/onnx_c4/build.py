@@ -71,10 +71,15 @@ def export_model(kind: str, variant: str, path: Path, dense_path: Path | None = 
     import onnx
     from c4_min.minparam_frames import onnx_export as OX
     if variant == "neural":          # the neural-stdout I/O build (</think> BYTE <think> output)
-        from c4_min.minparam_frames import fp32, fp64
-        M = fp64 if kind == "fp64" else fp32
-        spec = M.build(io="neural", signed_divmod=True, unbounded=True)
-        net = spec.compile()
+        from c4_min.minparam_frames import fp32, fp64, mixed
+        if kind in ("mixed", "mixed-plan"):      # llmvm-mixed (docs/LLMVM_MIXED.md)
+            spec = mixed.build(io="neural", signed_divmod=True, unbounded=True)
+            net = mixed.compile_plan(spec) if kind == "mixed-plan" else spec.compile()
+        else:
+            assert kind in ("fp32", "fp64"), kind
+            M = fp64 if kind == "fp64" else fp32
+            spec = M.build(io="neural", signed_divmod=True, unbounded=True)
+            net = spec.compile()
     else:
         from c4_min.minparam_frames.batch_u_check import get
         spec, net = get(kind, variant)
