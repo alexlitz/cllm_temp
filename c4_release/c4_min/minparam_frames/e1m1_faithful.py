@@ -233,7 +233,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
     V.on_frame = on_frame
     res = V.run(chunk, max_tokens=max_tokens, frames=frames, ckpt_every=ckpt_every)
     frs = V.S["frames"]
-    gaps = [b["seg_wall_s"] - a["seg_wall_s"] for a, b in zip(frs, frs[1:])]
+    gaps = [b["wall_s"] - a["wall_s"] for a, b in zip(frs, frs[1:])]   # cumulative wall: valid across resumes
     tok_gaps = [b["tokens"] - a["tokens"] for a, b in zip(frs, frs[1:])]
     res.update(event="end", kind=kind, fingerprint=fpr[:16], translation_sha256=prog["translation_sha256"],
                image_sha256=prog["image"]["sha256"], compact=compact, planar=planar, keys=str(keys),
