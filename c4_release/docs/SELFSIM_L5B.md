@@ -489,8 +489,11 @@ real network's stream.
 | fp64 R | fp64u | addsi | 253,230,602 | **246/246** | 1,286 s | 196,990 | `w8rt-l5b-fp64R-addsi` PASS |
 | fp64 R | fp64u | cnt5 | 646,922,887 (== S4 count) | **771/771** | 3,204 s | 201,934 | `w8rt-l5b-fp64R-cnt5` PASS |
 | fp32 R | fp32u | imm2 | 103,609,622 (== S3 count) | **71/71** | 4,053 s | 25,562 | `w8rt-l5b-fp32R-imm2` PASS |
-| fp32 R | fp32u | addsi | FP32ADDSI |
+| fp32 R | fp32u | addsi | 307,544,227 (== S3 count) | **246/246** | 11,761 s | 26,150 | `w8rt-l5b-fp32R-addsi` PASS |
+| mixed R | mixpu (§6: llmvm-mixed's frame weights under its dtype plan) | imm2 | 107,300,813 (== S3 count) | **71/71** | 2,499 s | 42,942 | `w8rt-l5b-mixedR-imm2` PASS |
+| mixed R | mixpu | addsi | **pending** (`w8rt-l5b-mixedR-addsi`, 293,423,233 steps, ~2 h *derived*) | | | | |
+| mixed R | mixpu | cnt5 | **pending** (`w8rt-l5b-mixedR-cnt5`, 732,816,781 steps, ~4.7 h *derived*) | | | | |
 | fp32 R | fp32u | cnt5 | **not run**: 791,966,516 steps at the measured 25,562 steps/s ≈ 31,000 s ≈ 8.6 h (*derived*), over the ~8 h budget | | | | — |
 
-3 verifier workers + the draft process, CPU, shared box. Peak RSS ≈ 0.6 GB per worker. mixed R was not run as
-an outer machine for L5b: no frame form of llmvm-mixed is emulated by this program.
+3 verifier workers + the draft process, CPU, shared box. Peak RSS ≈ 0.6 GB per worker. mixed R runs the §6 program
+(kind `mixpu`), so it too evaluates its own model's frame-form weights.

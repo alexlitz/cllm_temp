@@ -78,7 +78,7 @@ frame network. 0.5B column: `SELFHOST_05B_LEVELS.md` (branch `feat/selfhost-05b-
 | **L4** no host compiler after the seed | **PASS** [^l4r] | **PASS** 3/3 [^l4r32] | **PASS** 3/3 (C2 compiles one-liner / if-else / loop, exits 42 / 10 / 45) [^hf] | **PASS** 3/3, exits 42 / 10 / 45 [^hf] |
 | **L5a** mechanism-form self-simulation, depth 1 | **PASS** 10 programs [^l5a] | **PASS** 8 programs [^l5a] | — not built [^l5a] | — not built |
 | **L5a** depth 2 | — not run [^l5a] | — | — | — |
-| **L5b** literal float forward | **PASS** (wave 8): imm2, addsi, cnt5. The fp64 package, every step verified by its own lanes, runs the L5b program over llmvm-fp64's **frame-form** weights; inner tokens == the real stream. A literal forward of the R step itself is not built (`SELFSIM_L5B.md` §6) | **PASS** (wave 8): imm2; addsi FP32ADDSI_SH; cnt5 not run (*derived* 8.6 h) (`SELFSIM_L5B.md` §6) | **PASS** fp64 on fp64, targets imm2 + addsi [^l5b] | **PASS** fp32 (unbounded build) on itself, imm2 + addsi [^l5b] |
+| **L5b** literal float forward | **PASS** (wave 8): imm2, addsi, cnt5. The fp64 package, every step verified by its own lanes, runs the L5b program over llmvm-fp64's **frame-form** weights; inner tokens == the real stream. A literal forward of the R step itself is not built (`SELFSIM_L5B.md` §7) | **PASS** (wave 8): imm2; addsi; cnt5 not run (*derived* 8.6 h) (`SELFSIM_L5B.md` §7) | **PASS** fp64 on fp64, targets imm2 + addsi [^l5b] | **PASS** fp32 (unbounded build) on itself, imm2 + addsi [^l5b] |
 
 [^l1r]: `levels.py l1` (`results/fp64_l1_local.json`, `fp32_l1_local.json`): C0 (the shipped
     `system_prompt.json`) on the shipped package datapath, every step verified by
