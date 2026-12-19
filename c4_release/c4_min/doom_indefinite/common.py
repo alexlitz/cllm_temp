@@ -49,6 +49,18 @@ IMG = os.path.join(REPO, "analysis", "browser_webgpu", "web",
 REF_JSON = os.path.join(REPO, "analysis", "browser_doom",
                         "doom_interactive_level32_ref.json")
 WAD_DIR = os.path.join(REPO, "analysis", "browser_webgpu", "web")
+# Opt-in (wave 8): C4_DOOM_IMG / C4_DOOM_REF_JSON select another image with the same interface,
+# e.g. the faithful image analysis/doom_fidelity/doom_fidelity.c4img (b0737433...) with its
+# reference results/fidelity_script26_ref.json (frames keyed "k").  Unset = unchanged defaults.
+IMG = os.environ.get("C4_DOOM_IMG", IMG)
+REF_JSON = os.environ.get("C4_DOOM_REF_JSON", REF_JSON)
+
+
+def ref_frames(path=None):
+    """{frame index: sha256} of a reference json (keys "frame" or "k")."""
+    import json
+    fr = json.load(open(path or REF_JSON))["frames"]
+    return {int(f["frame"] if "frame" in f else f["k"]): f["sha256"] for f in fr}
 
 MASK = 0xFFFFFFFF
 READ, PRTF, PUTCHAR = 31, 33, 65
@@ -64,10 +76,28 @@ DEFAULT_INPUT = {
 SCRIPT_PERIOD = 26
 
 
+def _load_keys(path):
+    """analysis/doom_fidelity/results/keys_*.bin: repeated (u32 batch, u32 len, bytes); a missing
+    batch is ff 00 (as e1m1_faithful.load_keys / refvm_dump's KeyHost)."""
+    b = open(path, "rb").read()
+    i, d = 0, {}
+    while i < len(b):
+        k, n = struct.unpack_from("<II", b, i)
+        i += 8
+        d[k] = bytes(b[i:i + n])
+        i += n
+    return d
+
+
+_KEYS = _load_keys(os.environ["C4_DOOM_KEYS"]) if os.environ.get("C4_DOOM_KEYS") else None
+
+
 def batch_for_frame(k, loop_script=True):
     """Input bytes appended to fd 0 before frame k.  Frames 0..25 are exactly
     the committed reference's script; with ``loop_script`` the same 26-frame
     key pattern repeats for later frames (so long runs keep getting input)."""
+    if _KEYS is not None:          # opt-in C4_DOOM_KEYS: a recorded key file, batch k verbatim
+        return _KEYS.get(k, b"\xff\x00")
     kk = k % SCRIPT_PERIOD if (loop_script or k < SCRIPT_PERIOD) else -1
     out = bytearray()
     for ty, key in DEFAULT_INPUT.get(kk, []):
