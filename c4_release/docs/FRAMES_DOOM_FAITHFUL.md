@@ -371,10 +371,14 @@ frames 0–110 are now verified with no host-chosen state at all.
 
 Still ~0.009–0.010 verified fps (~90–120 s per frame): a verification rate, not realtime.
 
-**mixed-plan build `1b63ba67`, unseeded boot (running).** The first attempt (cuda:1, chunk 2.1M rows, 08:02–08:26)
-stopped with a CUDA out-of-memory error at 5,071,638,040 tokens (peak 21.2 GiB, cache 4.1M rows; the boot's cache
-reaches 4.7M rows by frame 0, against 3.05M in the seeded runs): every token up to there was exact (`bad: null`), but it is
-not a result. Re-run with `--chunk 1000000`: peak 10.5 GiB; result to be added.
+**mixed-plan build `1b63ba67` (`--kind mixed-plan`), unseeded boot through frames 0–1.** The first attempt (cuda:1,
+chunk 2.1M rows, 08:02–08:26) stopped with a CUDA out-of-memory error at 5,071,638,040 tokens (peak 21.2 GiB, cache
+4.1M rows; the boot's cache reaches 4.7M rows by frame 0, against 3.05M in the seeded runs). Every token up to there
+was exact (`bad: null`), but it is not a result (`e1m1_boot_mixedplan_attempt1_oom_log.jsonl`). Re-run from the start
+with `--chunk 1000000` (the chunk only sets how many rows are evaluated per pass; tokens and checks are the same):
+**8,720,694,990 tokens exact from step 0, frames 0–1 == refvm (== native)**, frame 0 at token 8,173,612,090, 1,731
+requests / 1,866,763 input rows, stream hash `ed9c5703…` **== the fp64 boot run of §3.8**; decode 2,656 s (GPU 2,419 /
+host 218 / draft 17) + 88 s prefill, peak GPU memory 10.5 GiB, live cache 4,722,045 rows (`e1m1_boot_mixedplan_gpu.json`).
 
 GPU wall for §3.9: 4.0 h on cuda:0 and 3.7 h on cuda:1 (concurrent), plus the mixed attempts (above).
 
