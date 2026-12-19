@@ -1,0 +1,32 @@
+{
+ "kind": "mixpu",
+ "target": "imm2",
+ "target_program": [
+  [
+   "IMM",
+   7
+  ],
+  [
+   "HALT",
+   0
+  ]
+ ],
+ "target_steps": 2,
+ "inner_prompt_tokens": 53,
+ "inner_emitted_expected": 71,
+ "outer_instructions": 62822,
+ "outer_prompt_tokens": 502613,
+ "refvm_vs_python_reference": {
+  "steps": 300000,
+  "equal": true
+ },
+ "outer_steps": 107300813,
+ "outer_status": "halted",
+ "outer_exit": 71,
+ "outer_tokens": 3755528456,
+ "inner_forwards": 123,
+ "emulated_equal": true,
+ "refvm_wall_s": 0.6,
+ "outer_steps_per_inner_token": 872364.3,
+ "source_sha256": "be37b324626c246dc3c46f2b934ae78a7793e7ea0b1697576169579c220f9524"
+}
