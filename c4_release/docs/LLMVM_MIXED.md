@@ -351,6 +351,56 @@ fingerprint changed.
 The soft-float library needed nothing new. The plan uses binary64↔binary32 conversion, binary32
 add/mul/div/compare and the named exp32, and all of these were already gated (`SELFSIM_L5B.md` §1.2).
 
+### 5.8 MoE variant `d9005919`, under the dtype plan (wave 8, 2026-12-19)
+
+*[draft — AI-written, pending review]* Branch `wave8-mixed-obq-moe` (off `minflop-canonical` b592f825b). Construction:
+`FRAMES_E1M1_MOE.md` §4.5 (moe_spec of `1b63ba67`, depth 44 kept by the opt-in fallback; 16 MoE layers, 720 router
+weights). Every gate below ran the **routed** evaluation under the plan (fp32 cells in float32, router on the
+float64 residual). Queue records `w8mx-moe-*`; result files `analysis/w8_mixed_obq/moe/`. Queue cwd: frozen worktree
+`/home/alexlitz/c4_wt/w8-mixed-obq-q2` (commit 9502b52da).
+
+| item | result |
+|---|---|
+| corpus 1,096, EvictBatchRunner routed, drafts honest + flip97 | **1,096/1,096** (`w8mx-moe-c1096-{0..3}of4`, 274 each; 2,819,436 tokens) |
+| battery / negative-divisor battery | **1,334/1,334** (235,344 tokens, `w8mx-moe-battery`); **308/308** (54,208 tokens, `w8mx-moe-negdiv`) |
+| corpus88 from row 2^31 + 5 (unbounded positions + eviction) | **88/88** (130,218 tokens, `w8mx-moe-c88-row2147483653`) |
+| EvictBatchRunner (routed) == core.Runner (routed), bit-identical residuals, drafts honest / flip97 / empty | **88/88** (`w8mx-moe-batchu-c88-{0..3}of4`) |
+| tool-mode I/O sets asm + tool + argv, per-token routed evaluator with eviction | **6/6** (293,551 tokens, stdout == reference and gcc; `w8mx-moe-iosets-tool`) |
+| `check_moe --kind mixed-plan` (EXH, the real weights) | **PROVEN** `w8mx-moe-check-plan`, conditional, see below |
+| `check_moe --kind mixed` (the all-fp64 evaluation of the same build) | **PROVEN** `w8mx-moe-check-allfp64`: S, G (720 cases), R (25,285 (op, cell) pairs dead), F (lane bound 9.8·10^40) |
+| step core on the MoE build (`check_alu --kind mixed --doom --moe`), the r4 split | under the plan: `w8mx-moe-stepcore-plan-nodiv` **PROVEN** (39 opcodes, negative controls refuted, 1,379 s) + `w8mx-moe-stepcore-plan-div-{ffft,tf,tt}` **PROVEN**; all fp64: `w8mx-moe-stepcore-allfp64-nomod` **PROVEN** (39 opcodes, negative controls refuted, 1,904 s) + `w8mx-moe-stepcore-allfp64-mod-{ffft,tf,tt}` **PROVEN** (no goal near the 7,200 s wall: the longest DIV/MOD part took 1,051 s) |
+
+"Routed equal to dense": the dense (all-cells) plan evaluation of `1b63ba67` passes the same corpus, battery, negdiv
+and I/O sets (§5.5); the routed MoE evaluation gives the same tokens (every token == the reference in both). The MoE
+build has the same cells in the same sublayers as `1b63ba67` (0 cells re-placed), so its all-cells evaluation is the
+base network; the step-core proofs above were nevertheless run on the MoE spec itself.
+
+**What `w8mx-moe-check-plan` proves, and its premise.** S (same cells, embedding, unembedding, depth), G (router
+top-1 = family(op) exactly, margin ≥ ½, for 44 opcodes + none × 16 layers) and R (every step cell skipped by routing
+is dead at its opcode, 25,285 (op, cell) pairs) as for fp64/fp32. New for the plan:
+* **P1**: 1,797 (op, fp32 cell) pairs are skipped cells whose deadness rests on "output exactly 0 at this opcode".
+  Each one is exactly 0 in float32 too: its OPC weights and bias are float32 numbers, and the float32 affine read at
+  the one-hot e_o is 0 (≤ 0 for relu). Checked.
+* **P2, finiteness under the plan**: the interval analysis was made plan-aware. fp32 cells use the float32
+  epsilon, the exact-integer range 2^24 and the round range 2^22 with C = 1.5·2^23; every lane they read is cast to
+  float32; the fp32 pack's output sum is inflated at float32. It bounds every fp32 read **except 4 reads of 2 lanes
+  downstream of the DIV/MOD islands** (`AXN_lo`, `MOD_lo`, interval 4.9·10^40; their true values are 16-bit halves,
+  but plain intervals cannot relate the remainder to the quotient).
+* So the claim is **conditional on (H)**: every residual lane stays below float32 max / 4. (H) is the plan
+  evaluation's own standing premise (§5.6, "an argument, not a proof"). It is **not proven** here, for the dense
+  plan network or for the MoE variant. The all-fp64 evaluation's check (`-allfp64`) needs no such premise.
+
+## 5.9 Checklist items 7–9 on mixed F (wave 8, 2026-12-19)
+
+*[draft — AI-written, pending review]* Same branch. The fp32/fp64 tooling, kind `mixed-plan`. Details:
+`CHECKLIST_ONNX_BUNDLER_QUINE.md` §10. Summary:
+* **C4-C ONNX runtime** (`c4onnx.c` now holds binary32 and binary64 tensors in one graph, with Cast between them):
+  native gcc `-m32`, corpus 1,096 @NATIVE@. On the reference c4 VM: @REFVM@.
+* **Bundlers** (Python and C4 C): @BUNDLES@.
+* **Quine** (`quine.c` 968,180 B, `d9e8e1ab…`, holding the mixed neural-I/O unbounded signed build `e9fdcdd8`):
+  native and reference-VM output == source; printed by the frame network on GPU under the plan: **864,540,426
+  tokens == reference, output == source**, 1,696 s.
+
 ## 6. FEATURE_MATRIX text (applied 2026-12-18 on branch `mixed-precision-evaluator`)
 
 - "mixed R" (runtime package): corpus **1,096/1,096** (`rmixed-corpus1096-*of4`); plain loop 73–77 steps/s

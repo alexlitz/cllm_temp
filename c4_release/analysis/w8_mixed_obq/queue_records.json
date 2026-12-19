@@ -1,5 +1,13 @@
 [
  {
+  "id": "w8mx-bundlers-all-2of8",
+  "state": "done",
+  "verdict": "PROVEN",
+  "wall_s": 990.7,
+  "finished": "2026-12-19 12:43:39",
+  "result": "PROOF_RESULT: PROVEN bundlers mixed-plan doom: 137/137 bundled programs: C4-C bundler output == Python bundler byte for byte, bundle tokens == reference, exit == reference"
+ },
+ {
   "id": "w8mx-c4onnx-binary32-control",
   "state": "done",
   "verdict": "PROVEN",
@@ -46,6 +54,14 @@
   "wall_s": 2672.6,
   "finished": "2026-12-19 12:13:42",
   "result": "PROOF_RESULT: PROVEN C4-C ONNX runtime (native gcc -m32) mixed-plan doom 1b63ba67: corpus 1096 every 40 shard 0/1: 1/1 programs every emitted token == reference (180776 tokens; 0 skipped > 10000000)"
+ },
+ {
+  "id": "w8mx-c4onnx-native-long-4x111k",
+  "state": "done",
+  "verdict": "PROVEN",
+  "wall_s": 4322.2,
+  "finished": "2026-12-19 12:41:31",
+  "result": "PROOF_RESULT: PROVEN C4-C ONNX runtime (native gcc -m32) mixed-plan doom 1b63ba67: corpus 1096 every 40 shard 0/1: 4/4 programs every emitted token == reference (445904 tokens; 0 skipped > 10000000)"
  },
  {
   "id": "w8mx-c4onnx-regress-05b-every100",
@@ -176,6 +192,14 @@
   "result": "PROOF_RESULT: PROVEN MoE Doom mixed-plan d9005919 (base 1b63ba67): same cells (0 expert cells re-placed, depth 44); router exact top-1 = family(op) for 44+1 opcodes x 16 MoE layers (720 cases, margin >= 1/2); every skipped cell dead at its opcode (25285 (op, cell) pairs); all lanes finite (bound 9.82e+40); under the dtype plan: 1797 (op, fp32 cell) zero-at pairs exactly 0 in float32 GIVEN (H) every residual lane stays below float32 max / 4 (the plan's standing premise; plain intervals bound every fp32 read except 4 reads of 2 lanes downstream of the DIV/MOD islands, e.g. ['AXN_lo', 'MOD_lo'], "
  },
  {
+  "id": "w8mx-moe-iosets-tool",
+  "state": "done",
+  "verdict": "PROVEN",
+  "wall_s": 2746.5,
+  "finished": "2026-12-19 12:37:16",
+  "result": "PROOF_RESULT: PROVEN mixed-plan frames Doom variant MoE unbounded evict, I/O tool asm/tool/argv (fast evaluator, build d9005919): 6/6 programs pass, every token equal to the 0.5B I/O reference stream, stdout vs reference and gcc; 293551 tokens"
+ },
+ {
   "id": "w8mx-moe-negdiv",
   "state": "done",
   "verdict": "PROVEN",
@@ -208,6 +232,14 @@
   "result": "PROOF_RESULT: PROVEN PART: DIV/MOD restricted to operand-sign cases TT (T = negative); claim split per sub-domain; mixed signed-DIV/MOD build Doom variant (fetch24+ext_io, tool, unbounded) MoE d9005919 step core: 1 opcodes (MOD) equal the reference step for all 32-bit inputs; next-frame byte cells exact; float evaluation exact on live cells (no round ties, gates integral)"
  },
  {
+  "id": "w8mx-moe-stepcore-allfp64-nomod",
+  "state": "done",
+  "verdict": "PROVEN",
+  "wall_s": 1904.1,
+  "finished": "2026-12-19 12:27:08",
+  "result": "PROOF_RESULT: PROVEN mixed signed-DIV/MOD build Doom variant (fetch24+ext_io, tool, unbounded) MoE d9005919 step core: 39 opcodes (LEA,IMM,JMP,JSR,BZ,BNZ,ENT,ADJ,LEV,LI,SI,PSH,OR,XOR,AND,EQ,NE,LT,GT,LE,GE,SHL,SHR,ADD,SUB,MUL,DIV,HALT,NOP,LC,SC,PRTF,READ,OPEN,CLOS,LSEEK,FSTAT,GETCHAR,PUTCHAR) equal the reference step for all 32-bit inputs; next-frame byte cells exact; float evaluation exact on live cells (no round ties, gates integral); negative controls refuted: ADD-as-SUB,PSH-no-store,LT-unsigned,JSR-ret-pc"
+ },
+ {
   "id": "w8mx-moe-stepcore-plan-div-ffft",
   "state": "done",
   "verdict": "PROVEN",
@@ -230,6 +262,14 @@
   "wall_s": 15.4,
   "finished": "2026-12-19 12:11:34",
   "result": "PROOF_RESULT: PROVEN PART: DIV/MOD restricted to operand-sign cases TT (T = negative); claim split per sub-domain; mixed signed-DIV/MOD build Doom variant (fetch24+ext_io, tool, unbounded) MoE d9005919 step core: 1 opcodes (DIV) equal the reference step for all 32-bit inputs; next-frame byte cells exact; float evaluation exact on live cells (no round ties, gates integral); under the mixed dtype plan (mixed.cell_plan: fp32 cells exact at mant 24, any summation order; round range 2^22; fp64 islands/attention at mant 53)"
+ },
+ {
+  "id": "w8mx-moe-stepcore-plan-nodiv",
+  "state": "done",
+  "verdict": "PROVEN",
+  "wall_s": 1378.7,
+  "finished": "2026-12-19 12:34:33",
+  "result": "PROOF_RESULT: PROVEN mixed signed-DIV/MOD build Doom variant (fetch24+ext_io, tool, unbounded) MoE d9005919 step core: 39 opcodes (LEA,IMM,JMP,JSR,BZ,BNZ,ENT,ADJ,LEV,LI,SI,PSH,OR,XOR,AND,EQ,NE,LT,GT,LE,GE,SHL,SHR,ADD,SUB,MUL,MOD,HALT,NOP,LC,SC,PRTF,READ,OPEN,CLOS,LSEEK,FSTAT,GETCHAR,PUTCHAR) equal the reference step for all 32-bit inputs; next-frame byte cells exact; float evaluation exact on live cells (no round ties, gates integral); under the mixed dtype plan (mixed.cell_plan: fp32 cells exact at mant 24, any summation order; round range 2^22; fp64 islands/attention at mant 53); negative co"
  },
  {
   "id": "w8mx-quine-gpu-full",
@@ -256,39 +296,39 @@
   "result": "PROOF_RESULT: PROVEN quine refvm: {'mode': 'refvm', 'source': '/tmp/w8mx_q_qr/quine.c', 'source_bytes': 968180, 'sha256': 'd9e8e1ab4efdc3cecf573c1c0a7b1a544b046856ff9cfe930102ee1ceeebdaec', 'T_bytes': 90567, 'P_bytes': 265579, 'onnx_bytes': 262967, 'fingerprint': 'e9fdcdd8c64410d1', 'printer_instructions': 322, 'data_rows': 356154, 'output_equals_source': True, 'out_bytes': 968180, 'n_code': 31019, 'vm_s': 19.1, 's': 21.6}"
  },
  {
+  "id": "w8mx-bundlers-all-0of8",
+  "state": "running",
+  "verdict": null,
+  "wall_s": null,
+  "finished": null,
+  "result": ""
+ },
+ {
+  "id": "w8mx-bundlers-all-1of8",
+  "state": "running",
+  "verdict": null,
+  "wall_s": null,
+  "finished": null,
+  "result": ""
+ },
+ {
+  "id": "w8mx-bundlers-all-5of8",
+  "state": "running",
+  "verdict": null,
+  "wall_s": null,
+  "finished": null,
+  "result": ""
+ },
+ {
+  "id": "w8mx-bundlers-all-7of8",
+  "state": "running",
+  "verdict": null,
+  "wall_s": null,
+  "finished": null,
+  "result": ""
+ },
+ {
   "id": "w8mx-c4onnx-native-long-100734",
-  "state": "running",
-  "verdict": null,
-  "wall_s": null,
-  "finished": null,
-  "result": ""
- },
- {
-  "id": "w8mx-c4onnx-native-long-4x111k",
-  "state": "running",
-  "verdict": null,
-  "wall_s": null,
-  "finished": null,
-  "result": ""
- },
- {
-  "id": "w8mx-moe-iosets-tool",
-  "state": "running",
-  "verdict": null,
-  "wall_s": null,
-  "finished": null,
-  "result": ""
- },
- {
-  "id": "w8mx-moe-stepcore-allfp64-nomod",
-  "state": "running",
-  "verdict": null,
-  "wall_s": null,
-  "finished": null,
-  "result": ""
- },
- {
-  "id": "w8mx-moe-stepcore-plan-nodiv",
   "state": "running",
   "verdict": null,
   "wall_s": null,
@@ -298,30 +338,6 @@
  {
   "id": "w8mx-quine-cmodel-reduced",
   "state": "running",
-  "verdict": null,
-  "wall_s": null,
-  "finished": null,
-  "result": ""
- },
- {
-  "id": "w8mx-bundlers-all-0of8",
-  "state": "pending",
-  "verdict": null,
-  "wall_s": null,
-  "finished": null,
-  "result": ""
- },
- {
-  "id": "w8mx-bundlers-all-1of8",
-  "state": "pending",
-  "verdict": null,
-  "wall_s": null,
-  "finished": null,
-  "result": ""
- },
- {
-  "id": "w8mx-bundlers-all-2of8",
-  "state": "pending",
   "verdict": null,
   "wall_s": null,
   "finished": null,
@@ -344,23 +360,7 @@
   "result": ""
  },
  {
-  "id": "w8mx-bundlers-all-5of8",
-  "state": "pending",
-  "verdict": null,
-  "wall_s": null,
-  "finished": null,
-  "result": ""
- },
- {
   "id": "w8mx-bundlers-all-6of8",
-  "state": "pending",
-  "verdict": null,
-  "wall_s": null,
-  "finished": null,
-  "result": ""
- },
- {
-  "id": "w8mx-bundlers-all-7of8",
   "state": "pending",
   "verdict": null,
   "wall_s": null,
