@@ -79,7 +79,7 @@ def main():
         print(f"PROOF_RESULT: INCONCLUSIVE e1m1_verify exited {p.returncode}")
         return 3
     r = json.load(open(js))
-    want = {int(f["k"]): f["sha256"] for f in json.load(open(a.ref))["frames"]}
+    want = {int(f["k"] if "k" in f else f["frame"]): f["sha256"] for f in json.load(open(a.ref))["frames"]}
     fr = r["frames"]
     eq = [f["frame"] for f in fr if want.get(f["frame"]) == f["sha256"]]
     noref = [f["frame"] for f in fr if f["frame"] not in want]
