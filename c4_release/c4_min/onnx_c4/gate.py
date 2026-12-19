@@ -61,7 +61,7 @@ def ort_greedy(sess, prompt, n_max, nh):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", default="fp32", choices=["fp32", "fp64"])
+    ap.add_argument("--kind", default="fp32", choices=["fp32", "fp64", "mixed-plan"])
     ap.add_argument("--variant", default="doom", choices=["doom", "base"])
     ap.add_argument("--corpus", default="1096")
     ap.add_argument("--every", type=int, default=40)

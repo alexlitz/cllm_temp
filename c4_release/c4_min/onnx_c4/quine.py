@@ -115,7 +115,7 @@ def build(out: Path, model: Path | None = None, kind: str = "fp32"):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--kind", default="fp32", choices=["fp32", "fp64"])
+    ap.add_argument("--kind", default="fp32", choices=["fp32", "fp64", "mixed-plan"])
     a = ap.parse_args()
     info, code, data = build(a.out, kind=a.kind)
     print(info)
