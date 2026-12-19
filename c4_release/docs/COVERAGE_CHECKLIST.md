@@ -184,11 +184,12 @@ cites its record in FEATURE_MATRIX. The 2026-12-17 text of this section is in gi
    - [x] 0.5B PROVEN exact (v2), v5 10M-token runs; F U1–U5 PROVEN, `hz-int64-horizons` PROVEN; Doom title
      boot→HALT on fp64 F and fp32 F on GPU (3,568,231,241 tokens each); L2 1,049,360,306 tokens; L5b runs to
      27.7·10^9 outer tokens.
-   - [ ] 0.5B v5i-tool Doom boot: **running** (run 4, 20,419,173 tokens exact at 12-18 08:51; first WAD read at
-     ~25.5M positions; rebasing opt-in).
-   - [ ] CPU re-runs of the frame Doom title and L2 (independent checks of the GPU results): **running**
-     (`~/c4_runs/frames_doom/`, `~/c4_runs/selfhost_rerun/`).
-   - [ ] mixed F: no run past 10M tokens.
+   - [x] 0.5B v5i-tool Doom boot: **stopped by owner decision** 2026-12-18 17:44 at 756,742 steps / 26,485,971
+     emitted tokens exact (WAD opened, no WAD read reached; one opt-in rebase), `REBUILD_05B_V5_UNBOUNDED.md` §12.6.
+     *[draft — AI-written, pending review; updated 2026-12-19 consistency pass]*
+   - [x] CPU re-runs of the frame Doom title and L2: **stopped by owner decision**; not results (the GPU runs stand).
+   - [x] mixed F long runs under the dtype plan on `1b63ba67`: Doom title boot→HALT 3,568,231,241 tokens; E1M1 walk_7
+     41,712,875,400 tokens (`LLMVM_MIXED.md` §5.5, §5.7).
 7. **ONNX runtime written in C4 C**
    - [x] fp64 F, fp32 F 1,096/1,096 every emitted token (native gcc build of `c4onnx.c`; fp64 shard 2 closed
      by `close-c4onnx-fp64-sel-c1096-{2of4-short,100734}`).
