@@ -21,13 +21,13 @@ In every self-run the inner (simulated) network and the outer machine are the sa
 
 ## 0. Status
 
-| stage | fp64 on fp64 | fp32u on fp32u |
-|---|---|---|
-| S1 soft float, native gates | **PASS** (§1.2) | **PASS** (§1.2) |
-| S0 named forward (hardware floats) == shipped evaluator, tokens, full corpus | **PASS** 1096/1096, 2,819,436 tokens | **PASS** 1096/1096 (fp32u and fp32 base) |
-| S2 forward in c4 C, soft == named, every sublayer residual of every row, full corpus | **PASS** 1096/1096 (the exact S4 program, e48331ea9) | **PASS** 1096/1096 (the exact S4 program, v3 3959916f1); fp32 base v2 also 1096/1096 |
-| S3 c4 program on the reference VM, emulated stream == real stream | **PASS** imm2, pshli, addsi, cnt5 | **PASS** imm2, pshli, addsi, cnt5 |
-| S4 the network on itself (GPU, every outer token checked) | **PASS imm2** (3.16G outer tokens, inner 71/71) and **addsi** (8.89G, inner 246/246); **cnt5 PASS on the fp64 unbounded build** (22,642,301,046 outer tokens == reference, inner 771/771, 5,950 s; `results/s4_fp64u_cnt5.json`, recorded by the coordinator 2026-12-18); cnt5 on the bounded build REFUTED at the 2^34 memory-age horizon (§5.2) | **PASS imm2** on the fp32 unbounded build (3,626,336,771 outer tokens == reference, inner 71/71 == the real network's stream, 2,208 s; `results/s4_fp32u_imm2.json`, recorded by the coordinator 2026-12-17 from the detached run) and **addsi** (10,764,047,946 outer tokens == reference, inner 246/246, 4,042 s; `results/s4_fp32u_addsi.json`) and **cnt5** (27,718,828,061 outer tokens == reference, inner 771/771, 6,527 s; `results/s4_fp32u_cnt5.json`, recorded by the coordinator 2026-12-18), §5 |
+| stage | fp64 on fp64 | fp32u on fp32u | mixpu on mixpu (llmvm-mixed, dtype plan, §6) |
+|---|---|---|---|
+| S1 soft float, native gates | **PASS** (§1.2) | **PASS** (§1.2) | **PASS** (§1.2; no new op needed) |
+| S0 named forward (hardware floats) == shipped evaluator, tokens, full corpus | **PASS** 1096/1096, 2,819,436 tokens | **PASS** 1096/1096 (fp32u and fp32 base) | **PASS** 1096/1096, 2,819,436 tokens |
+| S2 forward in c4 C, soft == named, every sublayer residual of every row, full corpus | **PASS** 1096/1096 (the exact S4 program, e48331ea9) | **PASS** 1096/1096 (the exact S4 program, v3 3959916f1); fp32 base v2 also 1096/1096 | **PASS** 1096/1096 |
+| S3 c4 program on the reference VM, emulated stream == real stream | **PASS** imm2, pshli, addsi, cnt5 | **PASS** imm2, pshli, addsi, cnt5 | **PASS** imm2, addsi, cnt5 |
+| S4 the network on itself (GPU, every outer token checked) | **PASS imm2** (3.16G outer tokens, inner 71/71) and **addsi** (8.89G, inner 246/246); **cnt5 PASS on the fp64 unbounded build** (22,642,301,046 outer tokens == reference, inner 771/771, 5,950 s; `results/s4_fp64u_cnt5.json`, recorded by the coordinator 2026-12-18); cnt5 on the bounded build REFUTED at the 2^34 memory-age horizon (§5.2) | **PASS imm2** on the fp32 unbounded build (3,626,336,771 outer tokens == reference, inner 71/71 == the real network's stream, 2,208 s; `results/s4_fp32u_imm2.json`, recorded by the coordinator 2026-12-17 from the detached run) and **addsi** (10,764,047,946 outer tokens == reference, inner 246/246, 4,042 s; `results/s4_fp32u_addsi.json`) and **cnt5** (27,718,828,061 outer tokens == reference, inner 771/771, 6,527 s; `results/s4_fp32u_cnt5.json`, recorded by the coordinator 2026-12-18), §5 | **PASS imm2** (3,755,528,456 outer tokens, inner 71/71), **addsi** (10,269,813,156, 246/246), **cnt5** (25,648,587,336, 771/771) on the unbounded build `13c24264` (§6.3) |
 
 ## 1. Soft-float library (shared; also used by the C4-C ONNX runtime work)
 
@@ -435,4 +435,23 @@ sha256 == the recorded S3 programs').
 
 ### 6.3 S4: the mixed network on itself (GPU, every outer token checked)
 
-S4_MIXPU_RESULTS
+`s4_gpu.py --kind mixpu`, cuda:1. The outer machine is `13c24264` under the plan, evaluated by `GpuFrameRunner2`
+with the fp32 cells in float32 and (D)+(Z) eviction plus the capped-head rule, as for fp32u. (The result
+files' `evaluator` string says "+ window prune"; that is a static label, and `pruned` = 0.) The draft is
+`refvm`. Every outer row's argmax was checked. The emulated network's tokens were read from the outer
+network's own verified MST frames.
+
+| run | program (source sha256) | outer tokens (all == reference) | outer steps | inner tokens == real stream | wall | outer tok/s | outer tokens / inner token | s / inner token |
+|---|---|---|---|---|---|---|---|---|
+| mixpu on mixpu, imm2 | `be37b324…` | 3,755,528,456 | 107,300,813 | **71 / 71** | 796 s | 4.72M | 30.5M | 6.47 |
+| mixpu on mixpu, addsi | `5267e3b8…` | 10,269,813,156 | 293,423,233 | **246 / 246** | 2,160 s | 4.75M | 30.4M | 6.39 |
+| mixpu on mixpu, cnt5 | `bed2cbb0…` | 25,648,587,336 | 732,816,781 | **771 / 771** | 5,291 s | 4.85M | 30.0M | 6.19 |
+
+All three are PROVEN (`pass: true`, `halted: true`, `first_bad: null`). Results:
+`results/s4_mixpu_{imm2,addsi,cnt5}.json`. Peak GPU memory was 8.4 GiB, and the live cache held ≤ 85,364 rows.
+cuda:0 was busy with another job; cuda:1 was this agent's only GPU process.
+
+Per inner token the mixed program takes ~15% more outer steps than fp64u (857K–872K vs 733K–757K). The
+extra steps come from the binary32 cast of the fp32 pack's input lanes and from the second set of unit and
+output lists. The wall per inner token is the lowest of the three builds (6.2–6.5 s against 7.0–18 s). That
+reflects a less contended GPU during these runs, not the build.
