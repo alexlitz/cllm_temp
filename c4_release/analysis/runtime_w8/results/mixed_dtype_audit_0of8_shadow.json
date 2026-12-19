@@ -1,0 +1,28 @@
+{
+ "pkg": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-abb1fecb8c45e08f0/hf_release/c4-vm-minflop-mixed",
+ "code_sha256": "d4fabdf6f86ce68e71dde506484060d92ee22e0a53ab3d0db6f95ba1cabb2143",
+ "shard": "0/8",
+ "limit": 0,
+ "shadow": true,
+ "audit_negative_controls": {
+  "fp64_outside_detected": true,
+  "inexact_fp32_detected": true
+ },
+ "programs_ok": 137,
+ "programs_selected": 137,
+ "steps": 9797,
+ "wall_s": 6263.852912187576,
+ "first_failure": null,
+ "ops_by_region_dtype": {
+  "island|float32": 548632,
+  "island|float32,float64": 244925,
+  "island|float64": 1645896,
+  "island|nonfloat": 391880,
+  "outside|float32": 54509242,
+  "outside|nonfloat": 646819
+ },
+ "dtype_violations_outside_islands": {},
+ "shadow_ops_equal": 54081792,
+ "shadow_mismatch_sites": {},
+ "shadow_maxabsdiff": {}
+}
