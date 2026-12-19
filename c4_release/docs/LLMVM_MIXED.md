@@ -46,6 +46,37 @@ floor(x/2^16), x − 2^16·hi in float64; both halves < 2^16, cast to float32.
 branch. llmvm-fp64 (`hf_release/c4-vm-minflop`) and llmvm-fp32 (`hf_release/c4-vm-minflop-fp32`)
 are unchanged.
 
+### 2.1 Which dtype the runtime actually computes in (wave 8, 2026-12-18)
+
+*[draft — AI-written, pending review]* Branch `wave8-runtime-mixed-selfhost-l5b-doom`. The brief for this wave
+assumed that the runtime package evaluates everything in one dtype. **Measured, it does not.** The package
+already runs every cell except the three islands in float32, and the islands in float64. The R form has
+no "dtype plan" to switch on: the split is part of the code (`fp32_limb.FP = float32`; `mixed.py` joins into
+float64 only inside `_mul_halves` / `_divmod_halves` / `_shr_halves`). So no new evaluator was needed, and the
+package and its default artifacts are unchanged.
+
+An opt-in **audit mode** checks this on every op
+(`analysis/runtime_w8/mixed_dtype_audit.py`, a `TorchDispatchMode` around the package's own `run_c`; package
+files untouched):
+* **D (dtype):** every torch op outside the three island methods reads and writes only float32 tensors.
+* **S (shadow):** every such op with a float32 input is run a second time on float64 copies of its inputs.
+  The float32 result must equal the float64 result exactly. Casts to float32 must be exact.
+* Per program: exit code == expected == `reference_run_c`, and stdout == reference.
+* Two negative controls run first in every job, and the job fails unless both fire. (1) The islands are not
+  marked, so their float64 ops count as "outside" and D must fire. (2) An inexact float32 op
+  (2^24 + 1) must fire S.
+
+| item | result |
+|---|---|
+| corpus 1,096, audit D + S (`w8rt-mixed-dtype-audit-c1096-{0..7}of8`, 137 programs each, disjoint, covering the corpus; each record reads INCONCLUSIVE by the slice convention) | **1,096/1,096** exit + stdout == reference; 84,908 machine steps. **472,412,784 float32 ops outside the islands, 0 ops touching float64 or any other float dtype**; 468,712,662 of them shadowed, **0 differ** from the float64 re-evaluation. 24,538,412 ops inside the islands. Both negative controls fired in all 8 jobs. Package code sha256 `d4fabdf6…` (module directory; changed from `f26c745a…` by the opt-in `above_data` loader commit 2aa6cb4be; `SHA256SUMS` verifies) |
+| cells battery (`tests/test_mixed_cells.py`, `w8rt-mixed-cells-battery`) | PASS, 200,225 operand pairs (battery, not a proof) |
+| plain-loop throughput, same session, one job (`w8rt-bench3-same-session`, `analysis/runtime_w8/bench3.sh`; run_c, B=1, CPU 1 thread, shared box; every run == reference) | **mixed 68.9–71.4 steps/s**; fp64 package (all float64) 720–767 steps/s; fp32 package (all float32) 39.5–42.0 steps/s |
+
+So "mixed R computes its fp32 cells in float32" is measured on the whole corpus, op by op. An *all-float64
+evaluation of the mixed machine* does not exist in the package and was not built. The whole-value float64
+machine is a different machine (llmvm-fp64), and that is the all-fp64 row above. Throughput of the audit
+mode itself (~0.6 s per step) is instrumentation overhead and is not a runtime number.
+
 ## 3. Proofs
 
 | job | verdict | claim |
@@ -68,6 +99,9 @@ and this package.
 | self-host L1 (C0 compiles one-liner / if-else / loop; listing == host; program runs) | runtime package, windowed sound verifier (`levels.py l1 --machine fp32`, `LLMVM_RUNTIME=mixed`; lane class recorded `MixedFullISAVM`) | **3/3 PROVEN (TEST)**: one-liner 17,744 / if-else 65,216 / loop 74,602 accepted steps; code and data == host; exits 42 / 10 / 45 (`analysis/selfhost_levels/results/fp32_l1_mixed.json`) |
 | Doom title boot→HALT | runtime package, fixed sound verifier (`runtime_doom.py boot`) | **PROVEN (TEST)** `rmixed-doom-boot-halt`: 97,552,051 steps, HALT verified, stdout `f2a03561`, title line `2e883404` == recorded; 4,019 s by the script (4,027 s queue wall), 3 workers |
 | Doom E1M1 12 frames | runtime package, fixed sound verifier (`runtime_doom.py e1m1`) | **PROVEN (TEST)** `rmixed-e1m1-12frames` (2026-12-18 04:01): 12/12 frames verified, frame sha256s == committed, all steps accepted; equal to the recorded fp64 result; 12,061 s, 3 workers |
+| *(wave 8)* self-host L2 / L3a / L3b / L4 | runtime package, chained-segment sound verifier (`SELFHOST_LEVELS.md` §13) | **PASS (TEST)**: L2 22,455,206 steps, C1 == compiler32 == C0 (`w8rt-mixed-selfhost-l2-r2`, 10,721 s); L3a 3/3 (`-l3a`); L3b C2 == C1 == compiler32, 22,455,206 steps (`-l3b`, 10,560 s); L4 3/3, exits 42 / 10 / 45 (`-l4`) |
+| *(wave 8)* faithful E1M1 image `b0737433`, scripted input | runtime package, its own sound verifier (`analysis/runtime_w8/faithful_doom.py`, `DOOM_PORT_FIDELITY.md` §5.5) | **PASS (TEST)** `w8rt-faithful-e1m1-mixed`: 602,521,600 steps all accepted, **frames 0–25 26/26 == native**, 14,164 s, 42,539 steps/s, 343–367 s per frame (0.00283 frames/s, *derived*) |
+| *(wave 8)* L5b, runtime package as the outer machine | the package, its own sound lanes from boot, runs the `mixpu` L5b program (SELFSIM_L5B §6/§7) | **PASS (TEST)** `w8rt-l5b-mixedR-imm2`: 107,300,813 outer steps all accepted, HALT verified, inner tokens 71/71 == the real network's stream, 2,499 s; addsi 246/246 (293,423,233 steps, 6,618 s, `-addsi`); cnt5 771/771 (732,816,781 steps, 16,637 s, `-cnt5`) |
 | port battery (Rust / CUDA ports of the step) | **PORT** | 0 / 200,000 mismatches, bit-identical Rust == CUDA |
 | E1M1 12 frames | **PORT verifier** (doom_realtime, not the network, not the package) | 12/12 == committed |
 | GPU port-verifier kernel, E1M1 | **PORT** | 822M accepted steps/s in-kernel (fp64 port 182M, fp32 port 892M) |

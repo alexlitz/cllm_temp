@@ -318,7 +318,7 @@ def main():
     del vm0, ref0
     print(f"C0: boot digest {dg_m[:16]} (machine == reference); image {hdr['sha256'][:16]}; "
           f"{len(tcode)} translated instructions", flush=True)
-    want = {f["frame"]: f["sha256"] for f in json.load(open(C.REF_JSON))["frames"]}
+    want = C.ref_frames()        # C4_DOOM_REF_JSON (opt-in) or the committed image's reference
 
     dr = make_draft(tcode, data, hdr["stack_top"])
     D.ext_state = draft_ext                         # run_round records our seam state
@@ -448,14 +448,14 @@ def main():
                            verified_steps_at_round_end=step_at))
         prev_t = t_v
     rep = dict(
-        what="sound speculate-and-verify of the LOOPING E1M1 image (doom_interactive_level32) "
+        what=f"sound speculate-and-verify of the LOOPING E1M1 image ({os.path.basename(C.IMG)}) "
              f"on the shipped {a.machine} machine from boot: signed-divide translated stream; lanes "
              "call the package's own step code; I/O per lane through the serial boundary code + the "
              "interactive host rules as checked seam state",
         machine=a.machine, package=DV.package_info(a.machine),
         verifier_git_head=DV._git_head(),
         signed_divmod=SDM, bridge=not SDM, fp64_package=os.environ.get('C4_FP64_PKG', 'default'),
-        image=hdr, boot_digest=dg_m, translated_instructions=len(tcode), B=a.B, K=a.K,
+        image=hdr, image_path=C.IMG, ref_json=C.REF_JSON, boot_digest=dg_m, translated_instructions=len(tcode), B=a.B, K=a.K,
         workers=a.workers, rounds=r, tamper=a.tamper or None,
         steps_drafted=done, accepted_steps=acc, all_accepted=complete,
         first_failure=first_fail, io_steps_executed_by_lanes=io_steps,

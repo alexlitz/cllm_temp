@@ -455,3 +455,45 @@ Per inner token the mixed program takes ~15% more outer steps than fp64u (857K�
 extra steps come from the binary32 cast of the fp32 pack's input lanes and from the second set of unit and
 output lists. The wall per inner token is the lowest of the three builds (6.2–6.5 s against 7.0–18 s). That
 reflects a less contended GPU during these runs, not the build.
+
+## 7. L5b with a runtime package as the outer machine (wave 8, 2026-12-18)
+
+*[draft — AI-written, pending review]* Branch `wave8-runtime-mixed-selfhost-l5b-doom`, driver
+`analysis/runtime_w8/l5b_runtime.py`, results `analysis/runtime_w8/results/l5b_*.json`. No weight, program or
+package file was changed.
+
+**What runs.** The outer machine is a runtime package: llmvm-fp64 (`hf_release/c4-vm-minflop`) or llmvm-fp32
+(`hf_release/c4-vm-minflop-fp32`). Both are state-vector `step()` machines. The program is the S3/S4 c4 program
+of this document, unchanged: same generator, same compile (compiler32 + `tag_syscalls`, no data segment,
+start at PC 0). The instruction counts and source sha256 equal the S3/S4 records: imm2 42,766 instructions,
+source `03efb900…` (fp64u); cnt5 43,118, `8458933f…`; fp32u imm2 61,666, `063e6c23…`. The inner network is the
+**same model's frame form**:
+* fp64 R runs the soft-binary64 forward over llmvm-fp64's frame weights (unbounded build `a0edd29c`);
+* fp32 R runs the soft-binary32 forward over llmvm-fp32's frame weights (`514959f5`).
+
+So this is the model evaluating its own stored weights. But the outer form (R, state vector) is not the
+inner form (F, frames). **A literal forward of the R form's own step is not built.** The R step is designed
+cells with arithmetic shortcuts, not a weight table.
+
+**Verification.** Every outer step, from the boot state, is checked by the package's own sound
+speculate-and-verify lanes: `doom_verify.LaneVerifier` / `LaneVerifierFp32`, the verifier of the package Doom
+runs. The lanes call the package's step code. The checks are C0–C6, with full-memory seams. The draft is
+the plain-bytes reference `bytecam.FlatM3`; it is untrusted. At the verified HALT, the emulated network's
+tokens are read from the **verified** memory at OUT. Verified memory is the boot memory (+) every accepted
+segment delta, and C3 checks each delta against the lane's own stores. These tokens are compared with the
+real network's stream.
+
+| outer | inner | target | outer steps (all accepted, HALT verified) | inner tokens == real stream | wall | accepted steps/s | queue |
+|---|---|---|---|---|---|---|---|
+| fp64 R | fp64u | imm2 | 90,167,075 (== S3 refvm count) | **71/71** | 453 s | 199,059 | `w8rt-l5b-fp64R-imm2` PASS |
+| fp64 R | fp64u | addsi | 253,230,602 | **246/246** | 1,286 s | 196,990 | `w8rt-l5b-fp64R-addsi` PASS |
+| fp64 R | fp64u | cnt5 | 646,922,887 (== S4 count) | **771/771** | 3,204 s | 201,934 | `w8rt-l5b-fp64R-cnt5` PASS |
+| fp32 R | fp32u | imm2 | 103,609,622 (== S3 count) | **71/71** | 4,053 s | 25,562 | `w8rt-l5b-fp32R-imm2` PASS |
+| fp32 R | fp32u | addsi | 307,544,227 (== S3 count) | **246/246** | 11,761 s | 26,150 | `w8rt-l5b-fp32R-addsi` PASS |
+| mixed R | mixpu (§6: llmvm-mixed's frame weights under its dtype plan) | imm2 | 107,300,813 (== S3 count) | **71/71** | 2,499 s | 42,942 | `w8rt-l5b-mixedR-imm2` PASS |
+| mixed R | mixpu | addsi | 293,423,233 (== S3 count) | **246/246** | 6,618 s | 44,335 | `w8rt-l5b-mixedR-addsi` PASS |
+| mixed R | mixpu | cnt5 | 732,816,781 (== S3 count) | **771/771** | 16,637 s | 44,047 | `w8rt-l5b-mixedR-cnt5` PASS |
+| fp32 R | fp32u | cnt5 | **not run**: 791,966,516 steps at the measured 25,562 steps/s ≈ 31,000 s ≈ 8.6 h (*derived*), over the ~8 h budget | | | | — |
+
+3 verifier workers + the draft process, CPU, shared box. Peak RSS ≈ 0.6 GB per worker. mixed R runs the §6 program
+(kind `mixpu`), so it too evaluates its own model's frame-form weights.
