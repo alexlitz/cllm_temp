@@ -154,7 +154,7 @@ class RefStream:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", default="fp64", choices=["fp64", "fp32", "fp32u", "fp64u"])
+    ap.add_argument("--kind", default="fp64", choices=["fp64", "fp32", "fp32u", "fp64u", "mixpu"])
     ap.add_argument("--target", default="imm2")
     ap.add_argument("--dev", default="cuda:1")
     ap.add_argument("--chunk", type=int, default=1_050_000)
@@ -176,7 +176,7 @@ def main():
     chk = S3.refvm_check(code, path, 200000)
     assert chk["equal"], chk
     prompt = [t - C.VBASE for t in C.build_prompt(code)]
-    spec, net = R.get_net(a.kind[:4], unbounded=a.kind.endswith("u"))
+    spec, net = gen.get_net(a.kind)        # mixpu: llmvm-mixed under its dtype plan (§6)
     fp = spec.fingerprint()
     src_sha = hashlib.sha256(b["src"].encode()).hexdigest()
     print(json.dumps(dict(kind=a.kind, target=a.target, fingerprint=fp[:8], outer_instructions=len(code),

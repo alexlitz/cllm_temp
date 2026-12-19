@@ -1,0 +1,90 @@
+{
+ "runs": {
+  "e1m1:reg@3000000": {
+   "check": "C1_step_regs",
+   "banner": true,
+   "accepted": 3000000,
+   "draft_error": null,
+   "verdict": "PASS"
+  },
+  "e1m1:mem@2000000": {
+   "check": "C3_seam_mem",
+   "banner": true,
+   "accepted": 2007040,
+   "draft_error": null,
+   "verdict": "PASS"
+  },
+  "e1m1:memnew@2000000": {
+   "check": "C3_seam_mem",
+   "banner": true,
+   "accepted": 2007040,
+   "draft_error": null,
+   "verdict": "PASS"
+  },
+  "e1m1:inbyte@20000": {
+   "check": "C3_seam_io",
+   "banner": true,
+   "accepted": 16384,
+   "draft_error": null,
+   "verdict": "PASS"
+  },
+  "e1m1:ckreg@5": {
+   "check": "C1_step_regs",
+   "banner": true,
+   "accepted": 1310720,
+   "draft_error": null,
+   "verdict": "PASS"
+  },
+  "e1m1:ckmem@3": {
+   "check": "C1_step_regs",
+   "banner": true,
+   "accepted": 1048581,
+   "draft_error": null,
+   "verdict": "PASS"
+  },
+  "title:boot@0": {
+   "check": "C0_boot",
+   "banner": true,
+   "accepted": 0,
+   "draft_error": null,
+   "verdict": "PASS"
+  },
+  "title:out@100": {
+   "check": "C3_seam_io",
+   "banner": true,
+   "accepted": 8192,
+   "draft_error": null,
+   "verdict": "PASS"
+  },
+  "honest": {
+   "rejected": null,
+   "accepted": 4000000,
+   "allAccepted": true,
+   "verdict": "PASS"
+  }
+ },
+ "headline": {
+  "e1m1:reg@3000000": "C1_step_regs",
+  "e1m1:mem@2000000": "C3_seam_mem",
+  "e1m1:memnew@2000000": "C3_seam_mem",
+  "e1m1:inbyte@20000": "C3_seam_io",
+  "e1m1:ckreg@5": "C1_step_regs",
+  "e1m1:ckmem@3": "C1_step_regs",
+  "title:boot@0": "C0_boot",
+  "title:out@100": "C3_seam_io",
+  "honest": 4000000
+ },
+ "verdict": "PASS",
+ "browser": "158.0.8127.18",
+ "page": "http://127.0.0.1:8817/canonical/canonical.html",
+ "label": "w6e3",
+ "time": "2026-12-18T18:11:25",
+ "loadavg": [
+  26.8037109375,
+  24.7197265625,
+  19.6259765625
+ ],
+ "workers": 6,
+ "expanders": 3,
+ "extra": ""
+}

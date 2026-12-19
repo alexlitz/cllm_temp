@@ -20,7 +20,11 @@
 //! orchestrator receives the same `Round` messages as from the sequential draft and does
 //! the same C2 chaining, delta composition and in-order acceptance (C0-C7).  A wrong
 //! checkpoint can only make an expanded Round wrong, which the verifier rejects.
-#![cfg(not(target_arch = "wasm32"))]
+//!
+//! On wasm32 (the browser build, src/wasm.rs) only FastPass / Expander / Checkpoint are used:
+//! the threads, dlopen and affinity are native only, and the mirror is linked statically
+//! (cargo feature `mirror_linked`, build_wasm_mirror.sh); the browser's orchestrator
+//! (web/pipeline.js) plays the part of `spawn` with Web Workers.
 
 use crate::draft::{to_int32, Delta, Draft};
 use crate::fp64::Prog;
@@ -28,11 +32,31 @@ use crate::io::{is_io_op, DoomIO, Files, InputLog, IoErr, IoMem};
 use crate::mem::FlatMem;
 use crate::program::Img;
 use crate::Round;
+#[cfg(not(target_arch = "wasm32"))]
 use std::collections::BTreeMap;
+#[cfg(not(target_arch = "wasm32"))]
 use std::ffi::{c_char, c_void, CString};
+#[cfg(not(target_arch = "wasm32"))]
 use std::sync::mpsc::{channel, Receiver, Sender};
-use std::sync::{Arc, Mutex};
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::Mutex;
+use std::sync::Arc;
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
+
+/// a clock that is inert on wasm32-unknown-unknown (Instant::now panics there)
+#[cfg(target_arch = "wasm32")]
+#[derive(Clone, Copy)]
+struct Instant;
+#[cfg(target_arch = "wasm32")]
+impl Instant {
+    fn now() -> Instant {
+        Instant
+    }
+    fn elapsed(&self) -> std::time::Duration {
+        std::time::Duration::ZERO
+    }
+}
 
 #[repr(C)]
 pub struct MS {
@@ -60,6 +84,7 @@ pub const MIR_ADDRFULL: u32 = 5;
 /// the largest number of instructions in one mirror block (gen_mirror.py's chunk size)
 const MAX_BLOCK: usize = 4096;
 
+#[cfg(not(target_arch = "wasm32"))]
 extern "C" {
     fn dlopen(filename: *const c_char, flag: i32) -> *mut c_void;
     fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
@@ -75,7 +100,30 @@ pub struct Mir {
     pub dirty: bool,
 }
 unsafe impl Send for Mir {}
+#[cfg(feature = "mirror_linked")]
+extern "C" {
+    fn mir_run(s: *mut MS) -> u32;
+    fn mir_n() -> u32;
+    fn mir_abi() -> u32;
+    fn mir_mx() -> u32;
+}
 impl Mir {
+    /// the mirror linked into this module (browser build)
+    #[cfg(feature = "mirror_linked")]
+    pub fn linked() -> Result<Mir, String> {
+        unsafe extern "C" fn run(s: *mut MS) -> u32 {
+            mir_run(s)
+        }
+        let abi = unsafe { mir_abi() };
+        if abi != 2 && abi != 3 {
+            return Err("mirror ABI mismatch (rebuild with aot/gen_mirror.py)".into());
+        }
+        if (unsafe { mir_mx() } == 1) != crate::macros::mx() {
+            return Err("linked mirror mx flag differs".into());
+        }
+        Ok(Mir { run, n: unsafe { mir_n() }, dirty: abi == 3 })
+    }
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn load(path: &str) -> Result<Mir, String> {
         unsafe {
             let c = CString::new(path).unwrap();
@@ -624,10 +672,18 @@ pub struct Expander {
     local: Vec<u32>,
 }
 impl Expander {
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn new(prog: Arc<Prog>, img: &Img, files: Files, log: InputLog, aot: Option<crate::aot::Aot>) -> Expander {
         let interactive = log.interactive();
         let mut d = Draft::new(prog, img, files, log);
         d.aot = aot;
+        Expander { d, interactive, check: true, local_states: false, local: Vec::new() }
+    }
+    /// the browser's expander: the recording interpreter draft (no AOT library on wasm32)
+    #[cfg(target_arch = "wasm32")]
+    pub fn new(prog: Arc<Prog>, img: &Img, files: Files, log: InputLog) -> Expander {
+        let interactive = log.interactive();
+        let d = Draft::new(prog, img, files, log);
         Expander { d, interactive, check: true, local_states: false, local: Vec::new() }
     }
     /// a round this expander does not own: its store set, applied to the memory
@@ -705,6 +761,7 @@ unsafe fn nt_copy(src: *const u32, dst: *mut u32, n: usize) {
     std::ptr::copy_nonoverlapping(src, dst, n);
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// Messages of the parallel draft to its consumer, in round order.
 pub enum ParMsg {
     /// the expanded round, the fast pass's busy seconds for it, the expander's seconds
@@ -720,6 +777,7 @@ pub enum ParMsg {
     End(Option<String>),
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// keys mode: control messages to the parallel draft (untrusted side)
 pub enum DraftCtl {
     /// input batch k; `spec`: a speculative batch that may later be replaced (the draft keeps
@@ -733,6 +791,7 @@ pub enum DraftCtl {
     Restore(Arc<Vec<(u32, u8)>>),
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 pub struct ParCfg {
     pub expanders: usize,
     pub max_steps: u64,
@@ -771,9 +830,11 @@ pub struct ParStats {
     pub rounds: u64,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 extern "C" {
     fn sched_setaffinity(pid: i32, cpusetsize: usize, mask: *const u64) -> i32;
 }
+#[cfg(not(target_arch = "wasm32"))]
 pub fn set_affinity(cpus: &[usize]) -> bool {
     let mut m = [0u64; 16];
     for &c in cpus {
@@ -782,6 +843,7 @@ pub fn set_affinity(cpus: &[usize]) -> bool {
     unsafe { sched_setaffinity(0, std::mem::size_of_val(&m), m.as_ptr()) == 0 }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 enum ExMsg {
     Own(Arc<Checkpoint>, u64),
     Other(Arc<Checkpoint>, u64),
@@ -789,6 +851,7 @@ enum ExMsg {
     /// boundary memory values; batch k (replaced); batches > k forgotten
     Restore(Arc<Vec<(u32, u8)>>, u32),
 }
+#[cfg(not(target_arch = "wasm32"))]
 enum RoMsg {
     Need(u32),
     /// the fast pass finished round r (busy seconds; last round?) or failed at round r
@@ -798,6 +861,7 @@ enum RoMsg {
     Rollback { k: u32, r: usize, epoch: u64, discarded: usize, addrs: Vec<u32> },
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 struct Snap {
     r: usize,
     regs: [u32; 4],
@@ -806,6 +870,7 @@ struct Snap {
     done: u64,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// Spawn the checkpoint-parallel draft.  `tokens`: one per round (flow control, as the
 /// sequential draft thread); `shape`: (segments, K) of the next round.
 #[allow(clippy::too_many_arguments)]
