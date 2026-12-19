@@ -145,7 +145,9 @@ int f32_sqrt(int a) {
     b = b - 1;
   }
   p = 26; if (root < (1 << 26)) p = 25;                          /* root = floor(sqrt(R)) in [2^25, 2^27) */
-  return f32_rp(0, p + (E - 28) / 2 + 126, (root << (30 - p)) | (rem != 0));
+  /* exponent p + (E - 28) / 2 + 126, written with a non-negative dividend (E >= -174): the c4 VM divides
+   * as unsigned 32-bit, so a negative '/' operand gives a different quotient than C (wave-8 refvm REFUTED). */
+  return f32_rp(0, p + (E + 224) / 2, (root << (30 - p)) | (rem != 0));
 }
 
 int dk_sin(int *r, int *x, int *y, int iy) {    /* fdlibm __kernel_sin(x, y, iy) */
@@ -1179,6 +1181,14 @@ int q5_after_row(int r) {          /* row r (a generated row) has just been fed 
   return 0;
 }
 
+int node_hash(int t) {             /* debug (flag 512): order-dependent hash of a tensor's words */
+  int n; int i; int h; int *d;
+  if (t_data[t] == 0) return -1;
+  n = numel(t) * ew(t); d = (int *)t_data[t]; h = n;
+  i = 0; while (i < n) { h = h * 31 + d[i]; i = i + 1; }
+  return h;
+}
+
 int run_payload(int max_override) {
   int flags; int maxtok; int olen; int p; int ncode; int i; int j; int nb; int op; int imm; int ndata; int nstd;
   int tok; int nxt; int n_emit; int vis; int halted; int sp;
@@ -1269,7 +1279,15 @@ int run_payload(int max_override) {
   }
   /* prefill, then greedy decode */
   POS = 0; i = 0; nxt = 0;
-  while (i < NPR) { nxt = step(PR[i]); i = i + 1; if (flags & 16) printf("P%d ", i); }
+  while (i < NPR) {
+    nxt = step(PR[i]); i = i + 1; if (flags & 16) printf("P%d ", i);
+    if ((flags & 512) && i == 1) {  /* debug: one graph run, then a word hash of every node output */
+      j = 0;
+      while (j < NN) { printf("H %d %d\n", j, node_hash(n_out[j])); j = j + 1; }
+      printf("NEXT %d\n", nxt);
+      return 0;
+    }
+  }
   n_emit = 0; vis = 0; halted = 0; EM = malloc(4 * maxtok + 4);
   if (flags & 4) printf("TOKENS");
   while (n_emit < maxtok && !halted) {
