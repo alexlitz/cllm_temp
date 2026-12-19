@@ -36,6 +36,7 @@ shared with another long run (L5b self-emulation) during every run below.
 | faithful E1M1 through the network, **fp32 `8b5d4fe1`** (GPU, seeded once at frame 0; 2026-12-18, §3.5) | **frames 1–25: 25/25 == native**; 13,148,811,305 tokens exact; stream hash `8c883187…` == the fp64 run's; 102.8–133.6 s per frame; **0.0092 verified fps** |
 | faithful image, **walk_7 key trace**, through the network, **fp32 `8b5d4fe1`** (§3.5) | **frames 1–80: 80/80 == refvm** (== native linuxdoom on these frames: the first UB-only walk_7 frame is 1,049); 41,712,875,400 tokens exact; **0.0081 verified fps** |
 | lean image through the network, **fp32 `8b5d4fe1`** (§3.5) | **frames 1–10: 10/10 == native**; 2,726,804,885 tokens exact; stream hash `05749b3d…` == the fp64 lean run's; **0.0125 verified fps** |
+| faithful image **further out** (§3.8, 2026-12-19; seeded at frame 0 except the boot run) | fp64: walk_7 **frames 1–110 110/110**, 55,526,343,075 tokens; **combat_7 frames 1–100 100/100** (first combat trace through a network: firing, two on-demand lump loads), 50,709,741,390 tokens; fp32: combat_7 1–60 60/60, stream == fp64; W32_SUMMARY; **boot from the program start, no seed (fp64): frames 0–1 == native**, 8,720,694,990 tokens; 0.0096–0.0101 verified fps |
 
 ## 1. Native frame reference (`frref.c`, `frref.py`)
 
@@ -280,11 +281,11 @@ Nothing failed and no network token differed from the reference.
 | run | frames == refvm | tokens verified after the seed, every one == reference | s / frame | verified fps | decode wall (GPU / host / draft) | stream hash |
 |---|---|---|---|---|---|---|
 | walk_7, fp64 `cc937c27` (second, independent run of §3.7, cuda:0) | **1–80: 80/80** | **41,712,875,400** (1,191,796,440 steps) | 101.1–119.1 | **0.0093** | 8,591 s (7,780 / 703 / 100) | `3094ee74…` **== the fp32 run of §3.5** |
-| walk_7, fp64, extended | **1–WEXT: WEXT/WEXT** | **WEXT_TOK** | WEXT_SPF | **WEXT_FPS** | WEXT_WALL | `WEXT_HASH` |
+| walk_7, fp64, **extended to 110** (same stream, resumed from the frame-80 checkpoint) | **1–110: 110/110** | **55,526,343,075** (1,586,466,945 steps; frames 81–110: 13,813,467,675) | 88.3–119.1 (146.0 for frame 81, which includes the resume) | **0.0096** (1→110); 0.0106 (80→110) | 11,435 s (10,381 / 917 / 127) | `e0ef359a…` |
 | walk_7, fp32 `8b5d4fe1`, from the seed again (cuda:1) | **1–W32: W32/W32** | **W32_TOK** | W32_SPF | **W32_FPS** | W32_WALL | `W32_HASH` |
 | combat_7, fp64 | **1–60: 60/60** | **31,390,801,365** (896,880,039 steps) | 103.7–111.6 | **0.0094** | 6,376 s (5,809 / 497 / 66) | `fd52cdc3…` |
 | combat_7, fp32 `8b5d4fe1` | **1–60: 60/60** | **31,390,801,365** | 97.0–104.2 | **0.0101** | 5,969 s (5,415 / 489 / 64) | `fd52cdc3…` **== fp64** |
-| combat_7, fp64, extended | **1–CEXT: CEXT/CEXT** | **CEXT_TOK** | CEXT_SPF | **CEXT_FPS** | CEXT_WALL | `CEXT_HASH` |
+| combat_7, fp64, **extended to 100** (same stream, resumed from the frame-60 checkpoint) | **1–100: 100/100** | **50,709,741,390** (1,448,849,754 steps) | 87.1–111.6 (102.5 for frame 61, incl. the resume) | **0.0097** (1→100); 0.0103 (60→100) | 10,267 s (9,370 / 788 / 104) | `a55c4961…` |
 | **boot from the program start**, fp64, walk_7 keys, **no seed** | **frames 0–1: 2/2** (frame 0 `e956fd00…`) | **8,720,694,990** from step 0 (249,162,714 steps); frame 0 detected at token 8,173,612,090 (step 233,531,774, == the reference) | 120.6 (frame 1) | n.a. | 2,145 s (1,896 / 224 / 24) + 104 s CPU prefill of the program prompt | `ed9c5703…` |
 
 *Fps* is frames after the first divided by the wall between them (`verified_fps_frames_after_first`), the same
@@ -294,7 +295,9 @@ within the run-to-run spread on a shared host.
 
 **walk_7, fp64.** The same seed, key trace and reference as §3.5 and §3.7; this run (on cuda:0, started before §3.7's
 result was known) emits the same 41,712,875,400 tokens with the same stream hash `3094ee74…` as §3.7, fp32 and mixed.
-It kept its checkpoint, so it was then extended past frame 80. Results `e1m1_walk7_fp64_cuda0_gpu.json` (frames 1–80) and WEXT_FILE.
+It kept its checkpoint, so it was then extended past frame 80. Results `e1m1_walk7_fp64_cuda0_gpu.json` (frames 1–80) and `e1m1_walk7_fp64_110_gpu.json` (frames 1–110; 110 requests,
+670 input rows during the run). In walk_7 UP (`0xad`, forward) is held over batches 65–90 and 102–123, so frames
+81–110 walk forward, stop, and walk again.
 
 **combat_7 (first time through any network).** The fidelity agent's combat key log: FIRE (ctrl, `0x9d`) down/up at
 batches 20/23 and 26/29, then RIGHT turns (30–68), UP (71–78), FIRE again at 83, 102, 119, 128. So frames 21–30
@@ -304,7 +307,8 @@ input rows over the run) go through the network's input rows and result stubs. T
 …/refvm_faithful_combat_7.json --ckpt-frames 0` (**frames 0–200 == refvm**, 102,822,262,025 tokens, 38.5 s;
 `reference_combat7_201.json`). refvm equals native linuxdoom on combat_7 except 9 UB-only 1-pixel frames, the first at
 frame 74 (DOOM_PORT_FIDELITY.md §5.2; frames are compared with refvm). Results `e1m1_combat7_{fp64,fp32}_gpu.json`
-(fp64 frames 1–60; the extension is CEXT_FILE). Whether a monster is on screen or hit in these frames
+(fp64 frames 1–60) and `e1m1_combat7_fp64_100_gpu.json` (frames 1–100: it crosses the UB-only frame 74, equal to
+refvm, and the second FIRE burst of batch 83; 104 requests, 8,844 input rows). Whether a monster is on screen or hit in these frames
 was not checked; only the firing input and its frames are claimed.
 
 **Boot to frame 0 without a seed.** `e1m1_faithful gpu --ckpt boot` (new: starts from the program prompt as
@@ -408,13 +412,15 @@ batch 12, UP, LEFT, FIRE); their frames are in §3.4.
   once the stub has advanced its cursor past them) or a larger reservation on fp64 would lift it.
   Not built.
 * **fp32 E1M1 through the network**: done 2026-12-18 (§3.5): faithful script 25/25 and walk_7 80/80, lean 10/10.
-  Not run on fp32: combat_7 or any trace past frame 80; the boot to frame 0 through the network.
+  combat_7 1–60 and W32_REMAIN: done 2026-12-19 (§3.8). Not run on fp32: the boot to frame 0.
 * **mixed E1M1 through the network** (under the dtype plan): done 2026-12-18 (§3.6): script 25/25, walk_7 80/80,
-  lean 10/10. **fp64 walk_7** frames 1–80: done 2026-12-19 (§3.7). Not run on any build: combat_7, frames past 80,
-  the boot to frame 0 through the network.
+  lean 10/10. **fp64 walk_7** frames 1–80: done 2026-12-19 (§3.7). fp64 walk_7 1–110, combat_7 1–100 and the boot to
+  frame 1: done 2026-12-19 (§3.8). Not run on mixed: combat_7, frames past 80, the boot.
 * The seed at frame 0 is a host-chosen copy of a reference checkpoint (as in the earlier E1M1
-  runs); the boot to frame 0 (8.17G tokens on the faithful image) was not run through the network
-  here. At the measured rate it is ~40 min of GPU time (*derived*).
+  runs). The boot to frame 0 was run through the fp64 network on its own (§3.8: 8,720,694,990 tokens from the
+  program start through frame 1, exact, 36 min), but no single unseeded stream runs from the boot into the long
+  traces: every walk_7 / combat_7 / script frame result above still starts from the seed. Not run: the boot on fp32
+  or mixed; one boot→frame-110 stream (~3.7 h at the measured rate, *derived*).
 * The 9-token entries, four opcode tokens and reserved input positions (docs/FRAMES_DOOM.md) still
   need the owner's approval; making `doom_fidelity.c4img` the canonical E1M1 image is the owner's
   decision (DOOM_PORT_FIDELITY.md §1).
