@@ -579,6 +579,29 @@ The stream hashes are identical to fp64's at every stage (`a7126324…` for L2 /
 
 Results files: `results/frames_fp64_*_gpu_hf_{l1,l2,l3a,l3b,l4}.json` (+ `.log`).
 
+### 12.3 llmvm-mixed under its dtype plan (2026-12-18)
+
+*[draft — AI-written, pending review]* Branch `wave8/mixed-frames-closeout`. The same chain, the same driver
+and flags, only the kind changed: `hostfree_chain.sh mixed-plan` (`frames_selfhost_gpu.py --kind mixed-plan
+--unbounded --hostfree`; the driver's `--kind` choices gained `mixed-plan`, nothing else changed). The network is
+the mixed unbounded neural I/O build `08271248`. It is evaluated by `GpuFrameRunner2` under the
+mixed-precision plan (`LLMVM_MIXED.md` §5.5): the 864 fp32-designated cells run in float32 and everything else
+in float64. Every token was checked. Phase 2 (the compiled programs on the frames) ran on the CPU `core.Runner`, also under the plan.
+cuda:1 (RTX A5000), cuda:0 busy with another job.
+
+| level | tokens (every one == reference) / steps | result | stream sha (chain1M) | wall |
+|---|---|---|---|---|
+| **L2** | **901,932,921 / 25,769,512** | listing == compiler32 == C0 (6,544 words, 460 data bytes, sha `9b2ec30b…`): **C1 == C0** | `a7126324a9314a24…` | 1,738 s (519K tok/s; GPU 297 s, reference draft 1,378 s, host 11 s); cache ≤ 128,274 rows, peak GPU 3.38 GiB |
+| **L3a** (C1) | 689,046 / 2,488,396 / 2,838,081 | listing == compiler32 (5 / 34 / 39 words); phase 2 exact, exits 42 / 10 / 45 | `677f22c1…` / `9e779e30…` / `9b880e79…` | 2.1 / 5.4 / 6.0 s (+ phase 2) |
+| **L3b** (C1 compiles itself) | **901,932,921 / 25,769,512** | listing sha `9b2ec30b…`: **C2 == C1** | `a7126324a9314a24…` | 1,669 s (540K tok/s; GPU 295 s, reference 1,365 s) |
+| **L4** (C2) | 689,046 / 2,488,396 / 2,838,081 | listing == compiler32; phase 2 exact, exits 42 / 10 / 45 | `677f22c1…` / `9e779e30…` / `9b880e79…` | 1.9 / 5.3 / 6.0 s |
+
+**The stream hashes are identical to fp64's and fp32's at every stage.** This is expected: all three runs are
+exact runs of the same reference stream. The wall time is ~35% below fp64/fp32 (~40 min each). That gap comes
+from the Python reference draft on a less loaded CPU (ref 1,378 s vs 1,455 s on fp64) and from a less contended
+GPU (GPU 297 s vs 902 s). It is not a property of the build. Results:
+`results/frames_mixed-plan_*_gpu_hf_{l2,l3a,l3b,l4}.json` (+ `.log`); chain output `results/mixed-plan_chain.out`.
+
 ## 13. mixed R (llmvm-mixed runtime package): L2 → L4 (wave 8, 2026-12-18/19)
 
 *[draft — AI-written, pending review]* Branch `wave8-runtime-mixed-selfhost-l5b-doom`. The procedure is the

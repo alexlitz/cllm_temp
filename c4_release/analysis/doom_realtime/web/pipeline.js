@@ -1,5 +1,16 @@
-// pipeline.js -- orchestrates one draft worker and W verifier workers (browser or node).
+// pipeline.js -- orchestrates the draft side and W verifier workers (browser or node).
 // *[draft -- AI-written, pending review]*
+//
+// Draft side (untrusted), o.draft:
+//   "wasm" / "js": one sequential recording draft worker (the original page);
+//   "mirror": the checkpoint-parallel draft of DOOM_MIRROR_DRAFT.md §1-2 -- one FAST-PASS
+//     worker (web/doom_fast.wasm: the compiled E1M1 mirror, emitting only round checkpoints)
+//     and o.expanders EXPANDER workers (each re-runs the rounds it owns with the recording
+//     draft from the checkpoint, and applies every other round's store set); this file
+//     reorders the expanded rounds and hands them to the verifiers exactly as before;
+//   "fast": the same with the fast pass on the interpreter alone (no mirror).
+// o.rule: "c0c7" (default) or "c1p" (rule C1', segment-granular; opt-in: the fast pass's
+// one-segment rounds go straight to the verifiers, no expanders).
 //
 // Trusted part: this file chains rounds (round r is seeded with round r-1's last proposed
 // state and seam state, which round r-1's last segment checked), owns the input log
@@ -9,6 +20,7 @@
 
 import { Sha256, sha256hex } from "./sha256.js";
 import { batchForFrame } from "./doom_io.js";
+import { ckptHeader } from "./ckpt.js";
 
 const HEX = new Int8Array(256).fill(-1);
 for (let i = 0; i < 10; i++) HEX[48 + i] = i;
@@ -38,7 +50,16 @@ export class Pipeline {
   //       onFrame(f), onStats(s), onDone(summary)
   constructor(opts) {
     this.o = Object.assign({ workers: 4, K: 8192, S: 32, cells: "sel", input: "script",
-      tamper: "", maxSteps: Infinity, maxFrames: Infinity, inFlight: 0 }, opts);
+      tamper: "", maxSteps: Infinity, maxFrames: Infinity, inFlight: 0, draft: "wasm", expanders: 3,
+      rule: "c0c7", lead: Infinity }, Object.fromEntries(Object.entries(opts).filter(([, v]) => v !== undefined)));
+    this.par = this.o.draft === "mirror" || this.o.draft === "fast";
+    // keys mode: batch k is committed once frames 0..k-1-lead are checked.  lead >= 1: the round
+    // that ends at the READ of batch k carries batch k's owed slot in its seam state, so the
+    // verifier needs batch k committed to check that round (lead 0 would wait on itself).
+    if (this.o.lead < 1) this.o.lead = 1;
+    if (this.o.rule === "c1p") { if (!this.par) throw new Error("rule C1' needs the fast pass (draft=mirror)"); this.o.expanders = 0;
+      // one segment per round, as the native C1' path (fast pass run_round(r, 1, K))
+      this.o.K = this.o.K * this.o.S; this.o.S = 1; }
     if (!this.o.inFlight) this.o.inFlight = 2 * this.o.workers + 2;
     this.signed = this.o.mode === "e1m1";
     this.interactive = this.o.mode === "e1m1" ? this.o.input : false;
@@ -54,6 +75,12 @@ export class Pipeline {
     this.textTail = "";
     this.tamper = this._parseTamper(this.o.tamper);
     this.waitingInput = null;
+    // checkpoint-parallel draft state
+    this.ckR = 0; this.fastDrafted = 0; this.fastBusy = false; this.expPending = 0;
+    this.xrounds = new Map(); this.deliverR = 0; this.outR = 0;
+    this.heldNeed = null; this.batchInfo = new Map(); this.fastMs = 0; this.expandMs = 0; this.fastSteps = null;
+    this.ckTamper = this.tamper && this.tamper.kind.startsWith("ck") ? this.tamper : null;
+    if (this.ckTamper) this.tamper = null;
   }
   _parseTamper(t) {
     if (!t) return null;
@@ -68,17 +95,21 @@ export class Pipeline {
     const mk = (role) => {
       const w = o.spawn();
       ready.push(new Promise((res) => { w._ready = res; }));
-      w.onmessage = (m) => this._onMsg(w, m);
+      w.onmessage = (m) => { const t = performance.now(); this._onMsg(w, m); this.orchMs = (this.orchMs || 0) + performance.now() - t; };
       return w;
     };
-    this.draft = mk("draft");
+    this.draft = mk(this.par ? "fast" : "draft");
+    this.exps = [];
+    if (this.par) for (let i = 0; i < o.expanders; i++) this.exps.push(mk("expand"));
     this.vers = [];
     for (let i = 0; i < o.workers; i++) this.vers.push(mk("verify"));
     let input0 = null;
     if (this.interactive === "keys") { input0 = this._commitBatch(0); }
     const base = { type: "init", imgBytes: o.imgBytes, wadBytes: o.wadBytes, signed: this.signed,
-      interactive: this.interactive, cells: o.cells, K: o.K, S: o.S, input0, draft: o.draft || "wasm" };
-    this.draft.postMessage(Object.assign({ role: "draft" }, base));
+      interactive: this.interactive, cells: o.cells, K: o.K, S: o.S, input0, draft: o.draft || "wasm", rule: o.rule,
+      noExpanderCheck: !!this.ckTamper };
+    this.draft.postMessage(Object.assign({ role: this.par ? "fast" : "draft" }, base));
+    for (const x of this.exps) x.postMessage(Object.assign({ role: "expand" }, base));
     for (const v of this.vers) v.postMessage(Object.assign({ role: "verify" }, base));
     await Promise.all(ready);
     if (input0) for (const v of this.vers) v.postMessage({ type: "input", k: 0, bytes: input0 });
@@ -87,15 +118,51 @@ export class Pipeline {
     return new Promise((res) => { this._resolve = res; });
   }
 
-  keyEvent(type, code) { this.keys.push(type & 0xff, code & 0xff); }
+  // t: the event's time (performance.now()), for the input-to-checked-frame latency
+  keyEvent(type, code, t) {
+    this.keys.push(type & 0xff, code & 0xff);
+    (this.keyTimes || (this.keyTimes = [])).push(t === undefined ? performance.now() : t);
+  }
   _commitBatch(k) {
     const b = this.interactive === "keys" ? this.keys.splice(0).concat([0xff, 0x00]) : batchForFrame(k);
     this.log.set(k, b);
+    if (this.interactive === "keys") {
+      // the READ of batch k happens at drafted step `at`; the first verified frame after it is
+      // the first one that can show these keys
+      const kt = (this.keyTimes || []).splice(0);
+      this.batchInfo.set(k, { at: this.par ? this.fastDrafted : this.drafted, keyTimes: kt, commitT: performance.now(), nEvents: (b.length - 2) >> 1 });
+    }
     return b;
+  }
+  // the committed input log (trusted): [[k, bytes], ...]
+  inputLog() { return [...this.log.entries()].sort((a, b) => a[0] - b[0]); }
+
+  _sendInput(k, b) {
+    for (const v of this.vers) v.postMessage({ type: "input", k, bytes: b });
+    for (const x of this.exps) x.postMessage({ type: "input", k, bytes: b });
+    this.draft.postMessage({ type: "input", k, bytes: b });
+  }
+  // keys mode with o.lead finite: batch k is committed only once frame k - lead is verified
+  _tryCommitHeld() {
+    if (this.heldNeed === null) return;
+    const k = this.heldNeed;
+    if (this.interactive === "keys" && Number.isFinite(this.o.lead) && this.frames.length < k - this.o.lead) return;
+    this.heldNeed = null;
+    const b = this._commitBatch(k);
+    this._sendInput(k, b);
+    this.waitingInput = null;
+    this._pumpDraft();
   }
 
   _pumpDraft() {
     if (this.done || this.draftHalted || this.waitingInput !== null) return;
+    if (this.par) {
+      while (!this.fastBusy && this.outR < this.o.inFlight && this.fastDrafted < this.o.maxSteps) {
+        this.fastBusy = true;
+        this.draft.postMessage({ type: "fastrun", r: this.ckR, maxSteps: this.o.maxSteps - this.fastDrafted });
+      }
+      return;
+    }
     while (this.inFlight < this.o.inFlight && this.drafted < this.o.maxSteps && !this._draftBusy) {
       this._draftBusy = true;
       this.draft.postMessage({ type: "run", maxSteps: this.o.maxSteps - this.drafted });
@@ -155,6 +222,54 @@ export class Pipeline {
 
   _onMsg(w, m) {
     if (m.type === "ready") { w._ready(); return; }
+    if (m.type === "drafterror") {
+      // an untrusted-draft failure: nothing more is drafted; what is verified stays verified
+      this.draftError = m.error; this.draftHalted = true;
+      if (w._ready) w._ready();
+      this.expPending = 0; this.xrounds.clear();
+      this._maybeFinish(true);
+      return;
+    }
+    if (m.type === "ckpt" || m.type === "c1pround") {
+      this.fastBusy = false;
+      this.fastMs = m.fastMs; this.fastSteps = { steps: m.fastSteps, mirror: m.mirSteps, interpreted: m.slowSteps };
+      let n, halted, needInput, buf = null;
+      if (m.type === "ckpt") {
+        buf = new Uint8Array(m.buf);
+        ({ n, halted, needInput } = ckptHeader(buf));
+      } else ({ n, halted, needInput } = m.round);
+      if (n === 0 && needInput === null) { this.draftHalted = true; this._maybeFinish(); return; }
+      if (n > 0) {
+        const r = this.ckR++;
+        this.fastDrafted += n;
+        this.outR++;
+        if (m.type === "c1pround") this._takeRound(m.round);
+        else {
+          this._ckptTamper(r, buf);
+          const E = this.exps.length, own = r % E;
+          for (let j = 0; j < E; j++) if (j !== own) this.exps[j].postMessage({ type: "xapply", r, buf: this._ckApplyBuf(r, buf) }, []);
+          this.expPending++;
+          this.exps[own].postMessage({ type: "expand", r, buf: buf.buffer }, [buf.buffer]);
+        }
+      }
+      if (halted) this.draftHalted = true;
+      if (needInput !== null) { this.waitingInput = needInput; this.heldNeed = needInput; this._tryCommitHeld(); }
+      this._pumpDraft();
+      return;
+    }
+    if (m.type === "xround") {
+      this.expandMs = Math.max(this.expandMs, m.expandMs);
+      this.xrounds.set(m.r, m.round);
+      while (this.xrounds.has(this.deliverR) && !this.done) {
+        const rd = this.xrounds.get(this.deliverR);
+        this.xrounds.delete(this.deliverR);
+        this.deliverR++;
+        this.expPending--;
+        this._takeRound(rd);
+      }
+      this._pumpDraft();
+      return;
+    }
     if (m.type === "need") {
       const b = this._commitBatch(m.k);
       for (const v of this.vers) v.postMessage({ type: "input", k: m.k, bytes: b });
@@ -168,13 +283,47 @@ export class Pipeline {
       const rd = m.round;
       this.draftMs = m.draftMs;
       if (rd.n === 0 && rd.needInput === null) { this.draftHalted = true; this._maybeFinish(); return; }
+      this._takeRound(rd);
+      if (rd.needInput !== null) this.waitingInput = rd.needInput;
+      this._pumpDraft();
+      return;
+    }
+    this._onResult(m);
+  }
+
+  // a negative control inside the untrusted draft: the checkpoint lies (the expanders' own
+  // consistency check is off for these runs, so the lie reaches the verifiers)
+  _ckptTamper(r, buf) {
+    const t = this.ckTamper;
+    if (!t || t.done || t.kind !== "ckreg" || r !== t.at) return;
+    const h = ckptHeader(buf);
+    const dv = new DataView(buf.buffer, buf.byteOffset);
+    dv.setUint32(h.startOff + 8, dv.getUint32(h.startOff + 8, true) ^ 0x100, true); // start SP
+    t.done = true; t.round = r;
+  }
+  _ckApplyBuf(r, buf) {
+    const t = this.ckTamper;
+    const c = buf.slice();
+    if (t && t.kind === "ckmem" && r === t.at) {
+      // every value of round r's store set ^= 1, as the other expanders apply it
+      const h = ckptHeader(c);
+      for (let i = 0; i < h.nVal; i++) c[h.dValOff + i] ^= 1;
+      t.done = true; t.round = r;
+    }
+    return c.buffer;
+  }
+
+  _takeRound(rd) {
       if (rd.n > 0) {
         const r = this.nextR++;
         // C2 across rounds: seed with the previous round's last proposed state / seam state
         if (this.prevEnd) { rd.start = this.prevEnd.state; rd.ext0 = this.prevEnd.ext; }
         this._applyTamper(r, rd);
         const L = rd.n;
-        this.prevEnd = { state: [rd.states[4 * L - 4], rd.states[4 * L - 3], rd.states[4 * L - 2], rd.states[4 * L - 1]], ext: rd.endExt };
+        // the last proposed state (rule C1': the last segment's claimed end state; states has 4
+        // entries per segment there, 4 per step otherwise)
+        const E4 = this.o.rule === "c1p" ? rd.states.length : 4 * L;
+        this.prevEnd = { state: [rd.states[E4 - 4], rd.states[E4 - 3], rd.states[E4 - 2], rd.states[E4 - 1]], ext: rd.endExt };
         this.drafted += L;
         if (rd.halted) this.draftHalted = true;
         const wi = r % this.vers.length;
@@ -192,12 +341,16 @@ export class Pipeline {
         this.vers[wi].postMessage({ type: "verify", r, round: rd }, tr);
         this.inFlight++;
       }
-      if (rd.needInput !== null) this.waitingInput = rd.needInput;
-      this._pumpDraft();
-      return;
-    }
+  }
+
+  _onResult(m) {
     if (m.type === "result") {
-      if (m.recycle) this.draft.postMessage({ type: "recycle", buf: m.recycle }, [m.recycle]);
+      if (m.recycle) {
+        // the states buffer goes back to a draft-side worker for reuse
+        const tgt = this.exps.length ? this.exps[m.r % this.exps.length] : this.draft;
+        tgt.postMessage({ type: "recycle", buf: m.recycle }, [m.recycle]);
+      }
+      if (this.par) this.outR--;
       this.results.set(m.r, m.res);
       this.verifyMs = Math.max(this.verifyMs || 0, m.verifyMs);
       this._consume();
@@ -221,6 +374,7 @@ export class Pipeline {
         return;
       }
       this.consumeR++;
+      this._tryCommitHeld();
       if (this.o.onStats) this.o.onStats(this.stats());
       if (this.frames.length >= this.o.maxFrames) { this._finish(); return; }
     }
@@ -258,7 +412,19 @@ export class Pipeline {
     const lineSha = sha256hex(withNl);
     const f = { k: this.frames.length, sha256: sha, lineSha256: lineSha, pixels: px,
       acceptedSteps: this.accepted, wallMs: performance.now() - this.tStart };
-    this.frames.push({ k: f.k, sha256: sha, lineSha256: lineSha, acceptedSteps: f.acceptedSteps, wallMs: f.wallMs });
+    // input-to-checked-frame latency: every key event whose batch was READ before this frame's
+    // last step, and not yet shown in an earlier verified frame
+    const now = performance.now();
+    const lat = [];
+    for (const [k, bi] of this.batchInfo) {
+      if (bi.at < this.accepted) {
+        for (const t of bi.keyTimes) lat.push(now - t);
+        this.batchInfo.delete(k);
+        f.batches = (f.batches || []).concat([k]);
+      }
+    }
+    f.keyLatencyMs = lat;
+    this.frames.push({ k: f.k, sha256: sha, lineSha256: lineSha, acceptedSteps: f.acceptedSteps, wallMs: f.wallMs, keyLatencyMs: lat, batches: f.batches || [] });
     if (this.o.onFrame) this.o.onFrame(f);
   }
 
@@ -266,12 +432,13 @@ export class Pipeline {
     const ms = performance.now() - this.tStart;
     return { drafted: this.drafted, accepted: this.accepted, frames: this.frames.length,
       wallMs: ms, acceptedPerS: this.accepted / (ms / 1000), ioSteps: this.ioSteps,
-      draftMs: this.draftMs, rejected: this.rejected, haltVerified: this.haltVerified };
+      draftMs: this.draftMs, rejected: this.rejected, haltVerified: this.haltVerified,
+      orchMs: this.orchMs || 0, fastMs: this.fastMs, expandMs: this.expandMs, fastSteps: this.fastSteps, draftError: this.draftError || null };
   }
 
   _maybeFinish() {
     if (this.done) return;
-    if ((this.draftHalted || this.drafted >= this.o.maxSteps) && this.consumeR === this.nextR && this.inFlight === 0) this._finish();
+    if ((this.draftHalted || this.drafted >= this.o.maxSteps) && this.consumeR === this.nextR && this.inFlight === 0 && this.expPending === 0) this._finish();
   }
   _finish() {
     if (this.done) return;
@@ -282,7 +449,7 @@ export class Pipeline {
     s.frameList = this.frames;
     s.textTail = this.textTail;
     s.allAccepted = this.rejected === null && this.accepted === this.drafted;
-    for (const w of [this.draft, ...this.vers]) w.terminate();
+    for (const w of [this.draft, ...this.exps, ...this.vers]) w.terminate();
     if (this.o.onDone) this.o.onDone(s);
     if (this._resolve) this._resolve(s);
   }

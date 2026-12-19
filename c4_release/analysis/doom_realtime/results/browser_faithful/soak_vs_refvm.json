@@ -1,0 +1,6 @@
+{
+ "what": "browser soak frames vs the reference VM (refvm c4draft_dump) on the same looping 26-frame script",
+ "refvm_frames": 2709,
+ "browser_frames": 2709,
+ "differ": []
+}

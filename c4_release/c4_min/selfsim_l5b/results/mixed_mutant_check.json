@@ -1,0 +1,99 @@
+{
+ "mutant": "wrap32_id/_q in the fp32 pack",
+ "runs": {
+  "plan": {
+   "rows": {
+    "MUL(0xffffffff,0xffffffff)": {
+     "tokens": 176,
+     "equal": true,
+     "first_bad": null
+    },
+    "MUL(0x12345678,0x9abcdef1)": {
+     "tokens": 176,
+     "equal": true,
+     "first_bad": null
+    },
+    "MUL(0xffff,0xffff)": {
+     "tokens": 176,
+     "equal": true,
+     "first_bad": null
+    },
+    "MUL(0x7fffffff,0x5)": {
+     "tokens": 176,
+     "equal": true,
+     "first_bad": null
+    },
+    "SHL(0xffffffff,0xffffffff)": {
+     "tokens": 176,
+     "equal": true,
+     "first_bad": null
+    },
+    "SHL(0x12345678,0x9abcdef1)": {
+     "tokens": 176,
+     "equal": true,
+     "first_bad": null
+    },
+    "SHL(0xffff,0xffff)": {
+     "tokens": 176,
+     "equal": true,
+     "first_bad": null
+    },
+    "SHL(0x7fffffff,0x5)": {
+     "tokens": 176,
+     "equal": true,
+     "first_bad": null
+    }
+   },
+   "equal": 8,
+   "n": 8
+  },
+  "mutant": {
+   "rows": {
+    "MUL(0xffffffff,0xffffffff)": {
+     "tokens": 176,
+     "equal": false,
+     "first_bad": 111
+    },
+    "MUL(0x12345678,0x9abcdef1)": {
+     "tokens": 176,
+     "equal": false,
+     "first_bad": 111
+    },
+    "MUL(0xffff,0xffff)": {
+     "tokens": 176,
+     "equal": false,
+     "first_bad": 111
+    },
+    "MUL(0x7fffffff,0x5)": {
+     "tokens": 176,
+     "equal": false,
+     "first_bad": 111
+    },
+    "SHL(0xffffffff,0xffffffff)": {
+     "tokens": 176,
+     "equal": true,
+     "first_bad": null
+    },
+    "SHL(0x12345678,0x9abcdef1)": {
+     "tokens": 176,
+     "equal": true,
+     "first_bad": null
+    },
+    "SHL(0xffff,0xffff)": {
+     "tokens": 176,
+     "equal": true,
+     "first_bad": null
+    },
+    "SHL(0x7fffffff,0x5)": {
+     "tokens": 176,
+     "equal": true,
+     "first_bad": null
+    }
+   },
+   "equal": 4,
+   "n": 8
+  }
+ },
+ "mutant_cells": 2,
+ "bites": true
+}

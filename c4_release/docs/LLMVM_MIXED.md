@@ -331,6 +331,25 @@ They say nothing about an fp32 cell's output on a row where nothing reads it. Th
 to float32 there; a lane above 3.4·10^38 would give inf/NaN. No such lane exists in these builds: they
 hold positions < 2^22 and bytes and words < 2^33. That is an argument, not a proof.
 
+### 5.7 Self-host, E1M1 and self-emulation under the plan (2026-12-18, wave 8)
+
+*[draft — AI-written, pending review]* Branch `wave8/mixed-frames-closeout`. These are the remaining "not done"
+cells of mixed F. Every run below used the plan: the 864 fp32-designated cells were evaluated in float32 by
+`GpuFrameRunner2` on cuda:1, everything else in float64, and every emitted token was compared with the
+reference. The drivers and flags are those of the fp64 / fp32 runs; only the kind changed. No weight, build or
+fingerprint changed.
+
+| item | build | result | where |
+|---|---|---|---|
+| host-free self-host chain L2 → L3a → L3b → L4 (`hostfree_chain.sh mixed-plan`) | I/O unbounded `08271248` | **L2 PROVEN**: 901,932,921 tokens exact, C1 == C0 (1,738 s); **L3a 3/3** (exits 42/10/45); **L3b PROVEN**: 901,932,921 tokens, C2 == C1 (1,669 s); **L4 3/3**. **Stream hashes equal fp64's and fp32's at every stage** (`a7126324…` L2/L3b; `677f22c1…`, `9e779e30…`, `9b880e79…`) | `SELFHOST_LEVELS.md` §12.3 |
+| faithful E1M1, script frames 1–25 | Doom `1b63ba67` | **25/25 == native**, 13,148,811,305 tokens exact, stream `8c883187…` == fp64 == fp32, 0.0082 verified fps, peak GPU 21.1 GiB | `FRAMES_DOOM_FAITHFUL.md` §3.6 |
+| lean E1M1 frames 1–10 | Doom `1b63ba67` | **10/10 == native**, 2,726,804,885 tokens exact, stream `05749b3d…` == fp64 == fp32, 0.0158 verified fps | same |
+| faithful E1M1, walk_7 key trace frames 1–80 | Doom `1b63ba67` | **80/80 == refvm** (== native on these frames), 41,712,875,400 tokens exact, stream `3094ee74…` == fp32, 0.0084 verified fps | same |
+| self-emulation L5b (the mixed network evaluating its own stored weights under the plan, soft float in c4 C, binary32 where the plan says fp32) | unbounded `13c24264` | S0 1096/1096, S2 1096/1096, the binary32 path checked by a plan mutant; S3 imm2/addsi/cnt5 PASS; **S4 imm2 PROVEN**: 3,755,528,456 outer tokens == reference, inner 71/71 == the real network's stream, 796 s; **addsi PROVEN** (10,269,813,156 outer tokens, inner 246/246, 2,160 s); **cnt5 PROVEN** (25,648,587,336, inner 771/771, 5,291 s) | `SELFSIM_L5B.md` §6 |
+
+The soft-float library needed nothing new. The plan uses binary64↔binary32 conversion, binary32
+add/mul/div/compare and the named exp32, and all of these were already gated (`SELFSIM_L5B.md` §1.2).
+
 ## 6. FEATURE_MATRIX text (applied 2026-12-18 on branch `mixed-precision-evaluator`)
 
 - "mixed R" (runtime package): corpus **1,096/1,096** (`rmixed-corpus1096-*of4`); plain loop 73–77 steps/s

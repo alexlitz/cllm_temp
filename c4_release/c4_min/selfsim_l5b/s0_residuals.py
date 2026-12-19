@@ -29,7 +29,8 @@ def main():
     from c4_min.selfsim_l5b import build_native as B
     from c4_min.minparam_frames.core import Runner
     exe = B.build(a.kind, "hw", cape=20000, outdir=f"/tmp/l5b_res_{a.kind}")
-    spec, comp = R.get_net(a.kind[:4], unbounded=a.kind.endswith("u"))
+    from c4_min.selfsim_l5b.gen import get_net
+    spec, comp = get_net(a.kind)
     names = {v: k for k, v in spec.lanes.items()}
     dt = spec.dtype
     lane_diff, rows, bit_eq, val_eq, progs = {}, 0, 0, 0, []

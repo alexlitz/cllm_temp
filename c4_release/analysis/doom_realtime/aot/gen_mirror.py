@@ -38,6 +38,12 @@ if MX:
 DIRTY = "--dirty" in args
 if DIRTY:
     args.remove("--dirty")
+# --wasm: no computed goto (WebAssembly has no indirect branch): the per-chunk label table
+# becomes a switch (clang lowers it to br_table).  Same semantics, same ABI.  Used for the
+# browser build (build_wasm_mirror.sh).
+WASM = "--wasm" in args
+if WASM:
+    args.remove("--wasm")
 MXOK = {42, 43, 45, 62} | set(range(46, 62)) | set(range(66, 82))
 if "--chunk" in args:
     i = args.index("--chunk"); CH = int(args[i + 1]); del args[i:i + 2]
@@ -223,12 +229,25 @@ for c in range(nch):
     L.append("  uint32_t ax = s->ax, sp = s->sp, bp = s->bp; int64_t bud = s->bud;")
     if DIRTY:
         L.append("  uint8_t *const dm = (uint8_t *)s->stamp;")
-    tab = []
-    for i in range(lo, hi):
-        tab.append(f"&&B{i}" if lead[i] and not is_slow(prog[i][0]) else ("&&S" + str(i) if is_slow(prog[i][0]) else "0"))
-    L.append(f"  static void *const T[{hi - lo}] = {{" + ",".join(tab) + "};")
-    L.append(f"#define JUMP(P) do {{ uint32_t _q = (P); if (_q >= {lo}u && _q < {hi}u) goto *(T[_q - {lo}u] ? T[_q - {lo}u] : &&noentry_q); s->pc = _q; goto jump; }} while (0)")
-    L.append(f"  {{ void *e = T[s->pc - {lo}u]; if (!e) return MIR_NOENTRY; goto *e; }}")
+    if WASM:
+        cases = []
+        for i in range(lo, hi):
+            if is_slow(prog[i][0]):
+                cases.append(f"case {i - lo}u: goto S{i};")
+            elif lead[i]:
+                cases.append(f"case {i - lo}u: goto B{i};")
+        L.append("  uint32_t dq = s->pc - %du;" % lo)
+        L.append(f"#define JUMP(P) do {{ uint32_t _q = (P); if (_q >= {lo}u && _q < {hi}u) {{ dq = _q - {lo}u; goto dispatch; }} s->pc = _q; goto jump; }} while (0)")
+        # entry and every in-chunk jump: one switch; a non-leader target stores the (unchanged
+        # at entry) registers back and returns MIR_NOENTRY, as the computed-goto version does
+        L.append("dispatch: switch (dq) { " + " ".join(cases) + " default: goto noentry_q; }")
+    else:
+        tab = []
+        for i in range(lo, hi):
+            tab.append(f"&&B{i}" if lead[i] and not is_slow(prog[i][0]) else ("&&S" + str(i) if is_slow(prog[i][0]) else "0"))
+        L.append(f"  static void *const T[{hi - lo}] = {{" + ",".join(tab) + "};")
+        L.append(f"#define JUMP(P) do {{ uint32_t _q = (P); if (_q >= {lo}u && _q < {hi}u) goto *(T[_q - {lo}u] ? T[_q - {lo}u] : &&noentry_q); s->pc = _q; goto jump; }} while (0)")
+        L.append(f"  {{ void *e = T[s->pc - {lo}u]; if (!e) return MIR_NOENTRY; goto *e; }}")
     L.append("noentry_q: s->ax = ax; s->sp = sp; s->bp = bp; s->bud = bud; return MIR_NOENTRY;")
     i = lo
     while i < hi:

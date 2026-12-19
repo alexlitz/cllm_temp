@@ -199,9 +199,71 @@ checkpoint made with `e1m1_faithful ref --frames 81 --keys walk_7 --want refvm_f
 | decode wall / rate | 9,830 s / 4.24M tok/s; GPU 8,848 s (90%), host 847 s, draft 131 s |
 | requests / input rows during the run | 80 / 486 |
 | live cache rows (end) / peak GPU | 3,046,550 / 12.6 GiB |
-| stream hash | `3094ee74…` (no fp64 run of this trace to compare with) |
+| stream hash | `3094ee74…` (== fp64's and mixed's, §3.6 / §3.7) |
 
 GPU time used for the fp32 E1M1 runs in total: ~3.8 h of wall on cuda:1 (lean 15 min, script 47 min, walk_7 2.8 h).
+
+### 3.6 The same runs on llmvm-mixed `1b63ba67`, under its dtype plan (2026-12-18)
+
+*[draft — AI-written, pending review]* Branch `wave8/mixed-frames-closeout`. These are the commands of §3.5 with
+`--kind mixed-plan`: `doom_run.build_net` compiles the mixed Doom build with `mixed.compile_plan`, and
+`GpuFrameRunner2` runs the 864 fp32-designated cells in float32 and everything else in float64
+(`LLMVM_MIXED.md` §5.5). The reference checkpoints are the same, the chunk is 2.1M rows, and the GPU was
+cuda:1 (cuda:0 busy with the 0.5B boot). No code, build or weight was changed, and nothing failed. Runner
+script: `~/c4_runs/wave8_mixedframes/gpu_queue.sh`.
+
+| | faithful `b0737433`, script | lean `17efb14b` (out+mem+loop, compact) |
+|---|---|---|
+| seed (tokens, one time) | 613,914 memory frames, 21,487,060 tokens | 645,762 memory frames, 22,601,740 tokens |
+| tokens verified after the seed, every one == reference | **13,148,811,305** (375,680,323 steps), no mismatch | **2,726,804,885** (77,908,711 steps), no mismatch |
+| frames == native (`fidelity_script26_ref.json`) | **1–25: 25/25** | **1–10: 10/10** |
+| stream hash | `8c883187…` == fp64 == fp32 | `05749b3d…` == fp64 == fp32 |
+| tokens per frame | 517.4M–546.8M | 270.2M–276.3M |
+| seconds per frame | 119.3–126.0 | 62.2–64.8 |
+| **verified fps** (frames 1→last) | **0.0082** | **0.0158** |
+| decode wall / rate | 3,039 s / 4.33M tok/s | 632 s / 4.32M tok/s |
+| time split | GPU 2,774 s (91%), host 229 s, draft 34 s | GPU 580 s, host 44 s, draft 7 s |
+| CPU prefill | 116 s | 75 s |
+| requests / input rows during the run | 29 / 8,374 | 22 / 4,206 |
+| live cache rows (end) / peak GPU memory | 3,058,245 / **21.1 GiB** | 2,853,663 / **20.9 GiB** |
+| result | `e1m1_faithful_mixedplan_gpu.json` (+ `_log.jsonl`) | `e1m1_lean_mixedplan_gpu.json` (+ `_log.jsonl`) |
+
+Peak GPU memory is ~1.7× the fp32 runs' (12.6 GiB). mixed F carries 1,076 lanes against fp32 F's 1,261, but its
+residual and attention are float64, and the fp32 pack's gathered input copy comes on top. On a 24 GiB card this
+leaves ~3 GiB. The fps differences against §3.4/§3.5 reflect the shared machine, not the build.
+
+**walk_7 key trace on mixed, frames 1–80.** The same frame-0 checkpoint and command as the fp32 walk_7 run
+(`--keys walk_7 --want …/traces/refvm_faithful_walk_7.json --frames 80`; result `e1m1_walk7_mixedplan_gpu.json` + `_log.jsonl`):
+
+| | faithful `b0737433`, walk_7, mixed `1b63ba67` under the plan |
+|---|---|
+| tokens verified after the seed, every one == reference | **41,712,875,400** (1,191,796,440 steps), no mismatch |
+| frames == refvm (== native linuxdoom on these frames) | **1–80: 80/80** |
+| tokens / seconds per frame | 494.8M–546.8M / 111.8–134.4 s |
+| **verified fps** | **0.0084** |
+| decode wall / rate | 9,584 s / 4.35M tok/s; GPU 8,731 s (91%), host 737 s, draft 108 s |
+| requests / input rows during the run | 80 / 486 |
+| live cache rows (end) / peak GPU | 3,046,550 / 21.1 GiB |
+| stream hash | `3094ee74…` **== fp32's** (§3.5) |
+
+GPU time for the mixed E1M1 runs: ~3.9 h of wall on cuda:1 (lean 12 min, script 53 min, walk_7 2.7 h).
+
+### 3.7 walk_7 frames 1–80 on fp64 `cc937c27` (2026-12-19)
+
+*[draft — AI-written, pending review]* The fp32 walk_7 command of §3.5 run with `--kind fp64`
+(`~/c4_runs/wave8_mixedframes/gpu_queue.sh`; result `e1m1_walk7_fp64_gpu.json` + `_log.jsonl`), cuda:1:
+
+| | faithful `b0737433`, walk_7, fp64 `cc937c27` |
+|---|---|
+| tokens verified after the seed, every one == reference | **41,712,875,400** (1,191,796,440 steps), no mismatch |
+| frames == refvm (== native on these frames) | **1–80: 80/80** |
+| tokens / seconds per frame | 494.8M–546.8M / 101.3–113.1 s |
+| **verified fps** | **0.0093** |
+| decode wall / rate | 8,585 s / 4.86M tok/s; GPU 7,848 s (91%), host 646 s, draft 85 s |
+| live cache rows (end) / peak GPU | 3,046,550 / 14.5 GiB |
+| stream hash | `3094ee74…` **== fp32 == mixed** |
+
+The walk_7 trace's frames 1–80 are thus exact through all three frame networks, with the same token stream.
 
 ## 4. Lean faithful image
 
@@ -282,6 +344,9 @@ batch 12, UP, LEFT, FIRE); their frames are in §3.4.
   Not built.
 * **fp32 E1M1 through the network**: done 2026-12-18 (§3.5): faithful script 25/25 and walk_7 80/80, lean 10/10.
   Not run on fp32: combat_7 or any trace past frame 80; the boot to frame 0 through the network.
+* **mixed E1M1 through the network** (under the dtype plan): done 2026-12-18 (§3.6): script 25/25, walk_7 80/80,
+  lean 10/10. **fp64 walk_7** frames 1–80: done 2026-12-19 (§3.7). Not run on any build: combat_7, frames past 80,
+  the boot to frame 0 through the network.
 * The seed at frame 0 is a host-chosen copy of a reference checkpoint (as in the earlier E1M1
   runs); the boot to frame 0 (8.17G tokens on the faithful image) was not run through the network
   here. At the measured rate it is ~40 min of GPU time (*derived*).
