@@ -232,7 +232,21 @@ Peak GPU memory is ~1.7× the fp32 runs' (12.6 GiB). mixed F carries 1,076 lanes
 residual and attention are float64, and the fp32 pack's gathered input copy comes on top. On a 24 GiB card this
 leaves ~3 GiB. The fps differences against §3.4/§3.5 reflect the shared machine, not the build.
 
-MIXED_WALK7_PLACEHOLDER
+**walk_7 key trace on mixed, frames 1–80.** The same frame-0 checkpoint and command as the fp32 walk_7 run
+(`--keys walk_7 --want …/traces/refvm_faithful_walk_7.json --frames 80`; result `e1m1_walk7_mixedplan_gpu.json` + `_log.jsonl`):
+
+| | faithful `b0737433`, walk_7, mixed `1b63ba67` under the plan |
+|---|---|
+| tokens verified after the seed, every one == reference | **41,712,875,400** (1,191,796,440 steps), no mismatch |
+| frames == refvm (== native linuxdoom on these frames) | **1–80: 80/80** |
+| tokens / seconds per frame | 494.8M–546.8M / 111.8–134.4 s |
+| **verified fps** | **0.0084** |
+| decode wall / rate | 9,584 s / 4.35M tok/s; GPU 8,731 s (91%), host 737 s, draft 108 s |
+| requests / input rows during the run | 80 / 486 |
+| live cache rows (end) / peak GPU | 3,046,550 / 21.1 GiB |
+| stream hash | `3094ee74…` **== fp32's** (§3.5) |
+
+GPU time for the mixed E1M1 runs: ~3.9 h of wall on cuda:1 (lean 12 min, script 53 min, walk_7 2.7 h).
 
 ## 4. Lean faithful image
 
