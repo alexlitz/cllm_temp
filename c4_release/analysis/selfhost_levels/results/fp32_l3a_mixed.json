@@ -1,0 +1,304 @@
+{
+ "level": "L3",
+ "c1_file": "analysis/selfhost_levels/results/fp32_l2par_mixed.json",
+ "compiler_key": "c1",
+ "c1_sha": "429054a9f270779fb4b6e13475736a840c1e061b39acb8d27aca3a8d085d8b20",
+ "args": {
+  "cmd": "l3",
+  "machine": "fp32",
+  "device": "cpu",
+  "mode": "eager",
+  "B": 128,
+  "K": 512,
+  "threads": 2,
+  "only": null,
+  "nul": false,
+  "c1": "analysis/selfhost_levels/results/fp32_l2par_mixed.json",
+  "key": "c1",
+  "self": false,
+  "self_only": false,
+  "max_steps": 60000000,
+  "progress": 120.0,
+  "tag": "mixed"
+ },
+ "l3a_programs": [
+  {
+   "label": "C1:oneliner",
+   "machine": "fp32",
+   "src_bytes": 25,
+   "run": {
+    "machine": "fp32",
+    "device": "cpu",
+    "mode": "eager",
+    "B": 128,
+    "K": 512,
+    "accepted": 17744,
+    "io_steps_accepted": 25,
+    "windows": 1,
+    "stopped": {
+     "window": 1,
+     "piece": 50,
+     "why": "halted_verified"
+    },
+    "final_regs": [
+     6183,
+     0,
+     4194244,
+     4194288
+    ],
+    "wall_s": 7.993565445998684,
+    "accepted_per_s": 2219.785416141437,
+    "lanes_M": 4096,
+    "max_pack_M": 4096,
+    "timing": {
+     "draft": 0.022444273985456675,
+     "pack": 0.036092087044380605,
+     "verify": 7.932281096989755,
+     "io": 0.007705101103056222
+    },
+    "rss_gb": 0.711824,
+    "resumed_from": null
+   },
+   "halted_verified": true,
+   "compiler_exit": 0,
+   "listing_well_formed": true,
+   "words": 5,
+   "data": 0,
+   "host_words": 5,
+   "host_data": 0,
+   "code_equal_host": true,
+   "data_equal_host": true,
+   "sha_machine": "83bd7cd6aaa0436eecafcb251d77e5b8f79fb76062d4074fbd305844ec0ef21e",
+   "sha_host": "83bd7cd6aaa0436eecafcb251d77e5b8f79fb76062d4074fbd305844ec0ef21e",
+   "program": "oneliner",
+   "compiled_run": {
+    "label": "C1:oneliner:run",
+    "run": {
+     "machine": "fp32",
+     "device": "cpu",
+     "mode": "eager",
+     "B": 128,
+     "K": 512,
+     "accepted": 9,
+     "io_steps_accepted": 0,
+     "windows": 1,
+     "stopped": {
+      "window": 1,
+      "piece": 0,
+      "why": "halted_verified"
+     },
+     "final_regs": [
+      9,
+      42,
+      4194296,
+      4194304
+     ],
+     "wall_s": 7.968349792994559,
+     "accepted_per_s": 1.129468488935115,
+     "lanes_M": 4096,
+     "max_pack_M": 4096,
+     "timing": {
+      "draft": 3.1610019505023956e-05,
+      "pack": 0.0013331870432011783,
+      "verify": 7.966969205997884,
+      "io": 0.0
+     },
+     "rss_gb": 0.717332,
+     "resumed_from": null
+    },
+    "halted_verified": true,
+    "exit": 42,
+    "want": 42,
+    "exit_ok": true,
+    "stdout": ""
+   },
+   "pass": true
+  },
+  {
+   "label": "C1:ifelse",
+   "machine": "fp32",
+   "src_bytes": 83,
+   "run": {
+    "machine": "fp32",
+    "device": "cpu",
+    "mode": "eager",
+    "B": 128,
+    "K": 512,
+    "accepted": 65216,
+    "io_steps_accepted": 173,
+    "windows": 3,
+    "stopped": {
+     "window": 3,
+     "piece": 30,
+     "why": "halted_verified"
+    },
+    "final_regs": [
+     6183,
+     0,
+     4194244,
+     4194288
+    ],
+    "wall_s": 24.342991651967168,
+    "accepted_per_s": 2679.0462295019465,
+    "lanes_M": 4096,
+    "max_pack_M": 4096,
+    "timing": {
+     "draft": 0.14018529193708673,
+     "pack": 0.20704866794403642,
+     "verify": 23.96727969200583,
+     "io": 0.020181526546366513
+    },
+    "rss_gb": 0.76692,
+    "resumed_from": null
+   },
+   "halted_verified": true,
+   "compiler_exit": 0,
+   "listing_well_formed": true,
+   "words": 34,
+   "data": 0,
+   "host_words": 34,
+   "host_data": 0,
+   "code_equal_host": true,
+   "data_equal_host": true,
+   "sha_machine": "b994d8de42fc7f18d3da3a6bfb043524eae22ae1620fea5c5b3b70166215a2be",
+   "sha_host": "b994d8de42fc7f18d3da3a6bfb043524eae22ae1620fea5c5b3b70166215a2be",
+   "program": "ifelse",
+   "compiled_run": {
+    "label": "C1:ifelse:run",
+    "run": {
+     "machine": "fp32",
+     "device": "cpu",
+     "mode": "eager",
+     "B": 128,
+     "K": 512,
+     "accepted": 28,
+     "io_steps_accepted": 0,
+     "windows": 1,
+     "stopped": {
+      "window": 1,
+      "piece": 0,
+      "why": "halted_verified"
+     },
+     "final_regs": [
+      38,
+      10,
+      4194284,
+      4194288
+     ],
+     "wall_s": 7.9616146860062145,
+     "accepted_per_s": 3.516874541694964,
+     "lanes_M": 4096,
+     "max_pack_M": 4096,
+     "timing": {
+      "draft": 3.928400110453367e-05,
+      "pack": 0.0011666010250337422,
+      "verify": 7.960397129005287,
+      "io": 0.0
+     },
+     "rss_gb": 0.748036,
+     "resumed_from": null
+    },
+    "halted_verified": true,
+    "exit": 10,
+    "want": 10,
+    "exit_ok": true,
+    "stdout": ""
+   },
+   "pass": true
+  },
+  {
+   "label": "C1:loop",
+   "machine": "fp32",
+   "src_bytes": 92,
+   "run": {
+    "machine": "fp32",
+    "device": "cpu",
+    "mode": "eager",
+    "B": 128,
+    "K": 512,
+    "accepted": 74602,
+    "io_steps_accepted": 199,
+    "windows": 3,
+    "stopped": {
+     "window": 3,
+     "piece": 108,
+     "why": "halted_verified"
+    },
+    "final_regs": [
+     6183,
+     0,
+     4194244,
+     4194288
+    ],
+    "wall_s": 24.683079235022888,
+    "accepted_per_s": 3022.3943815789003,
+    "lanes_M": 4096,
+    "max_pack_M": 4096,
+    "timing": {
+     "draft": 0.1022148440242745,
+     "pack": 0.23602592205861583,
+     "verify": 24.309027188050095,
+     "io": 0.022199670143891126
+    },
+    "rss_gb": 0.76892,
+    "resumed_from": null
+   },
+   "halted_verified": true,
+   "compiler_exit": 0,
+   "listing_well_formed": true,
+   "words": 39,
+   "data": 0,
+   "host_words": 39,
+   "host_data": 0,
+   "code_equal_host": true,
+   "data_equal_host": true,
+   "sha_machine": "0d67e50a2fde6b7a595bd66bcab6f6067512ae54cb5dc5cf2f3b1751cfb59729",
+   "sha_host": "0d67e50a2fde6b7a595bd66bcab6f6067512ae54cb5dc5cf2f3b1751cfb59729",
+   "program": "loop",
+   "compiled_run": {
+    "label": "C1:loop:run",
+    "run": {
+     "machine": "fp32",
+     "device": "cpu",
+     "mode": "eager",
+     "B": 128,
+     "K": 512,
+     "accepted": 263,
+     "io_steps_accepted": 0,
+     "windows": 1,
+     "stopped": {
+      "window": 1,
+      "piece": 0,
+      "why": "halted_verified"
+     },
+     "final_regs": [
+      43,
+      45,
+      4194280,
+      4194288
+     ],
+     "wall_s": 7.992113386048004,
+     "accepted_per_s": 32.90744103544933,
+     "lanes_M": 4096,
+     "max_pack_M": 4096,
+     "timing": {
+      "draft": 0.00017536204541102052,
+      "pack": 0.0017298480379395187,
+      "verify": 7.990196382976137,
+      "io": 0.0
+     },
+     "rss_gb": 0.7563,
+     "resumed_from": null
+    },
+    "halted_verified": true,
+    "exit": 45,
+    "want": 45,
+    "exit_ok": true,
+    "stdout": ""
+   },
+   "pass": true
+  }
+ ],
+ "runtime": "mixed",
+ "lane_vm_class": "MixedFullISAVM"
+}

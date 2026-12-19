@@ -46,6 +46,37 @@ floor(x/2^16), x − 2^16·hi in float64; both halves < 2^16, cast to float32.
 branch. llmvm-fp64 (`hf_release/c4-vm-minflop`) and llmvm-fp32 (`hf_release/c4-vm-minflop-fp32`)
 are unchanged.
 
+### 2.1 Which dtype the runtime actually computes in (wave 8, 2026-12-18)
+
+*[draft — AI-written, pending review]* Branch `wave8-runtime-mixed-selfhost-l5b-doom`. The brief for this wave
+assumed that the runtime package evaluates everything in one dtype. **Measured, it does not.** The package
+already runs every cell except the three islands in float32, and the islands in float64. The R form has
+no "dtype plan" to switch on: the split is part of the code (`fp32_limb.FP = float32`; `mixed.py` joins into
+float64 only inside `_mul_halves` / `_divmod_halves` / `_shr_halves`). So no new evaluator was needed, and the
+package and its default artifacts are unchanged.
+
+An opt-in **audit mode** checks this on every op
+(`analysis/runtime_w8/mixed_dtype_audit.py`, a `TorchDispatchMode` around the package's own `run_c`; package
+files untouched):
+* **D (dtype):** every torch op outside the three island methods reads and writes only float32 tensors.
+* **S (shadow):** every such op with a float32 input is run a second time on float64 copies of its inputs.
+  The float32 result must equal the float64 result exactly. Casts to float32 must be exact.
+* Per program: exit code == expected == `reference_run_c`, and stdout == reference.
+* Two negative controls run first in every job, and the job fails unless both fire. (1) The islands are not
+  marked, so their float64 ops count as "outside" and D must fire. (2) An inexact float32 op
+  (2^24 + 1) must fire S.
+
+| item | result |
+|---|---|
+| corpus 1,096, audit D + S (`w8rt-mixed-dtype-audit-c1096-{0..7}of8`, 137 programs each, disjoint, covering the corpus; each record reads INCONCLUSIVE by the slice convention) | **1,096/1,096** exit + stdout == reference; 84,908 machine steps. **472,412,784 float32 ops outside the islands, 0 ops touching float64 or any other float dtype**; 468,712,662 of them shadowed, **0 differ** from the float64 re-evaluation. 24,538,412 ops inside the islands. Both negative controls fired in all 8 jobs. Package code sha256 `d4fabdf6…` (module directory; changed from `f26c745a…` by the opt-in `above_data` loader commit 2aa6cb4be; `SHA256SUMS` verifies) |
+| cells battery (`tests/test_mixed_cells.py`, `w8rt-mixed-cells-battery`) | PASS, 200,225 operand pairs (battery, not a proof) |
+| plain-loop throughput, same session, one job (`w8rt-bench3-same-session`, `analysis/runtime_w8/bench3.sh`; run_c, B=1, CPU 1 thread, shared box; every run == reference) | **mixed 68.9–71.4 steps/s**; fp64 package (all float64) 720–767 steps/s; fp32 package (all float32) 39.5–42.0 steps/s |
+
+So "mixed R computes its fp32 cells in float32" is measured on the whole corpus, op by op. An *all-float64
+evaluation of the mixed machine* does not exist in the package and was not built. The whole-value float64
+machine is a different machine (llmvm-fp64), and that is the all-fp64 row above. Throughput of the audit
+mode itself (~0.6 s per step) is instrumentation overhead and is not a runtime number.
+
 ## 3. Proofs
 
 | job | verdict | claim |
