@@ -248,7 +248,7 @@ def check_plan_zero(m, plan, fails):
     return n
 
 
-def check_finite(m, fails, plan=None, pstat=None):
+def check_finite(m, fails, plan=None, pstat=None, trace=None, lemmas=None, skip=None):
     """Abstract interpretation (interval + integrality) of every lane at every row, sound for the
     float evaluation.  Facts used: (i) every head selects exactly one cached row (weight exactly 1)
     or none (output exactly 0) -- the proven head one-hot property (fdoom-*-heads), so a head's
@@ -261,7 +261,24 @@ def check_finite(m, fails, plan=None, pstat=None):
     same 0/1 lane g (gate g and gate 1 - g) writing the same lane contributes exactly one of the
     two value reads; relu groups forming a bounded piecewise-linear function of one integer affine
     form (the ge / is_eq detectors) take only the values of that function at integers.  Anything
-    else falls back to plain interval arithmetic."""
+    else falls back to plain interval arithmetic.
+
+    Opt-in extensions (default off: every existing call unchanged; docs/LLMVM_MIXED.md section 5.10):
+      skip:   cell -> key or None.  Cells with a key may be SKIPPED by an evaluator (the fast
+              evaluator skips step cells on non-step rows; the routed MoE evaluator skips the
+              non-routed experts' cells on step rows); cells with the same key are skipped
+              together.  Every such cell's contribution is hulled with 0, and a relational group
+              (floor lane, relu group, complementary pair) is used only if all its members share
+              one key (then its result is hulled with 0); otherwise its members fall back to plain
+              intervals.  The result is then sound for the dense, fast and routed evaluations at once.
+      lemmas: {lane: (lo, hi, integral, after_sublayer)}: a PROVEN fact about the lane's whole value
+              on every row (and under every skip pattern), applied after `after_sublayer` (the last
+              sublayer writing the lane; the caller asserts nothing reads it earlier).
+    pstat (when given) also receives lane_max (the largest |bound| of any residual lane after any
+    sublayer: the plan casts the WHOLE residual to float32 for every fp32 pack) and read32 (per lane,
+    the largest |bound| at which an fp32 cell reads it)."""
+    skip = skip or (lambda u: None)
+    lemmas = lemmas or {}
     dt = m.dtype
     import numpy as _np
     eps = float(_np.finfo(dt).eps)
@@ -277,7 +294,20 @@ def check_finite(m, fails, plan=None, pstat=None):
     w32 = [0.0]                     # worst bound seen on an fp32 read / pre-activation / output
     w32_at = [None]                 # (cell, lane, bound) of the worst fp32 read
     over32 = set()                  # (fp32 cell, lane) reads whose interval exceeds LIM32
+    read32 = {}                     # lane -> largest |bound| of an fp32 read of it
+    lane_max = [0.0, None]          # largest |bound| of any lane after any sublayer, and where
     CUR = [None]
+
+    def hull0(t, key):
+        """contribution (lo, hi, int, ...) of a cell that may be skipped: hull with exact 0"""
+        if key is None:
+            return t
+        return (min(0.0, t[0]), max(0.0, t[1])) + tuple(t[2:])
+
+    def gkey(us):
+        """the common skip key of a group, or False if members differ"""
+        ks = {skip(u) for u in us}
+        return ks.pop() if len(ks) == 1 else False
 
     def is32(u):
         return (not isinstance(u, Head)) and plan.get(u.name) == "fp32"
@@ -310,6 +340,7 @@ def check_finite(m, fails, plan=None, pstat=None):
                     w32_at[0] = (CUR[0], l, max(abs(a), abs(c)))
                 if not max(abs(a), abs(c)) <= LIM32:
                     over32.add((CUR[0], l))
+                read32[l] = max(read32.get(l, 0.0), abs(a), abs(c))
                 w32[0] = max(w32[0], abs(a), abs(c))
                 if not (it and max(abs(a), abs(c)) < EXACT32):
                     r = (max(abs(a), abs(c)) + 1.0) * EPS32
@@ -363,6 +394,9 @@ def check_finite(m, fails, plan=None, pstat=None):
 
     def floor_lane(lane):
         _, us, key = fgroups[lane]
+        sk = gkey(us)
+        if sk is False:                 # members skipped independently: no relational bound
+            return None
         g = 1.0                         # v = key . x (first weight 1); unit reads w0 * v
 
         def wout(u):
@@ -406,7 +440,7 @@ def check_finite(m, fails, plan=None, pstat=None):
         lo, hi = const + lo_, const + hi_
         if integ:
             lo, hi = math.ceil(lo - 1e-9), math.floor(hi + 1e-9)
-        return lo, hi, integ
+        return hull0((lo, hi, integ), sk)
 
     worst = 0.0
     for s, L in enumerate(m.sub):
@@ -432,7 +466,10 @@ def check_finite(m, fails, plan=None, pstat=None):
                 continue
             if not all(_is_intw(b) for b, _, _ in terms):
                 continue
-            r = _pwl_range(terms)
+            sk = gkey([u for _, _, u in terms])
+            if sk is False:
+                continue
+            r = hull0(_pwl_range(terms), sk)
             vals_int = all(_is_intw(sv) for _, sv, _ in terms)
             if g32:
                 w32[0] = max(w32[0], abs(r[0]), abs(r[1]))
@@ -453,7 +490,7 @@ def check_finite(m, fails, plan=None, pstat=None):
             pos = [u for u in us if u.gw[0][1] > 0 and u.gb == 0]
             neg = [u for u in us if u.gw[0][1] < 0 and u.gb == -u.gw[0][1]]
             if len(pos) == 1 and len(neg) == 1 and pos[0].gw[0][1] == -neg[0].gw[0][1] and \
-                    is32(pos[0]) == is32(neg[0]):
+                    is32(pos[0]) == is32(neg[0]) and gkey([pos[0], neg[0]]) is not False:
                 outs = []
                 g32 = is32(pos[0])
                 for u in (pos[0], neg[0]):
@@ -509,6 +546,7 @@ def check_finite(m, fails, plan=None, pstat=None):
                     h = (min(cand), max(cand), False)
             if P32[0]:
                 w32[0] = max(w32[0], abs(h[0]), abs(h[1]))
+            h = hull0(h, skip(c))
             for l, w in c.out:
                 add.setdefault(l, []).append((min(w * h[0], w * h[1]), max(w * h[0], w * h[1]),
                                               h[2] and _is_intw(w), P32[0]))
@@ -531,6 +569,15 @@ def check_finite(m, fails, plan=None, pstat=None):
         for l, r in override.items():
             if l not in emb_lanes:
                 st[l] = r
+        for l, (llo, lhi, lint, after) in lemmas.items():
+            if after == s:
+                st[l] = (float(llo), float(lhi), bool(lint))
+        for l, (a, b, _) in st.items():
+            if max(abs(a), abs(b)) > lane_max[0]:
+                lane_max[0], lane_max[1] = max(abs(a), abs(b)), (s, l)
+        if trace is not None:
+            for l in add.keys() | override.keys():
+                trace.setdefault(l, []).append((s, st[l]))
         worst = max(worst, max(max(abs(a), abs(b)) for a, b, _ in st.values()))
         if not math.isfinite(worst) or worst > LIM:
             big = max(st.items(), key=lambda kv: max(abs(kv[1][0]), abs(kv[1][1])))
@@ -541,6 +588,9 @@ def check_finite(m, fails, plan=None, pstat=None):
         pstat["fp32_worst_read"] = w32_at[0]
         pstat["fp32_reads_over"] = sorted(over32)
         pstat["fp32_lim"] = LIM32
+        pstat["lane_max"] = lane_max[0]
+        pstat["lane_max_at"] = lane_max[1]
+        pstat["read32"] = read32
     return worst
 
 
@@ -548,18 +598,51 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--kind", choices=("fp64", "fp32", "mixed", "mixed-plan"), default="fp64")
     ap.add_argument("--out", type=Path, default=None)
+    ap.add_argument("--premise-h", action="store_true",
+                    help="mixed-plan: discharge premise (H) here (check_premise_h lemmas L_RV, L_QV proven in "
+                         "this run; skip-aware intervals, sound for the routed evaluation)")
     a = ap.parse_args()
+    assert not a.premise_h or a.kind == "mixed-plan"
     base, m = build(a.kind)
     fails = []
     moved = check_same(base, m, fails)
     n_gate = check_gate(m, fails)
     n_dead, per_op = check_routed(m, fails)
     plan, n_p1, pst = None, 0, {}
+    lemmas, skip, hrep = None, None, None
     if a.kind == "mixed-plan":
         from c4_min.minparam_frames import mixed as MX
         plan = MX.cell_plan(m)
         n_p1 = check_plan_zero(m, plan, fails)
-    worst = check_finite(m, fails, plan=plan, pstat=pst)
+    if a.premise_h:
+        from c4_min.minparam_frames.proofs import check_premise_h as PH
+        hf = []
+        skip, _ = PH.skip_fn(m)
+        lemmas, hrep = {}, {}
+        for lane in ("RV", "QV"):
+            info, last = PH.structure(m, lane, hf)
+            lemmas[lane] = (0, 2 ** 32, True, last)
+        PH.byte_bounds(m, plan, skip, hf)
+        hrep["recip"] = PH.recip("moe", hf)
+        PH.same_cells(base, m, ["RV", "QV"], hf)
+        PH.configure(m, PH.BUILDS["moe"][0])
+        for lane in ("RV", "QV"):
+            r = PH.exactness(m, lane, 3600)
+            if r["verdict"] != "proven":
+                hf.append(f"exactness {lane}: {r}")
+            r = PH.rational_lemma(m, lane, ["FF", "FT", "TF", "TT"], 3600)
+            hrep[f"lemma_{lane}"] = r
+            if any(v != "proven" for v in r.values()):
+                hf.append(f"lemma {lane}: {r}")
+        hrep["fails"] = hf
+        if hf:
+            print("PROOF_RESULT: INCONCLUSIVE premise (H) lemmas not established:", hf[:3])
+            return 2
+    worst = check_finite(m, fails, plan=plan, pstat=pst, lemmas=lemmas, skip=skip)
+    if a.premise_h and not (pst["lane_max"] <= pst["fp32_lim"] and pst["fp32_bound"] <= pst["fp32_lim"]
+                            and not pst["fp32_reads_over"]):
+        fails.append(f"F-bound: with the (H) lemmas a lane / fp32 read reaches {pst['lane_max']:.3g} / "
+                     f"{pst['fp32_bound']:.3g} > float32 max / 4")
     cen = m.census()
     rep = dict(kind=a.kind, base_fingerprint=base.fingerprint()[:16], moe_fingerprint=m.fingerprint()[:16],
                moved_expert_cells=moved, gate_cases=n_gate, skipped_cells_per_op=per_op,
@@ -567,6 +650,12 @@ def main():
                demoted=len(m.moe.get("demoted", [])),
                plan=None if plan is None else dict(fp32_cells=sum(v == "fp32" for v in plan.values()),
                                                    p1_zero_at_fp32_pairs=n_p1, fp32_bound=pst.get("fp32_bound")))
+    if a.premise_h:
+        rep["premise_H"] = dict(
+            statement="discharged in this run: lemmas L_RV, L_QV (check_premise_h: structure, check_recip, plan "
+                      "exactness at MOD/DIV, Z3 per operand-sign case); skip-aware intervals (dense, fast, routed)",
+            lane_max=pst["lane_max"], lane_max_at=pst["lane_max_at"], fp32_bound=pst["fp32_bound"],
+            read_MOD_lo=pst["read32"].get("MOD_lo"), read_AXN_lo=pst["read32"].get("AXN_lo"), lemmas=hrep)
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)
         a.out.write_text(json.dumps(rep, indent=1))
@@ -598,7 +687,13 @@ def main():
           + (f"; under the dtype plan: {n_p1} (op, fp32 cell) zero-at pairs exactly 0 in float32"
              + (cond if cond else f", every fp32 read / pre-activation / output bounded by "
                 f"{pst.get('fp32_bound'):.3g} < float32 max / 4")
-             if plan is not None else ""))
+             if plan is not None else "")
+          + (f"; premise (H) DISCHARGED (lemmas L_RV, L_QV proven in this run): every residual lane after every "
+             f"sublayer bounded by {pst['lane_max']:.3g}, MOD_lo reads <= {pst['read32'].get('MOD_lo'):.6g}, AXN_lo "
+             f"reads <= {pst['read32'].get('AXN_lo'):.4g}, skip-aware (dense, fast and routed evaluations)"
+             if a.premise_h else ""))
+    if a.out and a.premise_h:
+        a.out.write_text(json.dumps(rep, indent=1, default=str))
     return 0
 
 
