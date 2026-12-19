@@ -491,8 +491,8 @@ real network's stream.
 | fp32 R | fp32u | imm2 | 103,609,622 (== S3 count) | **71/71** | 4,053 s | 25,562 | `w8rt-l5b-fp32R-imm2` PASS |
 | fp32 R | fp32u | addsi | 307,544,227 (== S3 count) | **246/246** | 11,761 s | 26,150 | `w8rt-l5b-fp32R-addsi` PASS |
 | mixed R | mixpu (§6: llmvm-mixed's frame weights under its dtype plan) | imm2 | 107,300,813 (== S3 count) | **71/71** | 2,499 s | 42,942 | `w8rt-l5b-mixedR-imm2` PASS |
-| mixed R | mixpu | addsi | **pending** (`w8rt-l5b-mixedR-addsi`, 293,423,233 steps, ~2 h *derived*) | | | | |
-| mixed R | mixpu | cnt5 | **pending** (`w8rt-l5b-mixedR-cnt5`, 732,816,781 steps, ~4.7 h *derived*) | | | | |
+| mixed R | mixpu | addsi | 293,423,233 (== S3 count) | **246/246** | 6,618 s | 44,335 | `w8rt-l5b-mixedR-addsi` PASS |
+| mixed R | mixpu | cnt5 | 732,816,781 (== S3 count) | **771/771** | 16,637 s | 44,047 | `w8rt-l5b-mixedR-cnt5` PASS |
 | fp32 R | fp32u | cnt5 | **not run**: 791,966,516 steps at the measured 25,562 steps/s ≈ 31,000 s ≈ 8.6 h (*derived*), over the ~8 h budget | | | | — |
 
 3 verifier workers + the draft process, CPU, shared box. Peak RSS ≈ 0.6 GB per worker. mixed R runs the §6 program
