@@ -1,0 +1,2559 @@
+{
+ "gate": {
+  "frames": [
+   {
+    "k": 0,
+    "sha256": "e956fd0063db59a16fc17788e214fd8eca78f970e0de01220d2ec75b368fed66",
+    "lineSha256": "5587a50e0e4d185fd5acb9b47c2af1621dd8af32cf4076c9772aff26c3e40318",
+    "equalsNative": null,
+    "acceptedSteps": 226068829,
+    "wallS": 3.489,
+    "keyLatencyMs": [],
+    "batches": [
+     0
+    ]
+   },
+   {
+    "k": 1,
+    "sha256": "e956fd0063db59a16fc17788e214fd8eca78f970e0de01220d2ec75b368fed66",
+    "lineSha256": "5587a50e0e4d185fd5acb9b47c2af1621dd8af32cf4076c9772aff26c3e40318",
+    "equalsNative": null,
+    "acceptedSteps": 241729751,
+    "wallS": 3.714699999988079,
+    "keyLatencyMs": [],
+    "batches": [
+     1
+    ]
+   },
+   {
+    "k": 2,
+    "sha256": "994cc60ba13dbb4dd853a1341e661ded1baaac1ff228d7647950e0bdf1be5151",
+    "lineSha256": "650c1d1b6d6123ddc58c497ba5d8dff02e4a3926017bfab8560367d5735aa4af",
+    "equalsNative": null,
+    "acceptedSteps": 257381621,
+    "wallS": 3.892399999976158,
+    "keyLatencyMs": [
+     396.19999998807907
+    ],
+    "batches": [
+     2
+    ]
+   },
+   {
+    "k": 3,
+    "sha256": "d9fc2e4dd3de1c8c298507865deeeb98946dffab9b9efd86c2b329a079b936b9",
+    "lineSha256": "4a05bcadf0ca25b98a05e7f05460ba4759816dabe32e0078983440e3a0a6981c",
+    "equalsNative": null,
+    "acceptedSteps": 272535823,
+    "wallS": 4.081699999988079,
+    "keyLatencyMs": [],
+    "batches": [
+     3
+    ]
+   },
+   {
+    "k": 4,
+    "sha256": "be28f493fae0893d5d5fe8b187d406f9e41802b399ccce9a6063298bf5d11b39",
+    "lineSha256": "e5b8cfef1d70a30c75c7654330009c63f6dde58740ba1db398fd39d7f0bb8268",
+    "equalsNative": null,
+    "acceptedSteps": 287343778,
+    "wallS": 4.218199999988079,
+    "keyLatencyMs": [],
+    "batches": [
+     4
+    ]
+   },
+   {
+    "k": 5,
+    "sha256": "beb4d55d58d489dd0554cc1d0570772a9227bdfbf26473ce7d483d30f0f9bb83",
+    "lineSha256": "4e0924a0305657b57ddd2180bfec5a2d62dd9f321bdc48bb455ffe70cca79ac7",
+    "equalsNative": null,
+    "acceptedSteps": 302188512,
+    "wallS": 4.361699999988079,
+    "keyLatencyMs": [],
+    "batches": [
+     5
+    ]
+   },
+   {
+    "k": 6,
+    "sha256": "1cebee89786417b2c7b6eca2168f6bdfaca02fa2a343741f45db22cb0dc1d675",
+    "lineSha256": "5a7ef0ca13be1b048ad69286447c46b33075080527d23c44f9d273b51a6c868e",
+    "equalsNative": null,
+    "acceptedSteps": 317010383,
+    "wallS": 4.490399999976158,
+    "keyLatencyMs": [],
+    "batches": [
+     6
+    ]
+   },
+   {
+    "k": 7,
+    "sha256": "5a4d6bc227f768aebd3b11ec4f065ecd83840dc719502fb271ddc79635ffe7d3",
+    "lineSha256": "ed33b066b6d11c3c7ccf310603dc68ae12e32d3e3f0e6ad16d71c13dda00cfd6",
+    "equalsNative": null,
+    "acceptedSteps": 331821941,
+    "wallS": 4.635899999976158,
+    "keyLatencyMs": [],
+    "batches": [
+     7
+    ]
+   },
+   {
+    "k": 8,
+    "sha256": "10b6c70e7803f59d625efc9335ee4d2576b69bcedc5bf421f88e425bfde76f17",
+    "lineSha256": "8b918c6b3668fdfaccd686f4fc47faa7790f0806001d80e5d81cb0f846f29503",
+    "equalsNative": null,
+    "acceptedSteps": 346583200,
+    "wallS": 4.7728999999761585,
+    "keyLatencyMs": [],
+    "batches": [
+     8
+    ]
+   },
+   {
+    "k": 9,
+    "sha256": "860ecb1a82caa7d9f7cbe2f9032cd1fb97d7178b24412b1bac562c66001f0853",
+    "lineSha256": "5ca62fcb1cabe208c9179d68dc02e69493f2dadd85e6d36696560fa251a43358",
+    "equalsNative": null,
+    "acceptedSteps": 361330469,
+    "wallS": 4.915,
+    "keyLatencyMs": [],
+    "batches": [
+     9
+    ]
+   },
+   {
+    "k": 10,
+    "sha256": "9d23b3e7e078ce9efb57611eec698b1112ee5210a7b13ce768c6b8dc287856fc",
+    "lineSha256": "e571d6575d78abe9cb3f03d763df88b5a8ed8f8568f378de05d905cf3931871b",
+    "equalsNative": null,
+    "acceptedSteps": 376270810,
+    "wallS": 5.076800000011921,
+    "keyLatencyMs": [],
+    "batches": [
+     10
+    ]
+   },
+   {
+    "k": 11,
+    "sha256": "d34da80668b201fb1f265aaf1012c7821ebdd7877b4fd0887903fa72fb22b7c2",
+    "lineSha256": "ad96d288e7d3e8580768d9749924ab29e8efee66e2add2a4db11149c5d7a8df0",
+    "equalsNative": null,
+    "acceptedSteps": 391107455,
+    "wallS": 5.226399999976159,
+    "keyLatencyMs": [
+     223.10000002384186
+    ],
+    "batches": [
+     11
+    ]
+   },
+   {
+    "k": 12,
+    "sha256": "2882fa2119e8c9988fe0efff7efc77743ef43b1ed28ab65a63eea0a74b4f444a",
+    "lineSha256": "67187b1ea39f2947d30033ad2c2e36a86b158122809ab364f54e3c5677c18224",
+    "equalsNative": null,
+    "acceptedSteps": 405817414,
+    "wallS": 5.360800000011921,
+    "keyLatencyMs": [],
+    "batches": [
+     12
+    ]
+   },
+   {
+    "k": 13,
+    "sha256": "55d21436b5bd8f1471fe2a91bdd310c8fc9e40d139504b55acb63f5003a0cc28",
+    "lineSha256": "51f6b96a9b90910657e9e3ae720990894405f57f5505ec8bfc5bf7a18b8e65d2",
+    "equalsNative": null,
+    "acceptedSteps": 420576494,
+    "wallS": 5.508100000023842,
+    "keyLatencyMs": [
+     237.5999999642372
+    ],
+    "batches": [
+     13
+    ]
+   },
+   {
+    "k": 14,
+    "sha256": "d550c6efd1db582543d56c039da8624965621c6761848a8ba5f0f247b4566be0",
+    "lineSha256": "ca489d54eb7bb20f04bef64b33cb2707c38fa0756026eca1e212a85c0feeca3b",
+    "equalsNative": null,
+    "acceptedSteps": 435356456,
+    "wallS": 5.635,
+    "keyLatencyMs": [],
+    "batches": [
+     14
+    ]
+   },
+   {
+    "k": 15,
+    "sha256": "c2194ca73343db25a1e9dc125f6637811aabed9f545a5c30719377ed0157d7d4",
+    "lineSha256": "882f8b1bfa17acf431763994cacb57c3a39b7be37c34841efd93c74aa9cb4f27",
+    "equalsNative": null,
+    "acceptedSteps": 449950455,
+    "wallS": 5.759300000011921,
+    "keyLatencyMs": [],
+    "batches": [
+     15
+    ]
+   },
+   {
+    "k": 16,
+    "sha256": "f1c095321021bcbc3e65b496ff3e91b5adc613599dc7d378d38310b460f815d4",
+    "lineSha256": "098f606b3a3c325b51ed34a5cd251aa640fe0e0381162d58156b2232485e7169",
+    "equalsNative": null,
+    "acceptedSteps": 464576740,
+    "wallS": 5.899300000011921,
+    "keyLatencyMs": [],
+    "batches": [
+     16
+    ]
+   },
+   {
+    "k": 17,
+    "sha256": "8b2c3e74f497e4528cd40806fd50b567b78a0012939e2022a6f45c57033c1f46",
+    "lineSha256": "68bc62124106398f1045a857b6c2cd9ca102015290f7829d38d23a98b6e98654",
+    "equalsNative": null,
+    "acceptedSteps": 479483058,
+    "wallS": 6.0635,
+    "keyLatencyMs": [],
+    "batches": [
+     17
+    ]
+   },
+   {
+    "k": 18,
+    "sha256": "cedd0af1c772bfbe6dfdcc6790d7bdec705915838ba9e4976cf9b277a5e62ec5",
+    "lineSha256": "b2f32e8be69f34bb76f6a45406b32c38503dd92333862350eea2cf912ea11ee2",
+    "equalsNative": null,
+    "acceptedSteps": 494270888,
+    "wallS": 6.261600000023842,
+    "keyLatencyMs": [
+     391.30000001192093
+    ],
+    "batches": [
+     18
+    ]
+   },
+   {
+    "k": 19,
+    "sha256": "02d747106f1df75b4779939c902cd3c3432d3291090bd9ce6e0e8de885612f60",
+    "lineSha256": "b9700182c8004b94379389bcbeea9cb52b122df43f449de489cd287f0a0e37c3",
+    "equalsNative": null,
+    "acceptedSteps": 509127533,
+    "wallS": 6.4005,
+    "keyLatencyMs": [
+     271.30000001192093
+    ],
+    "batches": [
+     19
+    ]
+   },
+   {
+    "k": 20,
+    "sha256": "fe04ac512008c4cab7c5041e9ba4c33581f439cf632edf1439954160a9b2dc00",
+    "lineSha256": "69ee7171c697730332e962f06dc8e7332ff7c347580e2f4eeaa02e009e44c074",
+    "equalsNative": null,
+    "acceptedSteps": 524344340,
+    "wallS": 6.581699999988079,
+    "keyLatencyMs": [
+     246.89999997615814
+    ],
+    "batches": [
+     20
+    ]
+   },
+   {
+    "k": 21,
+    "sha256": "7534dca5157794aae07b2bc73df82f97f42b14d1d6ee040becd1c77d041ec821",
+    "lineSha256": "262e39b6a545c2b0c421ac7224c91cc65360b0cb28bee3fd904bd1d4e4889fb8",
+    "equalsNative": null,
+    "acceptedSteps": 539227687,
+    "wallS": 6.725199999988079,
+    "keyLatencyMs": [],
+    "batches": [
+     21
+    ]
+   },
+   {
+    "k": 22,
+    "sha256": "236de1e6fee27d652a3a869735c196f04f69f6b8829b81e4610bbda4670a464f",
+    "lineSha256": "a8e32458cf498cd558a53f93eab2b7ed3259183428ec6ffdc880ea137fe950e1",
+    "equalsNative": null,
+    "acceptedSteps": 554095270,
+    "wallS": 6.845899999976158,
+    "keyLatencyMs": [
+     253.20000004768372
+    ],
+    "batches": [
+     22
+    ]
+   },
+   {
+    "k": 23,
+    "sha256": "95671168f7cb95b34f94744f6af9f30522450229d011aacd32bf4d9a37da1407",
+    "lineSha256": "1e0cd0a14d52dfb6435a2c8abb6268c368cd6570833ace5ebceef9b5834356d8",
+    "equalsNative": null,
+    "acceptedSteps": 568933504,
+    "wallS": 6.9705,
+    "keyLatencyMs": [],
+    "batches": [
+     23
+    ]
+   },
+   {
+    "k": 24,
+    "sha256": "fd50acc42a90f37dbccb3eb8b79856372b2251d02d2c51eccbd74e7473a32c70",
+    "lineSha256": "ecdb01f9589400ef931f1ef0a0167bc9e61ef5ff3b0d68f761ac837f225792d1",
+    "equalsNative": null,
+    "acceptedSteps": 584643517,
+    "wallS": 7.1495,
+    "keyLatencyMs": [],
+    "batches": [
+     24
+    ]
+   },
+   {
+    "k": 25,
+    "sha256": "75090575b482010d894239ade919024de5bcb626d9b4aac57dcd742ca8734f35",
+    "lineSha256": "a8f24b25327972e2bccc6c17d2c02912eb4519887c0bcbf5fff3f660ba33f9c1",
+    "equalsNative": null,
+    "acceptedSteps": 599667688,
+    "wallS": 7.315,
+    "keyLatencyMs": [],
+    "batches": [
+     25
+    ]
+   },
+   {
+    "k": 26,
+    "sha256": "09ecd062424fec4d93b8f4acc4fc4fffeeda3ed2bc6369ee7d66f6a0801aecd6",
+    "lineSha256": "226b6599479aa426f5ac777c97f63644e1c3b124f51bcd36907ccce9d04f5f43",
+    "equalsNative": null,
+    "acceptedSteps": 614626095,
+    "wallS": 7.4793000000119205,
+    "keyLatencyMs": [],
+    "batches": [
+     26
+    ]
+   },
+   {
+    "k": 27,
+    "sha256": "1d9455520a16df6e6e5f25583d3e8190fee7cde4ecf59b4fb07010735b023d5a",
+    "lineSha256": "7ee37f950a58510f666b575feabb6bee7db461c62efc3f31b702019cf3a98ea6",
+    "equalsNative": null,
+    "acceptedSteps": 629614109,
+    "wallS": 7.6,
+    "keyLatencyMs": [],
+    "batches": [
+     27
+    ]
+   },
+   {
+    "k": 28,
+    "sha256": "d768419dde4b3f44ae06bfecde9eed46ac5c81deb4d4c04ebc3171414df66142",
+    "lineSha256": "a7b14efa330422fa250b490c99bbf31da24496072c4ca8115d54df7aa7b5258e",
+    "equalsNative": null,
+    "acceptedSteps": 644819240,
+    "wallS": 7.757399999976158,
+    "keyLatencyMs": [
+     257.69999998807907
+    ],
+    "batches": [
+     28
+    ]
+   },
+   {
+    "k": 29,
+    "sha256": "638119bc4e56b7581d052e92ab7dad15a5722e82145ee1154d73c12154cbfe1f",
+    "lineSha256": "3dcc930bf10e036b2dca478083d63a70af31ecbbe1b27dd75179ab550a84e027",
+    "equalsNative": null,
+    "acceptedSteps": 659998121,
+    "wallS": 7.935399999976158,
+    "keyLatencyMs": [],
+    "batches": [
+     29
+    ]
+   },
+   {
+    "k": 30,
+    "sha256": "20685bf637fd7f9d86bf637e77702d117a1d8f7ed4486e4f3c43db71488b278a",
+    "lineSha256": "c94e0c755d51533584ec20c069385e0567f1bd94fd6fd2548ff5ab9378150134",
+    "equalsNative": null,
+    "acceptedSteps": 675036076,
+    "wallS": 8.084699999988079,
+    "keyLatencyMs": [
+     321.19999998807907
+    ],
+    "batches": [
+     30
+    ]
+   },
+   {
+    "k": 31,
+    "sha256": "b5e7d8d91f2cd5a836198c5c5d7c6cb4a14f0d20319ea30c1e58dc9635ecca98",
+    "lineSha256": "abd406b4a8136de8b19d38951b897a5dc890cf659eabacba16a295d67e6ba545",
+    "equalsNative": null,
+    "acceptedSteps": 689971661,
+    "wallS": 8.282399999976159,
+    "keyLatencyMs": [
+     314
+    ],
+    "batches": [
+     31
+    ]
+   },
+   {
+    "k": 32,
+    "sha256": "42d417cfcc1aca0ccb1eca88e338ebeaf3879ff0bd5cfe21169a35dc443009bd",
+    "lineSha256": "feb96946e85dce8def1d35d2eb88e7827a81d58955272f822a3dd50f898b2a4e",
+    "equalsNative": null,
+    "acceptedSteps": 704897191,
+    "wallS": 8.48430000001192,
+    "keyLatencyMs": [],
+    "batches": [
+     32
+    ]
+   },
+   {
+    "k": 33,
+    "sha256": "a2f9011e30c2e7b8020331c4f36c2491e3ff321f976a7c66102f85f99de7e438",
+    "lineSha256": "264994cef9802d1defddd9996c55080fed2e565c20186e5ad3045687f32a8414",
+    "equalsNative": null,
+    "acceptedSteps": 719818299,
+    "wallS": 8.626600000023842,
+    "keyLatencyMs": [
+     399.10000002384186
+    ],
+    "batches": [
+     33
+    ]
+   },
+   {
+    "k": 34,
+    "sha256": "fbed0b7c3ed5f6e0a601a8b88e46903ae1086fd814f016d95a4c04c7a88230cf",
+    "lineSha256": "8955b8a3d38f26167a98beddc3640e6d328e487b07cee105668a93ba79d3e21e",
+    "equalsNative": null,
+    "acceptedSteps": 734837809,
+    "wallS": 8.779899999976157,
+    "keyLatencyMs": [],
+    "batches": [
+     34
+    ]
+   },
+   {
+    "k": 35,
+    "sha256": "00ab6b373641f6948d5f5eca440224a270cf68c8aec521a4ab7d514f2b548679",
+    "lineSha256": "ac32b64abeb9232f191a85479d3ffdf4067e20e0b299c244ea88a64a959de718",
+    "equalsNative": null,
+    "acceptedSteps": 749775862,
+    "wallS": 8.916899999976158,
+    "keyLatencyMs": [],
+    "batches": [
+     35
+    ]
+   },
+   {
+    "k": 36,
+    "sha256": "8b2310ee697325dd5c371b106dfcf61dd43f8166bd8a20969338f9fc1305b096",
+    "lineSha256": "f10f50dc15cd426be05029e58286ec6ac76e34c961e238b0fe095bd5e4126ebb",
+    "equalsNative": null,
+    "acceptedSteps": 764713617,
+    "wallS": 9.03919999998808,
+    "keyLatencyMs": [],
+    "batches": [
+     36
+    ]
+   },
+   {
+    "k": 37,
+    "sha256": "e464776bd3b5afd7176455a5330eefc6f877e0ca2ba77dd306c13ba976e25cf9",
+    "lineSha256": "c420a988f4648ffb7876c6f9b28cca27e35f33c190e312958a68c9283716a3b4",
+    "equalsNative": null,
+    "acceptedSteps": 779938669,
+    "wallS": 9.17419999998808,
+    "keyLatencyMs": [],
+    "batches": [
+     37
+    ]
+   },
+   {
+    "k": 38,
+    "sha256": "f8b2936b8e205ff8f416e81379364846680ffe41b687e76fac55bc672f3ee5fb",
+    "lineSha256": "baaeba663c8c775b3643cfbc43aedf26a8ee14927e8d3b97f5e641e5722bbe27",
+    "equalsNative": null,
+    "acceptedSteps": 794842207,
+    "wallS": 9.318399999976158,
+    "keyLatencyMs": [],
+    "batches": [
+     38
+    ]
+   },
+   {
+    "k": 39,
+    "sha256": "2205fbca9d46ba9fd68907ab20902cf008ffe6fac94e6acf26f553382df2867a",
+    "lineSha256": "6656a066945992cfcd8bb4cd99cba94ddda7af13509516370ba8657d77f62b6d",
+    "equalsNative": null,
+    "acceptedSteps": 809510257,
+    "wallS": 9.473100000023841,
+    "keyLatencyMs": [],
+    "batches": [
+     39
+    ]
+   },
+   {
+    "k": 40,
+    "sha256": "5414ffdcf15d6de4cf3105793aede5149f1d7ade934baaa6e0a1ff8282e0e62e",
+    "lineSha256": "2bbab45b143b1e5251ca8ab6a5b3417ccc0b3a00ff71797ac7cd8f8262ca600e",
+    "equalsNative": null,
+    "acceptedSteps": 824402021,
+    "wallS": 9.639300000011922,
+    "keyLatencyMs": [
+     206.9000000357628
+    ],
+    "batches": [
+     40
+    ]
+   },
+   {
+    "k": 41,
+    "sha256": "0298be99839ceefe06b6628c8f1df5e5c7f98221d4d3898957b4e39163557d68",
+    "lineSha256": "bf144f088a45110d2a1ff2320ac0cf6f325821f332b7df232c238562e9b88f06",
+    "equalsNative": null,
+    "acceptedSteps": 839304540,
+    "wallS": 9.775800000011921,
+    "keyLatencyMs": [],
+    "batches": [
+     41
+    ]
+   },
+   {
+    "k": 42,
+    "sha256": "7c6e75b47656c687a424e14ea79011fb64e3394e83be206e5fbc950667ded63f",
+    "lineSha256": "6531d8f0679b4e841ba20efcde3c7af086168a0a5f6a3d6e069b1959ee6e83d4",
+    "equalsNative": null,
+    "acceptedSteps": 854175854,
+    "wallS": 9.908300000011922,
+    "keyLatencyMs": [
+     215.19999998807907
+    ],
+    "batches": [
+     42
+    ]
+   },
+   {
+    "k": 43,
+    "sha256": "8d3d0e9bcbf578d9567c6e33ef76f11af832f5173127cee0b2454b8cd160ac2a",
+    "lineSha256": "8686df8dcb0edb9bfa4567abe069c7a572dfb1692e5c963a9ac017227bc19755",
+    "equalsNative": null,
+    "acceptedSteps": 869121019,
+    "wallS": 10.022399999976159,
+    "keyLatencyMs": [],
+    "batches": [
+     43
+    ]
+   },
+   {
+    "k": 44,
+    "sha256": "a8b393817124c3a8b499dda4c03106d8658f22e655e0de04d074b1d9c88326af",
+    "lineSha256": "9d72642cd6a9b50aa540f92e1a80b910ac08fca2afe0c79aab90e5bf63be4e12",
+    "equalsNative": null,
+    "acceptedSteps": 884058040,
+    "wallS": 10.181600000023842,
+    "keyLatencyMs": [
+     281.60000002384186
+    ],
+    "batches": [
+     44
+    ]
+   },
+   {
+    "k": 45,
+    "sha256": "0ee20c88a4464a941508553f7c52ebd72fad2fdcae5d9fe50910b2875f9106c6",
+    "lineSha256": "0250b689c8ba566d6048ca6bbe451e194bf213e36d04c6b5f7720fadc4f54488",
+    "equalsNative": null,
+    "acceptedSteps": 899043574,
+    "wallS": 10.32180000001192,
+    "keyLatencyMs": [],
+    "batches": [
+     45
+    ]
+   },
+   {
+    "k": 46,
+    "sha256": "9e480af13180657c513f2c45d2a78125605de78b8bf114d610aed6a3c077dcb4",
+    "lineSha256": "3e0303580edd1dfd75a8fff1c6b509a80538f74a08ff2713518c3455e28fae5b",
+    "equalsNative": null,
+    "acceptedSteps": 914147385,
+    "wallS": 10.50180000001192,
+    "keyLatencyMs": [
+     341.80000001192093
+    ],
+    "batches": [
+     46
+    ]
+   },
+   {
+    "k": 47,
+    "sha256": "2ef819e8c6f0f46e3ea33aa9ea36fbffa14002497621072e52bda398e0b58b9d",
+    "lineSha256": "8bf1c8dfacd5df90da88bb8f78abb37a882e5569cc16aa6b452f2806e859f4b9",
+    "equalsNative": null,
+    "acceptedSteps": 929529948,
+    "wallS": 10.648699999988079,
+    "keyLatencyMs": [],
+    "batches": [
+     47
+    ]
+   },
+   {
+    "k": 48,
+    "sha256": "4fe841a8c8d421a0c7d9484c61c9abd75ad31742d5b4cfd8c37f09bcab696739",
+    "lineSha256": "b75c5a426e90477ccd7afd5fac5f16e780978e321df80b3f3de082fa75c8fc05",
+    "equalsNative": null,
+    "acceptedSteps": 944641558,
+    "wallS": 10.801,
+    "keyLatencyMs": [],
+    "batches": [
+     48
+    ]
+   },
+   {
+    "k": 49,
+    "sha256": "5941b1096fed3ba9524dc2503ad8cfb9732117010462e2636cceb2758564f82b",
+    "lineSha256": "f57919576a45c25efc686536359cd35ed69a8c8abb65c552a99b81b41e30f328",
+    "equalsNative": null,
+    "acceptedSteps": 959736528,
+    "wallS": 10.940600000023842,
+    "keyLatencyMs": [],
+    "batches": [
+     49
+    ]
+   },
+   {
+    "k": 50,
+    "sha256": "ecbd184614b168b675459df8d94ff4e2e8f0c8014ccc0bdd8d5008c4c86e4320",
+    "lineSha256": "f01282d5f8a003145bd2701c47f77bdf98b8e2d6f424893164ed3c6d6c90a6c6",
+    "equalsNative": null,
+    "acceptedSteps": 974945472,
+    "wallS": 11.086,
+    "keyLatencyMs": [],
+    "batches": [
+     50
+    ]
+   },
+   {
+    "k": 51,
+    "sha256": "b7fe98d091f5ced404b2e7dc900d7cd7bc24ea1c29abe606f65cff4b2e457e87",
+    "lineSha256": "177b2cdc3098b0fdc5f3d36f2443d03384ee064049d14b2b7a27ae2037840b3b",
+    "equalsNative": null,
+    "acceptedSteps": 990180946,
+    "wallS": 11.217100000023843,
+    "keyLatencyMs": [
+     352.30000001192093
+    ],
+    "batches": [
+     51
+    ]
+   },
+   {
+    "k": 52,
+    "sha256": "f441262975486d2c07f952df0443c5554f428d8f61aa22fd758ef9fa25ef6f74",
+    "lineSha256": "5c8bb4c19bc49ec83ed4e625020f803412200f4038b22207223a415654bb4343",
+    "equalsNative": null,
+    "acceptedSteps": 1005150880,
+    "wallS": 11.35269999998808,
+    "keyLatencyMs": [
+     228
+    ],
+    "batches": [
+     52
+    ]
+   },
+   {
+    "k": 53,
+    "sha256": "e558af2321ea1603a0b639c72ca7119b1073a6808c486fbbfa59d6bc54d1d9fb",
+    "lineSha256": "dd106f01b857734d65193056f3cc27daf423c40e34bd9d2d02e5a95efdb05971",
+    "equalsNative": null,
+    "acceptedSteps": 1020334298,
+    "wallS": 11.535899999976158,
+    "keyLatencyMs": [],
+    "batches": [
+     53
+    ]
+   },
+   {
+    "k": 54,
+    "sha256": "0035aba2db12879633af675d0b13806b249d0d5acc30e6a25f58b689038ef5a5",
+    "lineSha256": "73d391a2d2922ccacf723a93e620cb1021a1a5578ecbff52d86e508ca841845f",
+    "equalsNative": null,
+    "acceptedSteps": 1035256329,
+    "wallS": 11.683,
+    "keyLatencyMs": [
+     355.80000001192093
+    ],
+    "batches": [
+     54
+    ]
+   },
+   {
+    "k": 55,
+    "sha256": "d3ea715dfab0ee43a4f9db5c5948d9d7e11dc948cb5bc5886b9f01d9227796f5",
+    "lineSha256": "24c9be3f67d7e1568c1d2eb4bed5b619bfd9a9d31b31260c586e3f7e6ce939dc",
+    "equalsNative": null,
+    "acceptedSteps": 1050167506,
+    "wallS": 11.81130000001192,
+    "keyLatencyMs": [
+     226.39999997615814
+    ],
+    "batches": [
+     55
+    ]
+   },
+   {
+    "k": 56,
+    "sha256": "b81c40c07ae4549c6462c011fd6afae734fd402f8d46d9626ca98c30724a98e6",
+    "lineSha256": "35ad21cd693a11466ee96d1be8b3eb2bc4b46c6c871a231df3433335c7a62d06",
+    "equalsNative": null,
+    "acceptedSteps": 1065096285,
+    "wallS": 11.98669999998808,
+    "keyLatencyMs": [],
+    "batches": [
+     56
+    ]
+   },
+   {
+    "k": 57,
+    "sha256": "1030e73dee5964dd5b4972a86f1a509851dc6fdf29b4deb08792cf2bed7d3019",
+    "lineSha256": "5d681e8ee5a19100fe7b8740e45e8223139b997a43788e186d90080b6989d409",
+    "equalsNative": null,
+    "acceptedSteps": 1081030883,
+    "wallS": 12.14519999998808,
+    "keyLatencyMs": [],
+    "batches": [
+     57
+    ]
+   },
+   {
+    "k": 58,
+    "sha256": "6f02588eb9d1814e6a238050aea0223159df15d9fca6504e706b7c2a19ffd8d1",
+    "lineSha256": "346aa1d0c61558b75b18ba6337084557a625439e52f72718f00d9114be670869",
+    "equalsNative": null,
+    "acceptedSteps": 1096120617,
+    "wallS": 12.27419999998808,
+    "keyLatencyMs": [
+     285.19999998807907
+    ],
+    "batches": [
+     58
+    ]
+   },
+   {
+    "k": 59,
+    "sha256": "92ff03d65ad512603819d8b833274b7506e0901a4e0a9f987b4490f9172ab031",
+    "lineSha256": "9a8329fd0b3d0f95da85e1f25855e0af7bf5d68c4e456122eb88f7bc4f689fdd",
+    "equalsNative": null,
+    "acceptedSteps": 1111177298,
+    "wallS": 12.41419999998808,
+    "keyLatencyMs": [],
+    "batches": [
+     59
+    ]
+   },
+   {
+    "k": 60,
+    "sha256": "b7edf7db392104ba09e479c88173f7ab17d004ca6beeef643b93126a1b174786",
+    "lineSha256": "1de28283a05f1830eed9dd809726bb5746e80716a39be0c2013a48503224562c",
+    "equalsNative": null,
+    "acceptedSteps": 1126346946,
+    "wallS": 12.563600000023841,
+    "keyLatencyMs": [
+     314.10000002384186
+    ],
+    "batches": [
+     60
+    ]
+   },
+   {
+    "k": 61,
+    "sha256": "f8059aef1598b6739cff73773ee65df263cd590ea37e8783b0c5962ed03a9998",
+    "lineSha256": "53916f88d2c2207b0b4be09fc2a4d22e3be24e1a01d2727e2558150d6692d630",
+    "equalsNative": null,
+    "acceptedSteps": 1141424053,
+    "wallS": 12.689699999988079,
+    "keyLatencyMs": [],
+    "batches": [
+     61
+    ]
+   },
+   {
+    "k": 62,
+    "sha256": "86fa83c1c9adf41b8821a03ade5ad4504c32340575a59dde6eb1e1269f3d0b1c",
+    "lineSha256": "92d3b31de249dbd8fac2a1d5c12f2ef95832a99460cd05c597f5e6e703208881",
+    "equalsNative": null,
+    "acceptedSteps": 1156495067,
+    "wallS": 12.823899999976158,
+    "keyLatencyMs": [],
+    "batches": [
+     62
+    ]
+   },
+   {
+    "k": 63,
+    "sha256": "aa8bb2ddcdaf9af818a730459e838163e7a42f10e553619f9da83c46da72dbb1",
+    "lineSha256": "c13a8d16b432dedf003a00964bc9d84eb42c2b29a146220176373a1cad5a2e2d",
+    "equalsNative": null,
+    "acceptedSteps": 1171471395,
+    "wallS": 12.99280000001192,
+    "keyLatencyMs": [],
+    "batches": [
+     63
+    ]
+   },
+   {
+    "k": 64,
+    "sha256": "e9a103ab3ec24a3a612f7db01dfc51358805ac0b977e1f3f5a07da17a3bc4528",
+    "lineSha256": "c15ce64f03eaa03975733c0827c9094b819d7208aaa22deb8b16d33863bd0825",
+    "equalsNative": null,
+    "acceptedSteps": 1186403764,
+    "wallS": 13.156399999976157,
+    "keyLatencyMs": [],
+    "batches": [
+     64
+    ]
+   },
+   {
+    "k": 65,
+    "sha256": "183a3118fbe57ae62945e12c1b1224e657e80b4a5c3e7f60cddc4e3ad0977fa9",
+    "lineSha256": "0bad76ead89b54c48ab3900e6128c73f61ce86fc570f9d86bd28fce64088c1d5",
+    "equalsNative": null,
+    "acceptedSteps": 1201355014,
+    "wallS": 13.274300000011921,
+    "keyLatencyMs": [],
+    "batches": [
+     65
+    ]
+   },
+   {
+    "k": 66,
+    "sha256": "efb73c7dbed9e70b6beaae0a6ffa2d228da438adc3e24bbbbe39e46305750817",
+    "lineSha256": "566890b2bd44c0cf4cfe0d20860cd6030a9013415f930abf9da0e07070525df9",
+    "equalsNative": null,
+    "acceptedSteps": 1216336894,
+    "wallS": 13.417199999988078,
+    "keyLatencyMs": [],
+    "batches": [
+     66
+    ]
+   },
+   {
+    "k": 67,
+    "sha256": "a7d6b5b0f945a8bc198dca557167a872ba0590e0c79ecaaabd6ca02d50ab9d51",
+    "lineSha256": "c08140848b1a45693d8ba198037e91651cc2463c7b04c522278ebe3f870a42ae",
+    "equalsNative": null,
+    "acceptedSteps": 1231857118,
+    "wallS": 13.564199999988078,
+    "keyLatencyMs": [],
+    "batches": [
+     67
+    ]
+   },
+   {
+    "k": 68,
+    "sha256": "2a56dd21f00ff6e3770c9accf6dbe795d97ddfcf78436c937b174bc86522e1b8",
+    "lineSha256": "021056944fea39ba1762dde4f8139f95d8ca58e1482c715c0a95a68804053042",
+    "equalsNative": null,
+    "acceptedSteps": 1247232677,
+    "wallS": 13.700100000023841,
+    "keyLatencyMs": [],
+    "batches": [
+     68
+    ]
+   },
+   {
+    "k": 69,
+    "sha256": "f17d64c95d67171519a66465c7b89b1caa4314d4339183464fa5b6a843da7ee4",
+    "lineSha256": "10cfefcd5ab09a087cc2c9567b8b3c7382cbfb1305b9fb9cf68119e24c731c13",
+    "equalsNative": null,
+    "acceptedSteps": 1262442854,
+    "wallS": 13.825899999976158,
+    "keyLatencyMs": [],
+    "batches": [
+     69
+    ]
+   },
+   {
+    "k": 70,
+    "sha256": "8f80dbf9c5169b6e585b30c9bfc05f648e8416599a34c908f1a8cb52abce3dde",
+    "lineSha256": "4eac595a454a7b8a09fa327e68db82fdf79c0591068da0e22a04706778d846aa",
+    "equalsNative": null,
+    "acceptedSteps": 1277818256,
+    "wallS": 13.961,
+    "keyLatencyMs": [
+     205.69999998807907
+    ],
+    "batches": [
+     70
+    ]
+   },
+   {
+    "k": 71,
+    "sha256": "efbcf59c4f3141da4a82a9e4e8ec1435a01478b5b41c089b41ff30fe1ae820df",
+    "lineSha256": "a198aac860b44eb58a6be195fce613de8e792796fcf91a019e65c7cfbc775871",
+    "equalsNative": null,
+    "acceptedSteps": 1293110383,
+    "wallS": 14.08580000001192,
+    "keyLatencyMs": [],
+    "batches": [
+     71
+    ]
+   },
+   {
+    "k": 72,
+    "sha256": "225fb942a30cfb7a12a7bf60ad4719cfae96816254bb499e05f470920fc5fab8",
+    "lineSha256": "f2b1bef20e49ec5e3f46ba9c6f81a9ccce8e1bf9c3e889ea05e421ccd4ac99a1",
+    "equalsNative": null,
+    "acceptedSteps": 1308269200,
+    "wallS": 14.22069999998808,
+    "keyLatencyMs": [
+     199.5
+    ],
+    "batches": [
+     72
+    ]
+   },
+   {
+    "k": 73,
+    "sha256": "4bac2bfef0bec156f9121f61794a8396b5ffa3eac88f583ed1909d4de609e2dd",
+    "lineSha256": "3c32934673722200079e3a07737922513e97ad9a6f57a6f63beec5c389ba6bf4",
+    "equalsNative": null,
+    "acceptedSteps": 1323388493,
+    "wallS": 14.347300000011922,
+    "keyLatencyMs": [],
+    "batches": [
+     73
+    ]
+   },
+   {
+    "k": 74,
+    "sha256": "a00fa5ac828caf4aa7c0bb188860ed504ea4527b021cb904a7d780052d345809",
+    "lineSha256": "d85b3b25b3e7b4b1f311121ec35c56c3ba9683e660386fd062d0a9df1069915d",
+    "equalsNative": null,
+    "acceptedSteps": 1338282985,
+    "wallS": 14.457600000023842,
+    "keyLatencyMs": [],
+    "batches": [
+     74
+    ]
+   },
+   {
+    "k": 75,
+    "sha256": "7c9b0321dad5911f0bdb84025dfd485e06ad6415598432b17ac1ffe7836e0a63",
+    "lineSha256": "c0d1a476b49ae3d265864e591bf45a999c1589fa0e9fadbbe801a9565abf81c9",
+    "equalsNative": null,
+    "acceptedSteps": 1353054259,
+    "wallS": 14.592600000023841,
+    "keyLatencyMs": [],
+    "batches": [
+     75
+    ]
+   },
+   {
+    "k": 76,
+    "sha256": "3fa390cd87af9d20f7d90ef23ca5e0b5b4717bd52a922a2d5b1625f398493f7a",
+    "lineSha256": "520eef6dc9e28cc2aa57910cfa98d5a6f02a2291e1edecee16d354f033d4e483",
+    "equalsNative": null,
+    "acceptedSteps": 1367797869,
+    "wallS": 14.718399999976159,
+    "keyLatencyMs": [],
+    "batches": [
+     76
+    ]
+   },
+   {
+    "k": 77,
+    "sha256": "4ee91e4686fa5935c2ac6f47d30a93d634d7cf08d9cb560baf06b6fd10faae8e",
+    "lineSha256": "bb42da2ceba6a5dc49a319a3fb68b37434cba8e7ea5f161f59ea2964c4391c8a",
+    "equalsNative": null,
+    "acceptedSteps": 1382782601,
+    "wallS": 14.846899999976158,
+    "keyLatencyMs": [
+     220.19999998807907
+    ],
+    "batches": [
+     77
+    ]
+   },
+   {
+    "k": 78,
+    "sha256": "e307b24a2b16b15ded7053fb4517aaee7e02c1db3799466d535106394caaf82e",
+    "lineSha256": "8bebb26ba2d87ad6c13968f28a26170902dd913785b2e0994c54b4d176e0985b",
+    "equalsNative": null,
+    "acceptedSteps": 1397462665,
+    "wallS": 14.973899999976158,
+    "keyLatencyMs": [],
+    "batches": [
+     78
+    ]
+   },
+   {
+    "k": 79,
+    "sha256": "b5ee87bea43f6a57e4ee1a45f0b5ad0d3f9d84a2019b9b155a073519c2e12368",
+    "lineSha256": "1a6b0ad75833c00ffeea3746213213fbf2e229a6ef98bcee1295c39cf81b3d98",
+    "equalsNative": null,
+    "acceptedSteps": 1412148446,
+    "wallS": 15.144199999988079,
+    "keyLatencyMs": [
+     258.9000000357628
+    ],
+    "batches": [
+     79
+    ]
+   },
+   {
+    "k": 80,
+    "sha256": "49ad6927cd9cbeb1f8c3a39605069648fc2fd1ef1269e05e5a920690c7ec0873",
+    "lineSha256": "edd0f603dbc38cb96c18d0b09592b9edd473cf2e75e3054ce04758551af28de1",
+    "equalsNative": null,
+    "acceptedSteps": 1427156809,
+    "wallS": 15.3385,
+    "keyLatencyMs": [
+     249.60000002384186
+    ],
+    "batches": [
+     80
+    ]
+   },
+   {
+    "k": 81,
+    "sha256": "ca703a375f6656319422588a80c7e9dc2675f0896a65b43e2b6119eca02ad01b",
+    "lineSha256": "a39b068a7158e93e0b401c9d3d224ebd3f7e66ca3259d9e25df2c95390c09b5b",
+    "equalsNative": null,
+    "acceptedSteps": 1441821012,
+    "wallS": 15.564,
+    "keyLatencyMs": [],
+    "batches": [
+     81
+    ]
+   },
+   {
+    "k": 82,
+    "sha256": "9203faa58b3edc88b880fa13c01dc640a2915b64a4b4b5989fdf36fdca54b564",
+    "lineSha256": "e9bfeb1685ab95b6f31b1c07c216eb998bf3260e0daf6ddecc8c12e887e1d733",
+    "equalsNative": null,
+    "acceptedSteps": 1456493616,
+    "wallS": 15.691899999976158,
+    "keyLatencyMs": [
+     339.30000001192093
+    ],
+    "batches": [
+     82
+    ]
+   },
+   {
+    "k": 83,
+    "sha256": "9ae5725ebd00a0bfd488374545d63609427835d190653b448073607af8ce4549",
+    "lineSha256": "00b074a444b12089f765fab6f64d0ce67dbdaf2ce952ade5d262963195573b30",
+    "equalsNative": null,
+    "acceptedSteps": 1471149688,
+    "wallS": 15.836,
+    "keyLatencyMs": [],
+    "batches": [
+     83
+    ]
+   },
+   {
+    "k": 84,
+    "sha256": "a3ed1bdeb928cfb92e759a0b2b045963e87d56a175a98d46ef0d138d8e256b6b",
+    "lineSha256": "3680c4fff8e8e8f4d897eab9f07718ed579cc33352a8543397855a1644a0e065",
+    "equalsNative": null,
+    "acceptedSteps": 1486626082,
+    "wallS": 15.987100000023842,
+    "keyLatencyMs": [],
+    "batches": [
+     84
+    ]
+   },
+   {
+    "k": 85,
+    "sha256": "696e8a6723e7f49ec5f1c8448b7d00d3dfc1102ae5accb31359eebadba220731",
+    "lineSha256": "d19c0dad2d317b94161c6ff70dc5765b6293688e86a0a05e2c1bb856eb89a7eb",
+    "equalsNative": null,
+    "acceptedSteps": 1501354449,
+    "wallS": 16.10919999998808,
+    "keyLatencyMs": [],
+    "batches": [
+     85
+    ]
+   },
+   {
+    "k": 86,
+    "sha256": "0439a6fa7e0cd34d659bf0e54a1d3c15943ab17876c86e9c4232e35dd08e354e",
+    "lineSha256": "48289add1748aa6ad4d7cfc1165d05afe627104817ae9cb664b6e8850e6e6dc8",
+    "equalsNative": null,
+    "acceptedSteps": 1516082614,
+    "wallS": 16.27430000001192,
+    "keyLatencyMs": [],
+    "batches": [
+     86
+    ]
+   },
+   {
+    "k": 87,
+    "sha256": "4b8902e79b71d4cff09043963a19c6bb54b23601389933f1999ae3c0ea97810f",
+    "lineSha256": "619c051f98d935118b5d02540b47e80d0664a6c8a6ef76728f632219c9b68091",
+    "equalsNative": null,
+    "acceptedSteps": 1531044439,
+    "wallS": 16.4405,
+    "keyLatencyMs": [],
+    "batches": [
+     87
+    ]
+   },
+   {
+    "k": 88,
+    "sha256": "8ca021165683ede6b7149f4f57cb7fdf00ff6670d3e98e9e28bc4fcd5e1f4836",
+    "lineSha256": "50602a90c1a2147ef3a6e90268abb4245672f52f656a4532759d3d9985f85a3d",
+    "equalsNative": null,
+    "acceptedSteps": 1545647384,
+    "wallS": 16.565399999976158,
+    "keyLatencyMs": [
+     307.5
+    ],
+    "batches": [
+     88
+    ]
+   },
+   {
+    "k": 89,
+    "sha256": "1898c1de83d02e2c3053e4a9fcff8c066d2227f508b9e8ddbb4406401fe0baad",
+    "lineSha256": "ea3f04c790cc771633e884d5d0a10e9cc000312af9b3e6ee30f91760dfbebcb6",
+    "equalsNative": null,
+    "acceptedSteps": 1560222525,
+    "wallS": 16.707899999976156,
+    "keyLatencyMs": [
+     191.69999998807907
+    ],
+    "batches": [
+     89
+    ]
+   },
+   {
+    "k": 90,
+    "sha256": "7e64d9a60d3d52d1b14ef7c04f639ac5d0caef065f182f10f4464f8dadbd8269",
+    "lineSha256": "05985e9fddc7dab5b8e61350d7b7c05fc1cacc0f26af648936731e4856538ec0",
+    "equalsNative": null,
+    "acceptedSteps": 1574809410,
+    "wallS": 16.8535,
+    "keyLatencyMs": [],
+    "batches": [
+     90
+    ]
+   },
+   {
+    "k": 91,
+    "sha256": "06eca89f5f22e631493d9eb78ee61c7ee1b255c1268a8975171dae7f06911a24",
+    "lineSha256": "9d687fa954e141c319b9e6b3943379c641dc6e23a587b931ef74aa9825dfa706",
+    "equalsNative": null,
+    "acceptedSteps": 1589283478,
+    "wallS": 17.01069999998808,
+    "keyLatencyMs": [
+     291.80000001192093
+    ],
+    "batches": [
+     91
+    ]
+   },
+   {
+    "k": 92,
+    "sha256": "ac1a075897e16dcb44bd685d5f75f841ae9726c13a321e6201410c52f4b42389",
+    "lineSha256": "13fad006737bf9f6140817fce4a0c16b44f4a855ae7c8034651e7bd1c20cbbc7",
+    "equalsNative": null,
+    "acceptedSteps": 1603746382,
+    "wallS": 17.149399999976158,
+    "keyLatencyMs": [],
+    "batches": [
+     92
+    ]
+   },
+   {
+    "k": 93,
+    "sha256": "c4bff627c69a3867c6b0860c9de430ec02823d0446d4a4c53007b4004d87a5e2",
+    "lineSha256": "c7162c872e799ab4259c1b0ad813575bf9d7917fc448b26625d1826888703f0a",
+    "equalsNative": null,
+    "acceptedSteps": 1618201822,
+    "wallS": 17.30369999998808,
+    "keyLatencyMs": [
+     321
+    ],
+    "batches": [
+     93
+    ]
+   },
+   {
+    "k": 94,
+    "sha256": "b71486a29d388b4a8ac7463e930c23e15dfa08d4d49c69abe734e3d52b83eae6",
+    "lineSha256": "9bc89870c15b6886b484018ff1c7e7e37d276189dc2cbfa60b8931f88753f1ed",
+    "equalsNative": null,
+    "acceptedSteps": 1632670674,
+    "wallS": 17.449899999976157,
+    "keyLatencyMs": [],
+    "batches": [
+     94
+    ]
+   },
+   {
+    "k": 95,
+    "sha256": "c9ef2a5de45ce433d176e46fd73dcfab7a6df249cc611b0dccb041968135f881",
+    "lineSha256": "96651d01469404600480ade2958fe0f55084035b797648be663be6ffbbfccf77",
+    "equalsNative": null,
+    "acceptedSteps": 1647126448,
+    "wallS": 17.5815,
+    "keyLatencyMs": [],
+    "batches": [
+     95
+    ]
+   },
+   {
+    "k": 96,
+    "sha256": "203773105ad6945676679fd34641086891ffaccd5b299756be69fec49731045f",
+    "lineSha256": "34fe6a726968b7142e81e772cc993deedb981f9173bc38950c0f841e1e2744a3",
+    "equalsNative": null,
+    "acceptedSteps": 1661567582,
+    "wallS": 17.75889999997616,
+    "keyLatencyMs": [],
+    "batches": [
+     96
+    ]
+   },
+   {
+    "k": 97,
+    "sha256": "c6d2165d52c71b630c74ee68668c8274a4d4c9934afe770bf55b7d89ea8d4d95",
+    "lineSha256": "7d29813ca7351200ae01c808ccbb6ff167491358d704887385913b1a6f32c8c8",
+    "equalsNative": null,
+    "acceptedSteps": 1676251325,
+    "wallS": 17.949899999976157,
+    "keyLatencyMs": [],
+    "batches": [
+     97
+    ]
+   },
+   {
+    "k": 98,
+    "sha256": "87604ceb452167f98a656d3c23f2f3b69ed59194515b968d85f2886d1bf2a1a6",
+    "lineSha256": "377287610ec56400b1b1b45a9b164ccd843072426efd030fb0039a7a7650441a",
+    "equalsNative": null,
+    "acceptedSteps": 1690673365,
+    "wallS": 18.111100000023843,
+    "keyLatencyMs": [],
+    "batches": [
+     98
+    ]
+   },
+   {
+    "k": 99,
+    "sha256": "9495afd3f3c3eb5fe2174287f6c10f0ad97059856a5325cf536eb8ea6bb98c9d",
+    "lineSha256": "8b2175d16e944825a766fb7c7a3f17b65c656a82e26fa993abece45da7b37e63",
+    "equalsNative": null,
+    "acceptedSteps": 1704990372,
+    "wallS": 18.25380000001192,
+    "keyLatencyMs": [],
+    "batches": [
+     99
+    ]
+   },
+   {
+    "k": 100,
+    "sha256": "8f39d2f9e57d3d413f2c554349a90ee0ff9e6a97f6f6cd42d0b67e7ac9999295",
+    "lineSha256": "45de70424a69fac4a64ea326b196a67285ab91f2e14ebcec283b93b4a6e7d5a6",
+    "equalsNative": null,
+    "acceptedSteps": 1719400568,
+    "wallS": 18.39889999997616,
+    "keyLatencyMs": [
+     210.89999997615814
+    ],
+    "batches": [
+     100
+    ]
+   },
+   {
+    "k": 101,
+    "sha256": "f55a9b94d73a3a4bcf52639e4a1cf5b6751bead86ffe39d742efb439c1d796e3",
+    "lineSha256": "60bc4bff1e85ee272e047d5b07d1a9e7e286779ba2dd3167e0b20759dbb62da3",
+    "equalsNative": null,
+    "acceptedSteps": 1733696000,
+    "wallS": 18.526399999976157,
+    "keyLatencyMs": [],
+    "batches": [
+     101
+    ]
+   },
+   {
+    "k": 102,
+    "sha256": "bcab7d577a9c0cc2596594c75e2e0946efd9a1bbc546b559afc51a4d8819d84d",
+    "lineSha256": "07bbf633f50f4fb2812ff120744b8e6d39b1d58e1028cbd4a4f622f77c69010d",
+    "equalsNative": null,
+    "acceptedSteps": 1747959451,
+    "wallS": 18.659600000023843,
+    "keyLatencyMs": [
+     211
+    ],
+    "batches": [
+     102
+    ]
+   },
+   {
+    "k": 103,
+    "sha256": "fc4c3ed2cfb95918c4e129ca772dd7760de38f92d8ff500dcb28e1dc6eac1be7",
+    "lineSha256": "ef0fa7ea0d26b141043350131df44c9d7b1d1c4a69d9296ac549863a1c2b60bd",
+    "equalsNative": null,
+    "acceptedSteps": 1762250318,
+    "wallS": 18.78869999998808,
+    "keyLatencyMs": [],
+    "batches": [
+     103
+    ]
+   },
+   {
+    "k": 104,
+    "sha256": "0ac17d96ac0667ea5ebf05ae26de4a742f8852cbcf2904abdd5545f55a1e0a6f",
+    "lineSha256": "2803f9149199ef6b7b4d6b11124ba5f166390836d96b01d78f03ac88db291562",
+    "equalsNative": null,
+    "acceptedSteps": 1776497629,
+    "wallS": 18.937,
+    "keyLatencyMs": [
+     284
+    ],
+    "batches": [
+     104
+    ]
+   },
+   {
+    "k": 105,
+    "sha256": "dd99468d7e11b64a4794bb3354d99964b1a091180e4450bc2e6b01667ecafb7c",
+    "lineSha256": "9b894979074b9f9aacd8fd275659f50db776c2f975c96a52ddf3a2b837c916e6",
+    "equalsNative": null,
+    "acceptedSteps": 1790734113,
+    "wallS": 19.082399999976158,
+    "keyLatencyMs": [],
+    "batches": [
+     105
+    ]
+   },
+   {
+    "k": 106,
+    "sha256": "7c6ab26d848b1bd86872ff62919f753afa7891e205d984f3a8483fb0bd8c2f32",
+    "lineSha256": "eddc2c64b6b0723c0f33948623225c034d08656121e4c0b5e50a722cda4af536",
+    "equalsNative": null,
+    "acceptedSteps": 1804903062,
+    "wallS": 19.20389999997616,
+    "keyLatencyMs": [
+     290.10000002384186
+    ],
+    "batches": [
+     106
+    ]
+   },
+   {
+    "k": 107,
+    "sha256": "6ab8513440104bb5402e92c5860e6318006655333c204b0049022dc253cf8fa4",
+    "lineSha256": "9ba599e577f704aed579dc589bae5388b4badbd38b7f0322cf9650452730b1f9",
+    "equalsNative": null,
+    "acceptedSteps": 1819368394,
+    "wallS": 19.384,
+    "keyLatencyMs": [],
+    "batches": [
+     107
+    ]
+   },
+   {
+    "k": 108,
+    "sha256": "8e332c36ef6fe1e1ecb3f44bf2d5b5a2a855522a81f66ee2d97ddea96d49e3c6",
+    "lineSha256": "c8a86be5fee7068f8601e2a948a23ae5bb21311f80bfc83ecf402a2263955a10",
+    "equalsNative": null,
+    "acceptedSteps": 1833558562,
+    "wallS": 19.57719999998808,
+    "keyLatencyMs": [],
+    "batches": [
+     108
+    ]
+   },
+   {
+    "k": 109,
+    "sha256": "befc2845f816f285743da6b3bf91e9398f481e8b546e419dfb1bfaea3d217c3f",
+    "lineSha256": "aae3ae70e6a821bb5c8b95a6d1be815c838fb94b40e2504693d350284b0b8f1d",
+    "equalsNative": null,
+    "acceptedSteps": 1847725695,
+    "wallS": 19.749,
+    "keyLatencyMs": [],
+    "batches": [
+     109
+    ]
+   },
+   {
+    "k": 110,
+    "sha256": "e9b6b2415504e8970c9b5ca12c929f4e276c67c137dbbf6c6f0bcf1b1204cf5b",
+    "lineSha256": "a91cd4b27fbabf3648c3b74959f21ffa2b7bfe249d3552895b84c4a5d3841382",
+    "equalsNative": null,
+    "acceptedSteps": 1862026045,
+    "wallS": 19.943399999976158,
+    "keyLatencyMs": [
+     323.5
+    ],
+    "batches": [
+     110
+    ]
+   },
+   {
+    "k": 111,
+    "sha256": "a805038a2e9dd9acbaacfdd230db6ccef16bca6a23ac2a53ae84ffec226c80fe",
+    "lineSha256": "9ff54d43be03eecaa734a43a5eea34bc75e4d084af298000cbafcd790a371d92",
+    "equalsNative": null,
+    "acceptedSteps": 1876213487,
+    "wallS": 20.10410000002384,
+    "keyLatencyMs": [],
+    "batches": [
+     111
+    ]
+   },
+   {
+    "k": 112,
+    "sha256": "e58010d8ba18b7eff0f680b60b598d1250d669f7dce8c39bf6755a9246fbf4b3",
+    "lineSha256": "1e086c945acf197007e072cc1b6651928c7e0b75480c2e131f6439673e6f16ff",
+    "equalsNative": null,
+    "acceptedSteps": 1890458917,
+    "wallS": 20.27310000002384,
+    "keyLatencyMs": [
+     389.39999997615814
+    ],
+    "batches": [
+     112
+    ]
+   },
+   {
+    "k": 113,
+    "sha256": "b21a47036f70291fabbec426133edd5b86d8435ed2d9895d4c61af785f38ae6d",
+    "lineSha256": "86d13ac9b9ecea83d84a4c3716cfcfe79ff162f10bf1850f99be4390fdd24d8f",
+    "equalsNative": null,
+    "acceptedSteps": 1904952803,
+    "wallS": 20.47119999998808,
+    "keyLatencyMs": [
+     379.60000002384186
+    ],
+    "batches": [
+     113
+    ]
+   },
+   {
+    "k": 114,
+    "sha256": "b6de7071ef45da5d7f8c2412606629c0389d01eb19e2ced077d13135aaf2da19",
+    "lineSha256": "97c3fe3a282a17ae8f8deb64cb3333cc7f1dc37d8f408c2b81296a823d4f3adb",
+    "equalsNative": null,
+    "acceptedSteps": 1919203058,
+    "wallS": 20.644699999988077,
+    "keyLatencyMs": [
+     292.7999999523163
+    ],
+    "batches": [
+     114
+    ]
+   },
+   {
+    "k": 115,
+    "sha256": "77e63903ad876a564302abd397d22245757aaa554000a11f4a659feb71f12216",
+    "lineSha256": "7f1017857e41b8c10ab521f20f4c5e6ab6409c1d814c1d24ab92b2b3b20682d0",
+    "equalsNative": null,
+    "acceptedSteps": 1933400341,
+    "wallS": 20.79489999997616,
+    "keyLatencyMs": [],
+    "batches": [
+     115
+    ]
+   },
+   {
+    "k": 116,
+    "sha256": "5f516c932fdbbfd669e0b63750b6e0011d334b76d25230428096167e1ae1a533",
+    "lineSha256": "861d76194f9929f3418ebb38c7702a7341561f7cb9cf794a22612618765b0c7e",
+    "equalsNative": null,
+    "acceptedSteps": 1947509132,
+    "wallS": 20.93960000002384,
+    "keyLatencyMs": [],
+    "batches": [
+     116
+    ]
+   },
+   {
+    "k": 117,
+    "sha256": "15e9eec7e0eea92d6bda6345c3111a02ccbcbeb5d6cd7147d86cdb89a4342bbc",
+    "lineSha256": "0d15bffd22bbfec1cc81ed1d098a55545949963186688762ddf877aa9787c327",
+    "equalsNative": null,
+    "acceptedSteps": 1962761653,
+    "wallS": 21.1215,
+    "keyLatencyMs": [
+     361
+    ],
+    "batches": [
+     117
+    ]
+   },
+   {
+    "k": 118,
+    "sha256": "a0712bb23650dd99c7abee7fd1592b905e945854e4d18daec8a087a868a9918a",
+    "lineSha256": "62e3dde2f9d515e847c0f469c97e832e4efc10bcf29fb8b00966b0688500fecd",
+    "equalsNative": null,
+    "acceptedSteps": 1977118179,
+    "wallS": 21.291100000023842,
+    "keyLatencyMs": [
+     264.7999999523163
+    ],
+    "batches": [
+     118
+    ]
+   },
+   {
+    "k": 119,
+    "sha256": "8bee3fcf14d243ed2b4b2df132787cb31a4672334d7fa3cc2b51c5c791e8c739",
+    "lineSha256": "7f38b8b302fb03cf1d79f1fc76a76dc8a5ecee533fb6147848848b60e78cbe21",
+    "equalsNative": null,
+    "acceptedSteps": 1991456885,
+    "wallS": 21.446100000023844,
+    "keyLatencyMs": [],
+    "batches": [
+     119
+    ]
+   }
+  ],
+  "stats": {
+   "drafted": 1996175477,
+   "accepted": 1991456885,
+   "frames": 120,
+   "wallMs": 20978.100000023842,
+   "acceptedPerS": 94930278.95747167,
+   "ioSteps": 15361988,
+   "rejected": null,
+   "haltVerified": false,
+   "orchMs": 6099.299998223782,
+   "fastMs": 5699.400000631809,
+   "expandMs": 15462.300000667572,
+   "fastSteps": {
+    "steps": 1996961909,
+    "mirror": 1981207941,
+    "interpreted": 15753968
+   },
+   "draftError": null
+  },
+  "done": true,
+  "rejected": null,
+  "summary": {
+   "drafted": 1996175477,
+   "accepted": 1991456885,
+   "frames": 120,
+   "wallMs": 20978.5,
+   "acceptedPerS": 94928468.90864456,
+   "ioSteps": 15361988,
+   "rejected": null,
+   "haltVerified": false,
+   "orchMs": 6099.299998223782,
+   "fastMs": 5699.400000631809,
+   "expandMs": 15462.300000667572,
+   "fastSteps": {
+    "steps": 1996961909,
+    "mirror": 1981207941,
+    "interpreted": 15753968
+   },
+   "draftError": null,
+   "stdoutBytes": 15361113,
+   "stdoutSha256": "14a257d49241a020b93069358cfd7d0b44fbafd6c155c4155ae84e35a8443f63",
+   "textTail": "                            DOOM Shareware Startup v1.10                           \nV_Init: allocate screens.\nM_LoadDefaults: Load system defaults.\nZ_Init: Init zone memory allocation daemon. \nW_Init: Init WADfiles.\n adding ./doom1.wad\n===========================================================================\n                                Shareware!\n===========================================================================\nM_Init: Init miscellaneous info.\nR_Init: Init DOOM refresh daemon - [                   ]\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b\b..\nInitTextures\nInitFlats........\nInitSprites\nInitColormaps\nR_InitData\nR_InitPointToAngle\nR_InitTables\nR_InitPlanes\nR_InitLightTables\nR_InitSkyMap\nR_InitTranslationsTables\nP_Init: Init Playloop state.\nI_Init: Setting up machine state.\nD_CheckNetGame: Checking network game status.\nstartskill 2  deathmatch: 0  startmap: 1  startepisode: 1\nplayer 1 of 1 (1 nodes)\nS_Init: Setting up sound.\nHU_Init: Setting up heads up display.\nST_Init: Init status bar.\n",
+   "allAccepted": false
+  },
+  "error": null,
+  "inputLog": [
+   [
+    0,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    1,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    2,
+    [
+     0,
+     173,
+     255,
+     0
+    ]
+   ],
+   [
+    3,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    4,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    5,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    6,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    7,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    8,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    9,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    10,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    11,
+    [
+     1,
+     173,
+     255,
+     0
+    ]
+   ],
+   [
+    12,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    13,
+    [
+     0,
+     172,
+     255,
+     0
+    ]
+   ],
+   [
+    14,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    15,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    16,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    17,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    18,
+    [
+     1,
+     172,
+     255,
+     0
+    ]
+   ],
+   [
+    19,
+    [
+     0,
+     157,
+     255,
+     0
+    ]
+   ],
+   [
+    20,
+    [
+     1,
+     157,
+     255,
+     0
+    ]
+   ],
+   [
+    21,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    22,
+    [
+     0,
+     174,
+     255,
+     0
+    ]
+   ],
+   [
+    23,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    24,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    25,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    26,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    27,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    28,
+    [
+     1,
+     174,
+     255,
+     0
+    ]
+   ],
+   [
+    29,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    30,
+    [
+     0,
+     157,
+     255,
+     0
+    ]
+   ],
+   [
+    31,
+    [
+     1,
+     157,
+     255,
+     0
+    ]
+   ],
+   [
+    32,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    33,
+    [
+     0,
+     173,
+     255,
+     0
+    ]
+   ],
+   [
+    34,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    35,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    36,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    37,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    38,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    39,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    40,
+    [
+     1,
+     173,
+     255,
+     0
+    ]
+   ],
+   [
+    41,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    42,
+    [
+     0,
+     32,
+     255,
+     0
+    ]
+   ],
+   [
+    43,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    44,
+    [
+     1,
+     32,
+     255,
+     0
+    ]
+   ],
+   [
+    45,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    46,
+    [
+     0,
+     175,
+     255,
+     0
+    ]
+   ],
+   [
+    47,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    48,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    49,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    50,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    51,
+    [
+     1,
+     175,
+     255,
+     0
+    ]
+   ],
+   [
+    52,
+    [
+     0,
+     157,
+     255,
+     0
+    ]
+   ],
+   [
+    53,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    54,
+    [
+     1,
+     157,
+     255,
+     0
+    ]
+   ],
+   [
+    55,
+    [
+     0,
+     172,
+     255,
+     0
+    ]
+   ],
+   [
+    56,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    57,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    58,
+    [
+     1,
+     172,
+     255,
+     0
+    ]
+   ],
+   [
+    59,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    60,
+    [
+     0,
+     173,
+     255,
+     0
+    ]
+   ],
+   [
+    61,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    62,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    63,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    64,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    65,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    66,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    67,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    68,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    69,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    70,
+    [
+     1,
+     173,
+     255,
+     0
+    ]
+   ],
+   [
+    71,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    72,
+    [
+     0,
+     172,
+     255,
+     0
+    ]
+   ],
+   [
+    73,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    74,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    75,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    76,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    77,
+    [
+     1,
+     172,
+     255,
+     0
+    ]
+   ],
+   [
+    78,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    79,
+    [
+     0,
+     157,
+     255,
+     0
+    ]
+   ],
+   [
+    80,
+    [
+     1,
+     157,
+     255,
+     0
+    ]
+   ],
+   [
+    81,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    82,
+    [
+     0,
+     174,
+     255,
+     0
+    ]
+   ],
+   [
+    83,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    84,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    85,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    86,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    87,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    88,
+    [
+     1,
+     174,
+     255,
+     0
+    ]
+   ],
+   [
+    89,
+    [
+     0,
+     157,
+     255,
+     0
+    ]
+   ],
+   [
+    90,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    91,
+    [
+     1,
+     157,
+     255,
+     0
+    ]
+   ],
+   [
+    92,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    93,
+    [
+     0,
+     173,
+     255,
+     0
+    ]
+   ],
+   [
+    94,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    95,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    96,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    97,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    98,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    99,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    100,
+    [
+     1,
+     173,
+     255,
+     0
+    ]
+   ],
+   [
+    101,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    102,
+    [
+     0,
+     32,
+     255,
+     0
+    ]
+   ],
+   [
+    103,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    104,
+    [
+     1,
+     32,
+     255,
+     0
+    ]
+   ],
+   [
+    105,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    106,
+    [
+     0,
+     175,
+     255,
+     0
+    ]
+   ],
+   [
+    107,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    108,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    109,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    110,
+    [
+     1,
+     175,
+     255,
+     0
+    ]
+   ],
+   [
+    111,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    112,
+    [
+     0,
+     157,
+     255,
+     0
+    ]
+   ],
+   [
+    113,
+    [
+     1,
+     157,
+     255,
+     0
+    ]
+   ],
+   [
+    114,
+    [
+     0,
+     172,
+     255,
+     0
+    ]
+   ],
+   [
+    115,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    116,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    117,
+    [
+     1,
+     172,
+     255,
+     0
+    ]
+   ],
+   [
+    118,
+    [
+     0,
+     173,
+     255,
+     0
+    ]
+   ],
+   [
+    119,
+    [
+     255,
+     0
+    ]
+   ],
+   [
+    120,
+    [
+     255,
+     0
+    ]
+   ]
+  ]
+ },
+ "pressed": [
+  "ArrowUp",
+  "ArrowLeft",
+  "Control",
+  "ArrowRight",
+  "Control",
+  "ArrowUp",
+  " ",
+  "ArrowDown",
+  "Control",
+  "ArrowLeft",
+  "ArrowUp",
+  "ArrowLeft",
+  "Control",
+  "ArrowRight",
+  "Control",
+  "ArrowUp",
+  " ",
+  "ArrowDown",
+  "Control",
+  "ArrowLeft",
+  "ArrowUp"
+ ],
+ "console": [],
+ "native_frames": 120,
+ "headline": {
+  "frames": 120,
+  "keys_pressed": 21,
+  "key_events_in_log": 41,
+  "every_pressed_key_down_and_up_in_committed_log": true,
+  "frames_equal_native": 120,
+  "frames_differing": [],
+  "latency_ms": {
+   "n": 41,
+   "p50": 284,
+   "p95": 391.3,
+   "max": 399.1
+  },
+  "checked_fps": 6.626905235246337,
+  "rejected": null,
+  "error": null
+ },
+ "verdict": "PASS",
+ "browser": "158.0.8127.18",
+ "page": "http://127.0.0.1:8817/canonical/canonical.html",
+ "label": "w6e3_lead1",
+ "time": "2026-12-18T18:11:52",
+ "loadavg": [
+  26.990234375,
+  24.98193359375,
+  19.876953125
+ ],
+ "workers": 6,
+ "expanders": 3,
+ "extra": "lead=1"
+}

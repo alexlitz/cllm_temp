@@ -1,0 +1,48 @@
+{
+ "kind": "mixpu",
+ "target": "cnt5",
+ "target_program": [
+  [
+   "IMM",
+   5
+  ],
+  [
+   "PSH",
+   0
+  ],
+  [
+   "IMM",
+   1
+  ],
+  [
+   "SUB",
+   0
+  ],
+  [
+   "BNZ",
+   1
+  ],
+  [
+   "HALT",
+   0
+  ]
+ ],
+ "target_steps": 22,
+ "inner_prompt_tokens": 85,
+ "inner_emitted_expected": 771,
+ "outer_instructions": 63174,
+ "outer_prompt_tokens": 505429,
+ "refvm_vs_python_reference": {
+  "steps": 300000,
+  "equal": true
+ },
+ "outer_steps": 732816781,
+ "outer_status": "halted",
+ "outer_exit": 771,
+ "outer_tokens": 25648587336,
+ "inner_forwards": 855,
+ "emulated_equal": true,
+ "refvm_wall_s": 4.53,
+ "outer_steps_per_inner_token": 857095.7,
+ "source_sha256": "bed2cbb048782626c714b2fb87a8fa5868758a60a9a64213a859f529ce1ac4fa"
+}

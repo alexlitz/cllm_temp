@@ -202,7 +202,8 @@ def wait_gpu(dev, need_gib):
 # --------------------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", default="fp64", choices=["fp64", "fp32"])
+    ap.add_argument("--kind", default="fp64", choices=["fp64", "fp32", "mixed-plan"],
+                    help="mixed-plan = llmvm-mixed with the fp32-designated cells in float32 (LLMVM_MIXED.md §5.5)")
     ap.add_argument("--src", default="oneliner")
     ap.add_argument("--nul", action="store_true")
     ap.add_argument("--unbounded", action="store_true")
