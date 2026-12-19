@@ -82,8 +82,8 @@ u16 local ids; `doom_gpu title-refhash` computes the same hash from the referenc
 | peak GPU memory | 14.5 GiB (chunk 2.1M rows) | 12.6 GiB |
 
 The CPU runs of the same builds (`~/c4_runs/frames_doom/{fp64,fp32}`, docs/FRAMES_DOOM.md §7)
-are left running as the independent check; at the time of writing they were at ~1.0–1.1G tokens
-after 14 h.
+were left running as the independent check; at the time of writing they were at ~1.0–1.1G tokens
+after 14 h. *(2026-12-19: both were stopped by owner decision before finishing; they are not results.)*
 
 Results: `analysis/frames_doom_faithful/title_{fp64,fp32}_gpu.json` (+ `_log.jsonl`).
 
@@ -371,9 +371,12 @@ frames 0–110 are now verified with no host-chosen state at all.
 
 Still ~0.009–0.010 verified fps (~90–120 s per frame): a verification rate, not realtime.
 
-MIXED_SECTION
+**mixed-plan build `1b63ba67`, unseeded boot (running).** The first attempt (cuda:1, chunk 2.1M rows, 08:02–08:26)
+stopped with a CUDA out-of-memory error at 5,071,638,040 tokens (peak 21.2 GiB, cache 4.1M rows; the boot's cache
+reaches 4.7M rows by frame 0, against 3.05M in the seeded runs): every token up to there was exact (`bad: null`), but it is
+not a result. Re-run with `--chunk 1000000`: peak 10.5 GiB; result to be added.
 
-GPU wall for §3.9: 4.0 h on cuda:0 and 3.7 h on cuda:1 (concurrent), plus the mixed attempts (below).
+GPU wall for §3.9: 4.0 h on cuda:0 and 3.7 h on cuda:1 (concurrent), plus the mixed attempts (above).
 
 Rerun: `DEV=cuda:0 analysis/frames_doom_faithful/runners_wave8_doomext/run_gpu_dev.sh fp64 walk_7 boot boot_walk7_fp64 111`
 (fp32: `DEV=cuda:1 … fp32 … boot_walk7_fp32 111`), then
@@ -465,12 +468,12 @@ batch 12, UP, LEFT, FIRE); their frames are in §3.4.
   runs). The boot to frame 0 was run through the fp64 network on its own (§3.8: 8,720,694,990 tokens from the
   program start through frame 1, exact, 36 min), and **one unseeded stream from the boot through walk_7 frames
   0–110 was run on fp64 and fp32** (§3.9: 111/111 each, equal to the seeded runs frame for frame). The script,
-  combat_7, lean and mixed frame results still start from the seed. MIXED_REMAIN
+  combat_7, lean and mixed frame results still start from the seed.
 * The 9-token entries, four opcode tokens and reserved input positions (docs/FRAMES_DOOM.md) still
   need the owner's approval; making `doom_fidelity.c4img` the canonical E1M1 image is the owner's
   decision (DOOM_PORT_FIDELITY.md §1).
-* The CPU title runs (`~/c4_runs/frames_doom/{fp64,fp32}`) are still running as the independent
-  check of the same builds.
+* The CPU title runs (`~/c4_runs/frames_doom/{fp64,fp32}`) were stopped by owner decision
+  (2026-12-19); they are not results.
 
 ## 7. Rerun
 
