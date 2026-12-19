@@ -1,0 +1,11 @@
+{
+ "boot_frames": 111,
+ "boot_exact": true,
+ "boot_frames_eq_refvm": 111,
+ "compared_with_seeded": 110,
+ "same_sha": 110,
+ "same_token_position": 110,
+ "differing": [],
+ "seeded_start_step": 233531775,
+ "token_offset": 8173612125
+}

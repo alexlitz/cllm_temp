@@ -37,6 +37,7 @@ shared with another long run (L5b self-emulation) during every run below.
 | faithful image, **walk_7 key trace**, through the network, **fp32 `8b5d4fe1`** (§3.5) | **frames 1–80: 80/80 == refvm** (== native linuxdoom on these frames: the first UB-only walk_7 frame is 1,049); 41,712,875,400 tokens exact; **0.0081 verified fps** |
 | lean image through the network, **fp32 `8b5d4fe1`** (§3.5) | **frames 1–10: 10/10 == native**; 2,726,804,885 tokens exact; stream hash `05749b3d…` == the fp64 lean run's; **0.0125 verified fps** |
 | faithful image **further out** (§3.8, 2026-12-19; seeded at frame 0 except the boot run) | fp64: walk_7 **frames 1–110 110/110**, 55,526,343,075 tokens; **combat_7 frames 1–100 100/100** (first combat trace through a network: firing, two on-demand lump loads), 50,709,741,390 tokens; fp32: combat_7 1–60 60/60, stream == fp64; fp32: walk_7 frames 1–110 110/110, stream `e0ef359a…` == fp64; **boot from the program start, no seed (fp64): frames 0–1 == native**, 8,720,694,990 tokens; 0.0096–0.0101 verified fps |
+| **one unseeded stream, boot → walk_7 frames 0–110** (§3.9, 2026-12-19; no seed, no host copy of memory) | fp64 and fp32: **111/111 == refvm**, **63,699,955,200 tokens exact from step 0**, stream hashes equal (`1a0a35fd…`); frames 1–110 == the seeded runs' at the same token positions; 0.0091 / 0.0097 verified fps |
 
 ## 1. Native frame reference (`frref.c`, `frref.py`)
 
@@ -337,6 +338,54 @@ $R/run_gpu.sh fp64 walk_7 boot boot_fp64 2
 DEV=cuda:1 $R/run_gpu_dev.sh fp32 walk_7 ~/c4_runs/wave8_fp32frames/refck_walk7/frame00_read.pkl walk7_fp32 110
 ```
 
+### 3.9 One unseeded stream: boot → walk_7 frames 0–110, fp64 and fp32 (2026-12-19)
+
+*[draft — AI-written, pending review]* Branch `wave8-doom-unseeded`. Same driver, evaluator and refvm hashes as
+§3.8, with `--ckpt boot --keys walk_7 --frames 111`: the run starts from the program prompt (BOS, 903,094 nine-token
+entries, data rows; CPU prefill, then the GPU) and decodes **one causal stream from step 0** through the level load
+and 111 frames. **No seed, no reference checkpoint, no host copy of memory**: the host only answers tool requests from
+its own copy of the memory the network's tokens wrote (delivered bytes checked equal to the reference's) and feeds
+them as input rows, as in every run here. fp64 on cuda:0 and fp32 on cuda:1 ran at the same time (host CPU shared).
+
+| | fp64 `cc937c27`, cuda:0 | fp32 `8b5d4fe1`, cuda:1 |
+|---|---|---|
+| tokens verified from step 0, every one == reference | **63,699,955,200** (1,819,998,720 steps), no mismatch | **63,699,955,200**, no mismatch |
+| frames == refvm (== native linuxdoom on these frames) | **0–110: 111/111** | **0–110: 111/111** |
+| frame 0 | token 8,173,612,090 (step 233,531,774, == reference), wall 1,902 s | same token, wall 1,829 s |
+| requests / input rows (incl. the level load's WAD reads) | 1,840 / 1,867,427 | 1,840 / 1,867,427 |
+| seconds per frame (frames 1–110) | 95.5–119.6 | 89.4–112.0 |
+| **verified fps** (frame 0 → 110) | **0.0091** | **0.0097** |
+| decode wall (GPU / host / draft) + CPU prefill | 14,014 s (12,844 / 1,036 / 124) + 94 s | 13,183 s (12,010 / 1,041 / 123) + 95 s |
+| live cache rows (end) / peak GPU memory | 4,730,111 / 14.7 GiB | 4,730,111 / 12.7 GiB |
+| stream hash | `1a0a35fd…` | `1a0a35fd…` **== fp64** |
+| result | `e1m1_boot_walk7_fp64_gpu.json` (+ `_log.jsonl`) | `e1m1_boot_walk7_fp32_gpu.json` (+ `_log.jsonl`) |
+
+**Against the seeded runs** (`compare_unseeded_seeded.py`, results `compare_boot_vs_seeded_walk7_{fp64,fp32}.json`): the
+seeded walk_7 runs of §3.8 (`e1m1_walk7_{fp64,fp32}_110_gpu.json`) count tokens from step S0 = 233,531,775, so a
+frame at the same reference step sits exactly 35·S0 = 8,173,612,125 tokens later in the unseeded stream. For both
+builds all **110/110** frames 1–110 have the same hash **and** the same token position, and the unseeded stream's
+tokens after S0 (63,699,955,200 − 8,173,612,125 = 55,526,343,075) are exactly the seeded runs' count. The stream hashes
+differ from the seeded runs' (`e0ef359a…`) only because they hash a different start (step 0 vs S0). So the frame-0
+seed used everywhere else in this document was equivalent here to the network booting by itself, and walk_7
+frames 0–110 are now verified with no host-chosen state at all.
+
+Still ~0.009–0.010 verified fps (~90–120 s per frame): a verification rate, not realtime.
+
+**mixed-plan build `1b63ba67` (`--kind mixed-plan`), unseeded boot through frames 0–1.** The first attempt (cuda:1,
+chunk 2.1M rows, 08:02–08:26) stopped with a CUDA out-of-memory error at 5,071,638,040 tokens (peak 21.2 GiB, cache
+4.1M rows; the boot's cache reaches 4.7M rows by frame 0, against 3.05M in the seeded runs). Every token up to there
+was exact (`bad: null`), but it is not a result (`e1m1_boot_mixedplan_attempt1_oom_log.jsonl`). Re-run from the start
+with `--chunk 1000000` (the chunk only sets how many rows are evaluated per pass; tokens and checks are the same):
+**8,720,694,990 tokens exact from step 0, frames 0–1 == refvm (== native)**, frame 0 at token 8,173,612,090, 1,731
+requests / 1,866,763 input rows, stream hash `ed9c5703…` **== the fp64 boot run of §3.8**; decode 2,656 s (GPU 2,419 /
+host 218 / draft 17) + 88 s prefill, peak GPU memory 10.5 GiB, live cache 4,722,045 rows (`e1m1_boot_mixedplan_gpu.json`).
+
+GPU wall for §3.9: 4.0 h on cuda:0 and 3.7 h on cuda:1 (concurrent), plus the mixed attempts (above).
+
+Rerun: `DEV=cuda:0 analysis/frames_doom_faithful/runners_wave8_doomext/run_gpu_dev.sh fp64 walk_7 boot boot_walk7_fp64 111`
+(fp32: `DEV=cuda:1 … fp32 … boot_walk7_fp32 111`), then
+`python analysis/frames_doom_faithful/compare_unseeded_seeded.py BOOT/result.json e1m1_walk7_fp64_110_gpu.json …/refvm_faithful_walk_7.json`.
+
 ## 4. Lean faithful image
 
 `analysis/frames_e1m1/lean/build_lean.py` gained `--src`: the lean patches applied to the
@@ -421,9 +470,9 @@ batch 12, UP, LEFT, FIRE); their frames are in §3.4.
   frame 1: done 2026-12-19 (§3.8). Not run on mixed: combat_7, frames past 80, the boot.
 * The seed at frame 0 is a host-chosen copy of a reference checkpoint (as in the earlier E1M1
   runs). The boot to frame 0 was run through the fp64 network on its own (§3.8: 8,720,694,990 tokens from the
-  program start through frame 1, exact, 36 min), but no single unseeded stream runs from the boot into the long
-  traces: every walk_7 / combat_7 / script frame result above still starts from the seed. Not run: the boot on fp32
-  or mixed; one boot→frame-110 stream (~3.7 h at the measured rate, *derived*).
+  program start through frame 1, exact, 36 min), and **one unseeded stream from the boot through walk_7 frames
+  0–110 was run on fp64 and fp32** (§3.9: 111/111 each, equal to the seeded runs frame for frame). The script,
+  combat_7, lean and mixed frame results still start from the seed.
 * The 9-token entries, four opcode tokens and reserved input positions (docs/FRAMES_DOOM.md) still
   need the owner's approval; making `doom_fidelity.c4img` the canonical E1M1 image is the owner's
   decision (DOOM_PORT_FIDELITY.md §1).
