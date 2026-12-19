@@ -106,7 +106,7 @@ with BoundedVM eviction, host-appended mid-run input and speculation.
 * Smoke: v5i asm set 5/5 including the mid-run READ request; print/hello 1/1 (16,836 tokens, 78 tok/s).
 
 **Gates.** Queue `w8-onnx05b-io-chain` runs the builds one at a time: neural builds asm + argv 6, print 6,
-stdin 6; tool build asm + tool 5 (relative deliveries). Result: **pending** at hand-off (16:15): queue `w8-onnx05b-io-chain` (started 13:00, one onnxruntime session at a time, resumable; results `~/c4_runs/w8_05b_obq/gates/chain_<build>_<set>.json`). Finished so far: v5i `b5c793ba` asm + argv **6/6 exact** (24,331 tokens, mid-run READ request included); v5i print set running. Earlier local smoke runs: v5i asm 5/5, print/hello 1/1 (16,836 tokens)
+stdin 6; tool build asm + tool 5 (relative deliveries). Result: **PROVEN** `w8-onnx05b-io-chain` (TEST, 21,766 s, one session at a time): v5i `b5c793ba` asm+argv **6/6**, print **6/6**, stdin **6/6**; v5i+mul+cmp `7621d7b1` asm+argv **6/6**, print **6/6**, stdin **6/6**; v5i-tool `ea314623` asm+tool **5/5** (relative deliveries, tool-call logs == reference). Every emitted token == the I/O reference and stdout == reference; 2,367,721 tokens in total (1,037,663 per neural build, 292,395 tool). Files `gates/chain_<build>_<set>.json`.
 
 ### 4.2 Rank-2 form for the C4-C runtime
 
