@@ -684,13 +684,23 @@ fixed per-process cost, not per frame; it was not fixed here.
 
 **4. Gates for v4** (`b44c1bb52` unless stated):
 * corpus88 + battery, every residual lane, all three builds: queue `w8nsv4b-gate-{fp32,fp64,mixed-plan}-s{0..3}of4`
-  (@@GATEB@@); at `5d1806adf` (before the fused activations): `w8nsv4-gate-*` 12/12 **PASS**, the same claims as §3.11.4,
+  (12/12 **PASS**, `b44c1bb52`: 368 programs and 180,058 tokens per build, every v4 residual lane bit-identical to v2, == core.Runner outside v2's own lanes, negative controls caught on shard 0 of each build); at `5d1806adf` (before the fused activations): `w8nsv4-gate-*` 12/12 **PASS**, the same claims as §3.11.4,
   negative controls caught.
 * the CUDA-graph gate on cuda:1 (§3.12.1): `w8ns-gate-graph-cuda1-{fp32,fp64,mixed-plan}` 3/3 **PASS**, 352 programs and
   177,242 tokens each.
 * Doom, one stream from the frame-0 seed, v4 + pipelined loop:
 
-@@GATEC@@
+| run (`b44c1bb52`, `results2/e1m1_{s25,lean10}v4_*.json`) | fp64 `cc937c27` (2.1M rows) | fp32 `8b5d4fe1` (3.15M rows) | mixed `1b63ba67` (2.1M rows) |
+|---|---|---|---|
+| faithful script frames 1–25 == native | **25/25**, 13,148,811,305 tokens | **25/25** | **25/25** |
+| stream hash (recorded `8c883187…`) | **equal** | **equal** | **equal** |
+| s / frame, verified fps (both GPUs busy with these runs) | 44.5–52.4, 0.0213 (cuda:1) | 26.4–36.4, **0.0338** (cuda:0) | 46.7–49.5, 0.0210 (cuda:1) |
+| lean frames 1–10 == native | **10/10**, 2,726,804,885 tokens | **10/10** | **10/10** |
+| stream hash (recorded `05749b3d…`) | **equal** | **equal** | **equal** |
+| s / frame, verified fps | 23.5–24.0, 0.0422 (cuda:1) | 14.7–19.5, 0.0578 (cuda:0) | 23.7–24.3, 0.0418 (cuda:0) |
+| peak GPU GiB (v3 at the same runs, §3.11.4) | 10.1 (18.3) | 7.9 (20.0) | 10.4 (16.7) |
+
+(The same six runs at `5d1806adf` all passed as well, `results2/e1m1_*v4-5d1806a_*`.)
 
 **5. The gap to 35 fps, from the measured rates.** Best measured network rates (`dd7124e4` image, ~192M tokens per
 frame): fp32 v4 one GPU 10.6–12.2 s per frame (**0.0865 verified fps**, 16.6M tokens/s); two GPUs by segments **0.149
