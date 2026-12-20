@@ -174,14 +174,22 @@ def controls(G10, G2, spec, net, todo, chunk, RR, C, dev):
                 want = [t - C.VBASE for t in want]
                 prompt = [t - C.VBASE for t in C.build_prompt(code, fetch24=True)]
                 seq = prompt + want[:-1]
+                r0 = G10.stats.get("safe_retries", 0)
+                G9M.gpu_run(G10, seq, chunk)
+                r_ok = G10.stats.get("safe_retries", 0) - r0          # retries of the unmutated runner (prompt chunks)
+                r0 = Gx.stats.get("safe_retries", 0)
                 p, ok, info = run_one(Gx, G2, spec, seq, chunk)
+                r_x = Gx.stats.get("safe_retries", 0) - r0
                 used.append(name)
                 if not ok or not np.array_equal(p[len(prompt) - 1:], np.array(want)):
-                    caught = True
+                    caught, how = True, "gate comparison"
+                    break
+                if r_x > r_ok:      # a run-time premise rejected the mutated chunk (-> safe mode, exact): also caught
+                    caught, how = True, f"run-time premise ({r_x - r_ok} extra safe retries)"
                     break
         finally:
             os.environ.pop(key, None)
-        out[tag] = dict(what=val, programs=used, caught=caught)
+        out[tag] = dict(what=val, programs=used, caught=caught, by=how if caught else None)
     return out
 
 
