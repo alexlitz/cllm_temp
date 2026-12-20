@@ -163,13 +163,13 @@ def controls(G10, G2, spec, net, todo, chunk, RR, C, dev):
     cell = next(n for n in imm["computed"] if n in G10._p10.e_needed and "AXN_lo" in CR.writes(cells[n])
                 and "OPC_1" in CR.reads(cells[n]))
     # a program with an LI step (memory read): the corpus programs with a variable
-    prog = [(n, c) for n, c in todo if n.startswith("c88:")] or todo
+    prog = [(n, c) for n, c in todo if not n.startswith("c88:")] + [(n, c) for n, c in todo if n.startswith("c88:")]
     for key, val, tag in (("NS10_CTL_DROPCELL", cell, "v10_imm_cell_removed"), ("NS10_CTL_DROPHEAD", "memory#196", "v10_li_head_pruned")):
         caught, used = False, []
         os.environ[key] = val
         try:
             Gx = V10Runner(net, dev=dev, evict=True, check=False)
-            for name, code in prog[:6]:
+            for name, code in prog[:24]:      # (battery programs first: IMM with non-zero immediates)
                 ref, want = RR.reference_tokens(code)
                 if ref["status"] != "halted":
                     continue

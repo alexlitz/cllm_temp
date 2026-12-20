@@ -275,8 +275,13 @@ class V10Runner(V9Runner):
         keep.append(kp)
         if ns:
             run(1, ld1, ls1, CY[1][:0], CY[1], st)
-            order2, _, _, _ = __import__("c4_min.minparam_frames.gpu_frames8", fromlist=["ext8"]).ext8().partition(cls10[:ns])
+            order2, _, tot2, _ = __import__("c4_min.minparam_frames.gpu_frames8", fromlist=["ext8"]).ext8().partition(cls10[:ns])
             ordl = order2
+            if os.environ.get("NS10_CLASSCOUNT") == "1":      # (diagnostics: step rows per v10 class; one sync)
+                for k_, n_ in enumerate(tot2.tolist()):
+                    if n_:
+                        nm = "GENERIC" if k_ == 255 else self._cls10[k_]["name"]
+                        self.stats["v10_rows_" + nm] = self.stats.get("v10_rows_" + nm, 0) + int(n_)
         # ---- K2 (F+1 .. Bm-1); the step rows' entries for the heads in that range
         if ns:
             run(2, z64, z64, CY[1], CY[2], ordl)
