@@ -15,7 +15,7 @@ EV=${EV:-v5}; TAG=${TAG:-$EV}; KINDS=${KINDS:-"fp32 fp64 mixed-plan"}
 mkdir -p $O $W
 cd "$R"
 export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
-chunk() { case $1 in fp32) echo 4200000 ;; *) echo 3150000 ;; esac; }
+chunk() { if [ -n "$CHUNK" ]; then echo $CHUNK; else case $1 in fp32) echo 4200000 ;; *) echo 3150000 ;; esac; fi; }
 COM=(--img $IMG --expect "" --compact --wordhex)
 seg() {   # KIND BOUNDS NAME EXTRA...
   k=$1; b=$2; n=$3; shift 3

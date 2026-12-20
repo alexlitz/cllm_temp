@@ -43,13 +43,21 @@ def ext6():
 class MergedPositions:
     """positions of a chunk: `pre` (explicit, host array) then `n - len(pre)` consecutive positions
     from `start`"""
-    __slots__ = ("pre", "start", "n")
+    __slots__ = ("pre", "start", "n", "reqs", "n_ready")
 
-    def __init__(self, pre, start, n):
+    def __init__(self, pre, start, n, reqs=(), n_ready=None):
+        """reqs: [(plo, phi, b)] -- input rows at positions [plo, phi) that answer a request whose
+        boundary row (the row whose input token is that TOOL_CALL) is chunk row b; rows before b must
+        not see them (checked on the device, MergeViolation otherwise).  n_ready: the leading rows of
+        `pre` that answer requests before the chunk (visible to every row)."""
         self.pre = np.asarray(pre, np.int64)
         self.start = int(start)
         self.n = int(n)
+        self.reqs = [tuple(int(x) for x in q) for q in reqs]
+        self.n_ready = len(self.pre) if n_ready is None else int(n_ready)
         assert self.n >= len(self.pre)
+        if self.reqs:
+            assert int(self.pre.max()) < self.start, "input rows must lie below the stream positions"
 
     def __len__(self):
         return self.n
@@ -62,6 +70,10 @@ class MergedPositions:
 
     def array(self):
         return np.concatenate([self.pre, np.arange(self.start, self.start + self.n - len(self.pre), dtype=np.int64)])
+
+
+class MergeViolation(Exception):
+    """a merged chunk's row could see the input rows of a later request: evaluate it split instead"""
 
 
 class V6Runner(FusedRunner):
@@ -114,6 +126,10 @@ class V6Runner(FusedRunner):
                 f = hd["F4"](X)[0]
                 got = (f, torch.nonzero(f != 0).squeeze(1))
             f, sup = got
+            if self._mtab is not None and not hd["cache"].cam and sup.numel():
+                # a later request's input rows (chunk rows [n_ready, nskip)) must not be a flag support
+                bad = ((sup >= self._mready) & (sup < self._mskip)).any().to(torch.int32)
+                self._mviol.copy_(torch.maximum(self._mviol, bad.reshape(1)))
             if self.check and sup.numel() and not bool((f[sup] == 1).all()):
                 raise AssertionError(f"{hd['h'].name}: support flag != 1")
             own[hd["cache"].owner] = (pos[sup], hd["K4"](X, sup).T.contiguous(), hd["V4"](X, sup).T.contiguous())
@@ -233,10 +249,13 @@ class V6Runner(FusedRunner):
         """v5's upload through pinned memory, with two buffers that are reused only after their previous
         copy completed (an event), so the verify loop may upload a chunk while the previous one runs; a
         uint16 / int16 host array is copied as is (local ids < 2^15, checked) instead of through int64"""
-        a = toks.view(np.int16) if isinstance(toks, np.ndarray) and toks.dtype in (np.uint16, np.int16) \
-            else np.asarray(toks, np.int64)
+        if isinstance(toks, np.ndarray) and toks.dtype in (np.uint16, np.int16):
+            a = toks.view(np.int16)
+            assert a.shape[0] == 0 or int(a.min()) >= 0      # as int16: every id < 2^15
+        else:
+            a = np.asarray(toks, np.int64)
+            assert a.shape[0] == 0 or (int(a.min()) >= 0 and int(a.max()) < 2 ** 15)
         n = a.shape[0]
-        assert n == 0 or (int(a.min()) >= 0 and int(a.max()) < 2 ** 15)
         if self._pins6 is None:
             self._pins6 = [[None, None], [None, None]]
             self._pin_k = 0
@@ -258,13 +277,34 @@ class V6Runner(FusedRunner):
     def feed_chunk(self, toks, positions=None, commit=True, record=False):
         """v5's feed_chunk (fast, then safe retry if a certificate failed), accepting MergedPositions"""
         self._adv = 0
+        self._mtab = None
         if isinstance(positions, MergedPositions):
             assert len(positions) == len(toks)
             self._adv = positions.n - len(positions.pre)
             self._pmin = positions.min()
+            if positions.reqs:
+                from .lsm import LSMCache
+                if not all(isinstance(c, LSMCache) for lc in self.caches for c in (lc or ()) if c.cam):
+                    raise MergeViolation("a content cache without the visibility check")
+                self._mtab = self._h2d(np.asarray(positions.reqs, np.int64).T.copy())
+                self._mstart, self._mskip, self._mready = positions.start, len(positions.pre), positions.n_ready
+                self._mviol = torch.zeros(1, dtype=torch.int32, device=self.dev)
         else:
             self._pmin = self.next_pos if positions is None else int(np.min(positions))
         self._fail = torch.zeros(1, dtype=torch.int32, device=self.dev)
+        if self._mtab is not None:
+            # a chunk with later requests' input rows: fast mode only; a visibility violation or a
+            # certificate failure (whose safe pass has no visibility check) -> MergeViolation, nothing kept
+            preds = self._feed(toks, positions, record)
+            fl, mv = torch.stack([self._fail[0], self._mviol[0]]).tolist()
+            if fl or mv or self.force_retry:
+                self._pend, self._lsmC, self._deferred, self._adv = {}, {}, [], 0
+                self._mtab = None
+                self.stats["merge_violations" if mv else "merge_fallbacks"] = self.stats.get(
+                    "merge_violations" if mv else "merge_fallbacks", 0) + 1
+                raise MergeViolation("visibility" if mv else "certificate")
+            self._mtab = None
+            return self._finish(preds, commit)
         if not self._safe:
             preds = self._feed(toks, positions, record)
             if not int(self._fail[0]) and not self.force_retry:
@@ -329,6 +369,19 @@ class V6Runner(FusedRunner):
                 full[self._lanesB.unsqueeze(1), self.st[1].unsqueeze(0)] = self.Xs
             self.last_X = full
         return preds
+
+    def _lookup_lsm(self, c, hd, q, r, cpos, cK, cV):
+        got = FusedRunner._lookup_lsm(self, c, hd, q, r, cpos, cK, cV)
+        if self._mtab is not None:
+            from .gpu_frames import _hash_cols
+            Cp = self._memo.get(("lsmC", id(c)))
+            if Cp is not None and Cp.n:
+                qa = (q.index_select(1, hd["cam_q_t"]) * hd["qscale"]).contiguous()
+                ext6().merge_vis(Cp.pos, Cp.gh, Cp.gst, Cp.gen, _hash_cols(qa), r.contiguous(), self._mtab,
+                                 self._mstart, self._mskip, self._mviol)
+        return got
+
+    _mtab = None
 
     def commit_pending(self):
         super().commit_pending()

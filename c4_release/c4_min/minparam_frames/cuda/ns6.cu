@@ -52,6 +52,48 @@ std::vector<torch::Tensor> flag_mask(torch::Tensor X, torch::Tensor lane, torch:
     return {mask, cnt};
 }
 
+
+// merge_vis: a merged chunk carries the input rows of tool requests that come LATER in the chunk (at their
+// reserved positions, below every stream position).  A memory query of a row before such a request's
+// boundary row b_j must not have any of that request's input rows among its candidates (in the serial
+// loop they do not exist yet).  Input rows are the chunk part's entries with position < pstart (the
+// first stream position); in a hash group (sorted by position) they come first.  viol = 1 if some query
+// row (qrow = r - pstart + nskip) < b_j has a candidate (position <= r) in [plo_j, phi_j).
+__global__ void k_merge_vis(const int64_t* __restrict__ cpos, const int64_t* __restrict__ cgh, const int64_t* __restrict__ cgst,
+                            const int64_t* __restrict__ cgen, int64_t G, const int64_t* __restrict__ qh,
+                            const int64_t* __restrict__ r, int64_t nq, const int64_t* __restrict__ plo,
+                            const int64_t* __restrict__ phi, const int64_t* __restrict__ bq, int nreq,
+                            int64_t pstart, int64_t nskip, int32_t* __restrict__ viol) {
+    int64_t i = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;
+    if (i >= nq || G == 0) return;
+    int64_t h = qh[i], ri = r[i];
+    int64_t L = 0, R = G;
+    while (L < R) { int64_t mid = (L + R) >> 1; if (cgh[mid] < h) L = mid + 1; else R = mid; }
+    if (L >= G || cgh[L] != h) return;
+    int64_t qrow = ri >= pstart ? ri - pstart + nskip : -1;   // (-1: not a stream row -- checked conservatively)
+    for (int64_t e = cgst[L]; e < cgen[L] && cpos[e] < pstart && cpos[e] <= ri; e++) {
+        int64_t p = cpos[e];
+        for (int j = 0; j < nreq; j++)
+            if (p >= plo[j] && p < phi[j] && (qrow < 0 || qrow < bq[j])) { atomicOr(viol, 1); return; }
+    }
+}
+
+void merge_vis(torch::Tensor cpos, torch::Tensor cgh, torch::Tensor cgst, torch::Tensor cgen, torch::Tensor qh,
+               torch::Tensor r, torch::Tensor tab, int64_t pstart, int64_t nskip, torch::Tensor viol) {
+    const c10::cuda::CUDAGuard guard(qh.device());
+    int64_t nq = qh.size(0), G = cgh.size(0);
+    int nreq = (int)tab.size(1);
+    if (nq == 0 || G == 0 || nreq == 0) return;
+    TORCH_CHECK(tab.size(0) == 3 && tab.is_contiguous());
+    dim3 block(256), grid((unsigned)((nq + 255) / 256));
+    auto st = at::cuda::getCurrentCUDAStream();
+    const int64_t* t = tab.data_ptr<int64_t>();
+    k_merge_vis<<<grid, block, 0, st>>>(cpos.data_ptr<int64_t>(), cgh.data_ptr<int64_t>(), cgst.data_ptr<int64_t>(),
+        cgen.data_ptr<int64_t>(), G, qh.data_ptr<int64_t>(), r.data_ptr<int64_t>(), nq, t, t + nreq, t + 2 * nreq, nreq,
+        pstart, nskip, viol.data_ptr<int32_t>());
+}
+
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
     m.def("flag_mask", &flag_mask);
+    m.def("merge_vis", &merge_vis);
 }

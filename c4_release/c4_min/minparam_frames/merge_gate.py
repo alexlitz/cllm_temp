@@ -37,6 +37,67 @@ def cache_digest(G):
     return h.hexdigest()
 
 
+def cross_case(a, GA, GB, inp, d, s, n, pin, n_input, C, MergedPositions, rep):
+    """A: the chunk up to the request, its input rows, the next stream rows (serial); B: ONE chunk = the input
+    rows + all those stream rows, with the request's boundary declared.  Every residual lane and prediction
+    equal; then one more chunk on both (the caches after the merged commit serve the same values)."""
+    from .gpu_frames6 import MergeViolation
+    nb_tool = n + len(d) - 1                         # stream index of the TOOL_CALL
+    add = bytes(s.events[nb_tool])
+    nb = len(add)
+    itok = np.array([C.L_IS0 + b for b in add], np.int64)
+    ipos = np.array([pin + 1 + n_input + j for j in range(nb)], np.int64)
+    nxt = np.asarray(s(n + len(d), a.k), np.int64)
+    stop2 = np.nonzero((nxt == C.L_TOOL) | (nxt == C.L_HALT))[0]
+    nxt = nxt[:int(stop2[0]) if len(stop2) else len(nxt)]
+    sin = np.concatenate([[int(d[-1])], nxt[:-1]])
+    pa0 = GA.feed_chunk(inp, record=True).cpu().numpy()
+    XA0 = GA.last_X.cpu().numpy()
+    pa1 = GA.feed_chunk(itok, positions=ipos, record=True).cpu().numpy()
+    XA1 = GA.last_X.cpu().numpy()
+    pa2 = GA.feed_chunk(sin, record=True).cpu().numpy()
+    XA2 = GA.last_X.cpu().numpy()
+    b = nb + len(inp)                                # the row whose input token is the TOOL_CALL
+    if a.tamper_boundary:
+        b = nb + len(inp) + len(sin)
+    mp = MergedPositions(ipos, GB.next_pos, nb + len(inp) + len(sin), reqs=[(ipos[0], ipos[-1] + 1, b)], n_ready=0)
+    try:
+        pb = GB.feed_chunk(np.concatenate([itok, inp, sin]), positions=mp, record=True).cpu().numpy()
+    except MergeViolation as ex:
+        r = dict(index=nb_tool, merge_violation=str(ex), input_rows=nb, stream_rows_after=len(sin),
+                 last=int(nxt[-1]), tamper_boundary=a.tamper_boundary, stats=dict(GB.stats), passed=False)
+        r["pass"] = False
+        rep["requests"].append({k: v for k, v in r.items() if k != "stats"})
+        print(json.dumps({k: v for k, v in r.items() if k != "stats"}), flush=True)
+        return r
+    XB = GB.last_X.cpu().numpy()
+    XA = np.concatenate([XA1, XA0, XA2], axis=1)     # B's row order: input rows, then the stream rows
+    PA = np.concatenate([pa1, pa0, pa2])
+    r = dict(index=nb_tool, input_rows=nb, rows_before=len(inp), stream_rows_after=len(sin),
+             residual_equal=bool(XA.shape == XB.shape and np.array_equal(XA.view(np.uint8), XB.view(np.uint8))),
+             preds_equal=bool(np.array_equal(PA, pb)),
+             stream_preds_ref=bool(np.array_equal(pb[nb:nb + len(inp)], d) and np.array_equal(pb[nb + len(inp):], nxt)),
+             next_pos_equal=GA.next_pos == GB.next_pos, caches_equal_info=cache_digest(GA) == cache_digest(GB))
+    if XA.shape == XB.shape and not r["residual_equal"]:
+        diff = np.nonzero(np.any(XA != XB, axis=0))[0]
+        r["first_diff_row"], r["n_diff_rows"] = int(diff[0]), int(len(diff))
+    m2 = np.asarray(s(n + len(d) + len(sin), a.k), np.int64)      # one more chunk on both after the commits
+    st3 = np.nonzero((m2 == C.L_TOOL) | (m2 == C.L_HALT))[0]
+    m2 = m2[:int(st3[0]) if len(st3) else len(m2)]
+    i2 = np.concatenate([[int(nxt[-1])], m2[:-1]])
+    qa = GA.feed_chunk(i2, record=True).cpu().numpy()
+    Xa = GA.last_X.cpu().numpy()
+    qb = GB.feed_chunk(i2, record=True).cpu().numpy()
+    Xb = GB.last_X.cpu().numpy()
+    r["after_equal"] = bool(np.array_equal(qa, qb) and np.array_equal(Xa.view(np.uint8), Xb.view(np.uint8)))
+    r["stream_rows_after"] += len(i2)
+    r["last"] = int(m2[-1])
+    r["pass"] = all(r[k] for k in ("residual_equal", "preds_equal", "stream_preds_ref", "next_pos_equal", "after_equal"))
+    rep["requests"].append(r)
+    print(json.dumps(r), flush=True)
+    return r
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--kind", default="fp32")
@@ -50,6 +111,11 @@ def main():
     ap.add_argument("--chunk", type=int, default=2_100_000)
     ap.add_argument("--dev", default="cuda:1")
     ap.add_argument("--tamper", action="store_true")
+    ap.add_argument("--cross", action="store_true", help="merge ACROSS the request: one chunk = the input rows + the "
+                    "stream rows before and after the TOOL_CALL (MergedPositions.reqs, device visibility check)")
+    ap.add_argument("--pre", type=int, default=70_000, help="--cross: stream rows before the request in the chunk")
+    ap.add_argument("--tamper-boundary", action="store_true", help="--cross control: boundary at the chunk end -> "
+                    "the rows after the request that read its answer must raise MergeViolation")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
     import torch
@@ -82,7 +148,25 @@ def main():
         stop = np.nonzero((full == C.L_TOOL) | (full == C.L_HALT))[0]
         t = int(stop[0]) + 1 if len(stop) else len(full)
         d = full[:t]
+        if a.cross and len(stop) and t > a.pre:          # feed up to `pre` rows before the request normally
+            d0 = d[:t - a.pre]
+            inp0 = np.concatenate([[last], d0[:-1]])
+            for G in (GA, GB):
+                assert np.array_equal(G.feed_chunk(inp0).cpu().numpy(), d0)
+            n += len(d0)
+            last = int(d0[-1])
+            d = d[t - a.pre:]
+            t = len(d)
         inp = np.concatenate([[last], d[:-1]])
+        if a.cross and len(stop):
+            r = cross_case(a, GA, GB, inp, d, s, n, pin, n_input, C, MergedPositions, rep)
+            ok_all = ok_all and r["pass"]
+            n_input += r["input_rows"]
+            n += len(d) + r["stream_rows_after"]
+            last = r["last"]
+            if a.tamper_boundary or "merge_violation" in r:
+                break
+            continue
         pa = GA.feed_chunk(inp).cpu().numpy()
         pb = GB.feed_chunk(inp).cpu().numpy()
         assert np.array_equal(pa, d) and np.array_equal(pb, d), "a stream prediction differs from the reference"
@@ -136,6 +220,11 @@ def main():
     rep["pass"] = ok_all
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(rep, indent=1))
+    if a.tamper_boundary:
+        caught = bool(rep["requests"]) and "merge_violation" in rep["requests"][-1]
+        print(f"PROOF_RESULT: {'PROVEN' if caught else 'REFUTED'} negative control (boundary moved past the rows that "
+              f"read the answer): {'MergeViolation raised' if caught else 'NOT caught'}")
+        raise SystemExit(0 if caught else 1)
     if a.tamper:
         caught = not ok_all
         print(f"PROOF_RESULT: {'PROVEN' if caught else 'REFUTED'} negative control (one input byte changed): "
