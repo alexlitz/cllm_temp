@@ -1241,9 +1241,9 @@ runner set-up each, kept across runs).
 
 | run | fp32 | fp64 | mixed (plan) |
 |---|---|---|---|
-| steps-opt `dd7124e4` frames 1–10 (`c86a3753…`) | **10/10, equal**, 1.8 s per frame, 0.562 fps (round 4: 0.381) | <!-- H_o2_fp64 --> | <!-- H_o2_mixed --> |
-| lean frames 1–10 (`05749b3d…`) | **10/10, equal**, 2.5–2.6 s, 0.402 (0.268) | <!-- H_lean_fp64 --> | <!-- H_lean_mixed --> |
-| faithful script frames 1–25 (`8c883187…`) | **25/25, equal**, 13,148,811,305 tokens, 4.6–4.9 s, 0.208 (0.137) | <!-- H_s25_fp64 --> | <!-- H_s25_mixed --> |
+| steps-opt `dd7124e4` frames 1–10 (`c86a3753…`) | **10/10, equal**, 1.8 s per frame, 0.562 fps (round 4: 0.381) | **10/10, equal**, 4.0–4.3 s, 0.244 (round 4: 0.146) | **10/10, equal**, 3.8–4.1 s, 0.255 (0.148) |
+| lean frames 1–10 (`05749b3d…`) | **10/10, equal**, 2.5–2.6 s, 0.402 (0.268) | **10/10, equal**, 5.7–6.1 s, 0.171 (0.102) | **10/10, equal**, 5.5–5.8 s, 0.178 (0.104) |
+| faithful script frames 1–25 (`8c883187…`) | **25/25, equal**, 13,148,811,305 tokens, 4.6–4.9 s, 0.208 (0.137) | **25/25, equal**, 11.0–11.8 s, 0.0869 (0.0519) | **25/25, equal**, 10.6–11.2 s, 0.0911 (0.0542) |
 
 **8. Where the time goes now, and the gap to 35 fps.** Profile before and after (fp32, quiet cuda:1, lock held,
 `round5_bench.sh prof` over one 8.4M-row chunk, `gaps.py` / `launch_callers.py` / `torch_callers.py`; `results5/prof/`):
