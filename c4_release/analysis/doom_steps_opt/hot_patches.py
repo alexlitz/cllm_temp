@@ -203,6 +203,10 @@ HOT.update({
 
 def apply_hot(text, names):
     for n in names:
+        if "=" in n:                       # parameterised patch, e.g. finc=<address>
+            k, v = n.split("=", 1)
+            text = HOT[k](text, v)
+            continue
         text = HOT[n](text)
     return text
 
@@ -787,3 +791,185 @@ def _seg3(t):
 
 
 HOT["seg3"] = _seg3
+
+# frot (needs span8; needs finx's buffers): column-rotated copies of the flats, so that the span
+# drawer's x term ((x >> 16) & 63) becomes one arithmetic shift.  With X = x << 10 (mod 2^32), bits
+# 26..31 of X + k*(xstep << 10) are bits 16..21 of x + k*xstep (left shift is multiplication by 2^10
+# mod 2^32), so s = (X + k*SX) >> 26 is the signed 6-bit value with s & 63 == u.  The copy C of a flat F
+# has every 64-byte row rotated by 32: C[r*64 + j] = F[r*64 + ((j + 32) & 63)], and the drawer reads
+# (C + 32)[v*64 + s] = C[v*64 + s + 32] = F[v*64 + ((s + 64) & 63)] = F[v*64 + u].  The y term is
+# unchanged.
+#   * Copies are keyed by flat lump number (lump contents never change; the cached lump itself is
+#     purgeable after R_DrawPlanes, so its address is not a key).  R_DrawPlanes records the lump it
+#     is about to cache (__flump; the same expression, evaluated once, then passed to W_CacheLumpNum)
+#     and __flsel() selects (and on first use fills) the copy.
+#   * Storage: finx's unused hex-plane buffers (allocated anyway; heap layout unchanged): a lump->copy
+#     map at __fb_lo + 8704 (after cmr's 8,704 bytes), copies at __fb_lo + 16384 + 4096k (11) and
+#     __fb_hi + 4096k (15).  The map is zeroed on first use.  Copies are made with aligned word moves
+#     only; a flat whose lump or slot is not 4-aligned, a flat index out of range, or a 27th flat
+#     simply keeps the existing path.
+#   * R_DrawSpan takes the rotated path only when __fsrc is set and ds_source is the pointer the copy
+#     was selected for (__fsfor); otherwise span8's path runs.
+FLSEL = """int __flump;
+int __fsrc;
+int __fsfor;
+int __flmap;
+int __flk;
+int __flsel ()
+{
+int i;
+int p;
+int q;
+int r;
+int e;
+    __fsrc = 0;
+    if (__fb_lo == 0) return 0;
+    if (__flmap == 0) {
+        if (numflats * 8 > 7168) { __flmap = -1; return 0; }
+        __flmap = (int) __fb_lo + 8704;
+        i = 0;
+        while (i < numflats) { *(int *) (__flmap + i * 8) = 0; i = i + 1; }
+        __flk = 0;
+    }
+    if (__flmap < 0) return 0;
+    i = __flump - firstflat;
+    if (i < 0 || i >= numflats) return 0;
+    p = *(int *) (__flmap + i * 8);
+    if (p == 0) {
+        if ((int) ds_source & 3) return 0;
+        if (__flk < 11) p = (int) __fb_lo + 16384 + __flk * 4096;
+        else if (__flk < 26) p = (int) __fb_hi + (__flk - 11) * 4096;
+        else return 0;
+        if (p & 3) return 0;
+        __flk = __flk + 1;
+        q = p; r = (int) ds_source; e = r + 4096;
+        while (r < e) {
+""" + "".join("            *(int *) (q + %d) = *(int *) (r + %d);\n" % (4 * w, 32 + 4 * w) for w in range(8)) + \
+    "".join("            *(int *) (q + %d) = *(int *) (r + %d);\n" % (32 + 4 * w, 4 * w) for w in range(8)) + """            q = q + 64; r = r + 64;
+        }
+        *(int *) (__flmap + i * 8) = p;
+    }
+    __fsrc = p + 32; __fsfor = (int) ds_source;
+    return 0;
+}
+
+int R_DrawPlanes () """
+
+
+def _rpx(k):
+    x = "xfrac" if k == 0 else "xfrac + sx%d" % k
+    y = "yfrac" if k == 0 else "yfrac + sy%d" % k
+    return "*(char *) (spot + __fsl[(((%s)>>(16-6))&(63*64)) + ((%s) >> 26)])" % (y, x)
+
+
+def _rblock(n):
+    s = "".join("\t*%s = %s;\n" % ("dest" if k == 0 else "(dest + %d)" % k, _rpx(k)) for k in range(n))
+    return s + "\txfrac = xfrac + sx%d;\n\tyfrac = yfrac + sy%d;\n\tdest = dest + %d;\n" % (n, n, n)
+
+
+ROT8_FAST = ("""    if (__fsrc) if ((int) ds_source == __fsfor) {
+    __fsl = (char *) __fsrc;
+    xfrac = xfrac << 10;
+    __do_once0 = (count - (int) dest) & 7;
+    sx1 = ds_xstep << 10; sy1 = ds_ystep;
+    if (__do_once0 & 1) {
+""" + _rblock(1) + """    }
+    sx2 = sx1 + sx1; sy2 = sy1 + sy1;
+    if (__do_once0 & 2) {
+""" + _rblock(2) + """    }
+    sx3 = sx2 + sx1; sy3 = sy2 + sy1; sx4 = sx2 + sx2; sy4 = sy2 + sy2;
+    if (__do_once0 & 4) {
+""" + _rblock(4) + """    }
+    if ((int) dest < count) {
+    sx5 = sx4 + sx1; sy5 = sy4 + sy1; sx6 = sx4 + sx2; sy6 = sy4 + sy2;
+    sx7 = sx4 + sx3; sy7 = sy4 + sy3; sx8 = sx4 + sx4; sy8 = sy4 + sy4;
+    while ((int) dest < count) {
+""" + _rblock(8) + """    }
+    }
+    return;
+    }
+""")
+
+
+def _frot(t):
+    fn = r"\nint R_DrawSpan \(\)\s*\n\{"
+    t = _in_function(t, fn, "int sy8;", "int sy8;\nchar *__fsl;")
+    old = "    if (spot) {\n" + SPAN8_FAST
+    t = _in_function(t, fn, old, "    if (spot) {\n" + ROT8_FAST + SPAN8_FAST)
+    assert t.count("\nchar *__cmr;\n") == 1
+    t = t.replace("\nchar *__cmr;\n", "\n" + FLSEL[:FLSEL.rindex("int R_DrawPlanes")] + "char *__cmr;\n", 1)
+    return _in_function(t, r"\nint R_DrawPlanes \(\)\s*\n\{",
+                        "ds_source = W_CacheLumpNum(firstflat +\n flattranslation[pl[1]],\n (1));",
+                        "__flump = firstflat + flattranslation[pl[1]]; ds_source = W_CacheLumpNum(__flump, (1)); __flsel();")
+
+
+HOT["frot"] = _frot
+
+# planes2 (on top of planes):
+#   * the 0xff fills store the 8 ints of a group through one chained assignment
+#     (q[0] = q[1] = ... = q[7] = 0xff): the 8 addresses are pushed, then one IMM and 8 SI (each SI
+#     leaves the stored value in AX).  Same 8 stores, in the reverse order within the group (distinct
+#     words, nothing reads them in between);
+#   * R_DrawPlanes' column loop walks the pointer only (x is recomputed from it for the rare call:
+#     __mq == pl + 5 + x), and tests the bottom pair only when the top pair is equal -- the same
+#     condition (t1 != t2 || b1 != b2) and the same call with the same arguments.
+_FILL2_OLD = " ".join("__vq[%d] = 0xff;" % k for k in range(8))
+_FILL2_NEW = " = ".join("__vq[%d]" % k for k in range(8)) + " = 0xff;"
+MSPAN2_NEW = """if (__brk2 == 0 && __cont2 == 0) { __mq = pl + 5 + x; __me = pl + 5 + stop; while (__mq <= __me) {
+\t    if (__mq[0] != __mq[1]) R_MakeSpans((((int) __mq - (int) pl) >> 3) - 5, __mq[0], __mq[322], __mq[1], __mq[323]);
+\t    else if (__mq[322] != __mq[323]) R_MakeSpans((((int) __mq - (int) pl) >> 3) - 5, __mq[0], __mq[322], __mq[1], __mq[323]);
+\t    __mq = __mq + 1;
+    } }"""
+
+
+def _planes2(t):
+    fp = r"\nR_FindPlane\n\( int\theight,"
+    cp = r"\nR_CheckPlane\n\( int \*\tpl,"
+    dp = r"\nint R_DrawPlanes \(\)\s*\n\{"
+    t = _in_function(t, fp, _FILL2_OLD, _FILL2_NEW)
+    t = _in_function(t, cp, _FILL2_OLD, _FILL2_NEW)
+    t = _in_function(t, dp, "int *__mq;", "int *__mq;\nint *__me;")
+    return _in_function(t, dp, MSPAN_NEW, MSPAN2_NEW)
+
+
+HOT["planes2"] = _planes2
+
+# finc=<A> (on top of finx): when screens[0] == A, the 16 frame-line printfs take their 16,000 word
+# arguments from constant addresses (*(int *) A, *(int *) (A + 4), ...: IMM ; LI ; PSH = 3 steps per word
+# instead of 7 through the walking pointer).  A is the framebuffer address of this image (build.py
+# --hot ...,finc=auto reads it after frame 0 of a first build of the same source without finc: the heap
+# base is fixed at 0x100000 and the allocations before V_Init are the same, so A is the same).  Any
+# other screens[0] runs finx's loop unchanged.  The format string is the same literal, stored once in
+# a global (__ffmt) so the data segment does not grow by 15 copies; the host's printf reads the format
+# through the pointer argument as before.  Same requests, same arguments, same frame line.
+def _finc(t, a):
+    a = int(a, 0)
+    assert 0 < a < (1 << 28)
+    fn = r"\nint  I_FinishUpdate \(\)\s*\n\{"
+    calls = "".join("\tprintf (__ffmt,\n" + ",\n".join("\t\t*(int *) %d" % (a + 4 * (FINX_K * j + k))
+                                                     for k in range(FINX_K)) + ");\n"
+                    for j in range(64000 // (4 * FINX_K)))
+    new = ("""    if (__ffmt == 0) __ffmt = \"""" + "%08x" * FINX_K + """\";
+    if ((int) scr == """ + str(a) + """) {
+""" + calls + """\tputchar (10);
+    } else {
+""" + FINX_NEW + """
+    }""")
+    t = _in_function(t, fn, FINX_NEW, new)
+    assert t.count("\nint  I_FinishUpdate ()") == 1
+    return t.replace("\nint  I_FinishUpdate ()", "\nchar *__ffmt;\nint  I_FinishUpdate ()", 1)
+
+
+HOT["finc"] = _finc
+
+# mcpy4: c4_memcpy's word loop unrolled x4 (word k of a group: *(int *) (d + 4k) = *(int *) (src + 4k),
+# in the same order, so even the overlapping forward case dst < src reads and writes the same words in
+# the same sequence), then the remaining words one at a time, then the bytes as before.
+MCPY_OLD = """        e4 = dst + (n & (0 - 4));
+        while (d < e4) { *(int *) d = *(int *) src; d = d + 4; src = src + 4; }"""
+MCPY_NEW = """        e4 = dst + (n & (0 - 16));
+        while (d < e4) { *(int *) d = *(int *) src; *(int *) (d + 4) = *(int *) (src + 4);
+            *(int *) (d + 8) = *(int *) (src + 8); *(int *) (d + 12) = *(int *) (src + 12); d = d + 16; src = src + 16; }
+        e4 = dst + (n & (0 - 4));
+        while (d < e4) { *(int *) d = *(int *) src; d = d + 4; src = src + 4; }"""
+HOT["mcpy4"] = lambda t: _in_function(t, r"\nint c4_memcpy\(char \*dst, char \*src, int n\)\s*\n\{", MCPY_OLD, MCPY_NEW)
