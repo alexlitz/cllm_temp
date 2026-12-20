@@ -1,0 +1,428 @@
+{
+ "image": "e8d9b910",
+ "frames": 10,
+ "steps": 36276388,
+ "wall_s": 3.5,
+ "n_code": 383915,
+ "n_blocks": 15271,
+ "blocks_executed": 2077,
+ "pcs_executed": 27904,
+ "steps_per_block_entry": 27.265,
+ "coverage_top_k_blocks": {
+  "1": 0.40656,
+  "5": 0.5707,
+  "10": 0.64239,
+  "20": 0.72288,
+  "50": 0.8259,
+  "100": 0.88694,
+  "200": 0.93681,
+  "500": 0.98383,
+  "1000": 0.99775
+ },
+ "blocks_for_coverage": {
+  "0.5": 3,
+  "0.8": 38,
+  "0.9": 118,
+  "0.95": 246,
+  "0.99": 618
+ },
+ "per_opcode_steps": {
+  "PSH": 8704167,
+  "LI": 6629502,
+  "IMM": 5184718,
+  "LEA": 5163382,
+  "ADD": 3505194,
+  "SI": 1287783,
+  "AND": 908812,
+  "LC": 890031,
+  "SHR": 864252,
+  "BZ": 571305,
+  "SC": 441342,
+  "MUL": 336694,
+  "LT": 306561,
+  "BNZ": 286267,
+  "SUB": 194274,
+  "EQ": 154412,
+  "ENT": 110059,
+  "JSR": 110059,
+  "LEV": 110059,
+  "ADJ": 99920,
+  "GE": 96701,
+  "LE": 78180,
+  "JMP": 60374,
+  "NE": 58282,
+  "XOR": 39817,
+  "GT": 34064,
+  "SHL": 32124,
+  "DIV": 16141,
+  "OR": 1470,
+  "MOD": 260,
+  "PRTF": 160,
+  "READ": 11,
+  "PUTCHAR": 10,
+  "LSEEK": 1
+ },
+ "next_pc_code_determined_share": 0.97333,
+ "top_blocks": [
+  {
+   "block": 11887,
+   "start": 203084,
+   "len": 189,
+   "entries": 78034,
+   "steps": 14748426,
+   "share": 0.40656,
+   "code": "LEA(-4) LI PSH LEA(-6) LI PSH IMM(366656) LI PSH LEA(-3) LI PSH IMM(10) SHR PSH IMM(4032) AND PSH LEA(-2) LI PSH IMM(16) SHR PSH"
+  },
+  {
+   "block": 11803,
+   "start": 201806,
+   "len": 129,
+   "entries": 22254,
+   "steps": 2870766,
+   "share": 0.07914,
+   "code": "LEA(-3) LI PSH IMM(366848) LI PSH IMM(365760) LI PSH LEA(-4) LI PSH IMM(16) SHR PSH IMM(127) AND ADD LC ADD LC SC LEA(-3) LI"
+  },
+  {
+   "block": 4101,
+   "start": 42829,
+   "len": 7000,
+   "entries": 160,
+   "steps": 1120000,
+   "share": 0.03087,
+   "code": "IMM(83496) PSH LEA(-4) LI LI PSH LEA(-4) LI PSH IMM(4) ADD LI PSH LEA(-4) LI PSH IMM(8) ADD LI PSH LEA(-4) LI PSH IMM(12)"
+  },
+  {
+   "block": 4166,
+   "start": 131195,
+   "len": 47,
+   "entries": 21477,
+   "steps": 1009419,
+   "share": 0.02783,
+   "code": "ENT(5) LEA(-2) PSH LEA(3) LI PSH IMM(65535) AND SI LEA(3) LI PSH IMM(16) SHR PSH LEA(2) LI MUL PSH LEA(2) LI PSH IMM(16) SHR"
+  },
+  {
+   "block": 65,
+   "start": 599,
+   "len": 28,
+   "entries": 34084,
+   "steps": 954352,
+   "share": 0.02631,
+   "code": "LEA(-1) LI PSH LEA(3) LI LI SI LEA(-1) PSH LI PSH IMM(4) ADD SI LEA(3) PSH LI PSH IMM(4) ADD SI LEA(-1) LI PSH"
+  },
+  {
+   "block": 11801,
+   "start": 201732,
+   "len": 44,
+   "entries": 14861,
+   "steps": 653884,
+   "share": 0.01803,
+   "code": "LEA(-3) LI PSH IMM(366848) LI PSH IMM(365760) LI PSH LEA(-4) LI PSH IMM(16) SHR PSH IMM(127) AND ADD LC ADD LC SC LEA(-3) PSH"
+  },
+  {
+   "block": 11797,
+   "start": 201599,
+   "len": 89,
+   "entries": 7188,
+   "steps": 639732,
+   "share": 0.01763,
+   "code": "LEA(-3) PSH IMM(365184) LI PSH IMM(365504) LI PSH IMM(8) MUL ADD LI PSH IMM(365248) LI PSH IMM(365440) LI PSH IMM(8) MUL ADD LI ADD"
+  },
+  {
+   "block": 12385,
+   "start": 209289,
+   "len": 24,
+   "entries": 18370,
+   "steps": 440880,
+   "share": 0.01215,
+   "code": "LEA(-5) PSH LI PSH IMM(1) ADD SI PSH IMM(1) SUB LEA(-8) PSH LI PSH IMM(8) ADD SI LEA(-5) LI PSH LEA(-6) LI LE BNZ(209232)"
+  },
+  {
+   "block": 12441,
+   "start": 209927,
+   "len": 45,
+   "entries": 9682,
+   "steps": 435690,
+   "share": 0.01201,
+   "code": "LEA(-9) PSH IMM(368960) LI PSH IMM(370112) LI PSH IMM(8) MUL ADD LI SI LEA(-10) PSH IMM(368896) LI PSH IMM(370112) LI PSH IMM(8) MUL ADD"
+  },
+  {
+   "block": 11552,
+   "start": 199026,
+   "len": 65,
+   "entries": 6621,
+   "steps": 430365,
+   "share": 0.01186,
+   "code": "ENT(2) LEA(2) PSH LI PSH IMM(364288) LI PSH LEA(3) LI PSH IMM(8) MUL ADD LI AND SI LEA(-1) PSH IMM(364416) LI PSH LEA(3) LI"
+  },
+  {
+   "block": 12243,
+   "start": 207969,
+   "len": 75,
+   "entries": 5600,
+   "steps": 420000,
+   "share": 0.01158,
+   "code": "LEA(-5) LI PSH IMM(255) SI LEA(-5) LI PSH IMM(8) ADD PSH IMM(255) SI LEA(-5) LI PSH IMM(16) ADD PSH IMM(255) SI LEA(-5) LI PSH"
+  },
+  {
+   "block": 12487,
+   "start": 210592,
+   "len": 41,
+   "entries": 9682,
+   "steps": 396962,
+   "share": 0.01094,
+   "code": "IMM(370368) PSH LI PSH IMM(370432) LI ADD SI IMM(371200) PSH LI PSH IMM(371264) LI ADD SI IMM(371328) PSH LI PSH IMM(371392) LI ADD SI"
+  },
+  {
+   "block": 11785,
+   "start": 201496,
+   "len": 39,
+   "entries": 8704,
+   "steps": 339456,
+   "share": 0.00936,
+   "code": "IMM(358272) LI PSH LEA(-1) LI ADD PSH IMM(364800) LI PSH LEA(-1) LI PSH IMM(-256) AND PSH LEA(-1) LI PSH IMM(128) ADD PSH IMM(255) AND"
+  },
+  {
+   "block": 14004,
+   "start": 365968,
+   "len": 22,
+   "entries": 13730,
+   "steps": 302060,
+   "share": 0.00833,
+   "code": "LEA(-5) LI PSH LEA(-6) LI LC SC LEA(-6) PSH LI PSH IMM(1) ADD SI LEA(-5) PSH LI PSH IMM(320) ADD SI JMP(365957)"
+  },
+  {
+   "block": 11800,
+   "start": 201694,
+   "len": 38,
+   "entries": 7187,
+   "steps": 273106,
+   "share": 0.00753,
+   "code": "IMM(366848) PSH IMM(366784) LI PSH IMM(366848) LI ADD SI LEA(-1) PSH LEA(-3) LI PSH IMM(365568) LI PSH IMM(365504) LI SUB PSH IMM(1) ADD PSH"
+  },
+  {
+   "block": 4186,
+   "start": 131400,
+   "len": 49,
+   "entries": 5194,
+   "steps": 254506,
+   "share": 0.00702,
+   "code": "LEA(-3) PSH LI PSH LEA(-5) LI SHL SI LEA(-7) PSH LEA(-3) LI PSH LEA(2) LI DIV SI LEA(-2) PSH LI PSH LEA(-5) LI SHL"
+  },
+  {
+   "block": 12381,
+   "start": 209244,
+   "len": 14,
+   "entries": 17582,
+   "steps": 246148,
+   "share": 0.00679,
+   "code": "LEA(-8) LI PSH IMM(2576) ADD LI PSH LEA(-8) LI PSH IMM(2584) ADD LI NE"
+  },
+  {
+   "block": 12456,
+   "start": 210148,
+   "len": 43,
+   "entries": 5464,
+   "steps": 234952,
+   "share": 0.00648,
+   "code": "LEA(-1) PSH IMM(370240) LI PSH IMM(367744) LI PSH IMM(370112) LI PSH IMM(8) MUL ADD LI ADD PSH IMM(19) SHR PSH IMM(8191) AND SI LEA(-6)"
+  },
+  {
+   "block": 9,
+   "start": 40,
+   "len": 42,
+   "entries": 5464,
+   "steps": 229488,
+   "share": 0.00633,
+   "code": "LEA(-1) PSH LEA(3) LI PSH IMM(1) SHR PSH IMM(2147483647) AND PSH LEA(2) LI DIV PSH IMM(1) SHL SI LEA(-2) PSH LEA(3) LI PSH LEA(-1)"
+  },
+  {
+   "block": 12454,
+   "start": 210113,
+   "len": 32,
+   "entries": 6973,
+   "steps": 223136,
+   "share": 0.00615,
+   "code": "IMM(331904) LI PSH IMM(48) ADD PSH IMM(370112) LI PSH IMM(8) MUL ADD PSH LEA(-7) LI SI IMM(331904) LI PSH IMM(2624) ADD PSH IMM(370112) LI"
+  },
+  {
+   "block": 12380,
+   "start": 209232,
+   "len": 12,
+   "entries": 18370,
+   "steps": 220440,
+   "share": 0.00608,
+   "code": "LEA(-8) LI LI PSH LEA(-8) LI PSH IMM(8) ADD LI NE BNZ(209258)"
+  },
+  {
+   "block": 12451,
+   "start": 210075,
+   "len": 23,
+   "entries": 9543,
+   "steps": 219489,
+   "share": 0.00605,
+   "code": "LEA(-7) PSH LEA(-4) LI PSH IMM(1) ADD SI LEA(-8) PSH LEA(-10) LI PSH IMM(1) SUB SI LEA(-7) LI PSH LEA(-9) LI LE BZ(210106)"
+  },
+  {
+   "block": 11802,
+   "start": 201776,
+   "len": 30,
+   "entries": 7187,
+   "steps": 215610,
+   "share": 0.00594,
+   "code": "LEA(-6) PSH LEA(-5) LI PSH ADD SI LEA(-7) PSH LEA(-6) LI PSH LEA(-5) LI ADD SI LEA(-8) PSH LEA(-6) LI PSH ADD SI LEA(-3)"
+  },
+  {
+   "block": 12259,
+   "start": 208282,
+   "len": 75,
+   "entries": 2800,
+   "steps": 210000,
+   "share": 0.00579,
+   "code": "LEA(-4) LI PSH IMM(255) SI LEA(-4) LI PSH IMM(8) ADD PSH IMM(255) SI LEA(-4) LI PSH IMM(16) ADD PSH IMM(255) SI LEA(-4) LI PSH"
+  },
+  {
+   "block": 12444,
+   "start": 209983,
+   "len": 21,
+   "entries": 9652,
+   "steps": 202692,
+   "share": 0.00559,
+   "code": "LEA(-7) PSH LEA(-9) LI PSH IMM(1) ADD SI LEA(-8) PSH LEA(-3) LI PSH IMM(1) SUB SI PSH LEA(-10) LI GE BZ(210012)"
+  },
+  {
+   "block": 11881,
+   "start": 202838,
+   "len": 83,
+   "entries": 2122,
+   "steps": 176126,
+   "share": 0.00486,
+   "code": "LEA(-2) PSH IMM(366400) LI SI LEA(-3) PSH IMM(366464) LI SI LEA(-4) PSH IMM(365184) LI PSH IMM(366144) LI PSH IMM(8) MUL ADD LI PSH IMM(365248)"
+  },
+  {
+   "block": 15054,
+   "start": 381913,
+   "len": 66,
+   "entries": 2590,
+   "steps": 170940,
+   "share": 0.00471,
+   "code": "ENT(0) LEA(3) LI PSH LEA(2) LI ADD LC PSH IMM(255) AND PSH LEA(3) LI PSH LEA(2) LI PSH IMM(1) ADD ADD LC PSH IMM(255)"
+  },
+  {
+   "block": 14003,
+   "start": 365957,
+   "len": 11,
+   "entries": 15330,
+   "steps": 168630,
+   "share": 0.00465,
+   "code": "LEA(-1) PSH LI PSH IMM(1) SUB SI PSH IMM(1) ADD BZ(365990)"
+  },
+  {
+   "block": 12459,
+   "start": 210217,
+   "len": 26,
+   "entries": 5464,
+   "steps": 142064,
+   "share": 0.00392,
+   "code": "IMM(365376) PSH IMM(338944) LI PSH LEA(-2) LI PSH IMM(8) MUL ADD LI SI IMM(365440) PSH IMM(370112) LI SI IMM(365632) PSH IMM(4294967295) PSH IMM(370368) LI"
+  },
+  {
+   "block": 11886,
+   "start": 203021,
+   "len": 63,
+   "entries": 2122,
+   "steps": 133686,
+   "share": 0.00369,
+   "code": "LEA(-7) PSH IMM(366528) LI SI LEA(-8) PSH IMM(366592) LI SI LEA(-9) PSH LEA(-7) LI PSH ADD SI LEA(-10) PSH LEA(-8) LI PSH ADD SI"
+  },
+  {
+   "block": 12447,
+   "start": 210019,
+   "len": 32,
+   "entries": 4093,
+   "steps": 130976,
+   "share": 0.00361,
+   "code": "IMM(330880) LI PSH IMM(48) ADD PSH IMM(370112) LI PSH IMM(8) MUL ADD PSH LEA(-7) LI SI IMM(330880) LI PSH IMM(2624) ADD PSH IMM(370112) LI"
+  },
+  {
+   "block": 12448,
+   "start": 210051,
+   "len": 13,
+   "entries": 9682,
+   "steps": 125866,
+   "share": 0.00347,
+   "code": "LEA(-4) PSH IMM(371328) LI PSH IMM(12) SHR SI PSH LEA(-10) LI GE BZ(210072)"
+  },
+  {
+   "block": 12253,
+   "start": 208140,
+   "len": 16,
+   "entries": 7790,
+   "steps": 124640,
+   "share": 0.00344,
+   "code": "LEA(4) LI PSH IMM(48) ADD PSH LEA(-10) LI PSH IMM(8) MUL ADD LI PSH IMM(255) EQ"
+  },
+  {
+   "block": 12222,
+   "start": 207686,
+   "len": 42,
+   "entries": 2880,
+   "steps": 120960,
+   "share": 0.00333,
+   "code": "IMM(368896) LI PSH LEA(-1) LI PSH IMM(8) MUL ADD PSH IMM(338496) LI SI IMM(368960) LI PSH LEA(-1) LI PSH IMM(8) MUL ADD PSH IMM(-1)"
+  },
+  {
+   "block": 12457,
+   "start": 210191,
+   "len": 22,
+   "entries": 5464,
+   "steps": 120208,
+   "share": 0.00331,
+   "code": "ADJ(2) SUB SI LEA(-6) PSH LI PSH IMM(16) SHR SI LEA(-2) PSH IMM(370368) LI PSH IMM(12) SHR SI PSH IMM(48) GE BZ(210217)"
+  },
+  {
+   "block": 11885,
+   "start": 202959,
+   "len": 62,
+   "entries": 1859,
+   "steps": 115258,
+   "share": 0.00318,
+   "code": "LEA(-4) LI PSH LEA(-6) LI PSH IMM(366656) LI PSH LEA(-3) LI PSH IMM(10) SHR PSH IMM(4032) AND PSH LEA(-2) LI PSH IMM(16) SHR PSH"
+  },
+  {
+   "block": 909,
+   "start": 8906,
+   "len": 36,
+   "entries": 2879,
+   "steps": 103644,
+   "share": 0.00286,
+   "code": "ENT(1) LEA(-1) PSH LEA(3) LI PSH LEA(2) LI ADD LC PSH IMM(255) AND PSH LEA(3) LI PSH LEA(2) LI PSH IMM(1) ADD ADD LC"
+  },
+  {
+   "block": 11788,
+   "start": 201550,
+   "len": 14,
+   "entries": 7188,
+   "steps": 100632,
+   "share": 0.00277,
+   "code": "ENT(8) LEA(-2) PSH IMM(365568) LI PSH IMM(365504) LI SUB SI PSH IMM(0) LT BZ(201565)"
+  },
+  {
+   "block": 12212,
+   "start": 207543,
+   "len": 45,
+   "entries": 2122,
+   "steps": 95490,
+   "share": 0.00263,
+   "code": "ADJ(2) SI LEA(-1) PSH IMM(338368) LI PSH IMM(367744) LI PSH LEA(3) LI PSH IMM(8) MUL ADD LI ADD PSH IMM(19) SHR PSH IMM(8191) AND"
+  },
+  {
+   "block": 12464,
+   "start": 210278,
+   "len": 33,
+   "entries": 2880,
+   "steps": 95040,
+   "share": 0.00262,
+   "code": "ADJ(1) IMM(368960) LI PSH IMM(370112) LI PSH IMM(8) MUL ADD PSH LEA(-9) PSH IMM(338496) LI SI SI IMM(368896) LI PSH IMM(370112) LI PSH IMM(8)"
+  }
+ ]
+}
