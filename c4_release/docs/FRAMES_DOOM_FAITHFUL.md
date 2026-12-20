@@ -550,7 +550,7 @@ changes are for single-precision-part builds; the attention, eviction, residual-
 
 *Where the time goes now* (v3, fp32, quiet cuda:1, `bench_chunks.py --prof`, synchronising timers, per 2.1M-row
 chunk, 10.9M tokens/s with the timers; `results/profile_v3_fp32_6chunks.json`; v2's per-chunk figures from part 1 for
-comparison, ÷ 521 chunks): FFN sublayers 1–19 49.7 ms (v2 69), attention 56.6 ms (v2 227: L4 19.2, L20 13.8, L218 11.3,
+comparison, ÷ 521 chunks, profiled on cuda:0 with the owner's job running, so not a same-GPU pair): FFN sublayers 1–19 49.7 ms (v2 69), attention 56.6 ms (v2 227: L4 19.2, L20 13.8, L218 11.3,
 L0 4.7, L22 2.2, L6 2.2, L220 1.7, L8 1.5), step-only FFN 21–217 18.5 ms (v2 38), cache merge + eviction 18.0 ms (v2 52),
 unembedding 16.3 ms (v2 11), embedding + reset 14.0 ms (v2 57), FFN 219+ 7.0 ms (v2 11).
 
