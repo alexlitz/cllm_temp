@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import torch
 
-from .gpu_frames import Cache
+from .gpu_frames import Cache, _hash_cols
 
 
 def _sort_hp(pos, K, V, hk):
@@ -45,6 +45,59 @@ def mixed_flags(K, kref, gid, gst, gen):
     return (cnt > 0).to(K.dtype).unsqueeze(1).expand(G, K.shape[1]).contiguous()
 
 
+class _Plain(Cache):
+    """a plain gpu_frames.Cache whose key hash takes the cam dims with a device index (the same
+    values, so the same hash, without the host-to-device copy of a Python index list)"""
+
+    def key_hash(self, K):
+        if not self.cam:
+            return torch.zeros(K.shape[0], dtype=torch.int64, device=K.device)
+        return _hash_cols(K.index_select(1, self._camd))
+
+
+def evict_merge_v2(self, cpos, cK, cV):
+    """gpu_frames.Cache.evict_merge (v2's rules (D) and (Z)) for a content cache, operation for
+    operation, except that the kept entries are taken with one index list instead of four boolean
+    masks (one host sync instead of four; the same entries in the same order)"""
+    assert self.cam
+    if cpos.shape[0] == 0:
+        return
+    self._grp = None
+    pos, K, V, hk = self.combined(cpos, cK, cV)
+    if pos.shape[0] and (self.g is not None or self.zero):
+        kh = _hash_cols(K) ^ hk
+        o = torch.argsort(pos, stable=True)
+        o = o[torch.argsort(kh[o], stable=True)]
+        pos, K, V, hk, kh = pos[o], K[o], V[o], hk[o], kh[o]
+        n = pos.shape[0]
+        last = torch.ones(n, dtype=torch.bool, device=pos.device)
+        last[:-1] = kh[1:] != kh[:-1]
+        idx = torch.arange(n, device=pos.device)
+        li = torch.where(last, idx, torch.full_like(idx, n))
+        li = torch.flip(torch.cummin(torch.flip(li, [0]), 0).values, [0])
+        same = (K == K[li]).all(dim=1)
+        if not bool(same.all()):
+            raise AssertionError("full-key hash collision")
+        keep = torch.ones(n, dtype=torch.bool, device=pos.device)
+        if self.g is not None:
+            keep &= (pos[li] - pos) < self.g                      # (D)
+        if self.zero:
+            first = torch.ones(n, dtype=torch.bool, device=pos.device)
+            first[1:] = kh[1:] != kh[:-1]
+            fi = torch.cummax(torch.where(first, idx, torch.zeros_like(idx)), 0).values
+            kept_before = torch.cumsum(keep.to(torch.int64), 0)
+            cnt = kept_before[li] - torch.where(fi > 0, kept_before[fi - 1], torch.zeros_like(fi))
+            alone = last & (cnt == 1)
+            zero_v = (V == 0).all(dim=1)
+            keep &= ~(alone & zero_v)                              # (Z)
+        ik = torch.nonzero(keep).squeeze(1)
+        pos, K, V, hk = pos[ik], K[ik], V[ik], hk[ik]
+        o = torch.argsort(pos, stable=True)
+        o = o[torch.argsort(hk[o], stable=True)]
+        pos, K, V, hk = pos[o], K[o], V[o], hk[o]
+    self.pos, self.K, self.V, self.hk = pos, K, V, hk
+
+
 class Part:
     """entries sorted by (hash, position) + group table"""
     __slots__ = ("pos", "K", "V", "hk", "gh", "gst", "gen", "kref", "dmax", "dead", "gid", "n", "G")
@@ -66,7 +119,7 @@ class Part:
         newg[1:] = hk[1:] != hk[:-1]
         self.gst = torch.nonzero(newg).squeeze(1)
         self.G = int(self.gst.shape[0])
-        self.gen = torch.cat([self.gst[1:], torch.tensor([n], dtype=torch.int64, device=dev)])
+        self.gen = torch.cat([self.gst[1:], torch.full((1,), n, dtype=torch.int64, device=dev)])
         self.gh = hk[self.gst].contiguous()
         self.gid = torch.cumsum(newg.to(torch.int64), 0) - 1
         self.kref = self.K[self.gst].contiguous()
@@ -89,6 +142,12 @@ class LSMCache(Cache):
         c._pend4 = {}
         c._set_base(pos, K, V, hk, clean=False)
         return c
+
+    def key_hash(self, K):
+        """Cache.key_hash with a device index for the cam dims (same values, same hash)"""
+        if not hasattr(self, "_camd"):
+            self._camd = torch.as_tensor(self.cam_dims, dtype=torch.int64).to(K.device)
+        return _hash_cols(K.index_select(1, self._camd))
 
     # ---- canonical view
     def _set_base(self, pos, K, V, hk, clean):
@@ -133,7 +192,9 @@ class LSMCache(Cache):
 
     # ---- commit
     def _plain(self, pos, K, V, hk):
-        t = object.__new__(Cache)
+        t = object.__new__(_Plain)
+        t._camd = torch.as_tensor(self.cam_dims, dtype=torch.int64).to(pos.device) if not hasattr(self, "_camd") else self._camd
+        self._camd = t._camd
         for k in ("cam", "cam_dims", "rho", "window", "g", "zero", "dcap", "dev", "owner"):
             setattr(t, k, getattr(self, k))
         t.pos, t.K, t.V, t.hk = pos, K, V, hk
@@ -155,38 +216,39 @@ class LSMCache(Cache):
         dev = cpos.device
         uh = torch.unique(chk)
         hitD = torch.zeros(uh.shape[0], dtype=torch.bool, device=dev)
+        parts, rest = [], None
         if D.G:
             gd = torch.searchsorted(D.gh, uh).clamp(max=D.G - 1)
             hitD = D.gh[gd] == uh
-            tD = torch.zeros(D.G, dtype=torch.bool, device=dev)
-            tD[gd[hitD]] = True
+            tD = torch.zeros(D.G, dtype=torch.uint8, device=dev)
+            tD.scatter_reduce_(0, gd, hitD.to(torch.uint8), "amax")
             mD = tD[D.gid]
-        parts = []
-        if D.G:
-            parts.append((D.pos[mD], D.K[mD], D.V[mD], D.hk[mD]))
+            # D's entries split into untouched / touched groups, each in its order (one sync for the count)
+            o = torch.argsort(mD, stable=True)
+            nt = int(mD.sum())
+            ik, it = o[:D.n - nt], o[D.n - nt:]
+            parts.append((D.pos[it], D.K[it], D.V[it], D.hk[it]))
+            rest = (D.pos[ik], D.K[ik], D.V[ik], D.hk[ik])
         tot = 0
         if B.G:
             gb = torch.searchsorted(B.gh, uh).clamp(max=B.G - 1)
             hitB = (B.gh[gb] == uh) & (B.dead[gb] == 0) & ~hitD
-            gsel = gb[hitB]
-            lens = B.gen[gsel] - B.gst[gsel]
+            lens = torch.where(hitB, B.gen[gb] - B.gst[gb], torch.zeros_like(gb))
             tot = int(lens.sum())
             if tot:
-                start = torch.repeat_interleave(B.gst[gsel], lens, output_size=tot)
+                start = torch.repeat_interleave(B.gst[gb], lens, output_size=tot)
                 off = torch.arange(tot, device=dev) - torch.repeat_interleave(torch.cumsum(lens, 0) - lens, lens,
                                                                                output_size=tot)
                 ib = start + off
                 parts.append((B.pos[ib], B.K[ib], B.V[ib], B.hk[ib]))
-            B.dead[gsel] = 1
+            B.dead.scatter_reduce_(0, gb, hitB.to(torch.uint8), "amax")
         if parts:
             old = _sort_hp(*[torch.cat([p[k] for p in parts]) for k in range(4)])
         else:
             old = (cpos[:0], cK[:0], cV[:0], chk[:0])
         t = self._plain(*old)
-        Cache.evict_merge(t, cpos, cK, cV)               # v2's rules on the touched groups
-        if D.G:
-            keep = ~mD
-            rest = (D.pos[keep], D.K[keep], D.V[keep], D.hk[keep])
+        evict_merge_v2(t, cpos, cK, cV)                  # v2's rules on the touched groups
+        if rest is not None:
             nd = _sort_hp(torch.cat([rest[0], t.pos]), torch.cat([rest[1], t.K]), torch.cat([rest[2], t.V]),
                           torch.cat([rest[3], t.hk]))
         else:

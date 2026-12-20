@@ -147,7 +147,9 @@ class FusedRunner(CompactRunner):
         seen = set()
         for lc in self.caches:
             for c in lc or ():
-                if id(c) in seen or not (c.cam and c.dcap and c.window is not None):
+                # the capped memory cache, and the fetch cache (rho 0, no window: v2 reads only the
+                # latest candidate there, and lookup_lsm certifies that there is no other one)
+                if id(c) in seen or not c.cam or not ((c.dcap and c.window is not None) or (c.rho == 0 and c.window is None)):
                     continue
                 seen.add(id(c))
                 LSMCache.convert(c)
@@ -228,49 +230,115 @@ class FusedRunner(CompactRunner):
 
     # ------------------------------------------------------------------ attention
     def _attn(self, L, X, pos, pend):
-        """v4's attention sublayer; in fast mode the all-row constant-query flag heads (hd['odesc5'])
-        are looked up and added by one kernel per group of equal shape (lookup_rows_add) after
-        every other head's query has been formed (as v4, whose adds all come after the queries);
-        their output lanes are disjoint from every other head's (checked at start-up), so the order
-        of the adds does not matter"""
-        if self._safe or not any("odesc5" in hd for hd in L["heads"]):
+        """v4's attention sublayer (gpu_frames4.CompactRunner._attn) with, in fast mode,
+        * the constant-query flag heads (hd['odesc5']) looked up and added by one kernel per group of
+          equal shape (lookup_rows_add) after every other head's add (v4's adds all come after the
+          queries; their output lanes are disjoint from every other head's, checked at start-up, so
+          the order of the adds does not matter), their query maps not evaluated;
+        * the content heads on two-level caches (memory, fetch) through lookup_lsm.
+        Safe mode: v4's sublayer as is."""
+        from .lsm import LSMCache
+        if self._safe:
             return super()._attn(L, X, pos, pend)
-        self._fusedL = []
-        fh = [hd for hd in L["heads"] if "odesc5" in hd]
-        saved = [(hd["Q4"], hd.get("Qg")) for hd in fh]
-        for hd in fh:
-            hd["Q4"] = _no_query                 # (the kernel uses the constant query; v4's q is not formed)
+        heads = L["heads"]
+        sf = self._stackF4.get(id(L))
+        sups = {}
+        if sf is not None:
+            stk, hs = sf
+            fl = stk(X)
+            m = fl != 0
+            cnt = m.sum(dim=1).tolist()                      # one host sync for the sizes, then
+            nz = torch.nonzero_static(m, size=int(sum(cnt)))  # v4's nonzero order without a second one
+            for hd, f, rows in zip(hs, fl, torch.split(nz[:, 1], cnt)):
+                sups[id(hd)] = (f, rows)
+        own = {}
+        for hd in heads:
+            if not hd["own"]:
+                continue
+            got = sups.get(id(hd))
+            if got is None:
+                f = hd["F4"](X)[0]
+                got = (f, torch.nonzero(f != 0).squeeze(1))
+            f, sup = got
+            if self.check and sup.numel() and not bool((f[sup] == 1).all()):
+                raise AssertionError(f"{hd['h'].name}: support flag != 1")
+            own[hd["cache"].owner] = (pos[sup], hd["K4"](X, sup).T.contiguous(), hd["V4"](X, sup).T.contiguous())
+        adds, todo, fused = [], {}, {}
+        for hd in heads:
+            c = hd["cache"]
+            if hd["own"]:
+                ps, ks, vs = own[c.owner]
+                pend[id(c)] = (c, ps, ks, vs)
+                c._chunk = (ps, ks, vs)
+            else:
+                ps, ks, vs = c._chunk
+                if self.check:
+                    f = hd["F4"](X)[0]
+                    sup = torch.nonzero(f != 0).squeeze(1)
+                    if not (torch.equal(pos[sup], ps) and torch.equal(hd["K4"](X, sup).T, ks)
+                            and torch.equal(hd["V4"](X, sup).T, vs)):
+                        raise AssertionError(f"{hd['h'].name}: shared cache entry differs")
+            if c.n == 0 and ps.numel() == 0:
+                continue
+            if self.far_skip and hd["qconst"] is not None and ps.numel() == 0:
+                if self._far(c, hd, pos):
+                    self.stats["far_skips"] = self.stats.get("far_skips", 0) + 1
+                    continue
+            if "odesc5" in hd:
+                gk = (ks.shape[1], vs.shape[1], hd["rho"], c.window, c.dcap, hd["step"])
+                fused.setdefault(gk, []).append((c, hd, ps, ks, vs))
+                continue
             if hd["step"]:
-                hd["Qg"] = self._noQg
-        try:
-            super()._attn(L, X, pos, pend)
-        finally:
-            for hd, (q, qg) in zip(fh, saved):
-                hd["Q4"] = q
-                if hd["step"]:
-                    hd["Qg"] = qg
-        groups = {}
-        for c, hd, ps, ks, vs in self._fusedL:
-            gk = (c.K.shape[1], c.V.shape[1], hd["rho"], c.window, c.dcap, hd["step"])
-            groups.setdefault(gk, []).append((c, hd, ps, ks, vs))
-        self._fusedL = None
-        for gk, specs in groups.items():
+                stepm, st, nst = self._step_rows(X)
+                if nst == 0:
+                    continue
+                qi = st
+                q = hd["Q4"](ext3_gather(X, self.Xs, hd["Qg"]["idx"], hd["Qg"]["home"], st)).T
+                r = pos[qi]
+            else:
+                qi = None
+                q = hd["Q4"](X).T
+                r = pos
+            if isinstance(c, LSMCache):
+                got = self._lookup_lsm(c, hd, q, r, ps, ks, vs)
+                if got is not None:
+                    adds.append((qi, hd, got[0], got[1]))
+                continue
+            if not c.cam and hd["own"] and self.group_flag:
+                gk = (ks.shape[1], vs.shape[1], hd["rho"], c.window, c.dcap, hd["step"])
+                todo.setdefault(gk, []).append((c, hd, q, r, ps, ks, vs, qi))
+                continue
+            if c.cam and c.dcap and c.window is not None:
+                got = self._lookup_cam_m(c, hd, q, r, ps, ks, vs)
+                if got is not None:
+                    adds.append((qi, hd, got[0], got[1]))
+                continue
+            out, ok = self._lookup(c, hd, q, r, ps, ks, vs)
+            if out is None:
+                continue
+            rows = (qi if qi is not None else torch.arange(X.shape[1], device=X.device))[ok]
+            adds.append((rows, hd, out, None))
+        for gk, specs in todo.items():
+            adds.extend(self._lookup_multi_m5(specs, X.shape[1]))
+        N = X.shape[1]
+        for rows, hd, out, mask in adds:
+            contrib = hd["O"](out.T.contiguous())
+            o4 = hd["out4"]
+            if not hd["step"] and (rows is None or rows.shape[0] == N):
+                self._add(X, o4, None, None, contrib, all_rows=True, mask=mask)
+            elif not hd["step"]:
+                if self._xlog is not None and X is self._xbuf:
+                    self._xlog.append((o4["outlA"], rows))
+                from .gpu_frames3 import ext3
+                ext3().addto_split(X, X[:0], o4["idx"], o4["home"], rows, rows, contrib.contiguous(), mask)
+            else:
+                self._add(X, o4, rows, self._ordall if mask is not None else self._ordmap[rows], contrib, mask=mask)
+        for gk, specs in fused.items():
             self._rows_add(specs, X, pos)
 
     _fusedL = None
 
     def _lookup_multi_m(self, specs, N):
-        if self._fusedL is not None:
-            keep = []
-            for sp in specs:
-                c, hd, q, r, ps, ks, vs, qi = sp
-                if "odesc5" in hd:
-                    self._fusedL.append((c, hd, ps, ks, vs))
-                else:
-                    keep.append(sp)
-            if not keep:
-                return []
-            specs = keep
         return self._lookup_multi_m5(specs, N)
 
     def _rows_add(self, specs, X, pos):

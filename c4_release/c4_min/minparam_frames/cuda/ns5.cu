@@ -19,6 +19,18 @@
 //         11 wo_lane 12 wo_w 13 OUT 14 Po 15 outl 16 masked 17 C (double bits)
 #define NDESC 18
 
+__device__ __forceinline__ int64_t gfind(const int64_t* __restrict__ gh, int64_t G, int64_t h) {
+    int64_t L = 0, R = G;
+    while (L < R) { int64_t mid = (L + R) >> 1; if (gh[mid] < h) L = mid + 1; else R = mid; }
+    return (L < G && gh[L] == h) ? L : -1;
+}
+__device__ __forceinline__ int64_t latest_le(const int64_t* __restrict__ pos, int64_t a, int64_t b, int64_t r) {
+    int64_t L = a, R = b;
+    while (L < R) { int64_t mid = L + (R - L) / 2; if (pos[mid] <= r) L = mid + 1; else R = mid; }
+    return L - 1;                                      // < a: none
+}
+
+
 template <typename T>
 __device__ __forceinline__ T splin_row(const T* __restrict__ X, int64_t N, int64_t c, const int64_t* lane,
                                        const T* w, const T* b, int P, int64_t j) {
@@ -406,21 +418,37 @@ __global__ void k_lookup_rows_add(const int64_t* __restrict__ spos, const T* __r
                                   const int64_t* __restrict__ odesc, T* __restrict__ X, T* __restrict__ Xs, int64_t Ns,
                                   int32_t* __restrict__ fail) {
     int64_t t = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;
-    if (t >= nr * (int64_t)G) return;
-    int g = (int)(t / nr);
-    int64_t jj = t - (int64_t)g * nr;
-    int64_t i = rows ? rows[jj] : jj;                      // the query row (residual column)
+    bool act = t < nr * (int64_t)G;
+    int g = act ? (int)(t / nr) : -1;
+    int64_t jj = act ? t - (int64_t)g * nr : 0;
+    int64_t i = act ? (rows ? rows[jj] : jj) : 0;          // the query row (residual column)
+    int64_t ri = act ? pos[i] : (int64_t)0x7fffffffffffffffLL;
+    // the latest entry with position <= ri in [a, b): one binary search per warp at the warp's smallest
+    // query position, then a forward scan per lane (the same index a per-lane binary search finds:
+    // entries are position-sorted, so the answer for ri >= rmin is at or after the one for rmin)
+    int g0 = __shfl_sync(0xffffffffu, g, 0);
+    bool uni = __all_sync(0xffffffffu, !act || g == g0);
+    int64_t e;
+    if (uni && g0 >= 0) {
+        int64_t rmin = ri;
+        for (int o = 16; o > 0; o >>= 1) { int64_t v = __shfl_xor_sync(0xffffffffu, rmin, o); rmin = v < rmin ? v : rmin; }
+        int64_t a0 = gs[g0], b0 = ge[g0];
+        int64_t e0 = 0;
+        if ((threadIdx.x & 31) == 0) e0 = latest_le(spos, a0, b0, rmin);
+        e0 = __shfl_sync(0xffffffffu, e0, 0);
+        e = e0;
+        int steps = 0;
+        while (act && e + 1 < b0 && spos[e + 1] <= ri && steps < 64) { e++; steps++; }
+        if (act && steps == 64) e = latest_le(spos, e, b0, ri);
+    } else {
+        e = act ? latest_le(spos, gs[g], ge[g], ri) : 0;
+    }
+    if (!act) return;
     const int64_t* od = odesc + g * NODESC;
     const T* qi = qc + (int64_t)g * dk;
     T qx = *xaddr<T>(X, N, Xs, Ns, od[5], i, jj);
     if (!isfinite((double)qx)) { atomicOr(fail, 1); return; }
-    int64_t a = gs[g], b = ge[g], ri = pos[i];
-    int64_t L = a, R = b;
-    while (L < R) {
-        int64_t mid = L + (R - L) / 2;
-        if (spos[mid] <= ri) L = mid + 1; else R = mid;
-    }
-    int64_t e = L - 1;
+    int64_t a = gs[g];
     if (e < a) return;                                    // no candidate: v4 adds nothing (mask)
     const T* ke = K + e * dk;
     T s;
@@ -567,17 +595,6 @@ void zero_masked(torch::Tensor X, torch::Tensor lanes, torch::Tensor mask) {
 // the certificate are k_lookup_win5's (identical keys across the union group: exact path; else the
 // query fails and the chunk is evaluated again in safe mode).  ok = a candidate exists (v4: last >= 0).
 // coll: the latest candidate's cam dims differ from the query's address (v4's deferred hash check).
-__device__ __forceinline__ int64_t gfind(const int64_t* __restrict__ gh, int64_t G, int64_t h) {
-    int64_t L = 0, R = G;
-    while (L < R) { int64_t mid = (L + R) >> 1; if (gh[mid] < h) L = mid + 1; else R = mid; }
-    return (L < G && gh[L] == h) ? L : -1;
-}
-__device__ __forceinline__ int64_t latest_le(const int64_t* __restrict__ pos, int64_t a, int64_t b, int64_t r) {
-    int64_t L = a, R = b;
-    while (L < R) { int64_t mid = L + (R - L) / 2; if (pos[mid] <= r) L = mid + 1; else R = mid; }
-    return L - 1;                                      // < a: none
-}
-
 template <typename T>
 struct Src {
     const int64_t* pos; const T* K; const T* V; const int64_t* gh; const int64_t* gst; const int64_t* gen;
