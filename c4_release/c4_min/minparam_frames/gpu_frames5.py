@@ -81,6 +81,22 @@ class FusedRunner(CompactRunner):
             self._run_first[r[0][0]] = (desc, outl, [li for li, _ in r])
             self._fused.update(li for li, _ in r)
         self.stats.update(fused_ffn=nfused, fused_runs=len(runs))
+        # all-row flag heads with a constant query: lookup + output map + residual add in one kernel
+        nf = 0
+        for li, L in enumerate(self.L):
+            if L is None or L["kind"] != "attn":
+                continue
+            outs = [set(hd["outl"].cpu().tolist()) for hd in L["heads"]]
+            for k, hd in enumerate(L["heads"]):
+                od = self._head_desc(hd)
+                if od is None:
+                    continue
+                others = set().union(*[o for j, o in enumerate(outs) if j != k])
+                if outs[k] & others or len(outs[k]) != hd["outl"].numel():
+                    continue                     # (an output lane shared with another head: v4 order)
+                hd["odesc5"] = od
+                nf += 1
+        self.stats.update(fused_heads=nf)
         U = self.U4
         assert int(self.out_ids.max()) < 2 ** 15
         self._U5 = (U.lane.contiguous(), U.w.contiguous(), None if U.b is None else U.b.contiguous())
@@ -119,6 +135,93 @@ class FusedRunner(CompactRunner):
                          p(Wg.b) if (Wg is not None and Wg.b is not None) else 0, Wg.P if Wg is not None else 1,
                          p(kind), p(swrow), p(ts[4]), p(ts[5]), int(Wo.out), int(Wo.P), p(ts[6]),
                          1 if li > self._step_ready else 0, Cbits], dtype=np.int64)
+
+    def _head_desc(self, hd):
+        """(odesc row, constant query) of an all-row flag head v5 evaluates in one kernel, or None"""
+        c = hd["cache"]
+        if hd["step"] or not hd["own"] or c.cam or hd["qconst"] is None or not self.group_flag:
+            return None
+        Q, O = hd["Q4"], hd["O"]
+        if Q.P != 1 or Q.b is None or bool((Q.w != 0).any()) or O.b is not None:
+            return None
+        if hd["out4"]["outlA"] is None or c.V.shape[1] > 64:
+            return None
+        ql = Q.lane[:, 0]
+        if not bool((ql == ql[0]).all()):
+            return None
+        b = Q.b
+        if bool(((b == 0) & torch.signbit(b)).any()):
+            return None                          # a -0 bias: v2's q = 0*x + b would depend on x's sign
+        # v2's query on a row with a finite X[qlane]: fl(fl(0*x) + b) == b (and +0 for b == +0)
+        qc = torch.where(b == 0, torch.zeros_like(b), b).contiguous()
+        ts = [O.lane.contiguous(), O.w.contiguous(), hd["out4"]["outlA"].contiguous()]
+        self._keep.extend(ts + [qc])
+        od = np.array([ts[0].data_ptr(), ts[1].data_ptr(), int(O.out), int(O.P), ts[2].data_ptr(), int(ql[0])],
+                      dtype=np.int64)
+        return od, qc
+
+    # ------------------------------------------------------------------ attention
+    def _attn(self, L, X, pos, pend):
+        """v4's attention sublayer; in fast mode the all-row constant-query flag heads (hd['odesc5'])
+        are looked up and added by one kernel per group of equal shape (lookup_rows_add) after
+        every other head's query has been formed (as v4, whose adds all come after the queries);
+        their output lanes are disjoint from every other head's (checked at start-up), so the order
+        of the adds does not matter"""
+        if self._safe or not any("odesc5" in hd for hd in L["heads"]):
+            return super()._attn(L, X, pos, pend)
+        self._fusedL = []
+        fh = [hd for hd in L["heads"] if "odesc5" in hd]
+        saved = [hd["Q4"] for hd in fh]
+        for hd in fh:
+            hd["Q4"] = _no_query                 # (the kernel uses the constant query; v4's q is not formed)
+        try:
+            super()._attn(L, X, pos, pend)
+        finally:
+            for hd, q in zip(fh, saved):
+                hd["Q4"] = q
+        groups = {}
+        for c, hd, ps, ks, vs in self._fusedL:
+            gk = (c.K.shape[1], c.V.shape[1], hd["rho"], c.window, c.dcap)
+            groups.setdefault(gk, []).append((c, hd, ps, ks, vs))
+        self._fusedL = None
+        for gk, specs in groups.items():
+            self._rows_add(specs, X, pos)
+
+    _fusedL = None
+
+    def _lookup_multi_m(self, specs, N):
+        if self._fusedL is not None:
+            keep = []
+            for sp in specs:
+                c, hd, q, r, ps, ks, vs, qi = sp
+                if "odesc5" in hd:
+                    self._fusedL.append((c, hd, ps, ks, vs))
+                else:
+                    keep.append(sp)
+            if not keep:
+                return []
+            specs = keep
+        return self._lookup_multi_m5(specs, N)
+
+    def _rows_add(self, specs, X, pos):
+        dev = self.dev
+        sp, sK, sV, lens = [], [], [], []
+        for c, hd, ps, ks, vs in specs:
+            sp.append(torch.cat([c.pos, ps])); sK.append(torch.cat([c.K, ks])); sV.append(torch.cat([c.V, vs]))
+            lens.append(int(sp[-1].shape[0]))
+        spos = torch.cat(sp); sK = torch.cat(sK).contiguous(); sV = torch.cat(sV).contiguous()
+        stt = np.cumsum([0] + lens)
+        se = self._h2d(np.stack([stt[:-1], stt[1:]]))
+        gid = torch.repeat_interleave(torch.arange(len(specs), device=dev), self._h2d(lens), output_size=int(stt[-1]))
+        kref, dmax = self._kdev(sK, gid, se[0].clamp(max=max(spos.shape[0] - 1, 0)), len(specs))
+        qc = torch.stack([hd["odesc5"][1] for _, hd, _, _, _ in specs]).contiguous()
+        od = self._h2d(np.stack([hd["odesc5"][0] for _, hd, _, _, _ in specs]))
+        c0, hd0 = specs[0][0], specs[0][1]
+        ext5().lookup_rows_add(spos, sK, sV, se[0].contiguous(), se[1].contiguous(), qc, pos, kref, dmax,
+                               float(hd0["rho"]), int(c0.dcap or 0), self.Udev, od, X, self._fail)
+        if self._xlog is not None and X is self._xbuf:
+            for _, hd, _, _, _ in specs:
+                self._xlog.append((hd["out4"]["outlA"], None))
 
     # ------------------------------------------------------------------ FFN
     def _ffn(self, L, X):
@@ -163,6 +266,32 @@ class FusedRunner(CompactRunner):
     # ------------------------------------------------------------------ chunk
     @torch.no_grad()
     def feed_chunk(self, toks, positions=None, commit=True, record=False):
+        """fast mode first; if some lookup's certificate failed, the chunk is evaluated again in safe
+        mode (v4: the failing queries by v2's window code) and only that result is used -- the fast
+        result is discarded before anything of it is committed or returned"""
+        self._pmin = self.next_pos if positions is None else int(np.min(positions))
+        self._fail = torch.zeros(1, dtype=torch.int32, device=self.dev)
+        if not self._safe:
+            preds = self._feed(toks, positions, record)
+            if not int(self._fail[0]):
+                return self._finish(preds, commit)
+            self.stats["safe_retries"] = self.stats.get("safe_retries", 0) + 1
+            self._safe = True
+            try:
+                preds = self._feed(toks, positions, record)
+            finally:
+                self._safe = False
+            return self._finish(preds, commit)
+        return self._finish(self._feed(toks, positions, record), commit)
+
+    def _finish(self, preds, commit):
+        import time
+        if commit:
+            self.commit_pending()
+        self._tick("evict", time.time())
+        return preds
+
+    def _feed(self, toks, positions=None, record=False):
         import time
         self._sel = None
         self._graph_done = False
@@ -196,9 +325,6 @@ class FusedRunner(CompactRunner):
         preds = ext5().unembed_argmax(X, lane, w, b, self.out_ids)
         t0 = self._tick("unembed", t0)
         self._pend_n = (N, positions is None)
-        if commit:
-            self.commit_pending()
-        t0 = self._tick("evict", t0)
         self._xdone = True
         if record:
             full = torch.zeros((self.D, X.shape[1]), dtype=X.dtype, device=dev)
@@ -216,7 +342,131 @@ class FusedRunner(CompactRunner):
                 raise AssertionError("step rows before the step lane is final") from ex
             raise
 
+    # ------------------------------------------------------------------ lookups (exact certificate)
+    _safe = False       # True: certificate failures are evaluated by v2's window code at once (v4)
+
+    def _lookup_multi_m5(self, specs, N):
+        """v4's grouped flag lookup with lookup_win5; in fast mode a certificate failure only sets the
+        chunk's fail flag (the chunk is then evaluated again in safe mode, see feed_chunk)"""
+        dev = self.dev
+        sp, sK, sV, qs, rs, qg, lens = [], [], [], [], [], [], []
+        for j, (c, hd, q, r, ps, ks, vs, qi) in enumerate(specs):
+            pj = torch.cat([c.pos, ps]); Kj = torch.cat([c.K, ks]); Vj = torch.cat([c.V, vs])
+            sp.append(pj); sK.append(Kj); sV.append(Vj); lens.append(int(pj.shape[0]))
+            qs.append(q); rs.append(r)
+            qg.append(torch.full((r.shape[0],), j, dtype=torch.int64, device=dev))
+        spos = torch.cat(sp); sK = torch.cat(sK).contiguous(); sV = torch.cat(sV).contiguous()
+        q = torch.cat(qs).contiguous(); r = torch.cat(rs); gq = torch.cat(qg)
+        stt = np.cumsum([0] + lens)
+        se = self._h2d(np.stack([stt[:-1], stt[1:]]))
+        starts, ends = se[0], se[1]
+        gid = torch.repeat_interleave(torch.arange(len(specs), device=dev), self._h2d(lens),
+                                      output_size=int(stt[-1]))
+        if self.check:
+            same = gid[1:] == gid[:-1]
+            if not bool((spos[1:][same] >= spos[:-1][same]).all()):
+                raise AssertionError("group entries not position-sorted")
+        c0, hd0 = specs[0][0], specs[0][1]
+        rho = hd0["rho"]
+        kref, dmax = self._kdev(sK, gid, starts.clamp(max=max(spos.shape[0] - 1, 0)), len(specs))
+        out, last, cert = ext5().lookup_win5(spos, sK, sV, starts[gq], ends[gq], q, r, kref, dmax, gq,
+                                             float(rho), int(c0.dcap or 0), self.Udev, self.eps, self._fail)
+        ok = last >= 0
+        if self._safe:
+            bad = torch.nonzero(ok & (cert == 0)).squeeze(1)
+            nb = int(bad.numel())
+            self.stats["cert_fail"] += nb
+            if nb:
+                from .gpu_frames import keyspace
+                base, sh = keyspace(spos, r[bad], len(specs), c0.window)
+                comp = (gid << sh) + (spos - base)
+                out[bad] = self._window_multi(c0, rho, comp, gid, spos, sK, sV, sh, base, last[bad], q[bad], r[bad])
+        res, o = [], 0
+        for j, (c, hd, q_, r_, ps, ks, vs, qi) in enumerate(specs):
+            n = int(r_.shape[0])
+            if n:
+                res.append((qi, hd, out[o:o + n], ok[o:o + n]))
+            o += n
+        return res
+
+    def _lookup_cam_m(self, c, hd, q, r, cpos, cK, cV):
+        """v4's capped content lookup with lookup_win5 (fast mode: failures only flag the chunk)"""
+        from .gpu_frames3 import combined_fast
+        from .gpu_frames import _hash_cols
+        memo = self._memo.get(id(c))
+        if memo is None:
+            spos, sK, sV, shk = combined_fast(c, cpos, cK, cV)
+            grp = self._groups(c, spos, shk, cpos.shape[0] == 0) if spos.shape[0] else None
+            memo = self._memo[id(c)] = (spos, sK.contiguous(), sV.contiguous(), shk, grp)
+        spos, sK, sV, shk, grp = memo
+        if spos.shape[0] == 0:
+            return None
+        dev = q.device
+        gid, ghash, _ = grp
+        kk = ("kdev", id(c))
+        kd = self._memo.get(kk)
+        if kd is None:
+            n = gid.shape[0]
+            newg = torch.ones(n, dtype=torch.bool, device=dev)
+            newg[1:] = gid[1:] != gid[:-1]
+            gst = torch.nonzero(newg).squeeze(1)
+            gen = torch.cat([gst[1:], torch.tensor([n], dtype=torch.int64, device=dev)])
+            kd = self._memo[kk] = self._kdev(sK, gid, gst, ghash.shape[0]) + (gst, gen)
+        kref, dmax, gst, gen = kd
+        if "cam_q_t" not in hd:
+            hd["cam_q_t"] = torch.as_tensor(hd["cam_q"], dtype=torch.int64, device=dev)
+            hd["cam_d_t"] = torch.as_tensor(list(c.cam_dims), dtype=torch.int64, device=dev)
+        qa = q.index_select(1, hd["cam_q_t"]) * hd["qscale"]
+        qh = _hash_cols(qa)
+        gq = torch.searchsorted(ghash, qh)
+        gq_c = gq.clamp(max=ghash.shape[0] - 1)
+        hit = ghash[gq_c] == qh
+        lo = gst[gq_c]
+        hi = torch.where(hit, gen[gq_c], lo)
+        rho = hd["rho"]
+        out, last, cert = ext5().lookup_win5(spos, sK, sV, lo, hi, q.contiguous(), r, kref, dmax, gq_c,
+                                             float(rho), int(c.dcap), self.Udev, self.eps, self._fail)
+        ok = last >= 0
+        lc = last.clamp(min=0)
+        okk = ok & (sK[lc].index_select(1, hd["cam_d_t"]) == qa).all(dim=1)
+        self._deferred.append((okk != ok).any())
+        if self._safe:
+            bad = torch.nonzero(ok & (cert == 0)).squeeze(1)
+            nb = int(bad.numel())
+            self.stats["cert_fail"] += nb
+            if nb:
+                comp, base, sh = self._keys(grp, spos, r, c.window)
+                out[bad] = self._window_cam(c, rho, True, comp, gid, spos, sK, sV, sh, base, last[bad], q[bad], r[bad])
+        return out, ok
+
+    # ------------------------------------------------------------------ far skip without syncs
+    def _far(self, c, hd, pos):
+        """v2's far-skip test with the cache's max K.q and max position computed once per cache
+        state (one sync, memoised on the cache object while c.pos is the same tensor object) and the
+        chunk's minimum position known on the host"""
+        if c.n == 0:
+            return True
+        memo = getattr(c, "_far5", None)
+        key = id(hd["qconst"])
+        if memo is None or memo[0] is not c.pos:
+            memo = c._far5 = (c.pos, {})
+        got = memo[1].get(key)
+        if got is None:
+            v = torch.stack([(c.K @ hd["qconst"]).max().to(torch.float64), c.pos.max().to(torch.float64)]).tolist()
+            got = memo[1][key] = (float(v[0]), int(v[1]))
+        smax, pmax = got
+        dmin = int(self._pmin) - pmax
+        if hd["h"].dcap:
+            dmin = min(dmin, int(hd["h"].dcap))
+        lmax = smax - hd["rho"] * float(dmin)
+        return lmax < -(self.Uflow + 1e-6 * (abs(smax) + hd["rho"] * abs(float(dmin)) + 1.0))
+
 
 def ext3_gather(X, Xs, idx, home, st):
     from .gpu_frames3 import ext3
     return ext3().gather2(X, Xs, idx, home, st)
+
+
+def _no_query(X, cols=None):
+    """stand-in for a fused head's query map during v4's sublayer loop (the value is never used)"""
+    return X[:0, :0]
