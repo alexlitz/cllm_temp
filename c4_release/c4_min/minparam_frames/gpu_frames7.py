@@ -39,10 +39,12 @@ def ext7():
 class V7Runner(V6Runner):
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
+        self._gcache = {}
         ext7()
         self._build_gen7()
 
     _gen7u = None
+    _gcache = {}
     poison = os.environ.get("NS7_POISON") == "1"
 
     def _build_gen7(self):
@@ -138,6 +140,7 @@ class V7Runner(V6Runner):
     def regen(self):
         super().regen()
         self._build_gen7()
+        self._gcache = {}
 
     def _unembed(self, X):
         if self._gen7u is not None:
@@ -149,26 +152,31 @@ class V7Runner(V6Runner):
         """v6's _rows_add with the per-entry certificate scores (entry_dot + lookup_rows_add7)"""
         if os.environ.get("NS7_ROWS6") == "1":
             return V6Runner._rows_add(self, specs, X, pos)
-        dev = self.dev
+        # one cat per array over (cache, chunk) of every head -- the same arrays as v6's cat of cats
         sp, sK, sV, lens = [], [], [], []
         for c, hd, ps, ks, vs in specs:
-            sp.append(torch.cat([c.pos, ps])); sK.append(torch.cat([c.K, ks])); sV.append(torch.cat([c.V, vs]))
-            lens.append(int(sp[-1].shape[0]))
+            sp += [c.pos, ps]; sK += [c.K, ks]; sV += [c.V, vs]
+            lens.append(int(c.pos.shape[0]) + int(ps.shape[0]))
         spos = torch.cat(sp); sK = torch.cat(sK).contiguous(); sV = torch.cat(sV).contiguous()
         stt = np.cumsum([0] + lens)
         se = self._h2d(np.stack([stt[:-1], stt[1:]]))
-        gid = torch.repeat_interleave(torch.arange(len(specs), device=dev), self._h2d(lens), output_size=int(stt[-1]))
-        from .lsm import mixed_flags
-        if spos.shape[0]:
-            gst = se[0].clamp(max=spos.shape[0] - 1)
-            kref = sK[gst].contiguous()
-            dmax = mixed_flags(sK, kref, gid, se[0], se[1])
-            dmax = torch.where((se[1] > se[0]).unsqueeze(1), dmax, torch.zeros_like(dmax))   # (empty groups)
-        else:
-            dmax = torch.zeros((len(specs), sK.shape[1]), dtype=sK.dtype, device=dev)
-        qc = torch.stack([hd["odesc5"][1] for _, hd, _, _, _ in specs]).contiguous()
-        od = self._h2d(np.stack([hd["odesc5"][0] for _, hd, _, _, _ in specs]))
-        c0, hd0 = specs[0][0], specs[0][1]
+        key = tuple(id(hd) for _, hd, _, _, _ in specs)
+        got = self._gcache.get(key)
+        hd0 = specs[0][1]
+        if got is None:
+            qc = torch.stack([hd["odesc5"][1] for _, hd, _, _, _ in specs]).contiguous()
+            od = self._h2d(np.stack([hd["odesc5"][0] for _, hd, _, _, _ in specs]))
+            sfl = None
+            if not hd0["step"] and any("sfl7" in hd for _, hd, _, _, _ in specs):
+                mo = max(int(hd["odesc5"][0][2]) for _, hd, _, _, _ in specs)
+                a = np.zeros((len(specs), mo), np.uint8)
+                for j, (_, hd, _, _, _) in enumerate(specs):
+                    if "sfl7" in hd:
+                        a[j, :len(hd["sfl7"])] = hd["sfl7"]
+                sfl = torch.as_tensor(a).to(self.dev)
+            got = self._gcache[key] = (qc, od, sfl, [hd for _, hd, _, _, _ in specs])
+        qc, od, sfl, _ = got
+        c0 = specs[0][0]
         if hd0["step"]:
             stepm, st, nst = self._step_rows(X)
             if nst == 0:
@@ -176,20 +184,12 @@ class V7Runner(V6Runner):
             rows, Xs = st, self.Xs
         else:
             rows, Xs = None, X[:0]
-        es, ec = ext7().entry_dot(sK, gid, qc)
-        sfl = None
-        if not hd0["step"] and any("sfl7" in hd for _, hd, _, _, _ in specs):
-            mo = max(int(hd["odesc5"][0][2]) for _, hd, _, _, _ in specs)
-            a = np.zeros((len(specs), mo), np.uint8)
-            for j, (_, hd, _, _, _) in enumerate(specs):
-                if "sfl7" in hd:
-                    a[j, :len(hd["sfl7"])] = hd["sfl7"]
-            sfl = torch.as_tensor(a).pin_memory().to(self.dev, non_blocking=True)
+        gs, ge = se[0], se[1]
+        es, ec, mx = ext7().entry_dot(sK, gs, ge, qc)
         for _, hd, _, _, _ in specs:
             self._rows_done.add(id(hd))
-        ext7().lookup_rows_add7(spos, es, ec, sV, se[0].contiguous(), se[1].contiguous(), pos, rows, dmax.contiguous(),
-                                int(sK.shape[1]), float(hd0["rho"]), int(c0.dcap or 0), self.Udev, od, X, Xs, self._fail,
-                                sfl)
+        ext7().lookup_rows_add7(spos, es, ec, sV, gs, ge, pos, rows, mx, float(hd0["rho"]), int(c0.dcap or 0),
+                                self.Udev, od, X, Xs, self._fail, sfl)
         if self._xlog is not None and X is self._xbuf:
             for _, hd, _, _, _ in specs:
                 if hd0["step"]:
@@ -197,6 +197,89 @@ class V7Runner(V6Runner):
                         self._xlog.append((hd["out4"]["logA"], rows))
                 else:
                     self._xlog.append((hd["out4"]["outlA"], None))
+
+    # ------------------------------------------------------------------ commit
+    def commit_pending(self):
+        """v6's commit (FusedRunner's two-level commit, CompactRunner's flag-cache fast path, v3's merge)
+        with the flag caches' fast path decided for all caches by one kernel (flag_commit_scan) instead
+        of ~12 torch operations per cache, and the kept suffix taken as a view when it lies inside the
+        chunk's entries (the same values as v4's cat(...)[start:])"""
+        if os.environ.get("NS7_OLDCOMMIT") == "1":
+            return V6Runner.commit_pending(self)
+        with self._hp:
+            self._commit7()
+        if self._adv:
+            self.next_pos += self._adv
+            self._adv = 0
+
+    _z64 = None
+
+    def _commit7(self):
+        from .gpu_frames3 import FastRunner, sort_new
+        from .lsm import LSMCache
+        if not self._safe:                                   # (FusedRunner.commit_pending)
+            if self._deferred:
+                flags = torch.stack(self._deferred)
+                self._deferred = []
+                if bool(flags.any()):
+                    if self._viol is not None and int(self._viol[0]):
+                        raise AssertionError("step rows before the step lane is final")
+                    raise AssertionError("cam hash collision")
+            for cid in [k for k, v in self._pend.items() if isinstance(v[0], LSMCache)]:
+                c, cp, cK, cV = self._pend.pop(cid)
+                C = self._lsmC.get(id(c))
+                if C is None:
+                    C = sort_new(c, cp, cK, cV) if cp.shape[0] else None
+                if C is not None:
+                    c.commit(C)
+        self._lsmC = {}
+        try:
+            # (CompactRunner.commit_pending)
+            if self._deferred:
+                flags = torch.stack(self._deferred)
+                self._deferred = []
+                if bool(flags.any()):
+                    raise AssertionError("cam hash collision")
+            fast, rest = [], {}
+            for cid, (c, cp, cK, cV) in self._pend.items():
+                if not c.cam and c.g is not None and not c.zero and cp.shape[0]:
+                    fast.append((cid, c, cp.contiguous(), cK.contiguous(), cV))
+                else:
+                    rest[cid] = (c, cp, cK, cV)
+            if fast:
+                keep, rows = [], []
+                f64 = fast[0][3].dtype == torch.float64
+                for cid, c, cp, cK, cV in fast:
+                    op, oK = c.pos.contiguous(), c.K.contiguous()
+                    assert cK.dtype == fast[0][3].dtype and oK.dtype == cK.dtype and cK.shape[1] == oK.shape[1]
+                    keep += [op, oK]
+                    rows.append([op.data_ptr(), oK.data_ptr(), op.shape[0], cp.data_ptr(), cK.data_ptr(), cp.shape[0],
+                                 cK.shape[1], int(c.g)])
+                vals = ext7().flag_commit_scan(self._h2d(np.asarray(rows, np.int64)), f64).tolist()
+                for (cid, c, cp, cK, cV), (ident, start) in zip(fast, vals):
+                    if ident:
+                        no = c.pos.shape[0]
+                        if start >= no:
+                            s = start - no
+                            c.pos, c.K, c.V = cp[s:], cK[s:], cV[s:]
+                        else:
+                            c.pos = torch.cat([c.pos[start:], cp])
+                            c.K = torch.cat([c.K[start:], cK])
+                            c.V = torch.cat([c.V[start:], cV])
+                        c._grp = None
+                        n = c.pos.shape[0]
+                        if self._z64 is None or self._z64.shape[0] < n:
+                            self._z64 = torch.zeros(max(n, 1 << 20), dtype=torch.int64, device=self.dev)
+                        c.hk = self._z64[:n]
+                        c._clean = c.pos
+                    else:
+                        rest[cid] = (c, cp, cK, cV)
+            self._pend = rest
+            FastRunner.commit_pending(self)
+        except AssertionError as ex:
+            if self._viol is not None and int(self._viol[0]):
+                raise AssertionError("step rows before the step lane is final") from ex
+            raise
 
     def _feed(self, toks, positions=None, record=False):
         """v6's _feed with the unembedding through _unembed"""

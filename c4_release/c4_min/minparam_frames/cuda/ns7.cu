@@ -63,34 +63,49 @@ __device__ __forceinline__ T* xaddr(T* Xa, int64_t Na, T* Xs, int64_t Ns, int64_
     return (enc >> 40) ? (Xs + idx * Ns + j) : (Xa + idx * Na + col);
 }
 
+// per entry e of group g (groups contiguous: gs[g] <= e < ge[g], found by binary search): the score and
+// certificate bit of exact_dot(K[e], qc[g]), and the group's "mixed" flag: 1 if some entry's key differs from
+// the group's first key elementwise (!=, a NaN differs) -- lsm.mixed_flags's predicate (v6 passes it as
+// dmax, of which the lookup only tests "some dim != 0"); an empty group stays 0 (v6: the where())
 template <typename T>
-__global__ void k_entry_dot(const T* __restrict__ K, const int64_t* __restrict__ gid, const T* __restrict__ qc,
-                            int64_t n, int dk, T* __restrict__ es, uint8_t* __restrict__ ec) {
+__global__ void k_entry_dot(const T* __restrict__ K, const int64_t* __restrict__ gs, const int64_t* __restrict__ ge,
+                            int G, const T* __restrict__ qc, int64_t n, int dk, T* __restrict__ es,
+                            uint8_t* __restrict__ ec, int32_t* __restrict__ mx) {
     int64_t e = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;
     if (e >= n) return;
+    int L = 0, R = G;                                    // the last group with gs <= e (and e < ge)
+    while (L < R) { int mid = (L + R) / 2; if (gs[mid] <= e) L = mid + 1; else R = mid; }
+    int g = L - 1;
+    while (g > 0 && ge[g] <= e) g--;                     // (empty groups share their start with the next one)
     T s;
-    bool c = exact_dot<T>(K + e * dk, qc + gid[e] * dk, dk, s);
+    bool c = exact_dot<T>(K + e * dk, qc + (int64_t)g * dk, dk, s);
     es[e] = s;
     ec[e] = c ? 1 : 0;
+    const T* k0 = K + gs[g] * dk;
+    bool diff = false;
+    for (int j = 0; j < dk; j++) diff = diff || (K[e * dk + j] != k0[j]);
+    if (diff) atomicOr(mx + g, 1);
 }
 
-std::vector<torch::Tensor> entry_dot(torch::Tensor K, torch::Tensor gid, torch::Tensor qc) {
+std::vector<torch::Tensor> entry_dot(torch::Tensor K, torch::Tensor gs, torch::Tensor ge, torch::Tensor qc) {
     const c10::cuda::CUDAGuard guard(K.device());
     int64_t n = K.size(0);
     int dk = (int)K.size(1);
+    int G = (int)gs.size(0);
     auto es = torch::empty({n}, K.options());
     auto ec = torch::empty({n}, K.options().dtype(torch::kUInt8));
-    if (n == 0) return {es, ec};
-    TORCH_CHECK(K.is_contiguous() && qc.is_contiguous() && gid.size(0) == n && qc.size(1) == dk);
+    auto mx = torch::zeros({G}, K.options().dtype(torch::kInt32));
+    if (n == 0) return {es, ec, mx};
+    TORCH_CHECK(K.is_contiguous() && qc.is_contiguous() && qc.size(1) == dk && qc.size(0) == G && ge.size(0) == G);
     dim3 block(256), grid((unsigned)((n + 255) / 256));
     auto st = at::cuda::getCurrentCUDAStream();
     if (K.scalar_type() == torch::kFloat64)
-        k_entry_dot<double><<<grid, block, 0, st>>>(K.data_ptr<double>(), gid.data_ptr<int64_t>(), qc.data_ptr<double>(), n, dk,
-                                                   es.data_ptr<double>(), ec.data_ptr<uint8_t>());
+        k_entry_dot<double><<<grid, block, 0, st>>>(K.data_ptr<double>(), gs.data_ptr<int64_t>(), ge.data_ptr<int64_t>(), G,
+            qc.data_ptr<double>(), n, dk, es.data_ptr<double>(), ec.data_ptr<uint8_t>(), mx.data_ptr<int32_t>());
     else
-        k_entry_dot<float><<<grid, block, 0, st>>>(K.data_ptr<float>(), gid.data_ptr<int64_t>(), qc.data_ptr<float>(), n, dk,
-                                                  es.data_ptr<float>(), ec.data_ptr<uint8_t>());
-    return {es, ec};
+        k_entry_dot<float><<<grid, block, 0, st>>>(K.data_ptr<float>(), gs.data_ptr<int64_t>(), ge.data_ptr<int64_t>(), G,
+            qc.data_ptr<float>(), n, dk, es.data_ptr<float>(), ec.data_ptr<uint8_t>(), mx.data_ptr<int32_t>());
+    return {es, ec, mx};
 }
 
 #define NODESC 6
@@ -100,8 +115,8 @@ __global__ void k_lookup_rows_add7(const int64_t* __restrict__ spos, const T* __
                                    const T* __restrict__ V,
                                    const int64_t* __restrict__ gs, const int64_t* __restrict__ ge,
                                    const int64_t* __restrict__ pos, int64_t N, int G,
-                                   const int64_t* __restrict__ rows, int64_t nr, const T* __restrict__ dmax,
-                                   int dk, int dv, T rho, int64_t cap, T U,
+                                   const int64_t* __restrict__ rows, int64_t nr, const int32_t* __restrict__ mx,
+                                   int dv, T rho, int64_t cap, T U,
                                    const int64_t* __restrict__ odesc, T* __restrict__ X, T* __restrict__ Xs, int64_t Ns,
                                    int32_t* __restrict__ fail, const uint8_t* __restrict__ sfl, int mo) {
     int64_t t = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;
@@ -151,9 +166,7 @@ __global__ void k_lookup_rows_add7(const int64_t* __restrict__ spos, const T* __
     if (c && e - 1 >= a) {
         int64_t d1 = ri - spos[e - 1];
         if (cap > 0 && d1 > cap) d1 = cap;
-        const T* dm = dmax + (int64_t)g * dk;
-        bool mixed = false;
-        for (int j = 0; j < dk; j++) mixed = mixed || (dm[j] != (T)0);
+        bool mixed = mx[g] != 0;                          // (v6: some dim of dmax[g] != 0)
         if (!mixed) {
             T l1 = s - rho * (T)d1;
             T tt = l1 - m;
@@ -183,8 +196,8 @@ __global__ void k_lookup_rows_add7(const int64_t* __restrict__ spos, const T* __
 }
 
 void lookup_rows_add7(torch::Tensor spos, torch::Tensor es, torch::Tensor ec, torch::Tensor V, torch::Tensor gs,
-                      torch::Tensor ge, torch::Tensor pos, c10::optional<torch::Tensor> rows, torch::Tensor dmax,
-                      int64_t dk, double rho, int64_t cap, double U, torch::Tensor odesc, torch::Tensor X,
+                      torch::Tensor ge, torch::Tensor pos, c10::optional<torch::Tensor> rows, torch::Tensor mx,
+                      double rho, int64_t cap, double U, torch::Tensor odesc, torch::Tensor X,
                       torch::Tensor Xs, torch::Tensor fail, c10::optional<torch::Tensor> sfl) {
     const c10::cuda::CUDAGuard guard(X.device());
     const uint8_t* sp = sfl.has_value() ? sfl->data_ptr<uint8_t>() : nullptr;
@@ -198,7 +211,7 @@ void lookup_rows_add7(torch::Tensor spos, torch::Tensor es, torch::Tensor ec, to
     int64_t Ns = Xs.numel() ? Xs.size(1) : 0;
     TORCH_CHECK(pos.size(0) == N && odesc.size(1) == NODESC && es.size(0) == spos.size(0) && ec.size(0) == spos.size(0));
     TORCH_CHECK(!rows.has_value() || Ns == 0 || Ns == nr);
-    TORCH_CHECK(V.is_contiguous() && dmax.is_contiguous() && X.is_contiguous() && dmax.size(1) == dk);
+    TORCH_CHECK(V.is_contiguous() && X.is_contiguous() && mx.size(0) == G);
     int64_t tot = nr * (int64_t)G;
     dim3 block(256), grid((unsigned)((tot + 255) / 256));
     auto st = at::cuda::getCurrentCUDAStream();
@@ -206,16 +219,72 @@ void lookup_rows_add7(torch::Tensor spos, torch::Tensor es, torch::Tensor ec, to
     if (X.scalar_type() == torch::kFloat64)
         k_lookup_rows_add7<double><<<grid, block, 0, st>>>(spos.data_ptr<int64_t>(), es.data_ptr<double>(), ec.data_ptr<uint8_t>(),
             V.data_ptr<double>(), gs.data_ptr<int64_t>(), ge.data_ptr<int64_t>(), pos.data_ptr<int64_t>(), N, G, rp, nr,
-            dmax.data_ptr<double>(), (int)dk, dv, rho, cap, U, odesc.data_ptr<int64_t>(),
+            mx.data_ptr<int32_t>(), dv, rho, cap, U, odesc.data_ptr<int64_t>(),
             X.data_ptr<double>(), Xs.numel() ? Xs.data_ptr<double>() : nullptr, Ns, fail.data_ptr<int32_t>(), sp, mo);
     else
         k_lookup_rows_add7<float><<<grid, block, 0, st>>>(spos.data_ptr<int64_t>(), es.data_ptr<float>(), ec.data_ptr<uint8_t>(),
             V.data_ptr<float>(), gs.data_ptr<int64_t>(), ge.data_ptr<int64_t>(), pos.data_ptr<int64_t>(), N, G, rp, nr,
-            dmax.data_ptr<float>(), (int)dk, dv, (float)rho, cap, (float)U, odesc.data_ptr<int64_t>(),
+            mx.data_ptr<int32_t>(), dv, (float)rho, cap, (float)U, odesc.data_ptr<int64_t>(),
             X.data_ptr<float>(), Xs.numel() ? Xs.data_ptr<float>() : nullptr, Ns, fail.data_ptr<int32_t>(), sp, mo);
 }
 
+// flag_commit_scan: the flag caches' commit fast path (gpu_frames4.CompactRunner.commit_pending) for every
+// cache of the chunk in ONE launch.  Per cache j (one block): old entries (pos, K: n_old rows) followed by the
+// chunk's (n_new >= 1 rows); K0 = the last chunk key;
+//   ident = every chunk key == K0 and every old key == K0 (elementwise ==, so a NaN is "not identical")
+//           and positions non-decreasing over old ++ chunk                      (v4: torch .all() of the same)
+//   start = torch.searchsorted(old ++ chunk positions, pos_last - g, right=True) (binary search; only used
+//           when ident, i.e. when the positions are sorted)
+// desc rows: [old_pos, old_K, n_old, new_pos, new_K, n_new, dk, g]; out rows: [ident, start]
+template <typename T>
+__global__ void k_flag_commit_scan(const int64_t* __restrict__ desc, int64_t* __restrict__ out) {
+    const int64_t* d = desc + blockIdx.x * 8;
+    const int64_t* op = (const int64_t*)d[0];
+    const T* oK = (const T*)d[1];
+    int64_t no = d[2];
+    const int64_t* np_ = (const int64_t*)d[3];
+    const T* nK = (const T*)d[4];
+    int64_t nn = d[5];
+    int dk = (int)d[6];
+    int64_t g = d[7];
+    const T* K0 = nK + (nn - 1) * dk;
+    int ok = 1;
+    for (int64_t i = threadIdx.x; i < nn * dk; i += blockDim.x) if (!(nK[i] == K0[i % dk])) ok = 0;
+    for (int64_t i = threadIdx.x; i < no * dk; i += blockDim.x) if (!(oK[i] == K0[i % dk])) ok = 0;
+    int64_t tot = no + nn;
+    for (int64_t i = 1 + threadIdx.x; i < tot; i += blockDim.x) {
+        int64_t a = (i - 1) < no ? op[i - 1] : np_[i - 1 - no];
+        int64_t b = i < no ? op[i] : np_[i - no];
+        if (!(b >= a)) ok = 0;
+    }
+    ok = __syncthreads_and(ok);
+    if (threadIdx.x == 0) {
+        int64_t v = np_[nn - 1] - g;
+        int64_t L = 0, R = tot;                      // first index with pos > v
+        while (L < R) {
+            int64_t mid = L + (R - L) / 2;
+            int64_t pm = mid < no ? op[mid] : np_[mid - no];
+            if (pm <= v) L = mid + 1; else R = mid;
+        }
+        out[blockIdx.x * 2] = ok;
+        out[blockIdx.x * 2 + 1] = L;
+    }
+}
+
+torch::Tensor flag_commit_scan(torch::Tensor desc, bool f64) {
+    const c10::cuda::CUDAGuard guard(desc.device());
+    int64_t n = desc.size(0);
+    auto out = torch::empty({n, 2}, desc.options());
+    if (n == 0) return out;
+    TORCH_CHECK(desc.is_contiguous() && desc.size(1) == 8);
+    auto st = at::cuda::getCurrentCUDAStream();
+    if (f64) k_flag_commit_scan<double><<<(unsigned)n, 256, 0, st>>>(desc.data_ptr<int64_t>(), out.data_ptr<int64_t>());
+    else k_flag_commit_scan<float><<<(unsigned)n, 256, 0, st>>>(desc.data_ptr<int64_t>(), out.data_ptr<int64_t>());
+    return out;
+}
+
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
+    m.def("flag_commit_scan", &flag_commit_scan);
     m.def("entry_dot", &entry_dot);
     m.def("lookup_rows_add7", &lookup_rows_add7);
 }
