@@ -29,6 +29,7 @@ def main():
     ap.add_argument("--repeat", type=int, default=1)
     ap.add_argument("--devs", default=None, help="two devices: the two-process row split (fast_verify2)")
     ap.add_argument("--tamper", type=int, default=0, help="(--devs) corrupt the k-th a->b transfer in rep 0")
+    ap.add_argument("--tamper-cache", action="store_true", help="(--devs) corrupt b's cache after the first commit of rep 0")
     a = ap.parse_args()
     import numpy as np
     import torch
@@ -75,6 +76,8 @@ def main():
             G.sync_to_worker()
             if a.tamper:
                 G.tamper_next(a.tamper if rep == 0 else 0)
+            if a.tamper_cache and rep == 0:
+                G.tamper_cache_next()
         else:
             G._smax = {}
         last = st["S"]["last"]

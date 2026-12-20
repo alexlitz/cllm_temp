@@ -187,6 +187,73 @@ class FastRunner(UnboundedRunner):
         self._step_ready = int(sp.ready.get(sp.step_lane, 10 ** 9)) if sp.step_lane else 10 ** 9
         self._sel = None
         self.mixed_plan = any(L is not None and L["kind"] == "ffn" and len(L["parts"]) > 1 for L in self.L)
+        # every own head's key-flag map of an attention sublayer stacked into one sparse map
+        self._stackF = {}
+        for L in self.L:
+            if L is None or L["kind"] != "attn":
+                continue
+            hs = [hd for hd in L["heads"] if hd["own"]]
+            if len(hs) < 2:
+                continue
+            Fs = [hd["F"] for hd in hs]
+            P = max(f.P for f in Fs)
+            dev = self.dev
+            lane = torch.zeros((len(Fs), P), dtype=torch.int64, device=dev)
+            w = torch.zeros((len(Fs), P), dtype=Fs[0].w.dtype, device=dev)
+            b = torch.zeros(len(Fs), dtype=Fs[0].w.dtype, device=dev)
+            for i, f in enumerate(Fs):
+                lane[i, :f.P] = f.lane[0]
+                w[i, :f.P] = f.w[0]
+                if f.b is not None:
+                    b[i] = f.b[0]
+            st = object.__new__(G2.SpLin)
+            st.P, st.out, st.lane, st.w, st.b, st.nnz = P, len(Fs), lane, w, b, sum(f.nnz for f in Fs)
+            self._stackF[id(L)] = (st, hs)
+        self._sup = {}
+        self.block = 1 << 19             # unembedding row block (v2: 2^16); per-row arithmetic unchanged
+        # step-row FFN parts: the same sparse maps re-indexed onto a compact copy of their input lanes
+        self._compact = {}
+        for L in self.L:
+            if L is None or L["kind"] != "ffn" or len(L["parts"]) != 1:
+                continue
+            g = L["parts"][0][0]["all"]
+            if g is None:
+                continue
+            maps = [g["Win"]] + ([g["Wg"]] if g["Wg"] is not None else []) + [Ks for _, Ks in g["sinks"]]
+            inl = torch.unique(torch.cat([m.lane.reshape(-1) for m in maps]))
+
+            def remap(m):
+                r = object.__new__(G2.SpLin)
+                r.P, r.out, r.w, r.b, r.nnz = m.P, m.out, m.w, m.b, m.nnz
+                r.lane = torch.searchsorted(inl, m.lane)
+                return r
+            self._compact[id(g)] = dict(inl=inl, Win=remap(g["Win"]),
+                                        Wg=remap(g["Wg"]) if g["Wg"] is not None else None,
+                                        sinks=[(i, remap(Ks)) for i, Ks in g["sinks"]])
+
+    # ------------------------------------------------------------------ support rows
+    def _attn(self, L, X, pos, pend):
+        """v2's attention sublayer; the support rows of all own heads come from one stacked flag
+        map and one nonzero (one host sync instead of one per head).  The flag values are the same
+        sums (padding terms are exact zeros; only the sign of a zero flag could differ, and a zero
+        flag is 'not support' either way)."""
+        sf = self._stackF.get(id(L))
+        self._sup = {}
+        if sf is not None:
+            st, hs = sf
+            fl = st(X)                                       # (heads, N)
+            nz = torch.nonzero(fl != 0)                      # sorted by (head, row)
+            cnt = torch.bincount(nz[:, 0], minlength=len(hs)).tolist()
+            for hd, f, rows in zip(hs, fl, torch.split(nz[:, 1], cnt)):
+                self._sup[id(hd)] = (f, rows)
+        try:
+            return super()._attn(L, X, pos, pend)
+        finally:
+            self._sup = {}
+
+    def _support(self, hd, X):
+        r = self._sup.get(id(hd))
+        return r if r is not None else super()._support(hd, X)
 
     # ------------------------------------------------------------------ persistent residual
     def _embed(self, toks, pos):
@@ -263,7 +330,15 @@ class FastRunner(UnboundedRunner):
                     if nst == N:
                         continue
                     rows, cols, nrows = None, None, N - nst     # every row evaluated, masked add
-                pre = g["Win"](X, cols)
+                cp = self._compact.get(id(g)) if cols is not None else None
+                if cp is not None:
+                    # one gather of the part's input lanes at the step rows, then contiguous maps
+                    Xin, ccols = X[cp["inl"].unsqueeze(1), cols.unsqueeze(0)], None
+                    Win, Wg, sinks = cp["Win"], cp["Wg"], cp["sinks"]
+                else:
+                    Xin, ccols = X, cols
+                    Win, Wg, sinks = g["Win"], g["Wg"], g["sinks"]
+                pre = Win(Xin, ccols)
                 h = torch.zeros_like(pre)
                 if g["relu"].numel():
                     h[g["relu"]] = torch.clamp(pre[g["relu"]], min=0.0)
@@ -272,10 +347,10 @@ class FastRunner(UnboundedRunner):
                 if g["rnd"].numel():
                     h[g["rnd"]] = (pre[g["rnd"]] + C) - C
                 if g["sw"].numel():
-                    gg = g["Wg"](X, cols)
+                    gg = Wg(Xin, ccols)
                     h[g["sw"]] = (gg / (1.0 + torch.exp(-gg))) * pre[g["sw"]]
-                for (i, Ks) in g["sinks"]:
-                    lg = Ks(X, cols)
+                for (i, Ks) in sinks:
+                    lg = Ks(Xin, ccols)
                     m = torch.clamp(lg.max(dim=0).values, min=0.0)
                     h[i] = torch.exp(-m) / (torch.exp(-m) + torch.exp(lg - m.unsqueeze(0)).sum(dim=0))
                 out = g["Wo"](h)

@@ -32,6 +32,7 @@ F = C.FRAME
 
 class PipelinedVerifier(Verifier):
     depth = 3                                   # drafts produced ahead
+    tamper_draft = None                         # (negative control) stream index of a flipped draft token
 
     def run(self, chunk, max_tokens=None, frames=None, ckpt_every=1200.0, log_every=60.0):
         S, G, stream, host = self.S, self.G, self.stream, self.host
@@ -51,6 +52,9 @@ class PipelinedVerifier(Verifier):
                 while not stop.is_set():
                     with slock:
                         full = np.array(stream(n, chunk), np.int64)
+                        td = self.tamper_draft            # negative control: one wrong draft token
+                        if td is not None and n <= td < n + len(full):
+                            full[td - n] = full[td - n] ^ 1
                         m = min(len(full), chunk - 1)
                         st_ = np.nonzero(stopn[full[:m]])[0]
                         t = int(st_[0]) if len(st_) else m       # serial loop: d = draft[:t]

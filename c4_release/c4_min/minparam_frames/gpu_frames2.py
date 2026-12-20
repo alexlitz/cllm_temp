@@ -318,8 +318,7 @@ class GpuFrameRunner2:
             c = hd["cache"]
             role = hd["h"].role
             if hd["own"]:
-                fl = hd["F"](X)[0]
-                sup = torch.nonzero(fl != 0).squeeze(1)
+                fl, sup = self._support(hd, X)
                 if self.check and sup.numel() and not bool((fl[sup] == 1).all()):
                     raise AssertionError(f"{hd['h'].name}: support flag != 1")
                 ps = pos[sup]
@@ -388,6 +387,11 @@ class GpuFrameRunner2:
             else:
                 X.index_put_((hd["outl"].unsqueeze(1), rows.unsqueeze(0)), contrib, accumulate=True)
         self._tick("attn.out", tp)
+
+    def _support(self, hd, X):
+        """a head's key-flag lane on every row and its support rows (flag != 0)"""
+        fl = hd["F"](X)[0]
+        return fl, torch.nonzero(fl != 0).squeeze(1)
 
     def _lookup_multi(self, specs, N):
         """several flag heads of one layer with identical shape, rho, window, cap and scope: one

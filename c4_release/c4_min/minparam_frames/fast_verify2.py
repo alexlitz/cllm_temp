@@ -55,6 +55,7 @@ def _worker(kind, dev, ev, cmd_q, res_q, ab_q, ba_q, moe):
         B = make_runner(net, dev, ev=ev)
         res_q.put(("ready", spec.fingerprint()))
         tamper = None
+        tamper_cache = False
         while True:
             cmd = cmd_q.get()
             op = cmd[0]
@@ -97,8 +98,16 @@ def _worker(kind, dev, ev, cmd_q, res_q, ab_q, ba_q, moe):
                 B.imp = B.export = None
                 res_q.put(("fed", p.cpu(), btail if split else None,
                            B.last_X.T.cpu().numpy() if record else None))
+            elif op == "tamper_cache":
+                tamper_cache = True
+                res_q.put(("ok",))
             elif op == "commit":
                 B.commit_pending()
+                if tamper_cache:                # negative control: b's accepted state diverges silently
+                    c = max(unique_caches(B), key=lambda c: c.n)
+                    c.V = c.V.clone()
+                    c.V.view(-1)[-1] += 1.0
+                    tamper_cache = False
                 res_q.put(("committed", cache_checksum(B) if cmd[1] else None))
             elif op == "stats":
                 res_q.put(("stats", {k: v for k, v in B.stats.items() if isinstance(v, int)},
@@ -180,6 +189,11 @@ class TwoGpuProc:
     def load_cpu_runner(self, R):
         self.A.load_cpu_runner(R)
         self.sync_to_worker()
+
+    def tamper_cache_next(self):
+        """negative control: after the next commit GPU b changes one value of its largest cache"""
+        self.cmd_q.put(("tamper_cache",))
+        assert self._get()[0] == "ok"
 
     def tamper_next(self, k):
         """negative control: GPU b adds 1 to one value of the k-th support-entry transfer it receives"""
