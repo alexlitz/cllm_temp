@@ -1,0 +1,20 @@
+title --tamper boot@0 -> C0_boot round 0 accepted 0 [0, 0] PASS
+title --tamper reg@1234567 -> C1p_end_regs round 75 accepted 1228800 [1228800, 1234567] PASS
+title --tamper mem@1500000 -> C3_seam_mem round 91 accepted 1499136 [1490944, 1500000] PASS
+title --tamper memnew@1500000 -> C3_seam_mem round 91 accepted 1499136 [1490944, 1500000] PASS
+title --tamper out@100 -> C3_seam_io round 0 accepted 0 [0, 100] PASS
+e1m1 --tamper reg@2500000 -> C1p_end_regs round 152 accepted 2490368 [2490368, 2500000] PASS
+e1m1 --tamper mem@2500000 -> C3_seam_mem round 152 accepted 2499584 [2490368, 2500000] PASS
+title --ckpt-tamper ckreg@5 -> C1p_end_regs round 5 accepted 81920 [81920, 81920] PASS
+title --ckpt-tamper ckmem@3 -> C3_seam_mem round 3 accepted 49152 [49152, 65535] PASS
+title --ckpt-tamper ckpage@7 -> C3_seam_mem round 7 accepted 114688 [114688, 131071] PASS
+title --ckpt-tamper ckext@4 -> C3_seam_io round 4 accepted 80896 [65536, 81919] PASS
+title --ckpt-tamper ckout@6 -> C3_seam_io round 6 accepted 98304 [98304, 114687] PASS
+e1m1 --ckpt-tamper ckreg@5 -> C1p_end_regs round 5 accepted 81920 [81920, 81920] PASS
+e1m1 --ckpt-tamper ckmem@3 -> C3_seam_mem round 3 accepted 49152 [49152, 65535] PASS
+e1m1 --ckpt-tamper ckpage@7 -> C3_seam_mem round 7 accepted 114688 [114688, 131071] PASS
+e1m1 --ckpt-tamper ckext@4 -> C3_seam_io round 4 accepted 80896 [65536, 81919] PASS
+e1m1 --ckpt-tamper ckout@6 -> C3_seam_io round 6 accepted 98304 [98304, 114687] PASS
+title honest 3M -> 3000000 PASS
+e1m1 honest 3M -> 3000000 PASS
+PROOF_RESULT: PROVEN GPU C1' tampers rejected as predicted (TEST)

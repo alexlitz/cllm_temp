@@ -1,0 +1,12 @@
+b16_base_c1p_r1.json frames 600 rejected None == refvm 600 log==source True fps 56.929 p50/p95 None None
+g1_base_c1p_r1.json frames 600 rejected None == refvm 600 log==source True fps 66.123 p50/p95 None None
+b16_v1lean_c1p_r1.json frames 600 rejected None == refvm 600 log==source True fps 58.29 p50/p95 None None
+b8_v5pad_c1p_r1.json frames 600 rejected None == refvm 600 log==source True fps 135.457 p50/p95 None None
+b8_v5fidc_c1p_r1.json frames 600 rejected None == refvm 600 log==source True fps 174.021 p50/p95 None None
+b8_v5leanq_c1p_r1.json frames 600 rejected None == refvm 600 log==source True fps 178.079 p50/p95 None None
+b16_base_c1p_r2.json frames 600 rejected None == refvm 600 log==source True fps 60.999 p50/p95 None None
+g1_base_c1p_r2.json frames 600 rejected None == refvm 600 log==source True fps 69.935 p50/p95 None None
+b16_v1lean_c1p_r2.json frames 600 rejected None == refvm 600 log==source True fps 55.673 p50/p95 None None
+b8_v5pad_c1p_r2.json frames 600 rejected None == refvm 600 log==source True fps 137.347 p50/p95 None None
+b8_v5fidc_c1p_r2.json frames 600 rejected None == refvm 600 log==source True fps 178.75 p50/p95 None None
+b8_v5leanq_c1p_r2.json frames 600 rejected None == refvm 600 log==source True fps 177.297 p50/p95 None None

@@ -168,7 +168,7 @@ pub fn translate(img: &Img, signed: bool) -> Result<Prog, String> {
     // LLMVM_DOOM_NO_BRIDGE=1 drops the bridge on an unsigned machine too (negative control:
     // the unsigned DIV/MOD then diverges from the native signed-c4vm32 frame hashes)
     let no_bridge = std::env::var("LLMVM_DOOM_NO_BRIDGE").map(|v| v == "1").unwrap_or(false);
-    let p = translate_opts(img, signed, signed && !crate::fp64::signed_divmod() && !no_bridge)?;
+    let p = translate_opts_ex(img, signed, signed && !crate::fp64::signed_divmod() && !no_bridge, compact())?;
     if crate::macros::mx() {
         // LLMVM_MX=1: the macro-instruction machine; peephole-rewrite the translation
         return Ok(crate::macros::rewrite(&p, &crate::macros::MxCfg::from_env())?.0);
@@ -179,12 +179,30 @@ pub fn translate(img: &Img, signed: bool) -> Result<Prog, String> {
 /// e1m1: the looping image's ABI (LEA/ENT/ADJ immediates must be word-aligned);
 /// bridge: rewrite DIV/MOD into calls of the signed helpers (unsigned-DIV/MOD machines only).
 pub fn translate_opts(img: &Img, e1m1: bool, bridge: bool) -> Result<Prog, String> {
+    translate_opts_ex(img, e1m1, bridge, false)
+}
+
+/// LLMVM_DOOM_COMPACT=1: the compact translation of lean images (docs/FRAMES_E1M1_MOE.md,
+/// c4_min/minparam_frames/doom_frames.translate(compact=True)): one 4-byte machine slot per
+/// c4vm32 8-byte slot -- PSH -> PSH, pop ops keep no ADJ, JSR -> JSR, LEA/ENT/ADJ immediates
+/// are slot counts (imm / 8), and syscall arguments are 4 bytes apart (io::arg_slot).  A
+/// property of the program translation (driver side), like the bridge.  Read once.
+pub fn compact() -> bool {
+    static F: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *F.get_or_init(|| std::env::var("LLMVM_DOOM_COMPACT").map(|v| v == "1").unwrap_or(false))
+}
+
+/// translate_opts, plus the compact translation (see `compact`)
+pub fn translate_opts_ex(img: &Img, e1m1: bool, bridge: bool, compact: bool) -> Result<Prog, String> {
     let signed = bridge;
     let ops = &img.ops;
     let imms = &img.imms;
     let n = ops.len();
     let tlen = |i: usize| -> i64 {
         let op = ops[i];
+        if compact {
+            return if signed && (op == DIV || op == MOD) { 3 } else { 1 };
+        }
         if op == PSH {
             return 2;
         }
@@ -224,6 +242,33 @@ pub fn translate_opts(img: &Img, e1m1: bool, bridge: bool) -> Result<Prog, Strin
     for i in 0..n {
         let op = ops[i];
         let imm = imms[i];
+        if compact {
+            if op == PSH {
+                out.push((PSH, 0));
+            } else if op == JSR {
+                out.push((JSR, st(imm)?));
+            } else if op == LEA || op == ENT || op == ADJ {
+                if imm % 8 != 0 {
+                    return Err("compact translation: unaligned imm".into());
+                }
+                out.push((op, imm.div_euclid(8)));
+            } else if signed && (op == DIV || op == MOD) {
+                // the helper reads x at BP+12 and y at BP+8, as in the padded translation;
+                // x was pushed once here, so the caller pops 2 words, not 3
+                out.push((PSH, 0));
+                out.push((JSR, if op == DIV { sdiv_at } else { smod_at }));
+                out.push((ADJ, 2));
+            } else if op == JMP || op == BZ || op == BNZ {
+                out.push((op, st(imm)?));
+            } else if is_syscall(op) {
+                out.push((op, *img.argc_at.get(&(i as u32)).unwrap_or(&0) as i64));
+            } else if op == MALC {
+                out.push((EXIT, imm));
+            } else {
+                out.push((op, imm));
+            }
+            continue;
+        }
         if op == PSH {
             out.push((PSH, 0));
             out.push((PSH, 0));
