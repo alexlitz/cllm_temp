@@ -1,0 +1,221 @@
+{
+ "kind": "fp32",
+ "what": "both",
+ "shard": "0/12",
+ "ev": "v3@cuda:0,cuda:1",
+ "fingerprint": "8b5d4fe1c21ba359",
+ "dev": "cuda:1",
+ "chunk": 2240,
+ "rows": {
+  "c88:1046": {
+   "tokens": 841,
+   "rows": 1174,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "c88:1026": {
+   "tokens": 141,
+   "rows": 231,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "c88:800": {
+   "tokens": 281,
+   "rows": 389,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "c88:650": {
+   "tokens": 701,
+   "rows": 962,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "c88:350": {
+   "tokens": 246,
+   "rows": 363,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "c88:450": {
+   "tokens": 15786,
+   "rows": 16173,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "c88:725": {
+   "tokens": 1856,
+   "rows": 2234,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "c88:300": {
+   "tokens": 876,
+   "rows": 1155,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "bat:ADD(0x7fff,0x7fffffff)": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "bat:SUB(0x1f,0x7fffffff)": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "bat:MUL(0x0,0x7fffffff)": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "bat:MUL(0xdeadbeef,0x7fffffff)": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "bat:DIV(0x80000000,0x7fffffff)": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "bat:MOD(0x7fff,0x7fffffff)": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "bat:OR(0x1f,0x7fffffff)": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "bat:XOR(0x0,0x7fffffff)": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "bat:XOR(0xdeadbeef,0x7fffffff)": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "bat:AND(0x80000000,0x7fffffff)": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "bat:EQ(0x7fff,0x7fffffff)": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "bat:NE(0x1f,0x7fffffff)": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "bat:LT(0x0,0x7fffffff)": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "bat:LT(0xdeadbeef,0x7fffffff)": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "bat:GT(0x80000000,0x7fffffff)": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "bat:LE(0x7fff,0x7fffffff)": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "bat:GE(0x1f,0x7fffffff)": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "bat:SHL(0x0,0x7fffffff)": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "bat:SHL(0xdeadbeef,0x7fffffff)": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "bat:SHR(0x80000000,0x7fffffff)": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  }
+ },
+ "seconds": 148.0,
+ "stats": {
+  "cert_fail": 6432,
+  "split_chunks": 35,
+  "whole_chunks": 0,
+  "checksum_checks": 35,
+  "xfer_s": 0.3886406421661377,
+  "xfer_bytes": 551540,
+  "a_feed_s": 114.64644145965576,
+  "wait_b_s": 4.132722616195679,
+  "commit_s": 5.139415740966797,
+  "checksum_s": 3.5439023971557617,
+  "far_skips": 56
+ }
+}
