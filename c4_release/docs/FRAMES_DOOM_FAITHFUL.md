@@ -602,6 +602,106 @@ netspeed_gate --kind fp32 --what both --n-battery 2 --shard 0/4 --controls --out
 $R/timing.sh fp32 cuda:0 3; $R/bench_chunks.py --kind fp32 --seed SEED --ev v3 [--devs cuda:0,cuda:1 --tamper 3]
 ```
 
+### 3.12 Round 2: the steps-opt image through v3, and v4 (compact residual, fewer syncs) (2026-12-20)
+
+*[draft — AI-written, pending review]* Branch `wave8-doom-netspeed2` (off `minflop-canonical` `65f29c768`). New:
+`c4_min/minparam_frames/gpu_frames4.py` (evaluator **v4**, `--ev v4`), helper kernels in `cuda/ns3.cu`, the CUDA-graph
+device fix in `gpu_frames3.py`; results `analysis/doom_netspeed/results2/`. No build, weight or fingerprint changed.
+
+**1. The CUDA-graph failure, diagnosed.** `torch.cuda.graph` captures on the *current device's* stream. The Doom runs
+that failed ran the evaluator on cuda:1 while the process's current device was cuda:0, so the step-only FFN kernels ran
+eagerly at "capture" time instead of being recorded, and the replays of the next chunk replayed an incomplete graph (the
+wrong token at index 2,100,001). The corpus gate and the Doom runs that passed all ran on cuda:0, the current device. Fix:
+capture and replay inside `torch.cuda.device(runner.dev)`. **Gate extension:** the graph gate now runs on cuda:1 (a
+non-current device): with the old code it fails (3/8 programs, `results2/gate_graph_cuda1_olddevicebug.json`), with the
+fix it passes (8/8, `gate_graph_cuda1_fixed.json`; queue `w8ns-gate-graph-cuda1-{fp32,fp64,mixed-plan}` over corpus88 +
+battery). The finding generalises: every earlier gate ran the runner on the process's current device. With the fix the
+graph path is exact but buys only ~1.6% (11.40 → 11.59M tokens/s, fp32, GPU-only), so it stays off by default.
+
+**2. v4: the residual compacted by row role.** A lane is touched on a non-step row only if a non-step cell, an all-row
+head (query or output), the embedding, the positional lane, a key / value / flag projection or the unembedding touches it
+— 283 of fp32's 1,261 lanes (`gpu_frames4.live_lanes`, computed from the spec at start-up). v4 keeps those 283 lanes on
+every row (`Xa`) and the other 978 only on the step rows (`Xs`, one column per step row). Every all-row map reads only `Xa`
+(asserted at start-up), every step-row map reads a compact gather of its input lanes from both, and every output goes to
+its lane's home; a step-only lane on a non-step row is never written, so it stays 0 exactly as in v2's full array (record
+mode rebuilds the full array for the gate). The mixed plan's two-precision FFN sublayers get the v3 treatment here (masked
+full-row non-step parts, compact step-row gathers; the float32 part's input lanes cast once as v2 does). Host syncs per
+2.1M-row chunk: 699 (v2) → 560 (v3) → ~110 (v4): masked adds instead of per-head `nonzero` splits, the content heads'
+hash-collision check deferred to the commit (one sync for all heads; a collision still stops the run before the chunk is
+accepted), the flag caches' eviction fast path batched (one sync for all caches instead of five per cache), host-side
+lengths sent through pinned memory (109 syncs counted, `bench_chunks.py --syncdebug`). Then the FFN unit activations in
+one fused kernel (`ffn_act`: relu / linear / round / SwiGLU, v2's operations in v2's order) instead of an index-and-assign
+per activation kind, and the predictions sent to the host as int16. GPU-only, fp32, quiet cuda:1 (`bench_chunks.py`, 12.6M
+tokens):
+
+| evaluator | 2.1M-row chunks | 3.15M-row chunks | peak GiB (2.1M) | GPU / CPU ms per 2.1M chunk (torch profiler) | host syncs per chunk |
+|---|---|---|---|---|---|
+| v2 | 4.6M tokens/s | — | 12.6 | 330 / 372 | 699 |
+| v3 | 11.4M | — | 12.0 | 148 / 189 | 560 |
+| v4, residual compaction only (`78261434b`) | 12.9M | — | 4.4 | 125 / 165 | 427 |
+| v4 + fewer syncs (`5d1806adf`) | 14.5M | 15.4M | 4.4 | 117 / 148 | 109 |
+| **v4 (`b44c1bb52`)** | **17.8M** | **19.5M** | 4.4 | 94 / 123 | 109 |
+
+4.2M-row chunks were slower than 3.15M (10.9M; not diagnosed), so 3.15M is the fp32 chunk in the runs below. Where the
+94 ms of GPU time go now (`results2/torchprof_v4_fp32_chunk.txt`): the sparse-linear kernel 33 ms (35%: the all-row maps —
+flags, all-row queries, non-step FFN parts, output projections, unembedding), copies 9 ms, the activation kernel 5.6,
+latest-candidate lookups 4.6, the per-group key-deviation scatter 4.3, masked adds 3.5, argmax 3.3, gathers 2.7–3.5;
+the CPU still waits ~50 ms per chunk in the 109 syncs.
+
+**3. The current best honest through-the-network number: the steps-opt image `dd7124e4`** (`DOOM_STEPS_OPT.md`: lean +
+hot-loop rewrites + optimizer, base ISA, ~192M tokens per frame), scripted frames 1–10, seeded once at its own frame-0
+reference checkpoint, every token checked, pipelined loop. All runs **10/10 == native**, 1,920,849,525 tokens, stream hash
+`c86a3753…` (== the steps-opt agent's fp64 v2 run). One GPU each:
+
+| build | v3: s / frame, verified fps (GPU) | **v4 `b44c1bb52`: s / frame, verified fps** (GPU, chunk) | v4 tokens/s | peak GiB v3 → v4 |
+|---|---|---|---|---|
+| fp32 `8b5d4fe1` | 18.1–18.6, 0.0547 (cuda:1) | **10.6–12.2, 0.0865** (cuda:1, 3.15M) | 16.6M | 18.1 → 7.8 |
+| fp64 `cc937c27` | 28.7–30.3, 0.0338 (cuda:0) | **22.6–23.1, 0.0439** (cuda:0, 2.1M) | 8.4M | 18.3 → 8.9 |
+| mixed `1b63ba67` | 29.5–30.5, 0.0333 (cuda:1, 1M) | **17.2–19.5, 0.0544** (cuda:1, 2.1M) | 10.4M | 15.6 → 9.2 |
+
+cuda:0 carried a GPU job of the owner's during both fp64 runs (an interim v4 run at `5d1806adf` saw that job end mid-run
+and went from 26 to 18.6 s per frame on the same card, so fp64 here is a contended number). The queue gates ran on cuda:1
+during the fp32 and mixed runs (light).
+
+For scale, the steps-opt agent's own run of this image through fp64 with v2 (cuda:1, lock held): 42.4–51.7 s per frame,
+0.0216 verified fps (`DOOM_STEPS_OPT.md` §5).
+
+*Two GPUs, segment-parallel* (`fast_segments.py --bounds 0,5,10`, v4, frames 1–5 on cuda:1 and 6–10 on cuda:0 seeded at
+frame 5; `results2/segments_o2_*`): all three builds **accepted** — 10/10 frames == native, the seam (reference step
+139,754,548) equal on every field.
+
+| build | s / frame, segment on cuda:1 / cuda:0 | slower segment's decode wall | **verified fps, 2 GPUs (decode)** | end-to-end, incl. each process's start-up |
+|---|---|---|---|---|
+| fp32 | 10.7–11.3 / 13.2–13.7 | 67.0 s | **0.149** | 0.058 (172 s) |
+| fp64 | 17.5–18.6 / 21.8–22.4 | 110.6 s | **0.090** | 0.045 (220 s) |
+| mixed | 18.1–19.9 / 22.4–23.3 | 113.5 s | **0.088** | 0.045 (222 s) |
+
+Decode fps is the definition used everywhere in this document (frames over the slower segment's decode wall). With
+five-frame segments the start-up dominates the end-to-end figure: each segment process spent ~97 s seeding, almost all of
+it in the JIT check of the two CUDA extensions (a cProfile of one start-up: 54 s in `gpu_frames2.ext()`, 51 s in
+`ext3()`; another worktree building the same-named extension from another path makes torch rebuild it). That is a
+fixed per-process cost, not per frame; it was not fixed here.
+
+**4. Gates for v4** (`b44c1bb52` unless stated):
+* corpus88 + battery, every residual lane, all three builds: queue `w8nsv4b-gate-{fp32,fp64,mixed-plan}-s{0..3}of4`
+  (@@GATEB@@); at `5d1806adf` (before the fused activations): `w8nsv4-gate-*` 12/12 **PASS**, the same claims as §3.11.4,
+  negative controls caught.
+* the CUDA-graph gate on cuda:1 (§3.12.1): `w8ns-gate-graph-cuda1-{fp32,fp64,mixed-plan}` 3/3 **PASS**, 352 programs and
+  177,242 tokens each.
+* Doom, one stream from the frame-0 seed, v4 + pipelined loop:
+
+@@GATEC@@
+
+**5. The gap to 35 fps, from the measured rates.** Best measured network rates (`dd7124e4` image, ~192M tokens per
+frame): fp32 v4 one GPU 10.6–12.2 s per frame (**0.0865 verified fps**, 16.6M tokens/s); two GPUs by segments **0.149
+verified fps** (decode). 35 fps needs 35 × ~192M ≈ 6.7G tokens/s verified: **~400× the one-GPU rate, ~235× the
+two-GPU rate** (*derived* from the measured rates). Against round 1's best (faithful image, v3, 0.021 / 0.042 fps): 4.1×
+one GPU, 3.6× two GPUs — 2.7× of that from the image (fewer tokens per frame), the rest from v4. What bounds it now:
+~94 ms of GPU time per 2.1M-row chunk, a third of it the sparse-linear maps over every row (the all-row sublayers do
+real per-row work the network defines: role decoding, gather-head queries, emission), plus ~25 ms per chunk of
+host-sync bubbles (109 syncs, mostly one per lookup group for the certificate fallback and one per content head), plus
+the per-process start-up for short segments.
+
 ## 4. Lean faithful image
 
 `analysis/frames_e1m1/lean/build_lean.py` gained `--src`: the lean patches applied to the
