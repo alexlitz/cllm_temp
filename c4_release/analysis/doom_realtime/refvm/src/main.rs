@@ -290,6 +290,19 @@ impl KeyHost {
     }
 }
 fn fromhex(line: &[u8]) -> Option<Vec<u8>> {
+    // REFVM_PLANAR=1 (lean images): the frame line is the low-nibble plane then the high-nibble
+    // plane; the frame's bytes are pixel i = hex(line[64000 + i]) * 16 + hex(line[i])
+    if std::env::var("REFVM_PLANAR").map(|v| v == "1").unwrap_or(false) && line.len() == 128000 {
+        let mut inter = vec![0u8; 128000];
+        for i in 0..64000 {
+            inter[2 * i] = line[64000 + i];
+            inter[2 * i + 1] = line[i];
+        }
+        return fromhex_raw(&inter);
+    }
+    fromhex_raw(line)
+}
+fn fromhex_raw(line: &[u8]) -> Option<Vec<u8>> {
     let h = |c: u8| match c {
         b'0'..=b'9' => Some(c - b'0'),
         b'a'..=b'f' => Some(c - b'a' + 10),
