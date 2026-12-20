@@ -206,6 +206,45 @@ class V6Runner(FusedRunner):
         for gk, specs in fused.items():
             self._rows_add(specs, X, pos)
 
+    def _rows_add(self, specs, X, pos):
+        """v5's _rows_add through ns6's lookup_rows_add6 (no local value array; the same products)"""
+        dev = self.dev
+        sp, sK, sV, lens = [], [], [], []
+        for c, hd, ps, ks, vs in specs:
+            sp.append(torch.cat([c.pos, ps])); sK.append(torch.cat([c.K, ks])); sV.append(torch.cat([c.V, vs]))
+            lens.append(int(sp[-1].shape[0]))
+        spos = torch.cat(sp); sK = torch.cat(sK).contiguous(); sV = torch.cat(sV).contiguous()
+        stt = np.cumsum([0] + lens)
+        se = self._h2d(np.stack([stt[:-1], stt[1:]]))
+        gid = torch.repeat_interleave(torch.arange(len(specs), device=dev), self._h2d(lens), output_size=int(stt[-1]))
+        from .lsm import mixed_flags
+        if spos.shape[0]:
+            gst = se[0].clamp(max=spos.shape[0] - 1)
+            kref = sK[gst].contiguous()
+            dmax = mixed_flags(sK, kref, gid, se[0], se[1])
+            dmax = torch.where((se[1] > se[0]).unsqueeze(1), dmax, torch.zeros_like(dmax))   # (empty groups)
+        else:
+            kref = dmax = torch.zeros((len(specs), sK.shape[1]), dtype=sK.dtype, device=dev)
+        qc = torch.stack([hd["odesc5"][1] for _, hd, _, _, _ in specs]).contiguous()
+        od = self._h2d(np.stack([hd["odesc5"][0] for _, hd, _, _, _ in specs]))
+        c0, hd0 = specs[0][0], specs[0][1]
+        if hd0["step"]:
+            stepm, st, nst = self._step_rows(X)
+            if nst == 0:
+                return
+            rows, Xs = st, self.Xs
+        else:
+            rows, Xs = None, X[:0]
+        (ext6().lookup_rows_add6 if os.environ.get("NS6_OLDROWS") != "1" else ext5().lookup_rows_add)(spos, sK, sV, se[0].contiguous(), se[1].contiguous(), qc, pos, rows, kref, dmax,
+                               float(hd0["rho"]), int(c0.dcap or 0), self.Udev, od, X, Xs, self._fail)
+        if self._xlog is not None and X is self._xbuf:
+            for _, hd, _, _, _ in specs:
+                if hd0["step"]:
+                    if hd["out4"]["logA"].numel():
+                        self._xlog.append((hd["out4"]["logA"], rows))
+                else:
+                    self._xlog.append((hd["out4"]["outlA"], None))
+
     # ------------------------------------------------------------------ embedding into kept storage
     def _embed5(self, toks, pos):
         N = toks.shape[0]
@@ -249,9 +288,10 @@ class V6Runner(FusedRunner):
         """v5's upload through pinned memory, with two buffers that are reused only after their previous
         copy completed (an event), so the verify loop may upload a chunk while the previous one runs; a
         uint16 / int16 host array is copied as is (local ids < 2^15, checked) instead of through int64"""
+        dev_check = False
         if isinstance(toks, np.ndarray) and toks.dtype in (np.uint16, np.int16):
-            a = toks.view(np.int16)
-            assert a.shape[0] == 0 or int(a.min()) >= 0      # as int16: every id < 2^15
+            a = toks.view(np.int16)                      # (ids >= 2^15 become negative: checked on the device)
+            dev_check = True
         else:
             a = np.asarray(toks, np.int64)
             assert a.shape[0] == 0 or (int(a.min()) >= 0 and int(a.max()) < 2 ** 15)
@@ -270,6 +310,7 @@ class V6Runner(FusedRunner):
             t = slot[0][:n].to(self.dev, non_blocking=True)
             slot[1] = torch.cuda.Event()
             slot[1].record(torch.cuda.current_stream(self.dev))
+        self._tokbad = ((t < 0) | (t >= self.ETe.shape[1])).any() if (dev_check and n) else None
         return t
 
     # ------------------------------------------------------------------ chunk with merged positions
@@ -337,6 +378,9 @@ class V6Runner(FusedRunner):
             pos = torch.as_tensor(np.asarray(positions, np.int64), device=dev)
         t0 = time.time()
         X = self._embed5(toks, pos)
+        if getattr(self, "_tokbad", None) is not None:
+            self._deferred.append(self._tokbad)            # (checked at the commit: a token id outside the vocabulary)
+            self._tokbad = None
         self._viol = torch.zeros(1, dtype=torch.int32, device=dev)
         self._deferred.append(self._viol[0] != 0)
         self._coll = torch.zeros(1, dtype=torch.int32, device=dev)
