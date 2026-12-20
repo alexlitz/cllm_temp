@@ -1,0 +1,1 @@
+PROOF_RESULT: PROVEN host_frames_fast == host_frames on 1201758428 reference tokens of the faithful E1M1 stream after the frame-0 checkpoint (1144 chunks of random length, 0 request frames): equal memory pages, stdout, prev_pc, partial frame and request after every chunk

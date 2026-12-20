@@ -1,0 +1,180 @@
+"""Segment-parallel verification of faithful E1M1 frames on several GPUs, with explicit seam checks.
+*[draft — AI-written, pending review]*  docs/FRAMES_DOOM_FAITHFUL.md §3.11
+
+Frames [b_0, b_n] are split at frame boundaries b_0 < b_1 < ... < b_n.  Segment i is an ordinary
+seeded run (e1m1_faithful gpu, the pipelined verifier): the network is seeded ONCE, as tokens, with
+the reference checkpoint at the fd-0 read of frame b_i (one store frame per live memory word, as
+every seeded run here), then decodes one causal stream in which every emitted token is checked
+against the reference.  Segments run concurrently, one per GPU.
+
+Chaining (the seam check).  A segment's seed is a host-chosen copy of a reference state, so a
+segment counts only if that state is the state the previous segment's network actually reached:
+segment i (i < n-1) runs past frame b_{i+1} exactly to the reference step S at which segment i+1's
+seed was taken, and writes what its host decoded from the network's own tokens there (seam_out:
+the memory words the network's stores wrote, the I/O tool state, the input-row count, the last
+frame's 35 tokens); segment i+1 writes the state it was seeded with (seam_in).  The run is
+accepted only if every seam_out == the next seam_in, field by field.  Two things are NOT equal at a
+seam and are not claimed: the KV caches (the seeded segment's cache holds the seed frames at other
+positions) -- the seam is the VM state the cache encodes, the same premise as every seeded run of
+FRAMES_DOOM_FAITHFUL.md (and checked there once against an unseeded run, §3.9).
+
+    python -m c4_min.minparam_frames.fast_segments --kind fp32 --bounds 0,5,10 --devs cuda:0,cuda:1 --out DIR
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import pickle
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+PY = sys.executable
+
+
+def seed_step(ckpt, img, expect, compact, keys, planar):
+    """the reference step S0 at which e1m1_faithful.gpu seeds from this checkpoint"""
+    from . import e1m1_faithful as EF
+    from .frref import FastRef
+    prog = EF.load_program(img, expect, compact)
+    fr = FastRef(prog, EF.make_tool(keys, planar, EF.E.read_wad()))
+    fr.load(pickle.load(open(ckpt, "rb"))["ref"])
+    while True:
+        f, ev = fr.step()
+        if ev is None:
+            break
+    return fr.steps
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--kind", default="fp32")
+    ap.add_argument("--bounds", required=True, help="frame boundaries, e.g. 0,5,10")
+    ap.add_argument("--devs", default="cuda:0,cuda:1")
+    ap.add_argument("--keys", default="script")
+    ap.add_argument("--img", default=None)
+    ap.add_argument("--expect", default=None)
+    ap.add_argument("--compact", action="store_true")
+    ap.add_argument("--planar", action="store_true")
+    ap.add_argument("--want", default="script26")
+    ap.add_argument("--chunk", type=int, default=2_100_000)
+    ap.add_argument("--ev", default="v3")
+    ap.add_argument("--refck", default=None, help="dir of reference checkpoints frameKK_read.pkl (made if missing)")
+    ap.add_argument("--prefix-cache", default=None)
+    ap.add_argument("--tamper-seam", type=int, default=None, help="negative control: seed segment i with one wrong word")
+    ap.add_argument("--out", type=Path, required=True)
+    a = ap.parse_args()
+    from . import e1m1_faithful as EF
+    img = a.img or str(EF.FID_IMG)
+    expect = EF.FID_SHA if a.expect is None else (a.expect or None)
+    bounds = [int(x) for x in a.bounds.split(",")]
+    devs = a.devs.split(",")
+    a.out.mkdir(parents=True, exist_ok=True)
+    refck = Path(a.refck) if a.refck else a.out / "refck"
+    refck.mkdir(parents=True, exist_ok=True)
+    log = open(a.out / "segments_log.jsonl", "a")
+
+    def say(m):
+        m.setdefault("t", time.strftime("%Y-%m-%d %H:%M:%S"))
+        log.write(json.dumps(m) + "\n")
+        log.flush()
+        print(json.dumps(m), flush=True)
+
+    if a.want == "script26":
+        want = EF.script_ref_frames()
+    elif a.want:
+        j = json.loads(Path(a.want).read_text())
+        fl = j["frames"] if isinstance(j, dict) else j
+        want = {int(x.get("k", x.get("frame"))): x["sha256"] for x in fl}
+    else:
+        want = None
+    # 1. reference checkpoints at the boundaries (native reference, seconds)
+    need = [b for b in bounds[:-1] if not (refck / f"frame{b:02d}_read.pkl").exists()]
+    if need:
+        t0 = time.time()
+        r = EF.reference(max(bounds) + 1, a.keys, img, expect, a.compact, a.planar, want, refck, set(need),
+                         log=lambda m: None)
+        say(dict(event="reference", frames=r["n_frames"], all_equal=r["all_equal"], s=round(time.time() - t0, 1)))
+    # 2. the prefix prefill, once
+    pc = Path(a.prefix_cache) if a.prefix_cache else a.out / f"prefix_{a.kind}.pkl"
+    common = ["--kind", a.kind, "--img", img, "--expect", expect or "", "--keys", a.keys]
+    common += (["--compact"] if a.compact else []) + (["--planar"] if a.planar else [])
+    if not pc.exists():
+        t0 = time.time()
+        subprocess.run([PY, "-m", "c4_min.minparam_frames.e1m1_faithful", "prefix", "--out", str(a.out / "x"),
+                        "--prefix-cache", str(pc)] + common, cwd=ROOT, check=True)
+        say(dict(event="prefix_cache", path=str(pc), s=round(time.time() - t0, 1)))
+    # 3. segments, concurrently (one per device; more segments than devices run in turn)
+    stops = [seed_step(refck / f"frame{b:02d}_read.pkl", img, expect, a.compact, a.keys, a.planar)
+             for b in bounds[1:-1]]
+    segs = []
+    for i in range(len(bounds) - 1):
+        d = a.out / f"seg{i}"
+        cmd = [PY, "-m", "c4_min.minparam_frames.e1m1_faithful", "gpu", "--ckpt",
+               str(refck / f"frame{bounds[i]:02d}_read.pkl"), "--out", str(d), "--ev", a.ev, "--pipe",
+               "--chunk", str(a.chunk), "--need-gib", "0", "--prefix-cache", str(pc), "--want", a.want] + common
+        if i < len(bounds) - 2:
+            cmd += ["--stop-step", str(stops[i])]
+        else:
+            cmd += ["--frames", str(bounds[-1] - bounds[i])]
+        segs.append(dict(i=i, dir=d, cmd=cmd, frames=(bounds[i] + 1, bounds[i + 1])))
+    t_all = time.time()
+    running, pending = {}, list(segs)
+    free = list(devs)
+    while pending or running:
+        while pending and free:
+            s = pending.pop(0)
+            dev = free.pop(0)
+            env = dict(os.environ)
+            if a.tamper_seam is not None and s["i"] == a.tamper_seam:
+                env["NS_TAMPER_SEED"] = "1"
+            s["dev"] = dev
+            s["t0"] = time.time()
+            s["proc"] = subprocess.Popen(s["cmd"] + ["--dev", dev], cwd=ROOT, env=env,
+                                         stdout=open(a.out / f"seg{s['i']}.out", "w"), stderr=subprocess.STDOUT)
+            running[s["i"]] = s
+            say(dict(event="segment_start", i=s["i"], dev=dev, frames=s["frames"]))
+        for i, s in list(running.items()):
+            if s["proc"].poll() is not None:
+                s["rc"] = s["proc"].returncode
+                s["t1"] = time.time()
+                free.append(s["dev"])
+                del running[i]
+                say(dict(event="segment_end", i=i, rc=s["rc"], wall_s=round(s["t1"] - s["t0"], 1)))
+        time.sleep(2)
+    # 4. seams and the verdict
+    res, seams, frames = [], [], []
+    for s in segs:
+        r = json.loads((s["dir"] / "result.json").read_text())
+        res.append(dict(i=s["i"], dev=s["dev"], rc=s["rc"], exact=r["exact"], first_bad=r["first_bad"],
+                        tokens=r["tokens"], stream_sha256=r["stream_sha256"], decode_wall_s=r["wall_s"],
+                        gpu_s=r["gpu_s"], frames=[(f["k"], f.get("equal")) for f in r["frames_verified"]],
+                        seed=r.get("seed"), process_wall_s=round(s["t1"] - s["t0"], 1)))
+        frames += [f for f in r["frames_verified"] if s["frames"][0] <= f["k"] <= s["frames"][1]]
+    for s, t in zip(segs, segs[1:]):
+        so = json.loads((s["dir"] / "seam_out.json").read_text()) if (s["dir"] / "seam_out.json").exists() else None
+        si = json.loads((t["dir"] / "seam_in.json").read_text())
+        diff = None if so is None else sorted(k for k in si if so.get(k) != si[k])
+        seams.append(dict(between=(s["i"], t["i"]), step=si["step"], equal=(so is not None and not diff),
+                          differing=diff, seam_out=so is not None))
+    ks = sorted(f["k"] for f in frames)
+    ok = (all(r["exact"] for r in res) and all(x["equal"] for x in seams)
+          and ks == list(range(bounds[0] + 1, bounds[-1] + 1)) and all(f.get("equal") for f in frames))
+    wall = max(s["t1"] for s in segs) - min(s["t0"] for s in segs)
+    dec = max(r["decode_wall_s"] for r in res)
+    out = dict(kind=a.kind, bounds=bounds, devs=devs, evaluator=a.ev, accepted=ok, segments=res, seams=seams,
+               frames_equal=sum(1 for f in frames if f.get("equal")), frames=len(frames),
+               tokens=sum(r["tokens"] for r in res),
+               wall_all_s=round(wall, 1), max_decode_wall_s=round(dec, 1),
+               verified_fps_decode=round(len(frames) / dec, 5), verified_fps_wall=round(len(frames) / wall, 5),
+               total_s=round(time.time() - t_all, 1))
+    (a.out / "result.json").write_text(json.dumps(out, indent=1))
+    say(dict(event="end", **{k: v for k, v in out.items() if k != "segments"}))
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
