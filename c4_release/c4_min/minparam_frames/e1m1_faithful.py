@@ -241,6 +241,8 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
     stream = FastStream(fr)
     if pipe:
         from .fast_verify import PipelinedVerifier as Verifier
+        if os.environ.get("NS_LOOP") == "3":        # round 4 (opt-in): fast_verify3
+            from .fast_verify3 import PipelinedVerifier2 as Verifier
         if os.environ.get("NS_TAMPER_DRAFT"):
             Verifier.tamper_draft = int(os.environ["NS_TAMPER_DRAFT"])
     V = Verifier(G, stream, host, pin, out_dir, f"e1m1-faithful-{kind}", fpr, prog, lay["gap_len"], len(prog["data"]))

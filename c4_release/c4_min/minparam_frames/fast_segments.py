@@ -59,6 +59,8 @@ def main():
     ap.add_argument("--expect", default=None)
     ap.add_argument("--compact", action="store_true")
     ap.add_argument("--planar", action="store_true")
+    ap.add_argument("--wordhex", action="store_true",
+                    help="opt-in word-hex frame line (printf %%08x per framebuffer word; DOOM_STEPS_OPT.md §8)")
     ap.add_argument("--want", default="script26")
     ap.add_argument("--chunk", type=int, default=2_100_000)
     ap.add_argument("--ev", default="v3")
@@ -69,6 +71,8 @@ def main():
                     "runner once and runs its segments (i = d, d + #devs, ...) in turn (e1m1_faithful gpu-seq)")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
+    if a.wordhex:
+        a.planar = "word"                       # as e1m1_faithful --wordhex
     from . import e1m1_faithful as EF
     img = a.img or str(EF.FID_IMG)
     expect = EF.FID_SHA if a.expect is None else (a.expect or None)
@@ -103,7 +107,8 @@ def main():
     # 2. the prefix prefill, once
     pc = Path(a.prefix_cache) if a.prefix_cache else a.out / f"prefix_{a.kind}.pkl"
     common = ["--kind", a.kind, "--img", img, "--expect", expect or "", "--keys", a.keys]
-    common += (["--compact"] if a.compact else []) + (["--planar"] if a.planar else [])
+    common += (["--compact"] if a.compact else [])
+    common += ["--wordhex"] if a.planar == "word" else (["--planar"] if a.planar else [])
     if not pc.exists():
         t0 = time.time()
         subprocess.run([PY, "-m", "c4_min.minparam_frames.e1m1_faithful", "prefix", "--out", str(a.out / "x"),

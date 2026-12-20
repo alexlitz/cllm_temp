@@ -229,6 +229,7 @@ class PipelinedVerifier(Verifier):
                         th = time.time()
                         self._request_ev(req, ev)
                         S["host_s"] += time.time() - th
+                        S["req_feed_s"] = S.get("req_feed_s", 0.0) + time.time() - th
                     for k in range(nf, len(getattr(host.tool, "frames", ()))):
                         fr = dict(k=k, sha256=host.tool.frames[k], wall_s=round(wall0 + time.time() - t_seg, 2),
                                   seg_wall_s=round(time.time() - t_seg, 2), tokens=S["n_em"])
@@ -259,6 +260,7 @@ class PipelinedVerifier(Verifier):
             ht.join(timeout=60)
         S["wall"] = wall0 + (time.time() - t_seg)
         res = self.progress(time.time() - t_seg, S["n_em"] - n0)
+        res.update(wait_s=round(S.get("wait_s", 0.0), 2), req_feed_s=round(S.get("req_feed_s", 0.0), 2))
         with slock:
             self.save()
         return res

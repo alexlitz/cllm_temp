@@ -65,6 +65,9 @@ def make_runner(net, dev, check=False, ev=None):
     elif ev == "v5":
         from .gpu_frames5 import FusedRunner
         G = FusedRunner(net, dev=dev, evict=True, check=check)
+    elif ev == "v6":
+        from .gpu_frames6 import V6Runner
+        G = V6Runner(net, dev=dev, evict=True, check=check)
     else:
         assert ev == "v2", ev
         G = UnboundedRunner(net, dev=dev, evict=True, check=check)
