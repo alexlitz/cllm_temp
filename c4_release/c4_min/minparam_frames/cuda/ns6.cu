@@ -265,7 +265,46 @@ void lookup_rows_add6(torch::Tensor spos, torch::Tensor K, torch::Tensor V, torc
 }
 
 
+// hash_cols: gpu_frames._hash_cols in one kernel -- c = cols + 0 (the same add: -0 -> +0), the value's bits
+// (float64: as int64; float32: as int32, sign-extended as torch's .to(int64)), then per column
+// h = (h ^ b) * M1 (int64, wrapping), h = h ^ (h >> 29) (arithmetic shift), from h0 = 0x2545F4914F6CDD1D.
+template <typename T>
+__global__ void k_hash_cols(const T* __restrict__ c, int64_t n, int k, int64_t* __restrict__ h) {
+    int64_t i = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;
+    if (i >= n) return;
+    long long hh = 0x2545F4914F6CDD1DLL;
+    const unsigned long long M1 = (unsigned long long)(-7046029254386353131LL);
+    for (int j = 0; j < k; j++) {
+        T v = c[i * k + j] + (T)0;
+        long long b;
+        if (sizeof(T) == 8) b = __double_as_longlong((double)v);
+        else b = (long long)__float_as_int((float)v);
+        hh = (long long)((unsigned long long)(hh ^ b) * M1);
+        hh = hh ^ (hh >> 29);
+    }
+    h[i] = hh;
+}
+
+torch::Tensor hash_cols(torch::Tensor cols) {
+    const c10::cuda::CUDAGuard guard(cols.device());
+    auto c = cols.contiguous();
+    int64_t n = c.size(0);
+    int k = (int)c.size(1);
+    auto h = torch::empty({n}, c.options().dtype(torch::kInt64));
+    if (n == 0) return h;
+    dim3 block(256), grid((unsigned)((n + 255) / 256));
+    auto st = at::cuda::getCurrentCUDAStream();
+    if (c.scalar_type() == torch::kFloat64)
+        k_hash_cols<double><<<grid, block, 0, st>>>(c.data_ptr<double>(), n, k, h.data_ptr<int64_t>());
+    else {
+        TORCH_CHECK(c.scalar_type() == torch::kFloat32);
+        k_hash_cols<float><<<grid, block, 0, st>>>(c.data_ptr<float>(), n, k, h.data_ptr<int64_t>());
+    }
+    return h;
+}
+
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
+    m.def("hash_cols", &hash_cols);
     m.def("lookup_rows_add6", &lookup_rows_add6);
     m.def("flag_mask", &flag_mask);
     m.def("merge_vis", &merge_vis);

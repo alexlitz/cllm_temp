@@ -72,11 +72,51 @@ class MergedPositions:
         return np.concatenate([self.pre, np.arange(self.start, self.start + self.n - len(self.pre), dtype=np.int64)])
 
 
+class _HashPatch:
+    """while a v6 chunk is evaluated / committed, gpu_frames._hash_cols (and the names other modules
+    imported) is ns6's one-kernel hash_cols -- the same int64 values (hash_check.py); check mode compares
+    every call with the torch version"""
+    def __init__(self, runner):
+        from . import gpu_frames as GF, gpu_frames2 as GF2, gpu_frames3 as GF3, lsm as LS
+        self.mods = [GF, GF2, GF3, LS]
+        self.orig = GF._hash_cols
+        self.runner = runner
+        orig, r = self.orig, runner
+
+        def fast(cols):
+            if cols.dim() != 2 or not cols.is_cuda or cols.dtype not in (torch.float32, torch.float64) \
+                    or os.environ.get("NS6_TORCHHASH") == "1":
+                return orig(cols)
+            h = ext6().hash_cols(cols)
+            if r.check and not torch.equal(h, orig(cols)):
+                raise AssertionError("hash_cols differs from gpu_frames._hash_cols")
+            return h
+        self.fast = fast
+        self.depth = 0
+
+    def __enter__(self):
+        if self.depth == 0:
+            for m in self.mods:
+                m._hash_cols = self.fast
+        self.depth += 1
+
+    def __exit__(self, *a):
+        self.depth -= 1
+        if self.depth == 0:
+            for m in self.mods:
+                m._hash_cols = self.orig
+
+
 class MergeViolation(Exception):
     """a merged chunk's row could see the input rows of a later request: evaluate it split instead"""
 
 
 class V6Runner(FusedRunner):
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self._hp = _HashPatch(self)
+        self._build_gen6()
+
     _store = None
     _zl_all = None
     _adv = 0
@@ -109,13 +149,13 @@ class V6Runner(FusedRunner):
             stk, hs = sf
             m, cntd = ext6().flag_mask(X, stk.lane, stk.w, stk.b)
             cnt = cntd.tolist()                               # one host sync for the sizes
-            nz = torch.nonzero_static(m, size=int(sum(cnt)))  # v4's order: (head, row) ascending
+            nzr = torch.nonzero_static(m, size=int(sum(cnt)))[:, 1]   # v4's order: (head, row) ascending
             fl = None
             if self.check:
                 fl = stk(X)
                 if not torch.equal(fl != 0, m) or cnt != (fl != 0).sum(dim=1).tolist():
                     raise AssertionError("flag_mask differs from the stacked flags")
-            for k, (hd, rows) in enumerate(zip(hs, torch.split(nz[:, 1], cnt))):
+            for k, (hd, rows) in enumerate(zip(sf[1], torch.split(nzr, cnt))):
                 sups[id(hd)] = (None if fl is None else fl[k], rows)
         own = {}
         for hd in heads:
@@ -245,6 +285,94 @@ class V6Runner(FusedRunner):
                 else:
                     self._xlog.append((hd["out4"]["outlA"], None))
 
+    def _ffn(self, L, X):
+        """v5's _ffn; the step runs through gen6's warp-split kernels where generated"""
+        li = self._lid.get(id(L))
+        if li in self._sfused:
+            if li in self._fused:
+                run = self._run_first.get(li)
+                if run is not None:
+                    desc, outl, lis = run
+                    self._run_ns(li, X, desc)
+                    if self._xlog is not None and X is self._xbuf:
+                        self._xlog.append((outl, None))
+            srun = self._srun_first.get(li)
+            if srun is not None:
+                stepm, st, nst = self._step_rows(X)
+                if nst:
+                    desc, logA = srun
+                    g6 = self._gen6
+                    if g6 is not None and ("st", li) in g6[1]:
+                        g6[0].run(g6[1][("st", li)], X, self.Xs, st)
+                    elif self._gen is not None:
+                        self._gen[0].run(self._gen[1][("st", li)], X, self.Xs, st, self._viol)
+                    else:
+                        ext5().ffn_run_step(X, self.Xs, st, desc)
+                    if logA is not None and self._xlog is not None and X is self._xbuf:
+                        self._xlog.append((logA, st))
+            return
+        if li not in self._fused:
+            return super()._ffn(L, X)
+        run = self._run_first.get(li)
+        if run is not None:
+            desc, outl, lis = run
+            self._run_ns(li, X, desc)
+            if self._xlog is not None and X is self._xbuf:
+                self._xlog.append((outl, None))
+        if li <= self._step_ready or all(p[0]["all"] is None for p in L["parts"]):
+            return
+        stepm, st, nst = self._step_rows(X)
+        if nst == 0:
+            return
+        from .gpu_frames3 import ext3
+        upd = []
+        for d, C, cast in L["parts"]:          # v4's step-row parts, every part before any add
+            g = d["all"]
+            if g is None:
+                continue
+            Xin = ext3_gather(X, self.Xs, g["g4"]["idx"], g["g4"]["home"], st)
+            if cast is not None:
+                Xin = Xin.to(cast)
+            pre = g["Win4"](Xin)
+            if "kind4" not in g:
+                H = pre.shape[0]
+                kind = torch.zeros(H, dtype=torch.int8, device=self.dev)
+                swrow = torch.zeros(H, dtype=torch.int64, device=self.dev)
+                for k, key in ((1, "relu"), (2, "lin"), (3, "rnd"), (4, "sw")):
+                    if g[key].numel():
+                        kind[g[key]] = k
+                if g["sw"].numel():
+                    swrow[g["sw"]] = torch.arange(g["sw"].numel(), device=self.dev)
+                g["kind4"], g["swrow4"] = kind, swrow
+            gg = g["Wg4"](Xin).contiguous() if g["sw"].numel() else None
+            h = ext3().ffn_act(pre.contiguous(), gg, g["kind4"], g["swrow4"], float(C))
+            for (i, Ks) in g["sinks4"]:
+                lg = Ks(Xin)
+                m = torch.clamp(lg.max(dim=0).values, min=0.0)
+                h[i] = torch.exp(-m) / (torch.exp(-m) + torch.exp(lg - m.unsqueeze(0)).sum(dim=0))
+            out = g["Wo"](h)
+            if cast is not None:
+                out = out.to(X.dtype)
+            upd.append((g["out4"], out))
+        for o4, out in upd:
+            self._add(X, o4, st, self._ordall, out)
+
+    def regen(self):
+        """v5's regen, and gen6's kernels (they hold the weights as literals too)"""
+        super().regen()
+        self._build_gen6()
+
+    _gen6 = None
+
+    def _build_gen6(self):
+        self._gen6 = None
+        if self._gen is not None and os.environ.get("NS6_GEN6", "1") == "1":
+            from . import gen6
+            mod, table = gen6.build(self)
+            if mod is not None:
+                self._gen6 = (mod, {(k, li0): i for i, (k, li0, _) in enumerate(table)})
+        self.stats.update(gen6_runs=0 if self._gen6 is None else len(self._gen6[1]))
+
     # ------------------------------------------------------------------ embedding into kept storage
     def _embed5(self, toks, pos):
         N = toks.shape[0]
@@ -262,7 +390,10 @@ class V6Runner(FusedRunner):
         if self._store is None or self._store.numel() < nA * N:
             self._xbuf = None
             self._store = None
-            self._store = torch.empty(nA * N, dtype=self.ET.dtype, device=self.dev)
+            if hasattr(G2._EXT, "log"):
+                G2._EXT.log = None                       # (it references the old buffer)
+            cap = N + N // 50 + 65536                   # room for a request's input rows at the head
+            self._store = torch.empty(nA * cap, dtype=self.ET.dtype, device=self.dev)
         X = self._store[:nA * N].view(nA, N)
         if self._zl_all is None:
             el = set(self.elanes.cpu().tolist())
@@ -316,6 +447,10 @@ class V6Runner(FusedRunner):
     # ------------------------------------------------------------------ chunk with merged positions
     @torch.no_grad()
     def feed_chunk(self, toks, positions=None, commit=True, record=False):
+        with self._hp:
+            return self._feed_chunk6(toks, positions, commit, record)
+
+    def _feed_chunk6(self, toks, positions=None, commit=True, record=False):
         """v5's feed_chunk (fast, then safe retry if a certificate failed), accepting MergedPositions"""
         self._adv = 0
         self._mtab = None
@@ -428,7 +563,8 @@ class V6Runner(FusedRunner):
     _mtab = None
 
     def commit_pending(self):
-        super().commit_pending()
+        with self._hp:
+            super().commit_pending()
         if self._adv:
             self.next_pos += self._adv          # the stream rows of a merged chunk (v2 advances only implicit positions)
             self._adv = 0

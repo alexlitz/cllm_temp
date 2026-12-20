@@ -59,6 +59,8 @@ def main():
             toks = toks[:stop[0]]
         np.save(tokf, toks.astype(np.int16))
     toks = np.load(tokf).astype(np.int64)
+    if a.ev == "v6":
+        toks = toks.astype(np.uint16)        # (the round-4 loop's draft dtype: no int64 copies on the host)
     spec, net = build_net(a.kind)
     if a.devs:
         from c4_min.minparam_frames.fast_verify2 import make_two_gpu
@@ -94,7 +96,7 @@ def main():
         ntok, bad, n, k = 0, None, 0, 0
         while n + a.chunk <= len(toks):
             d = toks[n:n + a.chunk - 1]
-            inp = np.concatenate([[last], d])
+            inp = np.concatenate([np.asarray([last], toks.dtype), d])
             if a.syncdebug and k == 3:
                 import collections, traceback, warnings
                 cnt = collections.Counter()
