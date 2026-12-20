@@ -451,3 +451,32 @@ def _planes(t):
 
 
 HOT["planes"] = _planes
+
+# ---- round 2: R_RenderSegLoop keeps ceilingclip[rw_x] / floorclip[rw_x] in two locals for the
+# column (each array read was ~10 steps: global base, global index, scale, add, load).  Both are
+# read unconditionally at the top of every column in the original, so loading them there adds no
+# read; every store `Xclip[rw_x] = E` becomes `Xclip[rw_x] = (local = E)`, so the local equals the
+# array element at every read.  rw_x changes only at the end of the iteration, and nothing called in
+# the loop (FixedMul, __udiv32, R_GetColumn, call_draw0 -> the column drawers) writes the clip arrays.
+def _segclip(t):
+    fn = r"\nint R_RenderSegLoop \(\)\s*\n\{"
+    import re as _re
+    m = _re.search(fn, t)
+    a = m.end()
+    e = t.index("\n}\n", a)
+    body = t[a:e]
+    head = "    while (rw_x < rw_stopx) {\n"
+    assert body.count(head) == 1
+    n_st = len(_re.findall(r"(ceiling|floor)clip\[rw_x\] = ", body))
+    body = _re.sub(r"ceilingclip\[rw_x\] = ([^;]*);", r"ceilingclip[rw_x] = (__scc = \1);", body)
+    body = _re.sub(r"floorclip\[rw_x\] = ([^;]*);", r"floorclip[rw_x] = (__sfc = \1);", body)
+    # every remaining occurrence that is not the target of a store is a read
+    body = _re.sub(r"ceilingclip\[rw_x\](?! = )", "__scc", body)
+    body = _re.sub(r"floorclip\[rw_x\](?! = )", "__sfc", body)
+    assert len(_re.findall(r"(ceiling|floor)clip\[rw_x\] = \(__s[cf]c = ", body)) == n_st == 8, n_st
+    body = body.replace(head, head + "\t__scc = ceilingclip[rw_x]; __sfc = floorclip[rw_x];\n", 1)
+    body = body.replace("\nint bottom;", "\nint bottom;\nint __scc;\nint __sfc;", 1)
+    return t[:a] + body + t[e:]
+
+
+HOT["segclip"] = _segclip
