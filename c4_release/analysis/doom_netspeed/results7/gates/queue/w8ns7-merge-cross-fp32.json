@@ -1,0 +1,20 @@
+{
+ "id": "w8ns7-merge-cross-fp32",
+ "target": "v9 merged chunk ACROSS a request, fp32, Doom e8d9b910",
+ "claim": "TEST (6 tool requests): one chunk = the input rows + the stream rows before the request + the rows after it == the serial feeds on every recorded residual lane and prediction, next_pos, and one further chunk equal",
+ "method": "TEST",
+ "domain": "sampled",
+ "cwd": "/home/alexlitz/c4_runs/wave8_netspeed7/frozen_93e92d30c/c4_release",
+ "cmd": "NS7_POISON=1 flock /home/alexlitz/c4_runs/gpu_bench.lock /home/alexlitz/.pyenv/versions/3.12.6/bin/python3 -m c4_min.minparam_frames.merge_gate --kind fp32 --seed /dev/shm/w8ns7/seed_e_fp32 --img /home/alexlitz/c4_runs/steps_opt/r2_e_o2.c4img --compact --wordhex --k 70000 --dev cuda:1 --ev v9 --cross --requests 6 --out analysis/doom_netspeed/results7/gates/merge_cross_fp32.json",
+ "threads": 2,
+ "timeout_s": 7200,
+ "mem_gb": 6,
+ "gpu": true,
+ "author": "wave8-doom-netspeed7 agent",
+ "verdict": "PROVEN",
+ "detail": "merged request chunks == serial feeds on 6 Doom requests (fp32, v9): every residual lane, predictions, caches",
+ "exit": 0,
+ "wall_s": 90.3,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/w8ns7-merge-cross-fp32.log",
+ "finished": "2026-12-20 15:57:07"
+}

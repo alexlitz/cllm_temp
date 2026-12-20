@@ -1799,7 +1799,35 @@ steps/s; on two GPUs **~15.7 ns per step per GPU all-in**):
 
 **9. Gates and records** (queue, `analysis/doom_netspeed/submit_gates7.py`, records `results7/gates/` in the frozen copy
 `~/c4_runs/wave8_netspeed7/frozen_93e92d30c` — identical code to the branch head apart from section numbers in comments):
-@@GATES@@
+* static, CPU: `w8ns7-steps-{fp32,fp64,mixed-plan}` **PROVEN** (item 2; mask verified, four negative controls
+  refuted per build). Round 6's role-class records (`w8ns6-roles-*`, `w8ns6-unembed-restrict-*`) cover unchanged code.
+* `w8ns7-gate-{fp32,fp64,mixed-plan}-{cuda0,cuda1,cuda1-retry}-s{0..3}of4` (`netspeed_gate9`, chunks of 280 rows so
+  that programs span several chunks and the kernel commit runs; NaN-poisoned storage) — **36/36 PASS**; per build and
+  mode 368 programs (corpus88 + operand battery + micro), 220,054 rows of which 187,068 role-specialised and 5,508
+  opcode-class step rows: every v9 prediction == the reference token == v2's; role rows: every needed lane
+  bit-identical (fp32 2,013,732 (row, lane) values) and every proven-zero lane exactly +0 in v2 (210,011,340); opcode-class
+  step rows: every lane live on the class bit-identical to v2 (fp32 2,833,856 / fp64 2,460,975 / mixed 4,205,007 values);
+  every other row bit-identical on every lane; the caches' canonical entries (positions, keys, values) bit-identical to
+  v2's after every one of 847 chunks. In the retry mode every chunk's v9 result is discarded and the chunk evaluated
+  again in safe mode (the fallback), whose result is compared (on rows the fast pass classed, on their class's live
+  lanes). Shard 1 on cuda:1 ran with `NS9_COMMIT_CHECK=1` (any difference between the kernel commit and the generic
+  commit raises). Negative controls on shard 0 of each build and device, every generated kernel rebuilt after each
+  flip: front FFN input weight, select FFN output weight, attention value weight, wrong draft token, role mask with a
+  lane removed, **one computed CTRL step cell (a writer of a next-PC lane) removed from the class kernels**, the same cell
+  removed from a class mask (static verifier) — **all caught (7 × 6)**.
+* `w8ns7-merge-{head,cross}-*` with `--ev v9` **6/6 PASS** (merged request chunks == the serial feeds on every recorded
+  lane, every prediction, the caches, next_pos); controls `w8ns7-merge-ctl-{byte,boundary}-*` **6/6 caught**.
+* **All 51 `w8ns7-*` jobs PROVEN / PASS** (records `results7/gates/`, queue verdicts `results7/gates/queue/`).
+* Doom-path controls and stream hashes: item 6.
+
+**Exactness statement.** On role rows (unchanged from round 6): the lanes the class needs are bit-identical to v2,
+proven-zero lanes are exactly +0 in v2, other lanes are not computed. On opcode-class step rows: every lane live on the
+class (`check_steps.class_mask`: everything a head, a non-step cell or the unembedding reads, and the closure) is
+bit-identical to v2 — checked by the gate on 5,508 rows per build and argued statically for every row of the class;
+non-live lanes hold partial sums nobody reads (not compared). Every other row: every lane bit-identical. The cache
+entries are v2's (compared after every chunk). Run-time premises with fallback: round 6's (role class check, marker /
+support flags, certificates, emission-head values) plus the opcode class check (role one-hot, token set, OPC lanes
+exactly one-hot) per step row — a row that fails it is evaluated with every cell.
 
 **Rerun** (`S=/dev/shm/w8ns7`; reference checkpoints `e1m1_faithful ref --img ~/c4_runs/steps_opt/r2_e_o2.c4img --expect ""
 --compact --wordhex --want "" --frames 21 --ckpt-dir $S/refck_e --ckpt-frames 0,5,10,15,20`; seeds `e1m1_faithful gpu …
