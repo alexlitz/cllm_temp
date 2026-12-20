@@ -20,6 +20,16 @@ import torch
 from .gpu_frames8 import V8Runner
 
 gen9_GENERIC = 255
+_EXT9 = None
+
+
+def ext9():
+    global _EXT9
+    if _EXT9 is None:
+        from . import gpu_frames2 as G2
+        here = os.path.dirname(os.path.abspath(__file__))
+        _EXT9 = G2.load_ext("rv_ns9", os.path.join(here, "cuda", "ns9.cu"))
+    return _EXT9
 
 
 def _widths(c):
@@ -85,6 +95,11 @@ class V9Runner(V8Runner):
             if has_step and not ((li in self._sfused) ^ (li in forced)):
                 self.stats.update(opc_classes=0, opc_off=f"sublayer {li}")
                 return
+        ctl = os.environ.get("NS9_CTL_DROPCELL")
+        if ctl:                      # (negative control) one computed cell removed from the CTRL class's kernels
+            import copy
+            cm = copy.deepcopy(cm)
+            cm[[m["name"] for m in cm].index("CTRL")]["computed"].remove(ctl)
         mod, table = gen9.build(self, cm, F)
         self._opc = (mod, table, cm, F)
         self._opc_rows_n = {}
@@ -98,8 +113,16 @@ class V9Runner(V8Runner):
     def _feed_dense(self, toks, pos, record):
         self._dtok = toks
         self._opcm = None
+        self.last_opc = None
         try:
-            return V8Runner._feed_dense(self, toks, pos, record)
+            out = V8Runner._feed_dense(self, toks, pos, record)
+            if record:                       # per dense row: its opcode class (255: every cell / not a step row)
+                oc = torch.full((int(toks.shape[0]),), gen9_GENERIC, dtype=torch.uint8, device=self.dev)
+                if self.last_opc is not None:
+                    st, cls = self.last_opc
+                    oc[st] = cls
+                self.last_dense_opc = oc
+            return out
         finally:
             self._dtok = None
 
@@ -120,8 +143,7 @@ class V9Runner(V8Runner):
                 if cnt[k]:
                     nm = "opc_rows_" + (self._opc[2][k]["name"] if k != gen9_GENERIC else "generic")
                     self.stats[nm] = self.stats.get(nm, 0) + int(cnt[k])
-            if self._record_cls:
-                self.last_opc = (st, cls)
+            self.last_opc = (st, cls)
         return self._opcm
 
     _record_cls = False
@@ -158,6 +180,7 @@ class V9Runner(V8Runner):
             for c in lc or ():
                 if isinstance(c, LSMCache):
                     c._v9 = os.environ.get("NS9_LSM", "1") == "1"
+                    c._v9c = os.environ.get("NS9_COMMIT", "1") == "1"
 
     def _attn6m(self, L, X, pos, pend):
         """gpu_frames6.V6Runner._attn, fast path, with _merge_own on every own head's chunk entries"""

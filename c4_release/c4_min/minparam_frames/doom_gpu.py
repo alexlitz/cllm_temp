@@ -183,6 +183,22 @@ class Verifier:
                 return
             self.S["H"] = hashlib.sha256(bytes.fromhex(self.S["H"]) + hashlib.sha256(self.hb).digest()).hexdigest()
             self.hb = bytearray()
+        nt = int(os.environ.get("NS_HASH_THREADS", "0"))
+        if nt > 1 and len(mv) - o >= 2 * B:
+            # (round 7, opt-in) the inner block digests are independent: computed by a pool of threads (hashlib
+            # releases the interpreter lock for large buffers); the chain is then folded in block order -- the same
+            # values as the loop below
+            nb = (len(mv) - o) // B
+            pool = getattr(self, "_hpool", None)
+            if pool is None:
+                from concurrent.futures import ThreadPoolExecutor
+                pool = self._hpool = ThreadPoolExecutor(nt)
+            ds = list(pool.map(lambda k: hashlib.sha256(mv[o + k * B:o + (k + 1) * B]).digest(), range(nb)))
+            H = bytes.fromhex(self.S["H"])
+            for d in ds:
+                H = hashlib.sha256(H + d).digest()
+            self.S["H"] = H.hex()
+            o += nb * B
         while len(mv) - o >= B:
             self.S["H"] = hashlib.sha256(bytes.fromhex(self.S["H"]) + hashlib.sha256(mv[o:o + B]).digest()).hexdigest()
             o += B
