@@ -135,6 +135,9 @@ class V10Runner(V9Runner):
     # ------------------------------------------------------------------ chunk
     def _feed(self, toks, positions=None, record=False):
         if self._safe or not self._v10on or positions is not None:
+            if self._safe:              # (record mode: a chunk evaluated again in safe mode is compared on every lane,
+                self.last_cls = None    #  not on the row classes of the discarded fast pass)
+                self.last_dense_opc = None
             return V9Runner._feed(self, toks, positions, record)
         return self._feed10(toks, record)
 

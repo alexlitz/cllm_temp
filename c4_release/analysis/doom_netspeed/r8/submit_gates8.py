@@ -57,7 +57,7 @@ for dev in ("cuda:1", "cuda:0"):
                     "the row's class bit-identical to v2; every other row bit-identical on every lane; the caches' "
                     "canonical entries == v2's after every chunk"
                     + ("; negative controls (gate9's: weight flips with every generated kernel rebuilt, wrong draft "
-                       "token, role mask lane removed, v9 class cell removed; v10's: an LI-class cell removed from the "
+                       "token, role mask lane removed, v9 class cell removed; v10's: an IMM-class cell removed from the "
                        "step kernels, a needed memory head pruned on LI) caught" if ctl else "")
                     + ("; mode: every chunk evaluated fast, discarded, and evaluated again in safe mode" if mode else ""),
                     f"{env}flock {LOCK} {PY} -m c4_min.minparam_frames.netspeed_gate10 --kind {kind} "

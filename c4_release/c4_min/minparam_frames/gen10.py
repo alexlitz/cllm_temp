@@ -205,8 +205,8 @@ class _Code:
     def computed(self, name, step, li):
         if li <= self.P.step_ready:     # the front: every cell (the role check reads the network's own role lanes)
             return True
-        if self.c is not None and self.c["name"] == "LI" and os.environ.get("NS10_CTL_DROPCELL") == name:
-            return False               # (negative control) one computed cell removed from the LI class's kernels
+        if self.c is not None and self.c["name"] == os.environ.get("NS10_CTL_CLASS", "IMM") and os.environ.get("NS10_CTL_DROPCELL") == name:
+            return False               # (negative control) one computed cell removed from one class (IMM)
         if name not in self.P.e_needed:
             return False
         if step and li > self.P.F and self.c_comp is not None and name not in self.c_comp:

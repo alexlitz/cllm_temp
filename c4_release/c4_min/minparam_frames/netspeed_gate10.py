@@ -148,7 +148,7 @@ def main():
 
 
 def controls(G10, G2, spec, net, todo, chunk, RR, C, dev):
-    """gate9's controls on the v10 runner, plus v10's: a computed LI-class cell removed from the generated kernels, a
+    """gate9's controls on the v10 runner, plus v10's: a computed IMM-class cell removed from the generated kernels, a
     needed memory head pruned on the LI class -- each must make the comparison fail"""
     out = G9M.controls(G10, G2, G10._P8, G10._opc[2], spec, net, todo, chunk, RR, C, dev) if G10._opc is not None else {}
     if G10._p10 is None:
@@ -156,13 +156,13 @@ def controls(G10, G2, spec, net, todo, chunk, RR, C, dev):
     from c4_min.minparam_frames.core import Head
     from c4_min.minparam_frames.gpu_frames10 import V10Runner
     from c4_min.minparam_frames.proofs import check_roles as CR
-    li = next(m for m in G10._cls10 if m["name"] == "LI")
+    imm = next(m for m in G10._cls10 if m["name"] == "IMM")        # (IMM: in every corpus program)
     cells = {c.name: c for L in spec.sub for c in L if not isinstance(c, Head)}
-    cell = next(n for n in li["computed"] if n in G10._p10.e_needed and any(
-        l.startswith("NB_AX") or l.startswith("NB_SP") for l in CR.writes(cells[n])))
+    cell = next(n for n in imm["computed"] if n in G10._p10.e_needed and any(
+        l.startswith("NB_AX") for l in CR.writes(cells[n])))
     # a program with an LI step (memory read): the corpus programs with a variable
     prog = [(n, c) for n, c in todo if n.startswith("c88:")] or todo
-    for key, val, tag in (("NS10_CTL_DROPCELL", cell, "v10_cell_removed"), ("NS10_CTL_DROPHEAD", "memory#196", "v10_head_pruned")):
+    for key, val, tag in (("NS10_CTL_DROPCELL", cell, "v10_imm_cell_removed"), ("NS10_CTL_DROPHEAD", "memory#196", "v10_li_head_pruned")):
         caught, used = False, []
         os.environ[key] = val
         try:
