@@ -98,13 +98,15 @@ class FusedRunner(CompactRunner):
             cur.append((li, d))
         if cur:
             sruns.append(cur)
-        self._srun_first, self._sfused = {}, set()
+        self._srun_first, self._sfused, self._srun_of = {}, set(), {}
         for r in sruns:
             desc = torch.as_tensor(np.stack([d for _, d in r]), device=dev)
             logs = [self.L[li]["parts"][0][0]["all"]["out4"]["logA"] for li, _ in r]
             logs = [t for t in logs if t.numel()]
             self._srun_first[r[0][0]] = (desc, torch.cat(logs) if logs else None)
             self._sfused.update(li for li, _ in r)
+            for li, _ in r:
+                self._srun_of[li] = r[0][0]
         self.stats.update(fused_step_ffn=len(self._sfused), fused_step_runs=len(sruns))
         # all-row flag heads with a constant query: lookup + output map + residual add in one kernel
         nf = 0
@@ -122,11 +124,21 @@ class FusedRunner(CompactRunner):
                 hd["odesc5"] = od
                 nf += 1
         self.stats.update(fused_heads=nf)
+        # straight-line kernels for the fused runs (gen5.py); NS5_NOGEN=1: the descriptor kernels
+        self._gen = None
+        if os.environ.get("NS5_NOGEN") != "1" and (self._run_first or self._srun_first):
+            from . import gen5
+            mod, table = gen5.build(self)
+            self._gen = (mod, {(k, li0): i for i, (k, li0, _) in enumerate(table)})
+        self.stats.update(generated=self._gen is not None)
         U = self.U4
         assert int(self.out_ids.max()) < 2 ** 15
         self._U5 = (U.lane.contiguous(), U.w.contiguous(), None if U.b is None else U.b.contiguous())
         self._viol = None
         self._hl = {}
+        e0 = torch.zeros(0, dtype=torch.int64, device=dev)
+        self._ordall_e = e0
+        self._noQg = dict(idx=e0, home=e0.to(torch.uint8))
         # content caches with the capped rule (the Doom memory cache): two-level entries (lsm.py)
         from .lsm import LSMCache
         nl = 0
@@ -176,26 +188,36 @@ class FusedRunner(CompactRunner):
                          1 if li > self._step_ready else 0, Cbits], dtype=np.int64)
 
     def _head_desc(self, hd):
-        """(odesc row, constant query) of an all-row flag head v5 evaluates in one kernel, or None"""
+        """(odesc row, constant query) of a flag head with a constant query that v5 evaluates in one
+        kernel (all-row heads: every row; step heads: the step rows), or None"""
         c = hd["cache"]
-        if hd["step"] or not hd["own"] or c.cam or hd["qconst"] is None or not self.group_flag:
+        if not hd["own"] or c.cam or not self.group_flag or (not hd["step"] and hd["qconst"] is None):
             return None
         Q, O = hd["Q4"], hd["O"]
         if Q.P != 1 or Q.b is None or bool((Q.w != 0).any()) or O.b is not None:
             return None
-        if hd["out4"]["outlA"] is None or c.V.shape[1] > 64:
+        if (not hd["step"] and hd["out4"]["outlA"] is None) or c.V.shape[1] > 64:
             return None
         ql = Q.lane[:, 0]
         if not bool((ql == ql[0]).all()):
             return None
+        enc = lambda home, idx: ((home.to(torch.int64) << 40) | idx).contiguous()
+        if hd["step"]:
+            # the query's input is v4's gather (Qg) at the step rows: lane l of it lives at Qg's home/idx
+            l = int(ql[0])
+            qaddr = int(enc(hd["Qg"]["home"][l:l + 1], hd["Qg"]["idx"][l:l + 1])[0])
+            oaddr = enc(hd["out4"]["home"], hd["out4"]["idx"])
+        else:
+            qaddr = int(ql[0])
+            oaddr = hd["out4"]["outlA"].contiguous()
         b = Q.b
         if bool(((b == 0) & torch.signbit(b)).any()):
             return None                          # a -0 bias: v2's q = 0*x + b would depend on x's sign
         # v2's query on a row with a finite X[qlane]: fl(fl(0*x) + b) == b (and +0 for b == +0)
         qc = torch.where(b == 0, torch.zeros_like(b), b).contiguous()
-        ts = [O.lane.contiguous(), O.w.contiguous(), hd["out4"]["outlA"].contiguous()]
+        ts = [O.lane.contiguous(), O.w.contiguous(), oaddr]
         self._keep.extend(ts + [qc])
-        od = np.array([ts[0].data_ptr(), ts[1].data_ptr(), int(O.out), int(O.P), ts[2].data_ptr(), int(ql[0])],
+        od = np.array([ts[0].data_ptr(), ts[1].data_ptr(), int(O.out), int(O.P), ts[2].data_ptr(), qaddr],
                       dtype=np.int64)
         return od, qc
 
@@ -210,17 +232,21 @@ class FusedRunner(CompactRunner):
             return super()._attn(L, X, pos, pend)
         self._fusedL = []
         fh = [hd for hd in L["heads"] if "odesc5" in hd]
-        saved = [hd["Q4"] for hd in fh]
+        saved = [(hd["Q4"], hd.get("Qg")) for hd in fh]
         for hd in fh:
             hd["Q4"] = _no_query                 # (the kernel uses the constant query; v4's q is not formed)
+            if hd["step"]:
+                hd["Qg"] = self._noQg
         try:
             super()._attn(L, X, pos, pend)
         finally:
-            for hd, q in zip(fh, saved):
+            for hd, (q, qg) in zip(fh, saved):
                 hd["Q4"] = q
+                if hd["step"]:
+                    hd["Qg"] = qg
         groups = {}
         for c, hd, ps, ks, vs in self._fusedL:
-            gk = (c.K.shape[1], c.V.shape[1], hd["rho"], c.window, c.dcap)
+            gk = (c.K.shape[1], c.V.shape[1], hd["rho"], c.window, c.dcap, hd["step"])
             groups.setdefault(gk, []).append((c, hd, ps, ks, vs))
         self._fusedL = None
         for gk, specs in groups.items():
@@ -256,11 +282,22 @@ class FusedRunner(CompactRunner):
         qc = torch.stack([hd["odesc5"][1] for _, hd, _, _, _ in specs]).contiguous()
         od = self._h2d(np.stack([hd["odesc5"][0] for _, hd, _, _, _ in specs]))
         c0, hd0 = specs[0][0], specs[0][1]
-        ext5().lookup_rows_add(spos, sK, sV, se[0].contiguous(), se[1].contiguous(), qc, pos, kref, dmax,
-                               float(hd0["rho"]), int(c0.dcap or 0), self.Udev, od, X, self._fail)
+        if hd0["step"]:
+            stepm, st, nst = self._step_rows(X)
+            if nst == 0:
+                return
+            rows, Xs = st, self.Xs
+        else:
+            rows, Xs = None, X[:0]
+        ext5().lookup_rows_add(spos, sK, sV, se[0].contiguous(), se[1].contiguous(), qc, pos, rows, kref, dmax,
+                               float(hd0["rho"]), int(c0.dcap or 0), self.Udev, od, X, Xs, self._fail)
         if self._xlog is not None and X is self._xbuf:
             for _, hd, _, _, _ in specs:
-                self._xlog.append((hd["out4"]["outlA"], None))
+                if hd0["step"]:
+                    if hd["out4"]["logA"].numel():
+                        self._xlog.append((hd["out4"]["logA"], rows))
+                else:
+                    self._xlog.append((hd["out4"]["outlA"], None))
 
     def _step_desc(self, li, L):
         """the descriptor row of sublayer li's step-row part (k_ffn_run_step), or None"""
@@ -304,7 +341,7 @@ class FusedRunner(CompactRunner):
                 run = self._run_first.get(li)
                 if run is not None:
                     desc, outl, lis = run
-                    ext5().ffn_run(X, desc, int(self.step_idx4), self._viol)
+                    self._run_ns(li, X, desc)
                     if self._xlog is not None and X is self._xbuf:
                         self._xlog.append((outl, None))
             srun = self._srun_first.get(li)
@@ -312,7 +349,10 @@ class FusedRunner(CompactRunner):
                 stepm, st, nst = self._step_rows(X)
                 if nst:
                     desc, logA = srun
-                    ext5().ffn_run_step(X, self.Xs, st, desc)
+                    if self._gen is not None:
+                        self._gen[0].run(self._gen[1][("st", li)], X, self.Xs, st, self._viol)
+                    else:
+                        ext5().ffn_run_step(X, self.Xs, st, desc)
                     if logA is not None and self._xlog is not None and X is self._xbuf:
                         self._xlog.append((logA, st))
             return
@@ -321,7 +361,7 @@ class FusedRunner(CompactRunner):
         run = self._run_first.get(li)
         if run is not None:
             desc, outl, lis = run
-            ext5().ffn_run(X, desc, int(self.step_idx4), self._viol)
+            self._run_ns(li, X, desc)
             if self._xlog is not None and X is self._xbuf:
                 self._xlog.append((outl, None))
         g = L["parts"][0][0]["all"]
@@ -352,6 +392,12 @@ class FusedRunner(CompactRunner):
             h[i] = torch.exp(-m) / (torch.exp(-m) + torch.exp(lg - m.unsqueeze(0)).sum(dim=0))
         out = g["Wo"](h)
         self._add(X, g["out4"], st, self._ordall, out)
+
+    def _run_ns(self, li, X, desc):
+        if self._gen is not None:
+            self._gen[0].run(self._gen[1][("ns", li)], X, X[:0], self._ordall_e, self._viol)
+        else:
+            ext5().ffn_run(X, desc, int(self.step_idx4), self._viol)
 
     # ------------------------------------------------------------------ embedding
     _pin = None

@@ -400,16 +400,19 @@ template <typename T>
 __global__ void k_lookup_rows_add(const int64_t* __restrict__ spos, const T* __restrict__ K, const T* __restrict__ V,
                                   const int64_t* __restrict__ gs, const int64_t* __restrict__ ge,
                                   const T* __restrict__ qc, const int64_t* __restrict__ pos, int64_t N, int G,
+                                  const int64_t* __restrict__ rows, int64_t nr,
                                   const T* __restrict__ kref, const T* __restrict__ dmax,
                                   int dk, int dv, T rho, int64_t cap, T U,
-                                  const int64_t* __restrict__ odesc, T* __restrict__ X, int32_t* __restrict__ fail) {
+                                  const int64_t* __restrict__ odesc, T* __restrict__ X, T* __restrict__ Xs, int64_t Ns,
+                                  int32_t* __restrict__ fail) {
     int64_t t = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;
-    if (t >= N * (int64_t)G) return;
-    int g = (int)(t / N);
-    int64_t i = t - (int64_t)g * N;
+    if (t >= nr * (int64_t)G) return;
+    int g = (int)(t / nr);
+    int64_t jj = t - (int64_t)g * nr;
+    int64_t i = rows ? rows[jj] : jj;                      // the query row (residual column)
     const int64_t* od = odesc + g * NODESC;
     const T* qi = qc + (int64_t)g * dk;
-    T qx = X[od[5] * N + i];
+    T qx = *xaddr<T>(X, N, Xs, Ns, od[5], i, jj);
     if (!isfinite((double)qx)) { atomicOr(fail, 1); return; }
     int64_t a = gs[g], b = ge[g], ri = pos[i];
     int64_t L = a, R = b;
@@ -450,40 +453,46 @@ __global__ void k_lookup_rows_add(const int64_t* __restrict__ spos, const T* __r
     const int64_t* olane = (const int64_t*)od[0];
     const T* ow = (const T*)od[1];
     int OUT = (int)od[2], P = (int)od[3];
-    const int64_t* outl = (const int64_t*)od[4];
+    const int64_t* oaddr = (const int64_t*)od[4];
     for (int k = 0; k < OUT; k++) {
         const int64_t* lk = olane + (int64_t)k * P;
         const T* wk = ow + (int64_t)k * P;
         T acc = wk[0] * o[lk[0]];
         for (int p = 1; p < P; p++) acc = acc + wk[p] * o[lk[p]];
-        T* xp = X + outl[k] * N + i;
+        T* xp = xaddr<T>(X, N, Xs, Ns, oaddr[k], i, jj);
         *xp = *xp + acc;
     }
 }
 
+// rows: optional query rows (step heads: the step rows st; column jj of Xs); addresses encoded home << 40 | idx
 void lookup_rows_add(torch::Tensor spos, torch::Tensor K, torch::Tensor V, torch::Tensor gs, torch::Tensor ge,
-                     torch::Tensor qc, torch::Tensor pos, torch::Tensor kref, torch::Tensor dmax, double rho,
-                     int64_t cap, double U, torch::Tensor odesc, torch::Tensor X, torch::Tensor fail) {
+                     torch::Tensor qc, torch::Tensor pos, c10::optional<torch::Tensor> rows, torch::Tensor kref,
+                     torch::Tensor dmax, double rho, int64_t cap, double U, torch::Tensor odesc, torch::Tensor X,
+                     torch::Tensor Xs, torch::Tensor fail) {
     const c10::cuda::CUDAGuard guard(X.device());
     int64_t N = X.size(1);
     int G = (int)gs.size(0);
     int dk = (int)K.size(1), dv = (int)V.size(1);
-    if (N == 0 || G == 0) return;
+    int64_t nr = rows.has_value() ? rows->size(0) : N;
+    if (nr == 0 || G == 0) return;
+    int64_t Ns = Xs.numel() ? Xs.size(1) : 0;
     TORCH_CHECK(dv <= MAXDV && pos.size(0) == N && qc.size(0) == G && qc.size(1) == dk && odesc.size(1) == NODESC);
+    TORCH_CHECK(!rows.has_value() || Ns == 0 || Ns == nr);
     TORCH_CHECK(K.is_contiguous() && V.is_contiguous() && qc.is_contiguous() && dmax.is_contiguous() && X.is_contiguous());
-    int64_t tot = N * (int64_t)G;
+    int64_t tot = nr * (int64_t)G;
     dim3 block(256), grid((unsigned)((tot + 255) / 256));
     auto st = at::cuda::getCurrentCUDAStream();
+    const int64_t* rp = rows.has_value() ? rows->data_ptr<int64_t>() : nullptr;
     if (X.scalar_type() == torch::kFloat64)
         k_lookup_rows_add<double><<<grid, block, 0, st>>>(spos.data_ptr<int64_t>(), K.data_ptr<double>(), V.data_ptr<double>(),
-            gs.data_ptr<int64_t>(), ge.data_ptr<int64_t>(), qc.data_ptr<double>(), pos.data_ptr<int64_t>(), N, G,
+            gs.data_ptr<int64_t>(), ge.data_ptr<int64_t>(), qc.data_ptr<double>(), pos.data_ptr<int64_t>(), N, G, rp, nr,
             kref.data_ptr<double>(), dmax.data_ptr<double>(), dk, dv, rho, cap, U, odesc.data_ptr<int64_t>(),
-            X.data_ptr<double>(), fail.data_ptr<int32_t>());
+            X.data_ptr<double>(), Xs.numel() ? Xs.data_ptr<double>() : nullptr, Ns, fail.data_ptr<int32_t>());
     else
         k_lookup_rows_add<float><<<grid, block, 0, st>>>(spos.data_ptr<int64_t>(), K.data_ptr<float>(), V.data_ptr<float>(),
-            gs.data_ptr<int64_t>(), ge.data_ptr<int64_t>(), qc.data_ptr<float>(), pos.data_ptr<int64_t>(), N, G,
+            gs.data_ptr<int64_t>(), ge.data_ptr<int64_t>(), qc.data_ptr<float>(), pos.data_ptr<int64_t>(), N, G, rp, nr,
             kref.data_ptr<float>(), dmax.data_ptr<float>(), dk, dv, (float)rho, cap, (float)U, odesc.data_ptr<int64_t>(),
-            X.data_ptr<float>(), fail.data_ptr<int32_t>());
+            X.data_ptr<float>(), Xs.numel() ? Xs.data_ptr<float>() : nullptr, Ns, fail.data_ptr<int32_t>());
 }
 
 // ---------------------------------------------------------------------------------------------
