@@ -1409,6 +1409,15 @@ walk_7 600 frames, contended, final binaries (`contended_walk7/tp9`):
 - **C0–C7:** the expanders, 84–88 % busy. They are the recording draft that writes 16 bytes of proposals per
   step.
 
+**Composes with the fewer-steps image (DOOM_STEPS_OPT.md, merged in parallel; not canonical).**
+- Image: `lean_hot2_o2.c4img` `dd7124e4`: the base-ISA bytecode optimizer plus hot-loop rewrites. It runs
+  unchanged on this pipeline (compact + planar + C-string settings, `--opt` + PGO mirror).
+- 26/26 scripted frames == native; 5.58M steps per scripted frame, 4.62M on walk_7.
+- walk_7 600 frames, 600/600 == refvm: **197.7 / 196.6 fps**, against 171.8 / 173.5 for the lean image in the
+  same session (`contended_walk7/tp10`).
+- Bound: the fast pass (99 % busy) and the orchestrator (92 %); the verifiers were at 75 %.
+- Rerun: `scripts/cfg/v7_hot_c1p.sh`. The other gates of §20.5 were not repeated for this image.
+
 ### 20.5 Gates (final code unless stated)
 
 | gate | result | file |
