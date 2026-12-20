@@ -386,8 +386,18 @@ overhead (JSR, ENT, LEV, ADJ) is 4 of the 47 steps, ~9K steps per frame.
   against 64 special b, both argument orders, plus 2·10^9 random pairs (half with b shifted to small
   magnitudes): **2,083,886,080 cases, 0 mismatches**. Negative control (the low partial product dropped):
   1,936,857,841 mismatches.
-* Z3 (`fmul_z3.py`, all 2^64 (a, b), 32-bit bit-vectors, once with an arithmetic and once with a logical `>>`):
-  RESULT_FMUL_Z3.
+* Z3 (`fmul_z3.py`, 32-bit bit-vectors, all 2^64 (a, b), once with an arithmetic and once with a logical `>>`):
+  **PROVEN** (`results/fmul_z3.txt`), by three lemmas:
+  * L1: `b == ((b >> 16) << 16) + (b & 65535)` for every b;
+  * L3: `(x << 16) == x * 65536` for every x;
+  * L2: with ah, al, bh, bl, t free, `(ah*bh)*65536 + ah*bl + bh*al + t == ah*(bh*65536 + bl) + bh*al + t`
+    (a ring identity mod 2^32; Z3's sum-of-monomials simplification reduces the negated goal to False; the
+    same tactic on a wrong L2 with `ah*bl` dropped does not close it);
+  * so new(a, b) = ah·b + bh·al + t = (L1, L3) ah·(bh·65536 + bl) + bh·al + t = (L2, L3) old(a, b), with
+    t = `((al*bl) >> 16) & 65535` the same term on both sides.
+
+  The direct single query `old(a, b) != new(a, b)` (multiplier equivalence) did not finish in ~35 min of Z3 and
+  was stopped.
 
 ### 8.4 Visplanes, seg loop, and what the compiler-level items measured
 
