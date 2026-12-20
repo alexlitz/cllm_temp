@@ -24,15 +24,72 @@ import numpy as np
 import torch
 
 from . import codec as C
+from . import doom_frames as D
 from .doom_gpu import Verifier
 from .e1m1_gpu import host_frames
 
 F = C.FRAME
+M32 = 0xFFFFFFFF
+
+
+def host_frames_fast(host, toks):
+    """e1m1_gpu.host_frames with the memory writes vectorised (numpy): every store frame's bytes
+    (one for SC, four for the word stores, addresses wrapping mod 2^32 as Mem.wb/ww) are expanded
+    to (address, byte) in stream order, the LAST write of every address is kept, and the pages are
+    written in place -- the same final memory as applying the writes one by one.  Same stdout
+    bytes, request and prev_pc as host_frames."""
+    buf = np.concatenate([np.asarray(host.frame, np.int64), toks]) if host.frame else np.asarray(toks, np.int64)
+    k = len(buf) // F
+    fr = buf[:k * F].reshape(k, F)
+    host.frame = buf[k * F:].tolist()
+    if k == 0:
+        return None
+    w = lambda o: fr[:, o] | (fr[:, o + 1] << 8) | (fr[:, o + 2] << 16) | (fr[:, o + 3] << 24)
+    pcs = w(1)
+    prev = np.concatenate([[host.prev_pc], pcs[:-1]])
+    ops = getattr(host, "_ops", None)
+    if ops is None:
+        ops = host._ops = np.asarray([c.op for c in host.code], np.int64)
+    mst = np.nonzero(fr[:, 25] == C.L_MST)[0]
+    if len(mst):
+        a = w(26)[mst] & M32
+        v = w(30)[mst]
+        sc = ops[prev[mst]] == D.SC
+        nb = np.where(sc, 1, 4)
+        idx = np.repeat(np.arange(len(mst)), nb)
+        j = np.arange(len(idx)) - np.repeat(np.cumsum(nb) - nb, nb)
+        addr = (a[idx] + j) & M32
+        byte = (v[idx] >> (8 * j)) & 255
+        # last write per address: stable sort by address, keep each run's final element
+        o = np.argsort(addr, kind="stable")
+        addr, byte = addr[o], byte[o]
+        last = np.ones(len(addr), bool)
+        last[:-1] = addr[1:] != addr[:-1]
+        addr, byte = addr[last], byte[last].astype(np.uint8)
+        pg = addr >> 16
+        cut = np.nonzero(np.diff(pg))[0] + 1
+        for s0, s1 in zip(np.concatenate([[0], cut]), np.concatenate([cut, [len(pg)]])):
+            key = int(pg[s0])
+            p = host.mem.pages.get(key)
+            if p is None:
+                p = host.mem.pages[key] = bytearray(65536)
+            np.frombuffer(p, np.uint8)[addr[s0:s1] & 0xFFFF] = byte[s0:s1]
+    th = np.nonzero(fr[:, 25] == C.L_THEND)[0]
+    if len(th):
+        host.stdout.extend(bytes(fr[th, 26].astype(np.uint8).tolist()))
+    req = None
+    if fr[-1, 34] == C.L_TOOL:
+        op = host.code[int(prev[-1])].op
+        imm = host.code[int(prev[-1])].imm
+        req = ("req", op, imm, int(w(11)[-1]))
+    host.prev_pc = int(pcs[-1])
+    return req
 
 
 class PipelinedVerifier(Verifier):
     depth = 3                                   # drafts produced ahead
     tamper_draft = None                         # (negative control) stream index of a flipped draft token
+    host_frames = staticmethod(host_frames_fast)
 
     def run(self, chunk, max_tokens=None, frames=None, ckpt_every=1200.0, log_every=60.0, stop_at=None):
         """stop_at: stop exactly when this many tokens are accepted (chunks are shortened to end there)"""
@@ -95,9 +152,9 @@ class PipelinedVerifier(Verifier):
                     self._hash(new)
                     S["tail"] = (list(S.get("tail", [])) + [int(x) for x in new[-F:]])[-F:]
                     if kind == "halt":
-                        host_frames(host, new[:-1])
+                        self.host_frames(host, new[:-1])
                     else:
-                        req = host_frames(host, new)
+                        req = self.host_frames(host, new)
                         assert (req is not None) == (kind == "req"), "request framing differs from the draft's"
                         if req is not None:
                             self._req = req
