@@ -1880,7 +1880,7 @@ cannot be reused as is: it runs the `doom_rt` translation with DoomIO, unsigned 
 | piece | where | what it does | trusted? |
 |---|---|---|---|
 | **fast pass** | `gen_fastpass.gen` → C (one function per 4,000 instructions, labels at the 15,502 block leaders of `e8d9b910`), driven by `fastdraft.c fd_run` | the program compiled block by block with `frref.c`'s semantics (flat 2^32-byte memory, the frame-protocol guard below the stubs, signed DIV/MOD, shift ≥ 32 an error); step budget per block; stack-top forwarding inside a block; every memory write appends one 8-byte store-log entry; no per-step output. Requests, EXIT, PUTCHAR, an error, a wrapping word access: the block exits before that step and `frref.c`'s switch (`gstep`, the same code) takes it | no |
-| **rounds** | `fd_run` / `fd_req_done` | a round = start registers + its store-log range; closed every `NS_FD_ROUND` steps (32,768 measured best), at every request (the tool's delivered bytes are logged as the aligned words that cover them) and at the end of a verify chunk (rounds never straddle chunks) | no |
+| **rounds** | `fd_run` / `fd_req_done` | a round = start registers + its store-log range; closed every `NS_FD_ROUND` steps (default 16,384, used in the GPU runs; 32,768 in the §4 benches), at every request (the tool's delivered bytes are logged as the aligned words that cover them) and at the end of a verify chunk (rounds never straddle chunks) | no |
 | **requests** | `fastdraft.FastDraft.request` | the same tool objects (`E1M1Tool`) on the fast pass's memory; PRTF through `fd_printf` (native, `doom_frames.printf`'s logic for the conversions it handles exactly, else the python one); per frame ~17 requests, 0.33 ns per step in all (was ~8 ns per step with the python printf + python argument reads, `req_prof.py`) | no |
 | **expanders** | `fastdraft.c worker_main`, `NS_FD_WORKERS` threads | each keeps its own copy of the memory (5.9 MB for this image); round r is expanded by worker r mod W, which re-runs it from its start registers and writes its per-step output; every other worker replays r's store log. Re-running uses a second generated function set, the **recording mirror** (`gen_fastpass.gen_rec`): the same blocks, one 32-byte record written per step | no |
 | **chunk policy** | `fastdraft._child_fast` | `draft_proc.DraftProc`'s chunks exactly (chunk size, a stop at every non-deferrable request, ≤ 64 deferred PRTF requests per chunk, the same events and deferred requests), so the GPU work is unchanged: `inputs_sha256` and `bounds_sha256` of the drafted chunks equal round 6's | no |
@@ -1890,6 +1890,14 @@ cannot be reused as is: it runs the `doom_rt` translation with DoomIO, unsigned 
 | **host decode** | `fast_verify4.host_records` (`fd_dec_apply2`) | the accepted step's memory writes applied to the host's memory **from the records** (the same rule as `hostdec.c`: the previous row's opcode decides SC's byte store), one pass through a persistent page table; PUTCHAR bytes; the request's (op, imm, sp); `NS_FD_HOSTDEC=tokens` keeps round 6's token decode (full-decode mode) | yes (host) |
 | **host tool** | `fast_verify4.HostPrintf` | the host answers every request itself from its own memory (as loop v3); PRTF through `fd_printf_pg` on the host's pages (`NS_FD_PRINTF_CHECK=1`: every call also formatted by `doom_frames.printf` and compared) | yes (host) |
 | **stream hash** | `fast_verify4.hash_records` | the same chained sha256 over the same 2·HBLOCK-byte blocks of the token stream; each block expanded from the records into a thread's cache-sized buffer and hashed there (`NS_HASH_THREADS` threads) | bookkeeping |
+
+**Interface for evaluator v10** (kept narrow so v9 uses it now): (i) `FastDraftProc(stream, cfg, nslot, tool_args,
+dev, mode="records").get()` → `(n, t, recs, info, ev, dreqs, slot)`: `recs` a (nrec, 8) uint32 view of a page-locked
+slot (`cudaHostRegisterPortable`), `info = {prev, nrec, halted, tail}`, `ev` / `dreqs` as DraftProc's; `release(slot)`
+after the chunk is checked. (ii) `fdx.expand(rec_int32_dev, out_int16_dev, off, ids)` writes the 35 tokens per record at
+`out[off:]` (one kernel, any stream); the evaluator gets a token tensor it can feed directly (`_upload_tokens` passes a
+device int16 tensor through). (iii) `fdx.mismatch(pred, exp, out)` — the first differing index, for a device-side
+compare; a per-step megakernel can instead read the records directly (`codec.py` layout = `rec_tokens`).
 
 **What remains checked, and why the reported frames come from accepted tokens.** The network is fed `D[0:t+1]` and
 every one of its predictions is compared with `D[1:t+2]` on the device; a difference fails the run at that stream
