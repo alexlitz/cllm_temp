@@ -115,8 +115,11 @@ def main():
         torch.cuda.synchronize(G.dev)
         dt = time.time() - t0
         r = dict(ev=a.ev, kind=a.kind, rep=rep, tokens=ntok, s=round(dt, 3), tok_s=round(ntok / dt), bad=bad,
-                 stats={k: v for k, v in G.stats.items() if isinstance(v, int)},
+                 stats={k: (round(v, 3) if isinstance(v, float) else v) for k, v in G.stats.items()
+                        if isinstance(v, (int, float))},
                  peak_gib=round(torch.cuda.max_memory_allocated(G.dev) / 2 ** 30, 2))
+        if a.devs:
+            r["b_stats"] = {k: (round(v, 3) if isinstance(v, float) else v) for k, v in G.worker_stats()[0].items()}
         if a.prof:
             r["prof"] = {k: round(v, 3) for k, v in sorted(G.prof.items(), key=lambda kv: -kv[1])}
             G.prof = {}

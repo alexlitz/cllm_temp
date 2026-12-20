@@ -231,29 +231,100 @@ class FastRunner(UnboundedRunner):
                                         Wg=remap(g["Wg"]) if g["Wg"] is not None else None,
                                         sinks=[(i, remap(Ks)) for i, Ks in g["sinks"]])
 
-    # ------------------------------------------------------------------ support rows
+    # ------------------------------------------------------------------ attention sublayer
+    export_batch = None     # two-GPU: f(li, {owner: (pos, K, V)}) -- this sublayer's own support entries
+    imp_batch = None        # two-GPU: f(li) -> {owner: (pos, K, V)} of the earlier rows (other GPU)
+
     def _attn(self, L, X, pos, pend):
-        """v2's attention sublayer; the support rows of all own heads come from one stacked flag
-        map and one nonzero (one host sync instead of one per head).  The flag values are the same
-        sums (padding terms are exact zeros; only the sign of a zero flag could differ, and a zero
-        flag is 'not support' either way)."""
+        """gpu_frames2's attention sublayer, reorganised: (1) the support rows of all own heads from
+        one stacked flag map and one nonzero; (2) every own head's K/V on its support rows -- all of
+        them before any lookup (they read only the residual at the sublayer's input, which no head
+        changes until the adds at the end), so a two-GPU split sends one message per sublayer;
+        (3) the lookups and the adds exactly as v2.  The flag sums are v2's (padding terms are exact
+        zeros; only the sign of a zero flag could differ, and a zero flag is 'not support' either way)."""
+        if self.export is not None or self.imp is not None:
+            return super()._attn(L, X, pos, pend)            # the per-head protocol (TwoGpuRunner)
+        heads = L["heads"]
         sf = self._stackF.get(id(L))
-        self._sup = {}
+        sups = {}
         if sf is not None:
             st, hs = sf
-            fl = st(X)                                       # (heads, N)
-            nz = torch.nonzero(fl != 0)                      # sorted by (head, row)
+            fl = st(X)
+            nz = torch.nonzero(fl != 0)
             cnt = torch.bincount(nz[:, 0], minlength=len(hs)).tolist()
             for hd, f, rows in zip(hs, fl, torch.split(nz[:, 1], cnt)):
-                self._sup[id(hd)] = (f, rows)
-        try:
-            return super()._attn(L, X, pos, pend)
-        finally:
-            self._sup = {}
-
-    def _support(self, hd, X):
-        r = self._sup.get(id(hd))
-        return r if r is not None else super()._support(hd, X)
+                sups[id(hd)] = (f, rows)
+        own = {}
+        for hd in heads:
+            if not hd["own"]:
+                continue
+            f, sup = sups.get(id(hd)) or G2.GpuFrameRunner2._support(self, hd, X)
+            if self.check and sup.numel() and not bool((f[sup] == 1).all()):
+                raise AssertionError(f"{hd['h'].name}: support flag != 1")
+            own[hd["cache"].owner] = (pos[sup], hd["K"](X, sup).T.contiguous(), hd["V"](X, sup).T.contiguous())
+        if self.export_batch is not None:
+            self.export_batch(self._li, own)
+        if self.imp_batch is not None:
+            got = self.imp_batch(self._li)
+            own = {k: (torch.cat([got[k][0], t[0]]), torch.cat([got[k][1], t[1]]), torch.cat([got[k][2], t[2]]))
+                   for k, t in own.items()}
+        stepm = None
+        adds = []
+        todo = {}
+        for hd in heads:
+            c = hd["cache"]
+            if hd["own"]:
+                ps, ks, vs = own[c.owner]
+                pend[id(c)] = (c, ps, ks, vs)
+                c._chunk = (ps, ks, vs)
+            else:
+                ps, ks, vs = c._chunk
+                if self.check and self.imp_batch is None:
+                    fl1, sup = G2.GpuFrameRunner2._support(self, hd, X)
+                    if not (torch.equal(pos[sup], ps) and torch.equal(hd["K"](X, sup).T, ks)
+                            and torch.equal(hd["V"](X, sup).T, vs)):
+                        raise AssertionError(f"{hd['h'].name}: shared cache entry differs")
+            if c.n == 0 and ps.numel() == 0:
+                continue
+            if self.far_skip and hd["qconst"] is not None and ps.numel() == 0:
+                if self._far(c, hd, pos):
+                    self.stats["far_skips"] = self.stats.get("far_skips", 0) + 1
+                    continue
+            if hd["step"]:
+                if stepm is None:
+                    sel = self._sel
+                    stepm = sel[2] if (sel is not None and sel[0] is X) else \
+                        torch.nonzero(X[self.step_idx] != 0).squeeze(1)
+                qi = stepm
+                if qi.numel() == 0:
+                    continue
+                q = hd["Q"](X, qi).T
+                r = pos[qi]
+            else:
+                qi = None
+                q = hd["Q"](X).T
+                r = pos
+            if not c.cam and hd["own"] and self.group_flag:
+                gk = (c.K.shape[1], c.V.shape[1], hd["rho"], c.window, c.dcap, hd["step"])
+                todo.setdefault(gk, []).append((c, hd, q, r, ps, ks, vs, qi))
+                continue
+            out, ok = self._lookup(c, hd, q, r, ps, ks, vs)
+            if out is None:
+                continue
+            rows = (qi if qi is not None else torch.arange(X.shape[1], device=X.device))[ok]
+            adds.append((rows, hd, out))
+        for gk, specs in todo.items():
+            for (hd, rows, out) in self._lookup_multi(specs, X.shape[1]):
+                adds.append((rows, hd, out))
+        e = G2.ext()
+        for rows, hd, out in adds:
+            contrib = hd["O"](out.T.contiguous())
+            if e is not None:
+                e.addto(X, hd["outl"], None if rows.shape[0] == X.shape[1] else rows, contrib.contiguous())
+            elif rows.shape[0] == X.shape[1]:
+                X[hd["outl"]] += contrib
+            else:
+                X.index_put_((hd["outl"].unsqueeze(1), rows.unsqueeze(0)), contrib, accumulate=True)
 
     # ------------------------------------------------------------------ persistent residual
     def _embed(self, toks, pos):

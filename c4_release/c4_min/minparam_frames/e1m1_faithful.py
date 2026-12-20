@@ -123,13 +123,29 @@ def reference(frames=26, keys="script", img=FID_IMG, expect=FID_SHA, compact=Fal
                 stdout_hash_chain=tool.hash_hex)
 
 
+def seam_state(words, tool_state, n_input, last_frame, step):
+    """the VM state at a segment boundary, as digests: memory words (address, value) that differ
+    from the prefix (e1m1_lanes.memory_words), the I/O tool state, the input-row count, the last
+    frame's 35 tokens (registers and the step's output), and the reference step"""
+    h = hashlib.sha256()
+    for a, w in words:
+        h.update(struct.pack("<II", a & 0xFFFFFFFF, w & 0xFFFFFFFF))
+    return dict(step=int(step), n_words=len(words), words_sha256=h.hexdigest(),
+                tool_sha256=hashlib.sha256(pickle.dumps(tool_state, protocol=4)).hexdigest(),
+                n_input=int(n_input), last_frame=[int(t) for t in last_frame])
+
+
 # ------------------------------------------------------------------ GPU (seed frame-0 checkpoint, one long chunk)
 def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=15.0, keys="script",
         img=FID_IMG, expect=FID_SHA, compact=False, planar=False, want=None, ckpt_every=1200.0,
-        prefill_chunk=4096, max_tokens=None, evaluator=None, pipe=None, devs=None):
+        prefill_chunk=4096, max_tokens=None, evaluator=None, pipe=None, devs=None, stop_step=None,
+        prefix_cache=None):
     """evaluator: GPU evaluator ('v2' default, 'v3' = gpu_frames3); pipe: draft and host processing off the
     critical path (fast_verify.PipelinedVerifier); devs: two devices -> the two-GPU row split
-    (fast_verify2)"""
+    (fast_verify2); stop_step: stop exactly after the frame of this reference step and write the host's
+    state there (seam_out.json: the network-derived memory words, I/O state, input rows, last frame) --
+    a segment boundary of fast_segments.py; a seeded run writes the state it was seeded with
+    (seam_in.json); prefix_cache: CPU prefill of the program prefix saved / loaded (pickle)"""
     import os
     import torch
     from .batch_u import EvictBatchRunner
@@ -179,16 +195,32 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
     if not boot and not ck.exists():
         t0 = time.time()
         R = EvictBatchRunner(net)
-        head = lay["head"]
-        for i in range(0, len(head), prefill_chunk):
-            R.feed_many(head[i:i + prefill_chunk])
-            R.commit()
+        pc_key = (fpr, prog["translation_sha256"])
+        if prefix_cache and Path(prefix_cache).exists():
+            pst = pickle.load(open(prefix_cache, "rb"))
+            assert pst["key"] == pc_key, "prefix cache of another build / image"
+            R.load(pst["runner"])
+        else:
+            head = lay["head"]
+            for i in range(0, len(head), prefill_chunk):
+                R.feed_many(head[i:i + prefill_chunk])
+                R.commit()
+            if prefix_cache:
+                tmp = Path(prefix_cache).with_suffix(".tmp")
+                with open(tmp, "wb") as fh:
+                    pickle.dump(dict(key=pc_key, runner=R.state()), fh, protocol=pickle.HIGHEST_PROTOCOL)
+                os.replace(tmp, prefix_cache)
         prefill_s = round(time.time() - t0, 1)
         snap = D.Mem()
         snap.pages = fr.mem.pages                      # one copy (FlatMem.pages builds a dict per access)
         words = memory_words(type("S", (), {"mem": snap})(), prog)
         regs = dict(ax=fr.ax, sp=fr.sp, bp=fr.bp, stk=fr.mem.rw(fr.sp))
         last_pos = lay["seed_pos"] + 36 + F * (S0 - 1)
+        if os.environ.get("NS_TAMPER_SEED"):           # negative control: one wrong seeded memory word
+            a0, w0 = words[len(words) // 2]
+            words = list(words)
+            words[len(words) // 2] = (a0, w0 ^ 1)
+        seam_in = seam_state(words, fr.tool.state(), fr.n_input, list(f), S0)
         toks = []
         for a, wv in words:
             toks += frame_ids(0, mrow=(a, wv), **regs)
@@ -239,6 +271,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
         seed_info.update(seed_s=round(time.time() - t0, 1), start_step=S0, cache=G.cache_rows(),
                          by_role=cache_by_role(G), frames_before=len(host.tool.frames), n_input=fr.n_input)
         V.S["seed"] = seed_info
+        (out_dir / "seam_in.json").write_text(json.dumps(seam_in))
         V.log(dict(event="seeded", **seed_info))
     V.S.setdefault("start_step", S0)
     want = want or {}
@@ -246,7 +279,19 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
     def on_frame(r):
         r["equal"] = want.get(r["k"]) == r["sha256"] if want else None
     V.on_frame = on_frame
-    res = V.run(chunk, max_tokens=max_tokens, frames=frames, ckpt_every=ckpt_every)
+    if stop_step is not None:
+        assert pipe, "stop_step needs the pipelined verifier"
+        res = V.run(chunk, max_tokens=max_tokens, frames=None, ckpt_every=ckpt_every,
+                    stop_at=F * (stop_step - V.S["start_step"]))
+        if V.S["bad"] is None:
+            snap = D.Mem()
+            snap.pages = host.mem.pages
+            hw = memory_words(type("S", (), {"mem": snap})(), prog)
+            so = seam_state(hw, host.tool.state(), host.n_input, list(V.S.get("tail", [])),
+                            V.S["start_step"] + V.S["n_em"] // F)
+            (out_dir / "seam_out.json").write_text(json.dumps(so))
+    else:
+        res = V.run(chunk, max_tokens=max_tokens, frames=frames, ckpt_every=ckpt_every)
     frs = V.S["frames"]
     gaps = [b["wall_s"] - a["wall_s"] for a, b in zip(frs, frs[1:])]   # cumulative wall: valid across resumes
     tok_gaps = [b["tokens"] - a["tokens"] for a, b in zip(frs, frs[1:])]
@@ -267,7 +312,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["ref", "gpu"])
+    ap.add_argument("what", choices=["ref", "gpu", "prefix"])
     ap.add_argument("--frames", type=int, default=26)
     ap.add_argument("--keys", default="script")
     ap.add_argument("--img", default=str(FID_IMG))
@@ -288,6 +333,8 @@ def main():
     ap.add_argument("--ev", default=None, help="GPU evaluator: v2 (default) | v3")
     ap.add_argument("--pipe", action="store_true", help="draft + host processing off the critical path")
     ap.add_argument("--devs", default=None, help="two devices, e.g. cuda:0,cuda:1 (row split)")
+    ap.add_argument("--stop-step", type=int, default=None, help="segment end: stop after this reference step (seam_out.json)")
+    ap.add_argument("--prefix-cache", default=None, help="CPU prefill of the program prefix (pickle; made if missing)")
     a = ap.parse_args()
     expect = a.expect or None
     if a.want == "script26":
@@ -298,6 +345,23 @@ def main():
         want = {int(x.get("k", x.get("frame"))): x["sha256"] for x in fl}
     else:
         want = None
+    if a.what == "prefix":                       # only make the prefix cache (fast_segments.py)
+        from .batch_u import EvictBatchRunner
+        from .doom_run import build_net
+        prog = load_program(a.img, expect, a.compact)
+        spec, net = build_net(a.kind)
+        lay = D.prompt_layout(prog)
+        R = EvictBatchRunner(net)
+        for i in range(0, len(lay["head"]), 4096):
+            R.feed_many(lay["head"][i:i + 4096])
+            R.commit()
+        tmp = Path(a.prefix_cache).with_suffix(".tmp")
+        with open(tmp, "wb") as fh:
+            pickle.dump(dict(key=(spec.fingerprint(), prog["translation_sha256"]), runner=R.state()), fh,
+                        protocol=pickle.HIGHEST_PROTOCOL)
+        os.replace(tmp, a.prefix_cache)
+        print(json.dumps(dict(prefix_cache=a.prefix_cache, rows=R.n)))
+        return
     if a.what == "ref":
         if a.ckpt_dir:
             Path(a.ckpt_dir).mkdir(parents=True, exist_ok=True)
@@ -309,7 +373,7 @@ def main():
         raise SystemExit(0 if r["all_equal"] in (True, None) else 1)
     r = gpu(a.kind, a.ckpt, a.out, a.frames, a.chunk, a.dev, a.need_gib, a.keys, a.img, expect, a.compact,
             a.planar, want, max_tokens=a.max_tokens, evaluator=a.ev, pipe=a.pipe or None,
-            devs=a.devs.split(",") if a.devs else None)
+            devs=a.devs.split(",") if a.devs else None, stop_step=a.stop_step, prefix_cache=a.prefix_cache)
     raise SystemExit(0 if r["exact"] else 1)
 
 

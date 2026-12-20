@@ -34,7 +34,8 @@ class PipelinedVerifier(Verifier):
     depth = 3                                   # drafts produced ahead
     tamper_draft = None                         # (negative control) stream index of a flipped draft token
 
-    def run(self, chunk, max_tokens=None, frames=None, ckpt_every=1200.0, log_every=60.0):
+    def run(self, chunk, max_tokens=None, frames=None, ckpt_every=1200.0, log_every=60.0, stop_at=None):
+        """stop_at: stop exactly when this many tokens are accepted (chunks are shortened to end there)"""
         S, G, stream, host = self.S, self.G, self.stream, self.host
         t_seg = time.time()
         wall0, n0 = S["wall"], S["n_em"]
@@ -50,12 +51,16 @@ class PipelinedVerifier(Verifier):
             n = S["n_em"]
             try:
                 while not stop.is_set():
+                    ck = chunk if stop_at is None else min(chunk, stop_at - n)
+                    if ck <= 0:
+                        dq.put(None)
+                        return
                     with slock:
-                        full = np.array(stream(n, chunk), np.int64)
+                        full = np.array(stream(n, ck), np.int64)
                         td = self.tamper_draft            # negative control: one wrong draft token
                         if td is not None and n <= td < n + len(full):
                             full[td - n] = full[td - n] ^ 1
-                        m = min(len(full), chunk - 1)
+                        m = min(len(full), ck - 1)
                         st_ = np.nonzero(stopn[full[:m]])[0]
                         t = int(st_[0]) if len(st_) else m       # serial loop: d = draft[:t]
                         ev = {k: v for k, v in stream.events.items() if n <= k <= n + t}
@@ -88,6 +93,7 @@ class PipelinedVerifier(Verifier):
                 try:
                     nf = len(getattr(host.tool, "frames", ()))
                     self._hash(new)
+                    S["tail"] = (list(S.get("tail", [])) + [int(x) for x in new[-F:]])[-F:]
                     if kind == "halt":
                         host_frames(host, new[:-1])
                     else:
@@ -126,6 +132,8 @@ class PipelinedVerifier(Verifier):
                 item = dq.get()
                 if isinstance(item, BaseException):
                     raise item
+                if item is None:                        # stop_at reached
+                    break
                 n, d, exp, ev = item
                 assert n == S["n_em"], (n, S["n_em"])
                 S["ref_s"] += time.time() - tr
