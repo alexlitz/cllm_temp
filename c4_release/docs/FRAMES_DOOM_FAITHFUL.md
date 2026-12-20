@@ -1967,7 +1967,10 @@ native** (20/20 for two GPUs):
 | two GPUs, the same, four 5-frame segments (round 7's configuration; more per-segment warm-up) | 1.653 decode / 0.814 with start-up; per segment cuda:1 1.72–1.74, cuda:0 1.29–1.48 | | seams equal, accepted |
 | fp32 v10, recorded streams: steps-opt `dd7124e4` 1–10 / lean 1–10 / faithful script 1–25 | **1.324 / 0.950 / 0.541** (round 7: 1.090 / 0.758 / 0.425) | | `c86a3753…` / `05749b3d…` / `8c883187…` **equal** (10/10, 10/10, 25/25) |
 | fp64 / mixed (plan), `e8d9b910` 1–10, v10 runner = v9's path | 0.672 / 0.644 | | `e26b99eb…` equal |
-{{R8_HASH64}}
+| fp64 / mixed (plan), v10 runner = v9's path: steps-opt 1–10 / lean 1–10 / faithful 1–25 | fp64 0.452 / 0.324 / 0.165; mixed 0.426 / 0.298 / 0.158 (round 7: 0.463 / 0.329 / 0.166; 0.419 / 0.308 / 0.158) | | `c86a3753…` / `05749b3d…` / `8c883187…` **equal** on both builds |
+
+Doom-path control (v10 + native drafter): a wrong draft token at stream index 50,000,000 (`NS_TAMPER_DRAFT`) →
+**rejected** at that index (got 261, expected 260).
 
 All-in per VM step in the loop (fp32, `e8d9b910`, 3.63M steps per frame): v9 181 ns → **v10 157 ns**; GPU kernel time
 148 → 88 ns (without the bench's copy). 12% of the steps (the chunks that carry a request's input rows) still run v9's
