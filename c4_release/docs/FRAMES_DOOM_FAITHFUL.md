@@ -43,7 +43,7 @@ shared with another long run (L5b self-emulation) during every run below.
 | **faster network evaluation, round 3** (§3.14, 2026-12-20; evaluator v5: fused per-row kernels generated per build, exact certificate, two-level memory cache; no build change) | every residual lane == v2 on corpus88 + battery, 3 builds × cuda:0 and cuda:1 + forced safe retry (queue gates); script 1–25, lean 1–10 and steps-opt 1–10 stream hashes == recorded on all three builds; steps-opt image fp32 **0.208 verified fps on one GPU** (39.9M tok/s; v4 0.0865), fp64/mixed 0.116; **two GPUs by segments 0.345** (0.263 with start-up; v4 0.149 / 0.058); per-process start-up ~97 s → ~9 s (extension JIT 88 s → 0); ~170× (one GPU) / ~100× (two) from 35 fps |
 | **faster network evaluation, round 4** (§3.15, 2026-12-20; the fewer-steps image `e8d9b910` through v5, then evaluator v6 + verify loop v3: asynchronous prediction checks, request answers at the head of the next chunk, printf requests inside a chunk with a device visibility check, warp-split step kernels; no build change) | every residual lane == v2 on corpus88 + battery, 3 builds × cuda:0 and cuda:1 + forced safe retry (36/36 queue gates, controls caught); merged request chunks == serial feeds on the Doom stream (6/6 + 6/6 controls); script 1–25, lean 1–10 and steps-opt 1–10 stream hashes == recorded on all three builds; `e8d9b910` scripted 1–10 10/10 on all three builds (hash `e26b99eb…`); fp32 **0.563 verified fps on one GPU** (71.0M tok/s; v5 same session 0.283), **1.005 on two GPUs** (decode; 0.581 with start-up); walk_7 1–110 110/110 at 0.550 one GPU; fp64 0.227 / 0.413, mixed 0.229 / 0.351; ~62× (one GPU) / ~35× (two) from 35 fps (*derived*) |
 | **faster network evaluation, round 6** (§3.17, 2026-12-20; role-specialised rows: a static per-role proof on the real weights + evaluator v8 evaluating per class only the proven-needed cells; native-slot draft, native host decode; no build change) | per role class the needed cells / lanes / readers and the unembedding candidates **proven** on all three builds (queue `w8ns6-roles-*`, negative controls refuted); float32-exact lanes of fp64 / mixed proven (`w8ns6-f32lanes-*`); v8 gates **56/56** `w8ns6-*` (36 corpus + battery shards: 3 builds × both GPUs + forced safe retry, NaN-poisoned storage, controls caught; merged-chunk gates and controls); stream hashes `e26b99eb`, `f24ee2ee`, `c86a3753`, `05749b3d`, `8c883187` reproduced on every build; fp32 **1.286 verified fps one GPU** (same session v7 0.790), walk_7 1–110 **1.327 one GPU, 2.489 two GPUs**; fp64 0.576 / 0.985, mixed 0.566 / 0.948; ~27× (one GPU) / ~14× (two) from 35 fps (*derived*) |
-| *(2026-12-20, `wave8-doom-steps-opt3`)* **fewer steps per frame, round 3** (§3.18, DOOM_STEPS_OPT.md §9): image `ff751b71` | frame reference: 26/26 scripted == native (both translations), walk_7 / combat_7 1,100/1,100; **3.26M steps (114M tokens, *derived*) per scripted frame**, 1.12× fewer than `e8d9b910`; not run through the network; remaining room ~1.2× (*derived*) |
+| *(2026-12-20, `wave8-doom-steps-opt3`)* **fewer steps per frame, round 3** (§3.19, DOOM_STEPS_OPT.md §9): image `ff751b71` | frame reference: 26/26 scripted == native (both translations), walk_7 / combat_7 1,100/1,100; **3.26M steps (114M tokens, *derived*) per scripted frame**, 1.12× fewer than `e8d9b910`; not run through the network; remaining room ~1.2× (*derived*) |
 | *(2026-12-19, `wave8-doom-steps-opt`)* **fewer steps per frame, base ISA** (§4.1, DOOM_STEPS_OPT.md): lean + hot-loop rewrites + bytecode optimizer `dd7124e4` | 26/26 scripted == native, walk_7 and combat_7 1,100/1,100 each == refvm; **5.52M steps per frame** scripted (compact; faithful 10.33M, lean 7.85M), 8.36M full translation (faithful 15.03M); through the network (fp64, GPU): **frames 1–10 10/10 == native**, 1,920,849,525 tokens exact, 42.4–51.7 s per frame, **0.0216 verified fps** (lean re-run, same session: 56.0–57.8 s, 0.0176) |
 
 ## 1. Native frame reference (`frref.c`, `frref.py`)
@@ -1533,7 +1533,93 @@ $A/round6_final.sh one walk two ctl hashes       # every measurement of §3.17.6
 bash $A/freeze6.sh COMMIT; $PY $A/submit_gates6.py ~/c4_runs/wave8_netspeed6/frozen_COMMIT COMMIT   # queue gates
 ```
 
-### 3.18 The round-3 fewer-steps image `ff751b71` (2026-12-20; frame reference only)
+### 3.18 Program-specialised evaluation (partial evaluation on the static program): checked and rejected as not a win (2026-12-20)
+
+*[draft — AI-written, pending review]* Branch `wave8-progspec` (off `minflop-canonical` `8a03d4faa`). Tools and
+results only (`analysis/doom_progspec/`); **no evaluator was built**, and no build, weight, fingerprint, default or
+existing gate changed. fp32 `8b5d4fe1`, image `e8d9b910`, one GPU (cuda:1, `~/c4_runs/gpu_bench.lock` held).
+
+**The idea.** The Doom bytecode is fixed and sits in the prompt. At a step whose (checked) PC is p, the fetch head
+returns entry(p), the opcode one-hot and the immediate bytes are then fixed, and so is everything computed only from
+them. Per basic block, a generated kernel would fold those values, compute only the cells that depend on run-time
+data, and evaluate many instances of a block at once; memory reads would stay network attention over the KV cache.
+The question was whether this is a large speed-up. It is not. The evidence:
+
+**1. Block profile** (`block_profile.py`, native reference, scripted frames 1–10 from the frame-0 checkpoint;
+`results/block_profile_e10.json`). 36,276,388 steps; 15,271 static basic blocks, 2,077 executed; 27,904 PCs executed;
+27.3 steps per block entry. The steps are concentrated: **the top block alone covers 40.7%** of the steps (a 189-instruction
+straight-line block at 203084, 78,034 entries); the top 3 blocks cover 50%, top 38 cover 80%, 118 cover 90%, 618 cover 99%.
+Opcode mix: PSH 24.0%, LI 18.3%, IMM 14.3%, LEA 14.2%, ADD 9.7%, SI 3.5%, AND 2.5%, LC 2.5%, SHR 2.4%, … The next PC
+depends on code alone (no BZ / BNZ / LEV) on 97.3% of the steps. **Coverage is not the obstacle.**
+
+**2. What is a function of (code, PC) alone on a step row** (`static_split.py`, taint analysis on the real built
+spec; `results/static_split_fp32.json`). Sources: the class's fixed role / marker / embedding lanes; the program-entry
+gathers (`I*`, `IOP_*`, `IM_b*`, `PIN`, constant per program); `GPC_b*` (the gathered PC); the fetch head's outputs
+`OPC_*`, `IMM_b*` (functions of (code, PC) given that the fetch head is one-hot — the heads proof `fdoom-fp32-heads`).
+Every other head output (register, stack, memory-frame gathers, the 16 memory read heads, emission, HALT) is dynamic.
+Result: **of the 1,283 step cells only 21 read nothing but code / PC lanes** (4 dispatch, 4 half, 3 square, 3 norm_id,
+2 norm_q, 2 io_flag, 2 store_w, 1 store); 1,262 read register or memory lanes. Of 56 heads, the fetch head (1) is the only
+one whose result is foldable. The reason is structural: the network decodes the opcode by *gating data with the opcode
+one-hot* (a dispatch cell reads `OPC_k` and a register lane together), so fixing the opcode does not make cells constant;
+it makes the cells of the other opcodes provably zero. That saving is per-opcode pruning (round 7's per-opcode-class
+step kernels), not per-PC specialisation. Per-PC specialisation adds only (a) the fetch head, (b) the 21 code-only cells,
+(c) the immediates as constants inside affine reads that still have to be evaluated. Negative control: treating `GAX_b0`
+as PC-only turns 11 dynamic cells static (the analysis responds to its sources).
+
+**3. Measured ceiling** (`knockout_bench.py`, **timing only, predictions discarded**: v8 on 5 × 8.4M-row chunks with the
+work removed that specialisation could at most remove — every step FFN run (all 1,283 step cells, ALU included, so this
+over-states the saving) and the fetch sublayer; safe retry off; `results/knockout_fp32.jsonl`, warm repetitions, one
+session):
+
+| v8, fp32, cuda:1, GPU-only (bench with serial host compare) | ms per 8.4M-row chunk | tokens/s |
+|---|---|---|
+| unmodified (exact, 0 wrong predictions), before / after the knock-out runs | 83.3–85.7 / 89.1–92.2 | 91–101M |
+| step FFN runs removed (22.7M wrong predictions) | 77.1–80.3 | 105–109M |
+| step FFN runs and the fetch sublayer removed | 73.2–78.2 | 107–115M |
+
+The torch profile of the same chunk (`results/torchprof_v8_fp32.txt`, kernel time 41.7 ms per chunk, of it 4 ms the
+bench's prediction copy): step FFN runs 5.9 ms, role-class kernels 5.6, memory / flag lookups (`lookup_lsm`,
+`entry_dot`) 4.1, constant-query lookups 1.5, copies 5.8, other torch bookkeeping (the memory cache's sorts / scans,
+gathers, cats, fills) 18.8. **Removing everything specialisation could touch saves 7–11 ms of an 84–92 ms chunk:
+at most ~1.10–1.15× GPU-only**, before subtracting the ALU and memory-address cells that a specialised kernel still
+has to compute, and before round 7's per-opcode pruning takes its share of the same 5.9 ms. Store-to-load forwarding
+inside a block (item 3 of the brief) is bounded by the memory lookups' 4.1 ms; the forwarded entries would still have to be
+inserted, committed and evicted (the larger bookkeeping item), so it was not pursued.
+
+**4. Where the per-step cost is, and the floor** (fp32, measured; 240,000 steps per 8.4M-row chunk). 35 fps on
+`e8d9b910` is 127M steps/s, i.e. **~15.7 ns per step per GPU on two GPUs**, every component included. Measured now:
+in the verify loop 1.286 fps = 128.8M tokens/s = **~272 ns per step** (§3.17.6); GPU kernel time ~174 ns per step, of
+which step FFN ~24.5, the 34 non-step rows' role kernels ~23, attention lookups ~23, torch bookkeeping ~78 (mostly the
+caches' commit and eviction: sorts, scans, gathers, cats), copies ~24 (incl. the bench's own prediction copy); the
+drafter process 893M tokens/s = ~39 ns per step per process; the native host decode 535M tokens/s = ~65 ns per step per
+thread (§3.17.4). The non-step rows alone (~23 ns) and the cache bookkeeping alone (~78 ns) each exceed the whole
+15.7 ns budget, and program specialisation changes neither: the byte rows still have to
+establish their role and read the emission head (a folded byte value does not remove the class check), and memory
+reads must stay attention over the cache. **With this method 35 fps on two GPUs is not reachable**; the per-step floor
+is set by the memory cache (lookups + commit / eviction), then the 34 per-step token rows, then draft and host
+throughput — none of which depends on the program.
+
+**5. Soundness and labelling (for the record; nothing was shipped).** The idea is sound in principle — the fetch head
+is one-hot (`fdoom-fp32-heads`), so at a step whose PC is p its outputs are exactly entry(p)'s op one-hot and immediate
+bytes, a compile-time value; a kernel keyed on the PC bytes the network itself emitted (checked token by token against
+the draft), re-checking the network's own `OPC_*` lanes at run time and falling back to the general evaluator on any
+mismatch, would compute the same values. Such a kernel would be "the network's computation" only in the sense that
+constant folding preserves a function: the fetch attention over the prompt and the code-only cells would no longer be
+executed per step; their values would come from the weights and the code at compile time (by the heads proof plus
+same-order arithmetic), the register / memory cells and the memory attention at run time. Given (3), the label question
+is moot: the step change is not there, and a weaker check was not worth trading for ≤ 15%.
+
+**Rerun** (`PY=~/.pyenv/versions/3.12.6/bin/python3; P=analysis/doom_progspec`; seed directory as in §3.17 with
+`tokens_5x8400000.npy`):
+
+```
+$PY $P/block_profile.py --ckpt $S/refck_e/frame00_read.pkl --img ~/c4_runs/steps_opt/r2_e_o2.c4img --frames 10 --out x.json
+$PY $P/static_split.py --kind fp32 --negative --out y.json
+S=$S $P/bench.sh [--prof | --torchprof]                                   # v8 GPU-only, lock held
+flock ~/c4_runs/gpu_bench.lock $PY $P/knockout_bench.py --seed $S/seed_e_fp32 --skip none|stepffn|stepffn,fetch
+```
+
+### 3.19 The round-3 fewer-steps image `ff751b71` (2026-12-20; frame reference only)
 
 *[draft — AI-written, pending review]* Branch `wave8-doom-steps-opt3`, `DOOM_STEPS_OPT.md` §9. Image `ff751b71`:
 **3.26M steps per scripted frame** (compact; 114M tokens per frame, *derived* 35 × steps), 2.34M walk_7, 2.52M
