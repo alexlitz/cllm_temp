@@ -1,0 +1,12 @@
+{"skip": [], "rep": 1, "tokens": 42000000, "s": 0.416, "tok_s": 100850879, "ms_per_chunk": 83.29, "wrong_predictions": 0, "skipped": {"stepffn": 0, "fetch": 0}, "safe_retries": 0}
+{"skip": [], "rep": 2, "tokens": 42000000, "s": 0.428, "tok_s": 98020823, "ms_per_chunk": 85.7, "wrong_predictions": 0, "skipped": {"stepffn": 0, "fetch": 0}, "safe_retries": 0}
+{"skip": [], "rep": 3, "tokens": 42000000, "s": 0.425, "tok_s": 98936098, "ms_per_chunk": 84.9, "wrong_predictions": 0, "skipped": {"stepffn": 0, "fetch": 0}, "safe_retries": 0}
+{"skip": ["stepffn"], "rep": 1, "tokens": 42000000, "s": 0.392, "tok_s": 107157206, "ms_per_chunk": 78.39, "wrong_predictions": 22708017, "skipped": {"stepffn": 70, "fetch": 0}, "safe_retries": 0}
+{"skip": ["stepffn"], "rep": 2, "tokens": 42000000, "s": 0.402, "tok_s": 104600519, "ms_per_chunk": 80.31, "wrong_predictions": 22708017, "skipped": {"stepffn": 105, "fetch": 0}, "safe_retries": 0}
+{"skip": ["stepffn"], "rep": 3, "tokens": 42000000, "s": 0.386, "tok_s": 108894339, "ms_per_chunk": 77.14, "wrong_predictions": 22708017, "skipped": {"stepffn": 140, "fetch": 0}, "safe_retries": 0}
+{"skip": ["fetch", "stepffn"], "rep": 1, "tokens": 42000000, "s": 0.366, "tok_s": 114750156, "ms_per_chunk": 73.2, "wrong_predictions": 22708017, "skipped": {"stepffn": 70, "fetch": 10}, "safe_retries": 0}
+{"skip": ["fetch", "stepffn"], "rep": 2, "tokens": 42000000, "s": 0.381, "tok_s": 110186701, "ms_per_chunk": 76.23, "wrong_predictions": 22708017, "skipped": {"stepffn": 105, "fetch": 15}, "safe_retries": 0}
+{"skip": ["fetch", "stepffn"], "rep": 3, "tokens": 42000000, "s": 0.391, "tok_s": 107424076, "ms_per_chunk": 78.19, "wrong_predictions": 22708017, "skipped": {"stepffn": 140, "fetch": 20}, "safe_retries": 0}
+{"skip": [], "rep": 1, "tokens": 42000000, "s": 0.449, "tok_s": 93525236, "ms_per_chunk": 89.82, "wrong_predictions": 0, "skipped": {"stepffn": 0, "fetch": 0}, "safe_retries": 0}
+{"skip": [], "rep": 2, "tokens": 42000000, "s": 0.461, "tok_s": 91063723, "ms_per_chunk": 92.24, "wrong_predictions": 0, "skipped": {"stepffn": 0, "fetch": 0}, "safe_retries": 0}
+{"skip": [], "rep": 3, "tokens": 42000000, "s": 0.446, "tok_s": 94242929, "ms_per_chunk": 89.13, "wrong_predictions": 0, "skipped": {"stepffn": 0, "fetch": 0}, "safe_retries": 0}
