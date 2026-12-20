@@ -1,0 +1,26 @@
+span 63.9 ms, kernels 43.6 ms (930 kernel launches, 242 copies/memsets, 28 stream syncs), idle 20.3 ms in 1171 gaps
+   10.73 ms  <built-in method reduce of numpy.ufunc object at 0x75bffe703840>
+    2.26 ms  <built-in method zeros of type object at 0x75be92529b40>
+    0.60 ms  c4_min/minparam_frames/gpu_frames7.py(235): _commit7
+    0.52 ms  <built-in method nonzero of type object at 0x75be92529b40>
+    0.50 ms  c4_min/minparam_frames/lsm.py(204): commit
+    0.45 ms  c4_min/minparam_frames/gpu_frames8.py(92): _feed
+    0.42 ms  c4_min/minparam_frames/gpu_frames8.py(321): _attn
+    0.41 ms  <built-in method cat of type object at 0x75be92529b40>
+    0.36 ms  bench_chunks.py(136): main
+    0.36 ms  <built-in method argsort of type object at 0x75be92529b40>
+    0.28 ms  c4_min/minparam_frames/lsm.py(33): mixed_flags
+    0.25 ms  c4_min/minparam_frames/gpu_frames8.py(430): _attn6m
+    0.22 ms  c4_min/minparam_frames/lsm.py(58): evict_merge_v2
+    0.21 ms  c4_min/minparam_frames/lsm.py(105): __init__
+    0.18 ms  <built-in method pin_memory of Tensor object at 0x75bdb062c280>
+    0.17 ms  <built-in method as_tensor of type object at 0x75be92529b40>
+    0.14 ms  <built-in method to of Tensor object at 0x75bdb061fac0>
+    0.13 ms  <built-in method contiguous of Tensor object at 0x75bdb062c0f0>
+    0.13 ms  <built-in method repeat_interleave of type object at 0x75be92529b40>
+    0.12 ms  c4_min/minparam_frames/gpu_frames7.py(154): _rows_add
+    0.10 ms  c4_min/minparam_frames/lsm.py(182): materialize
+    0.10 ms  <built-in method splin of pybind11_builtins.pybind11_detail_function_r
+    0.10 ms  c4_min/minparam_frames/gpu_frames6.py(453): _feed_chunk6
+    0.10 ms  <built-in method cumsum of type object at 0x75be92529b40>
+    0.08 ms  <built-in method where of type object at 0x75be92529b40>

@@ -1,0 +1,21 @@
+{
+ "kind": "fp64",
+ "ev": "v8",
+ "seed": "/dev/shm/w8ns6/seed_e_fp64",
+ "k": 70000,
+ "requests": [
+  {
+   "index": 137640719,
+   "merge_violation": "visibility",
+   "input_rows": 4,
+   "stream_rows_after": 70000,
+   "last": 257,
+   "tamper_boundary": true,
+   "passed": false,
+   "pass": false
+  }
+ ],
+ "tamper": false,
+ "seconds": 8.3,
+ "pass": false
+}

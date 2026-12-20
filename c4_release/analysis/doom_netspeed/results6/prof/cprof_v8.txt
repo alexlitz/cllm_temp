@@ -1,0 +1,107 @@
+chunk wall 0.0658 s
+         4919 function calls (4918 primitive calls) in 0.066 seconds
+
+   Ordered by: internal time
+   List reduced from 211 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       14    0.021    0.002    0.021    0.002 {built-in method torch.nonzero}
+        4    0.007    0.002    0.007    0.002 {method 'tolist' of 'torch._C.TensorBase' objects}
+        2    0.006    0.003    0.006    0.003 {method 'reduce' of 'numpy.ufunc' objects}
+        1    0.004    0.004    0.004    0.004 {method 'cpu' of 'torch._C.TensorBase' objects}
+        1    0.003    0.003    0.010    0.010 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames6.py:418(_upload_tokens)
+        8    0.003    0.000    0.037    0.005 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames8.py:307(_attn)
+        1    0.002    0.002    0.003    0.003 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/lsm.py:58(evict_merge_v2)
+        8    0.001    0.000    0.025    0.003 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames8.py:404(_attn6m)
+       16    0.001    0.000    0.001    0.000 {built-in method torch.argsort}
+       63    0.001    0.000    0.001    0.000 {built-in method torch.cat}
+       73    0.001    0.000    0.001    0.000 {method 'to' of 'torch._C.TensorBase' objects}
+        1    0.001    0.001    0.002    0.002 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/lsm.py:182(materialize)
+       90    0.001    0.000    0.001    0.000 {built-in method torch.zeros}
+        1    0.001    0.001    0.006    0.006 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames7.py:235(_commit7)
+       36    0.001    0.000    0.001    0.000 {method 'any' of 'torch._C.TensorBase' objects}
+       17    0.000    0.000    0.005    0.000 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames5.py:756(_lookup_lsm)
+        3    0.000    0.000    0.001    0.000 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/lsm.py:27(_sort_hp)
+        2    0.000    0.000    0.005    0.003 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/lsm.py:204(commit)
+       43    0.000    0.000    0.000    0.000 {built-in method rv_splin_670c142affbc.splin}
+      326    0.000    0.000    0.000    0.000 {method 'contiguous' of 'torch._C.TensorBase' objects}
+        1    0.000    0.000    0.055    0.055 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames8.py:90(_feed)
+       29    0.000    0.000    0.000    0.000 {method 'pin_memory' of 'torch._C.TensorBase' objects}
+       68    0.000    0.000    0.000    0.000 {built-in method torch.empty}
+       14    0.000    0.000    0.000    0.000 {built-in method rv_ns7_7d52980dd1a5.entry_dot}
+       32    0.000    0.000    0.000    0.000 {built-in method torch.floor}
+        6    0.000    0.000    0.002    0.000 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames7.py:154(_rows_add)
+       33    0.000    0.000    0.000    0.000 {method 'copy_' of 'torch._C.TensorBase' objects}
+       19    0.000    0.000    0.000    0.000 {method 'index_select' of 'torch._C.TensorBase' objects}
+       33    0.000    0.000    0.000    0.000 {built-in method torch.maximum}
+       17    0.000    0.000    0.000    0.000 {built-in method rv_ns5_a477b98e9a1a.lookup_lsm}
+        2    0.000    0.000    0.000    0.000 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/lsm.py:33(mixed_flags)
+        3    0.000    0.000    0.004    0.001 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/lsm.py:105(__init__)
+        1    0.000    0.000    0.038    0.038 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames8.py:268(_feed_dense)
+        8    0.000    0.000    0.025    0.003 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames8.py:394(_attn7)
+       52    0.000    0.000    0.000    0.000 {method 'zero_' of 'torch._C.TensorBase' objects}
+       20    0.000    0.000    0.000    0.000 {built-in method rv_ns6_57377daf69e3.hash_cols}
+       80    0.000    0.000    0.000    0.000 <frozen os>:709(__getitem__)
+       17    0.000    0.000    0.000    0.000 {built-in method rv_ns3_705cc228f843.gather2}
+       41    0.000    0.000    0.000    0.000 {method 'reshape' of 'torch._C.TensorBase' objects}
+       17    0.000    0.000    0.000    0.000 {method 'bool' of 'torch._C.TensorBase' objects}
+        1    0.000    0.000    0.000    0.000 {built-in method torch._unique2}
+       29    0.000    0.000    0.001    0.000 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames4.py:358(_h2d)
+        4    0.000    0.000    0.001    0.000 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames8.py:249(_ld)
+       29    0.000    0.000    0.000    0.000 {built-in method torch.as_tensor}
+        1    0.000    0.000    0.000    0.000 {built-in method rv_ns8_ff8130a7c274.partition}
+
+
+         4919 function calls (4918 primitive calls) in 0.066 seconds
+
+   Ordered by: cumulative time
+   List reduced from 211 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.055    0.055 /home/alexlitz/.pyenv/versions/3.12.6/lib/python3.12/site-packages/torch/utils/_contextlib.py:120(decorate_context)
+        1    0.000    0.000    0.055    0.055 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames6.py:448(feed_chunk)
+        1    0.000    0.000    0.055    0.055 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames6.py:453(_feed_chunk6)
+        1    0.000    0.000    0.055    0.055 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames8.py:90(_feed)
+        1    0.000    0.000    0.038    0.038 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames8.py:268(_feed_dense)
+        8    0.003    0.000    0.037    0.005 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames8.py:307(_attn)
+        8    0.000    0.000    0.025    0.003 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames8.py:394(_attn7)
+        8    0.001    0.000    0.025    0.003 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames8.py:404(_attn6m)
+       14    0.021    0.002    0.021    0.002 {built-in method torch.nonzero}
+        1    0.000    0.000    0.010    0.010 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames7.py:204(_upload_tokens)
+        1    0.003    0.003    0.010    0.010 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames6.py:418(_upload_tokens)
+        4    0.007    0.002    0.007    0.002 {method 'tolist' of 'torch._C.TensorBase' objects}
+        1    0.000    0.000    0.006    0.006 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames7.py:220(commit_pending)
+        1    0.001    0.001    0.006    0.006 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames7.py:235(_commit7)
+        2    0.006    0.003    0.006    0.003 {method 'reduce' of 'numpy.ufunc' objects}
+       17    0.000    0.000    0.005    0.000 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames6.py:552(_lookup_lsm)
+       17    0.000    0.000    0.005    0.000 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames5.py:756(_lookup_lsm)
+        2    0.000    0.000    0.005    0.003 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/lsm.py:204(commit)
+        1    0.004    0.004    0.004    0.004 {method 'cpu' of 'torch._C.TensorBase' objects}
+        3    0.000    0.000    0.004    0.001 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/lsm.py:105(__init__)
+        1    0.002    0.002    0.003    0.003 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/lsm.py:58(evict_merge_v2)
+        1    0.000    0.000    0.003    0.003 {method 'min' of 'numpy.ndarray' objects}
+        1    0.000    0.000    0.003    0.003 /home/alexlitz/.pyenv/versions/3.12.6/lib/python3.12/site-packages/numpy/_core/_methods.py:46(_amin)
+        1    0.000    0.000    0.003    0.003 {method 'max' of 'numpy.ndarray' objects}
+        1    0.000    0.000    0.003    0.003 /home/alexlitz/.pyenv/versions/3.12.6/lib/python3.12/site-packages/numpy/_core/_methods.py:42(_amax)
+        2    0.000    0.000    0.002    0.001 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/lsm.py:174(<lambda>)
+        4    0.000    0.000    0.002    0.000 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/lsm.py:161(_get)
+        1    0.001    0.001    0.002    0.002 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/lsm.py:182(materialize)
+        6    0.000    0.000    0.002    0.000 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames7.py:154(_rows_add)
+        4    0.000    0.000    0.001    0.000 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames8.py:249(_ld)
+       33    0.000    0.000    0.001    0.000 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames8.py:233(_fold)
+       16    0.001    0.000    0.001    0.000 {built-in method torch.argsort}
+       63    0.001    0.000    0.001    0.000 {built-in method torch.cat}
+       73    0.001    0.000    0.001    0.000 {method 'to' of 'torch._C.TensorBase' objects}
+       29    0.000    0.000    0.001    0.000 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames4.py:358(_h2d)
+        3    0.000    0.000    0.001    0.000 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/lsm.py:27(_sort_hp)
+       43    0.000    0.000    0.001    0.000 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames2.py:111(__call__)
+       90    0.001    0.000    0.001    0.000 {built-in method torch.zeros}
+       36    0.001    0.000    0.001    0.000 {method 'any' of 'torch._C.TensorBase' objects}
+        2    0.000    0.000    0.000    0.000 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/lsm.py:33(mixed_flags)
+       43    0.000    0.000    0.000    0.000 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames3.py:145(splin)
+       43    0.000    0.000    0.000    0.000 {built-in method rv_splin_670c142affbc.splin}
+      326    0.000    0.000    0.000    0.000 {method 'contiguous' of 'torch._C.TensorBase' objects}
+       20    0.000    0.000    0.000    0.000 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1af5add52f8ead74/c4_release/c4_min/minparam_frames/gpu_frames6.py:86(fast)
+       80    0.000    0.000    0.000    0.000 <frozen _collections_abc>:804(get)
+
+

@@ -102,6 +102,82 @@ def host_frames_u16(host, toks):
     return req
 
 
+_HD = None
+
+
+def _hd():
+    """hostdec.c (round 6): the memory part of the frame decode in C"""
+    global _HD
+    if _HD is None:
+        import ctypes as ct
+        import hashlib
+        import subprocess
+        from pathlib import Path
+        src = Path(__file__).with_name("hostdec.c")
+        h = hashlib.sha256(src.read_bytes()).hexdigest()[:12]
+        d = Path(os.environ.get("FRREF_CACHE", Path.home() / ".cache" / "c4_frref"))
+        d.mkdir(parents=True, exist_ok=True)
+        so = d / f"hostdec_{h}.so"
+        if not so.exists():
+            tmp = so.with_suffix(f".{os.getpid()}.tmp.so")
+            subprocess.check_call(["gcc", "-O2", "-shared", "-fPIC", "-static-libgcc", "-o", str(tmp), str(src)])
+            os.replace(tmp, so)
+        L = ct.CDLL(str(so))
+        L.hd_pages.restype = ct.c_int64
+        L.hd_pages.argtypes = [ct.c_void_p, ct.c_int64, ct.c_int64, ct.c_void_p, ct.c_int64, ct.c_int32, ct.c_int32,
+                               ct.c_void_p]
+        L.hd_apply.argtypes = [ct.c_void_p, ct.c_int64, ct.c_int64, ct.c_void_p, ct.c_int32, ct.c_int32, ct.c_void_p]
+        _HD = L
+    return _HD
+
+
+def host_frames_native(host, toks):
+    """host_frames_u16 with the memory writes applied in C, in stream order (hostdec.c): the same pages, stdout bytes,
+    request and prev_pc (host_speed6.py compares both on real chunks)"""
+    toks = np.asarray(toks, np.uint16)
+    buf = np.concatenate([np.asarray(host.frame, np.uint16), toks]) if host.frame else toks
+    k = len(buf) // F
+    fr = np.ascontiguousarray(buf[:k * F]).reshape(k, F)
+    host.frame = buf[k * F:].tolist()
+    if k == 0:
+        return None
+    ops = getattr(host, "_ops32", None)
+    if ops is None:
+        ops = host._ops32 = np.ascontiguousarray([c.op for c in host.code], np.int32)
+    L = _hd()
+    touched = np.zeros(65536, np.uint8)
+    n = L.hd_pages(fr.ctypes.data, k, int(host.prev_pc), ops.ctypes.data, len(ops), C.L_MST, D.SC, touched.ctypes.data)
+    if n < 0:
+        raise IndexError("frame decode: an opcode index out of range")
+    if n:
+        ptrs = np.zeros(65536, np.uint64)
+        keep = []
+        for key in np.nonzero(touched)[0].tolist():
+            p = host.mem.pages.get(key)
+            if p is None:
+                p = host.mem.pages[key] = bytearray(65536)
+            a = np.frombuffer(p, np.uint8)
+            keep.append(a)
+            ptrs[key] = a.ctypes.data
+        L.hd_apply(fr.ctypes.data, k, int(host.prev_pc), ops.ctypes.data, C.L_MST, D.SC, ptrs.ctypes.data)
+    c25 = fr[:, 25]
+    th = np.nonzero(c25 == C.L_THEND)[0]
+    if len(th):
+        host.stdout.extend(bytes(fr[th, 26].astype(np.uint8).tolist()))
+    req = None
+
+    def w1(r, o):
+        f = fr[r]
+        return int(f[o]) | (int(f[o + 1]) << 8) | (int(f[o + 2]) << 16) | (int(f[o + 3]) << 24)
+    if fr[-1, 34] == C.L_TOOL:
+        pc = w1(k - 2, 1) if k >= 2 else int(host.prev_pc)
+        op = host.code[pc].op
+        imm = host.code[pc].imm
+        req = ("req", op, imm, w1(k - 1, 11))
+    host.prev_pc = w1(k - 1, 1)
+    return req
+
+
 class PipelinedVerifier2(PipelinedVerifier):
     depth = 3
     ring = 4                                    # pinned prediction buffers in flight
@@ -110,7 +186,7 @@ class PipelinedVerifier2(PipelinedVerifier):
     max_merge = 4096                            # larger tool answers (WAD reads) are fed as before
     cross = os.environ.get("NS_CROSS", "1") == "1"   # PRTF requests inside a chunk (MergedPositions.reqs)
     max_cross = 64
-    host_frames = staticmethod(host_frames_u16)
+    host_frames = staticmethod(host_frames_native if os.environ.get("NS_HOST_NATIVE") == "1" else host_frames_u16)
 
     def run(self, chunk, max_tokens=None, frames=None, ckpt_every=1200.0, log_every=60.0, stop_at=None):
         from .gpu_frames6 import MergedPositions, MergeViolation, V6Runner
@@ -230,7 +306,7 @@ class PipelinedVerifier2(PipelinedVerifier):
                     if not herr:
                         new = exp
                         nf = len(getattr(host.tool, "frames", ()))
-                        self._hash(new)
+                        (self._hash_fast if os.environ.get("NS_HOST_NATIVE") == "1" else self._hash)(new)
                         S["tail"] = (list(S.get("tail", [])) + [int(x) for x in new[-F:]])[-F:]
                         o = 0
                         for s_, add, i0 in cdreqs:          # requests inside the chunk, in order

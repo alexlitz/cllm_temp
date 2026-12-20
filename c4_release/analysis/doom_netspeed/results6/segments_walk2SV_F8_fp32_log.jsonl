@@ -1,0 +1,5 @@
+{"event": "job_sent", "dev": "cuda:1", "segments": [0], "worker_pid": 1888957, "t": "2026-12-20 13:39:21"}
+{"event": "job_sent", "dev": "cuda:0", "segments": [1], "worker_pid": 1888960, "t": "2026-12-20 13:39:21"}
+{"event": "job_done", "ok": true, "segments": [0], "errors": [], "t": "2026-12-20 13:40:10"}
+{"event": "job_done", "ok": true, "segments": [1], "errors": [], "t": "2026-12-20 13:40:10"}
+{"event": "end", "kind": "fp32", "bounds": [0, 55, 110], "devs": ["cuda:1", "cuda:0"], "evaluator": "v8", "long_lived": false, "served": true, "accepted": true, "seams": [{"between": [0, 1], "step": 314988064, "equal": true, "differing": [], "seam_out": true}], "frames_equal": 110, "frames": 110, "tokens": 13903774045, "wall_all_s": 48.6, "max_decode_wall_s": 44.2, "verified_fps_decode": 2.48869, "verified_fps_wall": 2.26564, "total_s": 48.6, "t": "2026-12-20 13:40:10"}

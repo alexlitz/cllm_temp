@@ -42,6 +42,7 @@ shared with another long run (L5b self-emulation) during every run below.
 | **faster network evaluation** (§3.11, 2026-12-20; GPU evaluator v3 + pipelined loop, no build change) | every residual lane == v2 on corpus88 + battery (3 builds, 12/12 queue gates); script 1–25 and lean 1–10 stream hashes == recorded on all three builds; same-session **1.84–2.2× per GPU** (fp32 46.6–48.4 s per faithful frame on a quiet GPU, 0.021 verified fps); **two GPUs by segments with checked VM-state seams: 0.042 verified fps** (fp32, frames 1–10); ~1,650× (one GPU) / ~830× (two) from 35 fps |
 | **faster network evaluation, round 3** (§3.14, 2026-12-20; evaluator v5: fused per-row kernels generated per build, exact certificate, two-level memory cache; no build change) | every residual lane == v2 on corpus88 + battery, 3 builds × cuda:0 and cuda:1 + forced safe retry (queue gates); script 1–25, lean 1–10 and steps-opt 1–10 stream hashes == recorded on all three builds; steps-opt image fp32 **0.208 verified fps on one GPU** (39.9M tok/s; v4 0.0865), fp64/mixed 0.116; **two GPUs by segments 0.345** (0.263 with start-up; v4 0.149 / 0.058); per-process start-up ~97 s → ~9 s (extension JIT 88 s → 0); ~170× (one GPU) / ~100× (two) from 35 fps |
 | **faster network evaluation, round 4** (§3.15, 2026-12-20; the fewer-steps image `e8d9b910` through v5, then evaluator v6 + verify loop v3: asynchronous prediction checks, request answers at the head of the next chunk, printf requests inside a chunk with a device visibility check, warp-split step kernels; no build change) | every residual lane == v2 on corpus88 + battery, 3 builds × cuda:0 and cuda:1 + forced safe retry (36/36 queue gates, controls caught); merged request chunks == serial feeds on the Doom stream (6/6 + 6/6 controls); script 1–25, lean 1–10 and steps-opt 1–10 stream hashes == recorded on all three builds; `e8d9b910` scripted 1–10 10/10 on all three builds (hash `e26b99eb…`); fp32 **0.563 verified fps on one GPU** (71.0M tok/s; v5 same session 0.283), **1.005 on two GPUs** (decode; 0.581 with start-up); walk_7 1–110 110/110 at 0.550 one GPU; fp64 0.227 / 0.413, mixed 0.229 / 0.351; ~62× (one GPU) / ~35× (two) from 35 fps (*derived*) |
+| **faster network evaluation, round 6** (§3.17, 2026-12-20; role-specialised rows: a static per-role proof on the real weights + evaluator v8 evaluating per class only the proven-needed cells; native-slot draft, native host decode; no build change) | per role class the needed cells / lanes / readers and the unembedding candidates **proven** on all three builds (queue `w8ns6-roles-*`, negative controls refuted); float32-exact lanes of fp64 / mixed proven (`w8ns6-f32lanes-*`); v8 gates **56/56** `w8ns6-*` (36 corpus + battery shards: 3 builds × both GPUs + forced safe retry, NaN-poisoned storage, controls caught; merged-chunk gates and controls); stream hashes `e26b99eb`, `f24ee2ee`, `c86a3753`, `05749b3d`, `8c883187` reproduced on every build; fp32 **1.286 verified fps one GPU** (same session v7 0.790), walk_7 1–110 **1.327 one GPU, 2.489 two GPUs**; fp64 0.576 / 0.985, mixed 0.566 / 0.948; ~27× (one GPU) / ~14× (two) from 35 fps (*derived*) |
 | *(2026-12-19, `wave8-doom-steps-opt`)* **fewer steps per frame, base ISA** (§4.1, DOOM_STEPS_OPT.md): lean + hot-loop rewrites + bytecode optimizer `dd7124e4` | 26/26 scripted == native, walk_7 and combat_7 1,100/1,100 each == refvm; **5.52M steps per frame** scripted (compact; faithful 10.33M, lean 7.85M), 8.36M full translation (faithful 15.03M); through the network (fp64, GPU): **frames 1–10 10/10 == native**, 1,920,849,525 tokens exact, 42.4–51.7 s per frame, **0.0216 verified fps** (lean re-run, same session: 56.0–57.8 s, 0.0176) |
 
 ## 1. Native frame reference (`frref.c`, `frref.py`)
@@ -1309,6 +1310,226 @@ NS_DRAFT_PROC=1 NS_FAST_SEED=1 NS_LOOP=3 EV=v7 KINDS=fp32 $A/round5_runs.sh cuda
 env NS_DRAFT_PROC=1 NS_FAST_SEED=1 NS_LOOP=3 NS_PREFIX_MEMO=1 NS_NO_FINAL_CKPT=1 KINDS=fp32 $A/round5_runs.sh cuda:1 serve_start
 KINDS=fp32 $A/round5_runs.sh cuda:1 segSV walk2SV serve_stop
 bash $A/freeze5.sh COMMIT; $PY $A/submit_gates5.py ~/c4_runs/wave8_netspeed5/frozen_COMMIT COMMIT   # queue gates
+```
+
+### 3.17 Round 6: role-specialised rows (static proof + evaluator v8), float32-exact lanes, native draft and host decode (2026-12-20)
+
+*[draft — AI-written, pending review]* Branch `wave8-doom-netspeed6` (off `minflop-canonical` `7fd2d013a`). New, all
+opt-in: `c4_min/minparam_frames/{gpu_frames8.py (--ev v8), gen8.py, cuda/ns8.cu, netspeed_gate8.py, hostdec.c,
+proofs/check_roles.py, proofs/check_f32lanes.py}`; `draft_proc` native slots (`NS_DRAFT_NATIVE=1`), `fast_verify3`
+native host decode + block hash (`NS_HOST_NATIVE=1`); `proofs/check_moe.check_finite` gained opt-in arguments
+(`tokens`, `drop`, `heads_out`, `snap`; every existing call unchanged); tools and results
+`analysis/doom_netspeed/{round6_runs.sh, round6_hash.sh, submit_gates6.py, draft_speed6.py, host_speed6.py, results6/}`.
+No build, weight or fingerprint changed; v2…v7 and the default loops are unchanged. Same computation as §3.11–§3.16
+(GPU batched teacher-forced evaluation of the frame networks, every emitted token compared with the draft, 35-token
+frames, base ISA, token input, causal attention, no macro-instructions, no host-computed value entering the network).
+
+**1. What is proven per role (`proofs/check_roles.py`, per build).** A *row class* is a frame role together with its
+token set: (t, 0) = the marker tokens of type t, (t, d > 0) = tokens whose embedding writes only `X` (bytes, and the
+all-zero rows). The class predicate — *every* role lane exactly the class's one-hot (the network's own `ROLE_t_d`
+lanes, written by sublayer 3) and the token in the set — is checked at run time on the network's values; a row that
+fails it is evaluated by v7 unchanged. Under the predicate, the interval/integrality analysis of `check_moe.check_finite`
+(sound for the float evaluation; relational groups, plan-aware for mixed) restricted to the class gives, for every cell,
+*not evaluated* (step cells on non-step classes, as the fast evaluator), *provably exactly ±0* (relu with
+pre-activation ≤ 0, lin / round / swiglu whose relevant read is exactly 0), or *evaluated*; every lane that is [0, 0]
+at every point is exactly 0 on the class. Readers: the backward closure from (i) the class's restricted unembedding,
+(ii) the K / V / flag reads of every head the class can be a support row of (its rows enter the head's cache and are
+read by later rows through keys and values), (iii) the role lanes (the check). A cell is *needed* iff it is evaluated,
+not provably zero, and writes a lane a needed cell or sink reads; flow-insensitive, hence conservative: every writer
+of a needed lane that can be non-zero is computed, so a needed lane has v2's value wherever it is read, and a lane
+nobody needs is never read on the class. ±0: no residual lane is ever −0 (lanes start at +0; x + y = −0 needs both
+−0), and no cell kind turns a signed zero into a non-zero value, so dropping a ±0 term never changes the residual.
+Premises: the head one-hot property (`check_heads`, the `fdoom-*-heads` records); the emission head's values at its
+support rows (next-frame bytes in [0, 255], flags in {0, 1}, integers) — the general analysis bounds them only
+loosely, so this is a **runtime-checked premise** (checked on every new cache entry of that head, chunk → safe retry
+otherwise). The mask (per class: needed cells, needed lanes, zero lanes, support heads, unembedding candidates) is
+re-checked by an independent verifier; negative controls (one needed lane removed from a class's mask; one needed cell
+removed) are refuted.
+
+| build | cells / lanes in the build | needed per non-step class (cells / lanes) | the 9 classes beyond byte rows | unembedding candidates |
+|---|---|---|---|---|
+| fp32 `8b5d4fe1` | 1,511 / 1,261 | **8–37 / 6–34** (byte rows 10 / 8) | (MEM, 5–8): 34–37 / 30–34 (memory keys) | 1–257 of 268 (role x,4 rows: **1**, a constant) |
+| fp64 `cc937c27` | 822 / 659 | **8–31 / 6–29** | | 1–257 |
+| mixed `1b63ba67` (plan) | 1,301 / 1,076 | **8–37 / 6–34** | | 1–257 |
+
+E.g. a byte row of role (PC, 1) needs the marker lookup, its dist detector, its role cell, **one** of the 32 emission
+values (`EB_PC_1`), one select relu and the quadratic unembedding (lanes `P, PM, LT_PC, D_1, ROLE_PC_1, X, EB_PC_1, XO`),
+where v7 computed 283 lanes. (STK, 4) rows: 4 candidates (MST / MNP / THEND / byte 0); (END, 0) (step rows) keep
+1,324 cells. The unembedding restriction (item 2) is the candidate set: a token is dropped when its logit's upper bound
+is below the largest lower bound (then it is never the argmax and never ties it; finite intervals, no NaN), so the
+restricted scan in index order returns the full scan's argmax; a sampled adversarial battery (20,000 rows per class
+inside the proven final intervals: end points, integers, random values; 700,000 rows per build) agrees.
+
+**2. Float32-exact lanes of the float64 builds (`proofs/check_f32lanes.py`, item 3).** A lane is float32-exact if at
+every point on every row its value is m·2^−g with |m| < 2^24 (bounds: the all-row, skip- and plan-aware
+`check_finite`; grids: a dyadic pass over the real weights — products add exponents, sums take the finest grid, heads
+output one cached row's value, round cells output integers). A cell is float32-exact if its weights are float32
+numbers, every read is float32-exact, every product and partial sum (any order) stays on the grid below 2^24 and the
+activation is exact (relu / lin; round below 2^22; swiglu / sink never claimed). **fp64: 437 of 659 lanes; 178 of 766
+FFN cells (124 of 158 every-row cells, 54 of 608 step cells). mixed under its plan: 530 of 1,076 lanes; 438 of 1,245
+cells; of the 138 every-row cells the plan designates float64, 112 are float32-exact** (sublayers 1 and 3 — the dist
+detectors and role cells — entirely; the rest are the I/O key cells at 5–19 and the select / gain cells at 219 / 221
+whose reads include the loosely bounded emission values). Negative controls (a cell's weights / 3; a lane bound pushed
+to 2^24) lose their claims. *Not used by an evaluator this round*: with role-specialised rows the every-row work of the
+float64 builds is a few registers per row, so storing lanes in float32 would only matter on the step rows (step cells:
+54 / 608 exact on fp64), and every step kernel would have to become dtype-aware per lane.
+
+**3. Evaluator v8 (`gpu_frames8.V8Runner`, `gen8.py`, `cuda/ns8.cu`; item 1).** Per chunk:
+* *pre-pass* (every row): the marker head's flag from the token (`pre8`), then its key / value for the flag rows only
+  (`pre8b`) — the head reads only the embedding and the position, so the chunk's marker entries of **every** row exist
+  before any row looks the head up;
+* *front* (`front8`, every row): sublayers 0–3 in registers (embedding, marker lookup, every non-step cell of those
+  sublayers: dist detectors, role cells), then the **class check**; per class its entries for the first boundary's
+  heads; one byte per row (class id, or 255 = dense);
+* *partition* (`ns8.partition`): a stable counting sort of the rows by class (index bookkeeping only);
+* *dense rows* (step rows, prompt / input rows, anything unclassified: 1/35 of a Doom chunk) through **v7 unchanged**,
+  as a compacted chunk with their own positions (`MergedPositions` input rows stay its first rows, as v6's visibility
+  checks need — checked, else safe retry);
+* *segments* (`seg8_k`): at every boundary (an attention sublayer where a class needs a head — L4's MEM gathers, the
+  BYTEF head at 8, the emission head at 218 — or is a support row of one — the step gathers at 4, the memory owner at
+  20, the HALT gather at 220) the head's chunk entries are the union of both paths' support rows **merged in position
+  order** before any row looks it up; then one kernel per segment runs, for the rows of the classes with work there
+  (class-sorted, so a warp is one class), the needed heads' lookups (hoisted out of the class switch; the latest entry
+  found as k_lookup_rows_add7 finds it for a warp — lane 0 searches for the warp's smallest position, every lane steps
+  forward), the needed FFN cells, the class's entries for the next boundary (a support flag that is not provably 1 on
+  the class — the memory keys' `MKFLAG` — selects the rows whose flag is 1; the kernel checks flag ∈ {0, 1}), and the
+  class's unembedding in the segment of its last write (the class's candidates in index order; the quadratic readout's
+  fast path when the class includes all 255 byte tokens);
+* every value is v2's operation on the same operands in the same order: gen5's unit / output expressions on the
+  runner's own maps (literal weights, `--fmad=false`, zero-weight padding terms included — a padding term that reads a
+  lane the class does not hold reads 0, which can change only a signed zero), k_lookup_rows_add7's lookup
+  (certificate, ALiBi distance, w·v, the output map), k_unembed_argmax's scan order and NaN rule;
+* runtime premises → `_fail` → the chunk again in safe mode (v7): the class check (else the row is dense), the marker
+  flag ∈ {0, 1}, every lookup certificate, the support flags ∈ {0, 1}, the emission head's chunk entries integral in
+  [0, 255] / {0, 1}, the input rows first among the dense rows.
+Storage: the classes need **no residual array** — registers within a segment, three carried lanes (`Y`, the MEM
+classes' gathered store flag and key halves) and the entry buffers between segments; peak GPU memory 3.1 GB (v7 11.6 GB)
+at 8.4M-row chunks.
+
+**4. The loop's other two bounds (item 4).** *Draft* (`NS_DRAFT_NATIVE=1`): the native reference writes each chunk
+straight into its shared-memory slot (no per-call copy, no concatenation, no whole-chunk stop-token scan — `frref.c`
+writes TOOL_CALL only in a request frame and HALT only after EXIT, and `run()` returns right after either; the drafter
+takes the stop points from the reference's events; `NS_DRAFT_NATIVE_SCAN=1` re-checks them against the scan). Drafter
+process alone (`draft_speed6.py`, 1.3G tokens from the frame-0 checkpoint): **361M → 893M tokens/s**, identical chunk
+inputs and boundaries (`inputs_sha256 c8b26f32…`, `bounds_sha256 16bcac28…` both ways). The draft stays untrusted.
+*Host decode* (`NS_HOST_NATIVE=1`): `hostdec.c` applies the network-emitted memory writes in stream order (the last
+write of an address wins, as the stable sort did); the stream hash is computed block by block straight from the token
+buffer (the same chained SHA-256 over the same 2·HBLOCK-byte blocks, without the bytearray memmoves). Host thread alone
+(`host_speed6.py`, 304M tokens): **240M → 535M tokens/s**, same stream hash and same host memory pages
+(`b0f7ac7a…`). (Hashing — 0.30 s of the 0.57 s — is now the host thread's largest item.)
+
+**5. Profile before / after** (fp32, quiet cuda:1, lock held, one 8.4M-row chunk of `e8d9b910` from the frame-0 seed,
+`bench_chunks.py --torchprof`, `gaps.py`; `results6/prof/`):
+
+| | before: v7 (round 5) | after: v8 |
+|---|---|---|
+| GPU work per chunk | 75.4 ms (9.0 ns per row) | **39.6 ms (4.7 ns per row)** (43.6 ms incl. the bench's own 4 ms prediction copy) |
+| launches (kernels + copies/memsets) / host syncs | 859 + 176 / 21 | 930 + 242 / 28 |
+| GPU memory peak | 11.6 GB | 3.1 GB |
+| largest items | lookups 8.9, FFN runs ~10.5, step runs ~9.5, flag / K / V / Q maps 5.2, embedding 5.1, `flag_mask` 4.3 | step runs (v7's, step rows only) ~6, memory lookups 3.4, the role kernels together ~7 (front 1.5, the emission segment 1.8, the L4 segment 1.0, MEM segment 0.4, entries gather 1.0, partition 0.7), torch bookkeeping ~15 (sorts 3.1 — the memory cache's commit and the memory-entry merge —, gathers 3.5, cats 2.1, fills 2.1, the cache commit's `cummin`/`cummax` 1.9) |
+
+The non-step rows (34 of 35) cost ~7 ms of a chunk instead of ~45; what is left is v7's step-row network and its cache
+bookkeeping, which scale with the chunk's step rows and cache entries, not with its rows.
+
+**6. Speed** (`round6_final.sh`; one GPU = cuda:1, `~/c4_runs/gpu_bench.lock` held per run, the round-5 configuration
+rerun in the same session; two GPUs = cuda:1 + cuda:0 through persistent workers (started once, ~6 s set-up each, kept
+across runs), the other tenant's `dice_dense.py` active on cuda:0 at times — two-GPU numbers are contended;
+`results6/{e10,segments,walk110}_F{7,8}_*.json`). Image `e8d9b910`, scripted frames from its frame-0 checkpoint; every
+run **10/10 (20/20, 110/110) == native**, stream hash `e26b99eb…` for every build (one stream) and `f24ee2ee…` for
+walk_7 1–110; every two-GPU run **accepted** (every seam equal on every field):
+
+| build | one GPU: v7 + round-5 loop, same session | **one GPU: v8 + native draft + native host decode** | speedup | **two GPUs, persistent workers (frames 1–20): decode / with start-up** |
+|---|---|---|---|---|
+| fp32 (8.4M rows) | 1.2–1.4 s per frame, 0.790 | **0.7–0.8 s per frame, 1.286 verified fps** (128.8M tokens/s incl. frame 1) | 1.63× | **1.835 / 1.287** |
+| fp64 (4.2M) | 2.6–2.7 s, 0.376 | **1.7–1.8 s, 0.576** (65.8M tokens/s) | 1.53× | **0.985 / 0.782** |
+| mixed, plan (4.2M) | 2.5–2.6 s, 0.388 | **1.7–1.8 s, 0.566** (65.5M tokens/s) | 1.46× | **0.948 / 0.761** |
+
+**Longer run, fp32: walk_7 frames 1–110 on `e8d9b910` — 110/110 == the faithful image's frames**, 13,903,774,045 tokens,
+stream hash `f24ee2ee…` (== rounds 4, 5): one GPU **1.327 verified fps** (163.7M tokens/s; round 5: 0.814); two GPUs
+(segments 1–55 / 56–110, seam equal) **2.489 decode, 2.266 with start-up** (round 5: 1.340 / 1.264).
+
+Doom-path controls (v8 + native drafter): a wrong draft token at stream index 50,000,000 (`NS_TAMPER_DRAFT`, injected
+in the drafter process's native slot) → **rejected** at that index (got 261, expected 260; 42,000,000 tokens accepted
+before the failing chunk); a tampered seam through the persistent v8 workers (`--tamper-seam 1`) → 10/10 frames still
+== native but `words_sha256` differs and the run is **rejected**.
+
+**The recorded stream hashes, through v8 + loop v3 + native draft / host decode** (`results6/e1m1_*v8l3_*.json`, one
+GPU, cuda:1):
+
+| run | fp32 | fp64 | mixed (plan) |
+|---|---|---|---|
+| steps-opt `dd7124e4` frames 1–10 (`c86a3753…`) | **10/10, equal**, 1.1 s per frame, 0.906 fps (round 5: 0.562) | **10/10, equal**, 2.7 s, 0.371 (0.244) | **10/10, equal**, 2.8 s, 0.359 (0.255) |
+| lean frames 1–10 (`05749b3d…`) | **10/10, equal**, 1.5–1.6 s, 0.653 (0.402) | **10/10, equal**, 3.8 s, 0.259 (0.171) | **10/10, equal**, 3.9 s, 0.253 (0.178) |
+| faithful script frames 1–25 (`8c883187…`) | **25/25, equal**, 2.9–3.0 s, 0.345 (0.208) | **25/25, equal**, 7.2–7.4 s, 0.135 (0.0869) | **25/25, equal**, 7.5–7.7 s, 0.132 (0.0911) |
+
+and `e8d9b910` frames 1–10 (`e26b99eb…`) on all three builds, walk_7 1–110 (`f24ee2ee…`) on fp32 (§3.17.6).
+
+**7. Gap to 35 fps and what bounds it now** (*derived* from the measured rates on `e8d9b910`, 127M tokens per scripted
+frame; 35 fps needs ~4.4G tokens/s verified): fp32 one GPU 1.286–1.327 fps → **~27×**; two GPUs 2.489 (walk_7, decode)
+→ **~14×**; fp64 / mixed one GPU ~61× / ~62×, two GPUs ~36× / ~37×. Round 5 → round 6 on this image: one GPU 1.63×
+(fp32), 1.53× (fp64), 1.46× (mixed); two GPUs walk_7 1.86×. Bounds now, in order: (a) v7's step-row network and its
+cache bookkeeping on the dense rows (~14 ms of GPU work per 8.4M-row chunk: the step runs, the memory lookups, and
+~15 ms of torch bookkeeping — the memory cache's two-level commit with its sorts and scans, cache concatenations) —
+the 34 non-step rows of a frame now cost ~7 ms per chunk together; (b) the loop's host side of the GPU: 28 host
+syncs and v7's Python dispatch, ~20 ms of a ~60 ms chunk in which the GPU is idle; (c) the host thread (~17 ms per
+chunk, half of it the stream hash) and the draft (now ~900M tokens/s, far from binding); (d) fp64 / mixed: the step
+network in float64 (role rows are cheap in either dtype); (e) on two GPUs, cuda:0's other tenant.
+
+**8. Gates and records** (queue, `analysis/doom_netspeed/submit_gates6.py`, records `results6/gates/` in the frozen copies
+`~/c4_runs/wave8_netspeed6/frozen_{5aa2e022a,8f52a4aec}` — the second differs only in building each generated module on
+first use; the first full gate shard ran on the first):
+* static, CPU: `w8ns6-roles-{fp32,fp64,mixed-plan}` **PROVEN** (§3.17.1, mask verified, negative controls refuted),
+  `w8ns6-f32lanes-{fp64,mixed-plan}` **PROVEN** (§3.17.2, controls lose their claims), `w8ns6-unembed-restrict-*`
+  (TEST, 700,000 adversarial rows per build) **PASS**;
+* `w8ns6-gate-{fp32,fp64,mixed-plan}-{cuda0,cuda1,cuda1-retry}-s{0..3}of4` (`netspeed_gate8`, NaN-poisoned storage:
+  v7's kept residual, v8's carried lanes and entry buffers filled with NaN before every chunk) — **36/36 PASS**; per
+  build and mode 368 programs (corpus88 + operand battery + micro), 180,058 reference tokens, 220,054 rows of which
+  187,068 role-specialised: every v8 prediction == the reference token == v2's; dense rows bit-identical to v2 on every
+  lane; on role-specialised rows every lane the class needs bit-identical (fp32 2,013,732 (row, lane) values, fp64
+  1,903,692, mixed 2,013,732) and every lane proven zero exactly +0 in v2 (210,011,340 / 99,080,016 / 175,403,760
+  values — the static claim (b) checked on real rows); in the retry mode every chunk's v8 result is discarded and the
+  chunk evaluated again by v7's safe mode (the fallback), whose result is compared. Negative controls on shard 0 of
+  each build and device, every generated kernel rebuilt after each flip: flipped front FFN input weight, flipped select
+  FFN output weight, flipped attention value weight (the marker head, used by the pre-pass), wrong draft token, a class
+  mask with one needed lane removed (refuted by the checker) — **all caught** (6 × 5).
+* `w8ns6-merge-{head,cross}-*`: merged request chunks through v8 (input rows at the head of the next chunk, and across
+  a request with the device visibility check) == the serial feeds on every recorded lane (dense rows all lanes;
+  role-specialised rows the needed lanes, the rest NaN in both), every prediction, the caches and next_pos —
+  **6/6 PASS**; controls `w8ns6-merge-ctl-{byte,boundary}-*` (one input byte changed; boundary past the rows that read
+  the answer → `MergeViolation`) **6/6 caught**. **All 56 `w8ns6-*` jobs PROVEN / PASS.**
+* Doom-path controls: §3.17.6 (wrong draft token, tampered seam: both rejected). Stream hashes: §3.17.6.
+
+
+**What was tried and did not help / was not done.**
+* First v8 version (one thread per row in row order, the lookups inside the class switch): a warp holds ~32 different
+  classes, so every warp ran ~32 serialised binary searches; GPU-only no faster than v7. Hoisting the lookups out of
+  the switch with v7's warp-cooperative search, then launching each segment only over its classes' rows,
+  class-sorted, removed it (the emission segment 0.62 s → 0.09 s per 48 chunks in the sync-tick profile).
+* `torch.argsort` + `bincount` for the partition, and an outer-dimension `cumsum` (2.6 ms per chunk): replaced by a
+  counting sort kernel with an inner-dimension scan.
+* Per-class row-indexed entry buffers for every boundary would need [width × N] arrays (the memory keys: 11 floats ×
+  8.4M rows); boundaries after the first use the row's rank in its class instead. Entries of a support flag that is
+  not 1 on every row of a class (the memory keys) were first injected unfiltered — the shadow mode (`NS8_SHADOW=1`:
+  v7 on the same chunk, predictions and every head's chunk entries compared) found it; fixed before any gate.
+* GIL switch interval 0.5 ms in the loop: no change (1.306 vs 1.314 fps).
+* Larger chunks (16.8M rows): GPU-only rate unchanged (the work is per row now, not per chunk).
+* Float32 storage of the float64 builds' exact lanes (item 3): proven (§3.17.2) but not wired into an evaluator.
+* A native chunk driver (item 5): not built; with v8 the loop spends ~20 ms of a ~60 ms fp32 chunk outside GPU work
+  (28 host syncs, Python dispatch of v7's dense path), so it is now worth more than in round 5.
+
+**Rerun** (`S=/dev/shm/w8ns6`; reference checkpoints `e1m1_faithful ref … --ckpt-dir $S/refck_e --ckpt-frames
+0,5,10,15,20` (and `--keys walk_7 … refck_e_walk7 --ckpt-frames 0,55`); seeds `e1m1_faithful gpu … --frames 0 --ev v6
+--out $S/seed_e_KIND`):
+
+```
+PY=~/.pyenv/versions/3.12.6/bin/python3; A=analysis/doom_netspeed
+$PY c4_min/minparam_frames/proofs/check_roles.py --kind fp32 --negative --adversarial 20000 --out x.json
+$PY c4_min/minparam_frames/proofs/check_f32lanes.py --kind mixed-plan --negative --out y.json
+$PY $A/draft_speed6.py --ckpt $S/refck_e/frame00_read.pkl --img ~/c4_runs/steps_opt/r2_e_o2.c4img [--native]
+$PY $A/host_speed6.py --ckpt $S/refck_e/frame00_read.pkl --img ~/c4_runs/steps_opt/r2_e_o2.c4img [--native]
+S=$S EV=v8 $A/round5_bench.sh solo cuda:1        # GPU-only; `prof` for the torch profile (+ gaps.py)
+$A/round6_final.sh one walk two ctl hashes       # every measurement of §3.17.6
+bash $A/freeze6.sh COMMIT; $PY $A/submit_gates6.py ~/c4_runs/wave8_netspeed6/frozen_COMMIT COMMIT   # queue gates
 ```
 
 ## 4. Lean faithful image
