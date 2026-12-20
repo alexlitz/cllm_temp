@@ -238,6 +238,49 @@ void fd_dec_apply(const Rec *rec, int64_t n, int64_t prev_pc, const int32_t *ops
         }
     }
 }
+/* one pass: the writes in stream order through a persistent page table (pages[p] == 0: not allocated yet -> returns
+ * -2 - p before writing anything of that store; the caller allocates and calls again from the start: replaying a
+ * prefix of the same writes in the same order leaves the same memory); -1: an opcode index out of range; else the
+ * number of PUTCHAR bytes written to put (stdout order) */
+int64_t fd_dec_apply2(const Rec *rec, int64_t n, int64_t prev_pc, const int32_t *ops, int64_t nops, int32_t SC_,
+                      uint8_t **pages, uint8_t *put) {
+    int64_t k = 0;
+    for (int64_t i = 0; i < n; i++) {
+        uint32_t fl = rec[i].fl;
+        if (fl & FL_PUT) put[k++] = (fl >> 8) & 255;
+        if (!(fl & FL_M)) continue;
+        int64_t pc = i ? (int64_t)rec[i - 1].pc : prev_pc;
+        if (pc < 0 || pc >= nops) return -1;
+        uint32_t a = rec[i].ma;
+        uint64_t v = rec[i].mv;
+        int nb = ops[pc] == SC_ ? 1 : 4;
+        for (int j = 0; j < nb; j++) {
+            uint32_t ad = (a + (uint32_t)j) & 0xFFFFFFFFu;
+            if (!pages[ad >> 16]) return -2 - (int64_t)(ad >> 16);
+        }
+        for (int j = 0; j < nb; j++) {
+            uint32_t ad = (a + (uint32_t)j) & 0xFFFFFFFFu;
+            pages[ad >> 16][ad & 0xFFFF] = (uint8_t)((v >> (8 * j)) & 255);
+        }
+    }
+    return k;
+}
+
+/* tokens [t0, t1) of the stream the records expand to (35 per record, + HALT after a FL_HALT record) -> out */
+int64_t fd_expand_range(const int32_t *ids, const Rec *rec, int64_t n, int64_t t0, int64_t t1, uint16_t *out) {
+    Ids L; memcpy(&L, ids, sizeof L);
+    uint16_t f[36];
+    int64_t o = 0;
+    for (int64_t i = t0 / 35; i < n && i * 35 < t1; i++) {
+        int64_t b = i * 35;
+        int64_t lo = t0 > b ? t0 - b : 0, hi = t1 - b < 35 ? t1 - b : 35;
+        if (lo == 0 && hi == 35) { rec_tokens(&L, rec + i, out + o); o += 35; }
+        else { rec_tokens(&L, rec + i, f); memcpy(out + o, f + lo, (hi - lo) * 2); o += hi - lo; }
+        if ((rec[i].fl & FL_HALT) && b + 35 >= t0 && b + 35 < t1) out[o++] = (uint16_t)L.L_HALT;
+    }
+    return o;
+}
+
 /* PUTCHAR bytes of n records (stdout order) -> out; returns the count */
 int64_t fd_dec_put(const Rec *rec, int64_t n, uint8_t *out) {
     int64_t k = 0;
@@ -255,6 +298,9 @@ typedef struct {
     int32_t guard; uint32_t guard_lo;
 } MS;
 typedef uint32_t (*mir_fn)(MS *);
+/* the recording mirror's ABI (gen_fastpass.gen_rec) */
+typedef struct { uint32_t pc, ax, sp, bp; uint8_t *mem; Rec *out; int64_t bud; int32_t guard; uint32_t guard_lo; } RS;
+typedef uint32_t (*rmir_fn)(RS *);
 enum { MIR_NEAR = 0, MIR_SLOW = 1, MIR_JUMP = 2, MIR_NOENTRY = 3, MIR_LOGFULL = 5 };
 
 /* ------------------------------------------------------------------ the pipeline context */
@@ -276,7 +322,8 @@ typedef struct {
     M m;
     pthread_t th;
     _Atomic int64_t next;            /* next round index to process */
-    int64_t busy_ns, wait_ns, apply_ns, steps;
+    int64_t busy_ns, wait_ns, apply_ns, steps, rmir_steps;
+    Rec *scratch;
 } Worker;
 
 struct Ctx {
@@ -304,6 +351,7 @@ struct Ctx {
     pthread_mutex_t mu; pthread_cond_t cv_pub, cv_done, cv_free;
     _Atomic int32_t waiters;
     mir_fn mir;
+    rmir_fn rmir;
     int64_t fast_ns, fast_steps, mir_steps, slow_steps, wait_free_ns;
     int pin_base;                    /* -1: no pinning */
     uint64_t mem_pages_bytes;
@@ -509,18 +557,52 @@ static void apply_log(Ctx *c, uint8_t *mem, uint64_t a, uint64_t b) {
     }
 }
 
+/* nsteps ordinary steps from the worker's registers -> records out[0..nsteps): the recording mirror where it can,
+ * the stepper elsewhere.  -1: a request / error / early EXIT (the fast pass disagrees: the draft is inconsistent) */
+static int run_steps(Worker *W, Rec *out, int64_t nsteps) {
+    Ctx *c = W->c;
+    M *m = &W->m;
+    int64_t i = 0;
+    while (i < nsteps) {
+        if (c->rmir) {
+            RS rs = { m->pc, m->ax, m->sp, m->bp, m->mem, out + i, nsteps - i, m->guard, m->guard_lo };
+            (void)c->rmir(&rs);
+            int64_t k = rs.out - (out + i);
+            i += k; W->rmir_steps += k;
+            m->pc = rs.pc; m->ax = rs.ax; m->sp = rs.sp; m->bp = rs.bp;
+            if (i >= nsteps) break;
+        }
+        int has_m, kind; uint32_t ma = 0, mv = 0, byte = 0;
+        int r = gstep(m, &has_m, &ma, &mv, &kind, &byte);
+        if (r == S_REQ || r == S_ERR) return -1;
+        Rec rr = { m->pc, m->ax, m->sp, m->bp, rw(m, m->sp), has_m ? ma : 0, has_m ? mv : 0,
+                   (uint32_t)((has_m ? FL_M : 0) | (kind == 1 ? FL_PUT | (byte << 8) : 0) | (r == S_HALT ? FL_HALT : 0)) };
+        out[i++] = rr;
+        if (r == S_HALT && i != nsteps) return -1;
+    }
+    return 0;
+}
+
+#define SCRATCH 4096
 static void expand_round(Worker *W, Round *R) {
     Ctx *c = W->c;
     M *m = &W->m;
     m->pc = R->pc; m->ax = R->ax; m->sp = R->sp; m->bp = R->bp; m->halted = 0; m->err = 0;
     int64_t i = 0;
-    for (; i < R->nsteps; i++) {
-        int has_m, kind; uint32_t ma = 0, mv = 0, byte = 0;
-        int r = gstep(m, &has_m, &ma, &mv, &kind, &byte);
-        if (r == S_REQ || r == S_ERR) { atomic_store(&c->errflag, 1); c->err_round = R->step; return; }
-        int last = i + 1 == R->nsteps;
-        emit(W, R, i, m, has_m, ma, mv, kind, byte, (r == S_HALT) ? FL_HALT : 0);
-        if (r == S_HALT && !last) { atomic_store(&c->errflag, 1); c->err_round = R->step; return; }
+    if (R->mode) {
+        if (run_steps(W, (Rec *)R->dest, R->nsteps)) { atomic_store(&c->errflag, 1); c->err_round = R->step; return; }
+        i = R->nsteps;
+    } else {
+        uint16_t *o = (uint16_t *)R->dest;
+        while (i < R->nsteps) {
+            int64_t k = R->nsteps - i < SCRATCH ? R->nsteps - i : SCRATCH;
+            if (run_steps(W, W->scratch, k)) { atomic_store(&c->errflag, 1); c->err_round = R->step; return; }
+            for (int64_t j = 0; j < k; j++) {
+                rec_tokens(&c->L, W->scratch + j, o + 35 * (i + j));
+                if (W->scratch[j].fl & FL_HALT) o[35 * (i + j) + 35] = (uint16_t)c->L.L_HALT;
+            }
+            i += k;
+        }
     }
     W->steps += R->nsteps;
     if (R->fl & 1) {               /* the request step: the delivered bytes, then the request frame */
@@ -530,6 +612,9 @@ static void expand_round(Worker *W, Round *R) {
         W->steps++;
     }
 }
+
+/* the recording mirror for the expanders (0: the stepper only) */
+void fd_set_rmir(Ctx *c, void *f) { c->rmir = (rmir_fn)f; }
 
 static void *worker_main(void *arg) {
     Worker *W = (Worker *)arg;
@@ -620,6 +705,7 @@ Ctx *fd_create(St *st, const int32_t *ids, int nw, int64_t round_steps, int log_
         W->m = *m;
         W->m.dirty = 0; W->m.outb = 0;
         W->m.mem = map4g();
+        W->scratch = (Rec *)malloc(SCRATCH * sizeof(Rec));
         if (!W->m.mem) return 0;
         for (int p = 0; p < 65536; p++) if (st->dirty[p]) {
             memcpy(W->m.mem + ((uint64_t)p << 16), st->mem + ((uint64_t)p << 16), 65536);
@@ -686,7 +772,7 @@ void fd_destroy(Ctx *c) {
     atomic_store(&c->stop, 1);
     pthread_mutex_lock(&c->mu); pthread_cond_broadcast(&c->cv_pub); pthread_mutex_unlock(&c->mu);
     for (int k = 0; k < c->nw; k++) pthread_join(c->w[k].th, 0);
-    for (int k = 0; k < c->nw; k++) munmap(c->w[k].m.mem, (1ULL << 32) + 4096);
+    for (int k = 0; k < c->nw; k++) { munmap(c->w[k].m.mem, (1ULL << 32) + 4096); free(c->w[k].scratch); }
     free(c->log); free(c->rounds); free((void *)c->done);
     free(c);
 }

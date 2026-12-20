@@ -3,7 +3,8 @@
 // expand:   32-byte per-step records (fastdraft.c `Rec`: pc ax sp bp stk maddr mval fl) -> the 35 frame tokens per step
 //           (int16 local ids), the same function as fastdraft.c rec_tokens / frref.c frame():
 //             [PC b0..b3][AX ..][SP ..][BP ..][STK ..] then MST maddr mval END (fl bit0) or MNP 0 x8 END;
-//             fl bit1: THEND byte THSTART at 25..27 (byte = fl >> 8 & 255); fl bit2: TOOL_CALL in place of END.
+//             fl bit1: THEND byte THSTART over 25..27 (byte = fl >> 8 & 255); fl bit2: TOOL_CALL in place of END.
+//           Defined for every 32-byte value (fastdraft.c rec_tokens is the same function; fdx_check.py: random records).
 //           out[off + 35 i + j] = token j of record i.  One thread per token.
 // mismatch: the first index i < n with pred[i] != exp[i] (atomicMin; *out initialised to n by the caller) -- the
 //           device-side comparison of every prediction with the draft token it was teacher-forced against.
@@ -27,8 +28,8 @@ __global__ void k_expand(const uint32_t* __restrict__ rec, int64_t n, int16_t* _
         t = b == 0 ? L.reg[f] : (int)((r[f] >> (8 * (b - 1))) & 255u);
     } else if (j == 34) {
         t = (fl & 4u) ? L.tool : L.end;
-    } else if (fl & 2u) {
-        t = j == 25 ? L.thend : (j == 26 ? (int)((fl >> 8) & 255u) : (j == 27 ? L.thstart : 0));
+    } else if ((fl & 2u) && j <= 27) {
+        t = j == 25 ? L.thend : (j == 26 ? (int)((fl >> 8) & 255u) : L.thstart);
     } else if (fl & 1u) {
         t = j == 25 ? L.mst : (int)((r[j < 30 ? 5 : 6] >> (8 * ((j - 26) & 3))) & 255u);
     } else {

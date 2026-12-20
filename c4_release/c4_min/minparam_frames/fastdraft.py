@@ -69,6 +69,7 @@ def lib():
         L.fd_wait.argtypes = [P, I64, I64]
         L.fd_wait.restype = ct.c_int
         L.fd_sync.argtypes = [P]
+        L.fd_set_rmir.argtypes = [P, P]
         L.fd_poll.argtypes = [P, I64, I64]
         L.fd_poll.restype = ct.c_int
         L.fd_stats.argtypes = [P, P]
@@ -82,6 +83,10 @@ def lib():
         L.fd_dec_pages.argtypes = [P, I64, I64, P, I64, I32, P]
         L.fd_dec_pages.restype = I64
         L.fd_dec_apply.argtypes = [P, I64, I64, P, I32, P]
+        L.fd_dec_apply2.argtypes = [P, I64, I64, P, I64, I32, P, P]
+        L.fd_dec_apply2.restype = I64
+        L.fd_expand_range.argtypes = [P, P, I64, I64, I64, P]
+        L.fd_expand_range.restype = I64
         L.fd_dec_put.argtypes = [P, I64, P]
         L.fd_dec_put.restype = I64
         _LIB = L
@@ -157,6 +162,10 @@ class FastDraft:
         self.ctx = self.L.fd_create(ct.addressof(fr.s), IDS.ctypes.data, nw, round_steps,
                                     int(os.environ.get("NS_FD_LOGBITS", "23")), self.r_cap, mp_, pin)
         assert self.ctx, "fd_create failed"
+        self.rec_mirror = False
+        if mirror and os.environ.get("NS_FD_REC_MIRROR", "1") == "1" and hasattr(self._mlib, "fd_rec_run"):
+            self.L.fd_set_rmir(self.ctx, ct.cast(self._mlib.fd_rec_run, ct.c_void_p).value)
+            self.rec_mirror = True
         self.nw = nw
         self.round_steps = round_steps
         if os.environ.get("NS_FD_PRINTF", "1") == "1":

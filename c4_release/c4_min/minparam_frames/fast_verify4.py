@@ -72,31 +72,99 @@ def host_records(host, recs):
     if ops is None:
         ops = host._ops32 = np.ascontiguousarray([c.op for c in host.code], np.int32)
     L = lib()
-    touched = np.zeros(65536, np.uint8)
-    nst = L.fd_dec_pages(recs.ctypes.data, k, int(host.prev_pc), ops.ctypes.data, len(ops), D.SC, touched.ctypes.data)
-    if nst < 0:
-        raise IndexError("record decode: an opcode index out of range")
-    if nst:
+    pages = host.mem.pages
+    pt = getattr(host, "_fd_pt", None)
+    if pt is None or pt[0] is not pages:
+        # a page table over the host's pages (rebuilt if the dict object was replaced; pages are only ever ADDED to
+        # the dict -- Mem.wb, host_frames_* -- never replaced in it)
         ptrs = np.zeros(65536, np.uint64)
-        keep = []
-        for key in np.nonzero(touched)[0].tolist():
-            p = host.mem.pages.get(key)
-            if p is None:
-                p = host.mem.pages[key] = bytearray(65536)
+        keep = {}
+        for key, p in pages.items():
             a = np.frombuffer(p, np.uint8)
-            keep.append(a)
+            keep[key] = a
             ptrs[key] = a.ctypes.data
-        L.fd_dec_apply(recs.ctypes.data, k, int(host.prev_pc), ops.ctypes.data, D.SC, ptrs.ctypes.data)
-    if (recs[:, 7] & 2).any():
-        out = np.empty(k, np.uint8)
-        m = L.fd_dec_put(recs.ctypes.data, k, out.ctypes.data)
-        host.stdout.extend(out[:m].tobytes())
+        pt = host._fd_pt = (pages, ptrs, keep)
+    _, ptrs, keep = pt
+    put = getattr(host, "_fd_put", None)
+    if put is None or len(put) < k:
+        put = host._fd_put = np.empty(max(k, 1 << 18), np.uint8)
+    while True:
+        m = L.fd_dec_apply2(recs.ctypes.data, k, int(host.prev_pc), ops.ctypes.data, len(ops), D.SC, ptrs.ctypes.data,
+                            put.ctypes.data)
+        if m == -1:
+            raise IndexError("record decode: an opcode index out of range")
+        if m >= 0:
+            break
+        key = -2 - m                             # a page not in the table: the dict's (added by others) or a new one
+        p = pages.get(key)
+        if p is None:
+            p = pages[key] = bytearray(65536)
+        a = np.frombuffer(p, np.uint8)
+        keep[key] = a
+        ptrs[key] = a.ctypes.data
+    if m:
+        host.stdout.extend(put[:m].tobytes())
     req = None
     if recs[-1, 7] & 4:
         pc = int(recs[-2, 0]) if k >= 2 else int(host.prev_pc)
         req = ("req", host.code[pc].op, host.code[pc].imm, int(recs[-1, 2]))
     host.prev_pc = int(recs[-1, 0])
     return req
+
+
+def hash_records(V, recs, ntok):
+    """V._hash_fast(tokens) for the ntok tokens the records expand to, without the whole token array: each 2*HBLOCK-byte
+    block is expanded (fastdraft.c fd_expand_range) into a thread's cache-sized buffer and hashed there (a pool of
+    NS_HASH_THREADS threads; ctypes and hashlib release the interpreter lock); the chain is folded in block order.
+    The same bytes, the same chained sha256 values as _hash_fast."""
+    import hashlib
+    import threading
+    from .doom_gpu import HBLOCK
+    from .fastdraft import IDS, lib
+    L = lib()
+    recs = np.ascontiguousarray(recs, np.uint32)
+    rp, nrec, BT = recs.ctypes.data, recs.shape[0], HBLOCK
+    o = 0
+    if V.hb:
+        take = min((2 * BT - len(V.hb)) // 2, ntok)
+        buf = np.empty(take, np.uint16)
+        L.fd_expand_range(IDS.ctypes.data, rp, nrec, 0, take, buf.ctypes.data)
+        V.hb += buf.tobytes()
+        o = take
+        if len(V.hb) < 2 * BT:
+            return
+        V.S["H"] = hashlib.sha256(bytes.fromhex(V.S["H"]) + hashlib.sha256(V.hb).digest()).hexdigest()
+        V.hb = bytearray()
+    nb = (ntok - o) // BT
+    if nb:
+        tl = getattr(V, "_fd_tls", None)
+        if tl is None:
+            tl = V._fd_tls = threading.local()
+
+        def dig(j):
+            b = getattr(tl, "buf", None)
+            if b is None:
+                b = tl.buf = np.empty(BT, np.uint16)
+            L.fd_expand_range(IDS.ctypes.data, rp, nrec, o + j * BT, o + (j + 1) * BT, b.ctypes.data)
+            return hashlib.sha256(memoryview(b).cast("B")).digest()
+        nt = int(os.environ.get("NS_HASH_THREADS", "0"))
+        if nt > 1 and nb > 1:
+            pool = getattr(V, "_hpool", None)
+            if pool is None:
+                from concurrent.futures import ThreadPoolExecutor
+                pool = V._hpool = ThreadPoolExecutor(nt)
+            ds = list(pool.map(dig, range(nb)))
+        else:
+            ds = [dig(j) for j in range(nb)]
+        H = bytes.fromhex(V.S["H"])
+        for d in ds:
+            H = hashlib.sha256(H + d).digest()
+        V.S["H"] = H.hex()
+        o += nb * BT
+    if o < ntok:
+        buf = np.empty(ntok - o, np.uint16)
+        L.fd_expand_range(IDS.ctypes.data, rp, nrec, o, ntok, buf.ctypes.data)
+        V.hb += buf.tobytes()
 
 
 class PipelinedVerifier3(PipelinedVerifier2):
@@ -158,11 +226,12 @@ class PipelinedVerifier3(PipelinedVerifier2):
                     stats["check_s"] += time.time() - tc
                     if not herr:
                         te = time.time()
-                        nrec = info["nrec"]
                         need = t + 1
-                        if len(hbuf[0]) < need + 1:
-                            hbuf[0] = np.empty(need + 64, np.uint16)
-                        toks = expand_host(recs, hbuf[0])[:need]
+                        toks = None
+                        if hostdec == "tokens" or xcheck is not None:
+                            if len(hbuf[0]) < need + 1:
+                                hbuf[0] = np.empty(need + 64, np.uint16)
+                            toks = expand_host(recs, hbuf[0])[:need]
                         stats["expand_s"] += time.time() - te
                         if xcheck is not None:        # (diagnostics) device expansion == host expansion
                             dd = keep[1].cpu().numpy().view(np.uint16)
@@ -170,9 +239,12 @@ class PipelinedVerifier3(PipelinedVerifier2):
                             xcheck["chunks"] += 1
                             xcheck["tokens"] += len(toks)
                         tq = time.time()
-                        self._hash_fast(toks)
+                        if toks is not None:
+                            self._hash_fast(toks)
+                        else:
+                            hash_records(self, recs, need)
                         stats["hash_s"] += time.time() - tq
-                        S["tail"] = [int(x) for x in toks[-F:]]
+                        S["tail"] = [int(x) for x in info["tail"][-F:]]
                         nf = len(getattr(host.tool, "frames", ()))
                         td = time.time()
                         dec = (lambda a, b: host_records(host, recs[a // F:b // F])) if hostdec == "records" else \
