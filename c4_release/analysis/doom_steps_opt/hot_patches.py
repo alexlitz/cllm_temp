@@ -280,7 +280,7 @@ COL3_NEW = (_COL_PRO + """    __cmo = (int) dc_colormap - __cmb;
 }
     return;
     }
-    if (__fb_lo) __cmr_init ();
+""" + _COL_PRO + """    if (__fb_lo) __cmr_init ();
 """ + COL2_NEW[len(_COL_PRO):])
 assert SPAN2_NEW.startswith(_SPAN_PRO) and COL2_NEW.startswith(_COL_PRO)
 
@@ -480,3 +480,310 @@ def _segclip(t):
 
 
 HOT["segclip"] = _segclip
+
+# =====================================================================================================
+# ---- round 3 (docs/DOOM_STEPS_OPT.md §9).  All on top of cmr4 (+ finx for the buffers it reuses).
+# Same rule as before: plain C in the compiler's subset, same values in the same order of side effects
+# that anything later reads; only the instruction count changes.
+#
+# Colormap-check cache (used by span8 / col5): the per-call test of cmr/cmr4 (is the colormap a whole
+# row of the COLORMAP lump, and does the rotated copy exist) is a pure function of the colormap pointer
+# once __cmb / __cmr are set, and they never change after __cmr_init.  The last pointer that PASSED
+# the test and its translated base are kept in (__cmls, __cmvs) for spans and (__cmlc, __cmvc) for
+# columns; both start at -1 (R_InitColormaps), which is no VM address (all are below 2^28), so a miss
+# runs the original test.  A pointer is entered only after the test passed, so a hit gives exactly the
+# value the test would have produced.
+def _cmcache_init(t):
+    t = t.replace("\nint __cmb;\nint R_InitColormaps ()",
+                  "\nint __cmb;\nint __cmls;\nint __cmvs;\nint __cmlc;\nint __cmvc;\nint R_InitColormaps ()", 1)
+    return _in_function(t, r"\nint R_InitColormaps \(\)\s*\n\{", "    __cmb = 1073741824;",
+                        "    __cmb = 1073741824; __cmls = -1; __cmlc = -1;")
+
+
+# span8: R_DrawSpan fast path unrolled x8; the n mod 8 leading pixels are done by three straight-line
+# blocks (1, 2, 4 pixels) selected by the bits of n mod 8 instead of a one-pixel loop.  Pixel k of a
+# block / group uses xfrac + k*xstep (k*xstep precomputed; 32-bit wrap-around addition, so this is
+# k successive additions); xfrac / yfrac / dest advance once per block / group.  Every pixel gets the
+# same texel as in cmr4 (and hence as in the original loop); the stores go to distinct bytes and
+# nothing in the loop reads the destination, so their order within a block does not matter.
+def _spk(k):
+    if k == 0:
+        return _spx("xfrac", "yfrac")
+    return _spx("xfrac + sx%d" % k, "yfrac + sy%d" % k)
+
+
+def _sblock(n):
+    s = "".join("\t*%s = %s;\n" % ("dest" if k == 0 else "(dest + %d)" % k, _spk(k)) for k in range(n))
+    return s + "\txfrac = xfrac + sx%d;\n\tyfrac = yfrac + sy%d;\n\tdest = dest + %d;\n" % (n, n, n)
+
+
+SPAN8_FAST = ("""    __do_once0 = (count - (int) dest) & 7;
+    sx1 = ds_xstep; sy1 = ds_ystep;
+    if (__do_once0 & 1) {
+""" + _sblock(1) + """    }
+    sx2 = sx1 + sx1; sy2 = sy1 + sy1;
+    if (__do_once0 & 2) {
+""" + _sblock(2) + """    }
+    sx3 = sx2 + sx1; sy3 = sy2 + sy1; sx4 = sx2 + sx2; sy4 = sy2 + sy2;
+    if (__do_once0 & 4) {
+""" + _sblock(4) + """    }
+    if ((int) dest < count) {
+    sx5 = sx4 + sx1; sy5 = sy4 + sy1; sx6 = sx4 + sx2; sy6 = sy4 + sy2;
+    sx7 = sx4 + sx3; sy7 = sy4 + sy3; sx8 = sx4 + sx4; sy8 = sy4 + sy4;
+    while ((int) dest < count) {
+""" + _sblock(8) + """    }
+    }
+    return;
+    }
+""")
+SPAN8_NEW = (_SPAN_PRO + """    if ((int) ds_colormap == __cmls) spot = __cmvs;
+    else {
+    spot = (int) ds_colormap - __cmb;
+    if ((spot & (0 - 16129)) == 0 && spot < 8704) { spot = (int) __cmr + spot; __cmls = (int) ds_colormap; __cmvs = spot; }
+    else spot = 0;
+    }
+    if (spot) {
+""" + SPAN8_FAST + """    if (__fb_lo) __cmr_init ();
+""" + SPAN2_NEW[len(_SPAN_PRO):])
+
+
+def _span8(t):
+    fn = r"\nint R_DrawSpan \(\)\s*\n\{"
+    t = _in_function(t, fn, "int sy4;", "int sy4;\nint sx5;\nint sy5;\nint sx6;\nint sy6;\nint sx7;\nint sy7;\nint sx8;\nint sy8;")
+    return _in_function(t, fn, SPAN4_NEW, SPAN8_NEW)
+
+
+# col5: R_DrawColumn fast path: cached colormap check; the n mod 4 leading pixels by two straight-line
+# blocks (1, 2 pixels) instead of a one-pixel loop; cf2..cf4 only when a group of 4 follows.
+def _cblock(n):
+    s = "".join("\t*%s = %s;\n" % ("dest" if k == 0 else "(dest + %d)" % (320 * k),
+                                   _cpx("frac" if k == 0 else "frac + %s" % ("fracstep" if k == 1 else "cf%d" % k)))
+                for k in range(n))
+    return s + "\tfrac = frac + %s;\n\tdest = dest + %d;\n" % ("fracstep" if n == 1 else "cf%d" % n, 320 * n)
+
+
+COL5_NEW = ("""    if ((int) dc_colormap == __cmlc) __cmo = __cmvc;
+    else {
+    __cmo = (int) dc_colormap - __cmb;
+    if ((__cmo & (0 - 16129)) == 0 && __cmo < 8704) { __cmo = (int) __cmr + __cmo; __cmlc = (int) dc_colormap; __cmvc = __cmo; }
+    else __cmo = 0;
+    }
+    if (__cmo) {
+    __do_once0 = count + 1;
+    count = (int) dest + __do_once0 * 320;
+    if (__do_once0 & 1) {
+""" + _cblock(1) + """    }
+    cf2 = fracstep + fracstep;
+    if (__do_once0 & 2) {
+""" + _cblock(2) + """    }
+    if ((int) dest < count) {
+    cf3 = cf2 + fracstep; cf4 = cf2 + cf2;
+    while ((int) dest < count) {
+""" + _cblock(4) + """    }
+    }
+    return;
+    }
+""" + _COL_PRO + """    if (__fb_lo) __cmr_init ();
+""" + COL2_NEW[len(_COL_PRO):])
+
+
+def _col5(t):
+    return _in_function(t, r"\nint R_DrawColumn \(\)\s*\n\{", COL4_NEW, COL5_NEW)
+
+
+def _r3cm(t):
+    return _cmcache_init(t)
+
+
+HOT["span8"] = lambda t: _span8(t)
+HOT["col5"] = lambda t: _col5(t)
+HOT["cmcache"] = _r3cm      # needed by span8 / col5 (the cache's globals + their reset)
+
+# seg3: R_RenderSegLoop (on top of segclip), same per-column computation with
+#   * one byte offset o = 8 * rw_x (the int stride) instead of rw_x * 8 at every array access;
+#     rw_x / rw_scale / topfrac / bottomfrac live in locals for the loop and are written back after it
+#     (nothing called in the loop -- R_GetColumn and what it calls, R_DrawColumn / call_draw0, __udiv32 --
+#     reads them; the loop's final values are stored, so the memory state after the loop is the same);
+#   * FixedMul(finetangent[angle], rw_distance) inlined as the fmul expression, with rw_distance's halves
+#     (loop-invariant) computed once;
+#   * __udiv32(0xffffffff, rw_scale) inlined for rw_scale >= 0 as __udiv32's own a < 0 branch with
+#     a = -1 substituted ((a >> 1) & 0x7fffffff == 0x7fffffff); rw_scale < 0 still calls __udiv32;
+#   * call_draw0(colfunc) becomes R_DrawColumn() when colfunc == 120 (call_draw0's own first case).
+SEG3_FN = """int R_RenderSegLoop ()
+{
+int angle;
+int index;
+int yl;
+int yh;
+int mid;
+int texturecolumn;
+int top;
+int bottom;
+int __scc;
+int __sfc;
+int o;
+int oe;
+int scale;
+int tf;
+int bf;
+int bh;
+int bl;
+int al;
+int q;
+int cc;
+int fc;
+int xv;
+int cpt;
+int cpb;
+int fpt;
+int fpb;
+int mtc;
+
+    o = rw_x * 8; oe = rw_stopx * 8;
+    scale = rw_scale; tf = topfrac; bf = bottomfrac;
+    bh = rw_distance >> 16; bl = rw_distance & 65535;
+    cc = (int) ceilingclip; fc = (int) floorclip; xv = (int) xtoviewangle;
+    cpt = (int) (ceilingplane + 6); cpb = (int) (ceilingplane + 328);
+    fpt = (int) (floorplane + 6); fpb = (int) (floorplane + 328);
+    mtc = (int) maskedtexturecol;
+    while (o < oe) {
+\t__scc = *(int *) (cc + o); __sfc = *(int *) (fc + o);
+\tyl = (tf+((1<<(12)))-1)>>(12);
+\tif (yl < __scc+1)
+\t    yl = __scc+1;
+\tif (markceiling)
+\t{
+\t    top = __scc+1;
+\t    bottom = yl-1;
+\t    if (bottom >= __sfc)
+\t\tbottom = __sfc-1;
+\t    if (top <= bottom)
+\t    {
+\t\t*(int *) (cpt + o) = top;
+\t\t*(int *) (cpb + o) = bottom;
+\t    }
+\t}
+\tyh = bf>>(12);
+\tif (yh >= __sfc)
+\t    yh = __sfc-1;
+\tif (markfloor)
+\t{
+\t    top = yh+1;
+\t    bottom = __sfc-1;
+\t    if (top <= __scc)
+\t\ttop = __scc+1;
+\t    if (top <= bottom)
+\t    {
+\t\t*(int *) (fpt + o) = top;
+\t\t*(int *) (fpb + o) = bottom;
+\t    }
+\t}
+\tif (segtextured)
+\t{
+\t    angle = ((((rw_centerangle + *(int *) (xv + o))) >> (19)) & (8191));
+\t    al = finetangent[angle];
+\t    texturecolumn = rw_offset - ((al >> 16) * rw_distance + bh * (al & 65535) + ((((al & 65535) * bl) >> 16) & 65535));
+\t    texturecolumn = (texturecolumn) >> ((16));
+\t    index = scale>>(12);
+\t    if (index >=  (48) )
+\t\tindex = (48)-1;
+\t    dc_colormap = walllights[index];
+\t    dc_x = o >> 3;
+\t    if (scale < 0) dc_iscale = __udiv32(0xffffffff, scale);
+\t    else {
+\t\tq = (2147483647 / scale) << 1;
+\t\tif (((-1 - q * scale) ^ 0x80000000) >= (scale ^ 0x80000000)) q = q + 1;
+\t\tdc_iscale = q;
+\t    }
+\t}
+\tif (midtexture)
+\t{
+\t    dc_yl = yl;
+\t    dc_yh = yh;
+\t    dc_texturemid = rw_midtexturemid;
+\t    dc_source = R_GetColumn(midtexture,texturecolumn);
+\t    if (colfunc == 120) R_DrawColumn(); else call_draw0(colfunc);
+\t    *(int *) (cc + o) = (__scc = viewheight);
+\t    *(int *) (fc + o) = (__sfc = -1);
+\t}
+\telse
+\t{
+\t    if (toptexture)
+\t    {
+\t\tmid = pixhigh>>(12);
+\t\tpixhigh = (pixhigh) + (pixhighstep);
+\t\tif (mid >= __sfc)
+\t\t    mid = __sfc-1;
+\t\tif (mid >= yl)
+\t\t{
+\t\t    dc_yl = yl;
+\t\t    dc_yh = mid;
+\t\t    dc_texturemid = rw_toptexturemid;
+\t\t    dc_source = R_GetColumn(toptexture,texturecolumn);
+\t\t    if (colfunc == 120) R_DrawColumn(); else call_draw0(colfunc);
+\t\t    *(int *) (cc + o) = (__scc = mid);
+\t\t}
+\t\telse
+\t\t    *(int *) (cc + o) = (__scc = yl-1);
+\t    }
+\t    else
+\t    {
+\t\tif (markceiling)
+\t\t    *(int *) (cc + o) = (__scc = yl-1);
+\t    }
+\t    if (bottomtexture)
+\t    {
+\t\tmid = (pixlow+((1<<(12)))-1)>>(12);
+\t\tpixlow = (pixlow) + (pixlowstep);
+\t\tif (mid <= __scc)
+\t\t    mid = __scc+1;
+\t\tif (mid <= yh)
+\t\t{
+\t\t    dc_yl = mid;
+\t\t    dc_yh = yh;
+\t\t    dc_texturemid = rw_bottomtexturemid;
+\t\t    dc_source = R_GetColumn(bottomtexture,texturecolumn);
+\t\t    if (colfunc == 120) R_DrawColumn(); else call_draw0(colfunc);
+\t\t    *(int *) (fc + o) = (__sfc = mid);
+\t\t}
+\t\telse
+\t\t    *(int *) (fc + o) = (__sfc = yh+1);
+\t    }
+\t    else
+\t    {
+\t\tif (markfloor)
+\t\t    *(int *) (fc + o) = (__sfc = yh+1);
+\t    }
+\t    if (maskedtexture)
+\t    {
+\t\t*(int *) (mtc + o) = texturecolumn;
+\t    }
+\t}
+\tscale = (scale) + (rw_scalestep);
+\ttf = (tf) + (topstep);
+\tbf = (bf) + (bottomstep);
+\to = o + 8;
+    }
+    rw_x = o >> 3; rw_scale = scale; topfrac = tf; bottomfrac = bf;
+}
+"""
+
+
+def _seg3(t):
+    fn = r"\nint R_RenderSegLoop \(\)\s*\n\{"
+    m = list(re.finditer(fn, t))
+    assert len(m) == 1
+    a = m[0].start() + 1
+    e = t.index("\n}\n", a) + 3
+    body = t[a:e]
+    # the segclip text this replaces (anchors; the whole function is rewritten)
+    for anchor in ["__scc = ceilingclip[rw_x]; __sfc = floorclip[rw_x];",
+                   "texturecolumn = rw_offset-FixedMul(finetangent[angle],rw_distance);",
+                   "dc_iscale = __udiv32(0xffffffff, rw_scale);", "maskedtexturecol[rw_x] = texturecolumn;",
+                   "rw_scale = (rw_scale) + (rw_scalestep);", "    rw_x++;"]:
+        assert anchor in body, anchor
+    assert body.count("R_GetColumn(") == 3 and body.count("call_draw0(colfunc)") == 3
+    return t[:a] + SEG3_FN + t[e:]
+
+
+HOT["seg3"] = _seg3
