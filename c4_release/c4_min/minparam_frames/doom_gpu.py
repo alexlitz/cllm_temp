@@ -71,6 +71,9 @@ def make_runner(net, dev, check=False, ev=None):
     elif ev == "v7":                           # round 5 (opt-in), docs/FRAMES_DOOM_FAITHFUL.md §3.16
         from .gpu_frames7 import V7Runner
         G = V7Runner(net, dev=dev, evict=True, check=check)
+    elif ev == "v8":                           # round 6 (opt-in), docs/FRAMES_DOOM_FAITHFUL.md §3.17
+        from .gpu_frames8 import V8Runner
+        G = V8Runner(net, dev=dev, evict=True, check=check)
     else:
         assert ev == "v2", ev
         G = UnboundedRunner(net, dev=dev, evict=True, check=check)
@@ -162,6 +165,25 @@ class Verifier:
         while len(self.hb) >= B:
             self.S["H"] = hashlib.sha256(bytes.fromhex(self.S["H"]) + hashlib.sha256(self.hb[:B]).digest()).hexdigest()
             del self.hb[:B]
+
+    def _hash_fast(self, toks):
+        """_hash without the bytearray memmoves (round 6): the same chained sha256 over the same 2*HBLOCK-byte blocks;
+        full blocks are hashed straight from the token buffer"""
+        mv = memoryview(np.ascontiguousarray(np.asarray(toks, np.uint16))).cast("B")
+        B = 2 * HBLOCK
+        o = 0
+        if self.hb:
+            take = min(B - len(self.hb), len(mv))
+            self.hb += mv[:take]
+            o = take
+            if len(self.hb) < B:
+                return
+            self.S["H"] = hashlib.sha256(bytes.fromhex(self.S["H"]) + hashlib.sha256(self.hb).digest()).hexdigest()
+            self.hb = bytearray()
+        while len(mv) - o >= B:
+            self.S["H"] = hashlib.sha256(bytes.fromhex(self.S["H"]) + hashlib.sha256(mv[o:o + B]).digest()).hexdigest()
+            o += B
+        self.hb += mv[o:]
 
     def final_hash(self):
         return hashlib.sha256(bytes.fromhex(self.S["H"]) + hashlib.sha256(self.hb).digest()).hexdigest()

@@ -30,6 +30,16 @@ from . import gpu_frames2 as G2
 from .gpu_frames6 import MergedPositions
 from .gpu_frames7 import V7Runner, ext7
 
+_EXT8 = None
+
+
+def ext8():
+    global _EXT8
+    if _EXT8 is None:
+        here = os.path.dirname(os.path.abspath(__file__))
+        _EXT8 = G2.load_ext("rv_ns8", os.path.join(here, "cuda", "ns8.cu"))
+    return _EXT8
+
 
 def role_classes(spec, plan):
     """check_roles' per-class records for this build (the same analysis as the proof)"""
@@ -48,6 +58,7 @@ def role_classes(spec, plan):
 
 class V8Runner(V7Runner):
     _v8 = None
+    _memo8 = {}
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
@@ -63,6 +74,7 @@ class V8Runner(V7Runner):
         self._P8 = gen8.Plan8(self, [dict(c) for c in self._v8cls])
         self._mod8, _ = gen8.build(self._P8, record=False)
         self._mod8r = None
+        self._memo8 = {}
         P = self._P8
         self._mk_hd = P.heads[P.marker][1]
         self.stats.update(v8_classes=len(P.classes), v8_bounds=len(P.bounds), v8_ny=P.ny)
@@ -110,12 +122,13 @@ class V8Runner(V7Runner):
             self._mod8r, _ = gen8.build(P, record=True)
             mod = self._mod8r
         # ---- pre-pass: the marker head's entries of every row
-        KV = torch.empty((P.mk_kv, N), dtype=dt, device=dev)
         flg = torch.empty(N, dtype=torch.uint8, device=dev)
-        mod.pre(tok, pos, self.ETe, KV, flg)
+        mod.pre(tok, pos, self.ETe, flg)
         sup = torch.nonzero(flg).squeeze(1)
-        dk = int(self._mk_hd["K4"].out)
-        mk = (pos[sup], KV[:dk, sup].T.contiguous(), KV[dk:, sup].T.contiguous())
+        Km = torch.empty((sup.shape[0], P.mk_dk), dtype=dt, device=dev)
+        Vm = torch.empty((sup.shape[0], P.mk_dv), dtype=dt, device=dev)
+        mod.preb(sup, tok, pos, self.ETe, Km, Vm)
+        mk = (pos[sup], Km, Vm)
         bad = (flg == 2).any()
         # ---- front: every row
         ld0, keep0 = self._ld([(self._mk_hd, mk)])
@@ -137,17 +150,13 @@ class V8Runner(V7Runner):
         EB += [torch.empty(0, dtype=dt, device=dev) for _ in P.bounds[1:]]
         rk0 = torch.empty(0, dtype=torch.int32, device=dev)
         ebs0 = torch.zeros(len(P.bounds), dtype=torch.int64, device=dev)
-        mod.run(0, tok, pos, self.ETe, ld0, cls, Y, EB, rk0, ebs0, self._fail8, pred, rec)
+        mod.run(0, tok, pos, self.ETe, ld0, cls, Y, EB, rk0, ebs0, self._fail8, pred, rec, rk0.long())
         # ---- partition: rows per class (ascending), dense rows (ascending)
-        order = torch.argsort(cls, stable=True)
-        cnt = torch.bincount(cls, minlength=256).tolist()
-        offs = np.cumsum([0] + cnt)
+        order, rk, tot, cstart = ext8().partition(cls)        # (stable: every class's rows ascending)
+        cnt = tot.tolist()
+        offs = cstart.tolist()
         rows = {k: order[offs[k]:offs[k + 1]] for k in range(len(P.classes)) if cnt[k]}
         dense = order[offs[255]:offs[256]]
-        rk = torch.empty(N, dtype=torch.int32, device=dev)
-        ncl = len(P.classes)
-        rk[order[:offs[ncl]]] = (torch.arange(offs[ncl], device=dev) -
-                                 self._h2d(np.asarray(offs[:ncl], np.int64))[cls[order[:offs[ncl]]].long()]).to(torch.int32)
         ebs = [0]
         for i, b in enumerate(P.bounds[1:], 1):
             offs_b, width = P.eslots.get(b, ({}, 0))
@@ -157,7 +166,19 @@ class V8Runner(V7Runner):
             if self.poison and EB[i].numel():
                 EB[i].fill_(float("nan"))
         ebs = self._h2d(np.asarray(ebs, np.int64))
+        # per segment: the rows of the classes with work there, class-sorted (one slice of `order` when the class ids
+        # are consecutive)
+        rls = {}
+        for k in P.kern:
+            ids = [i for i in P.seg_classes[k] if cnt[i]]
+            if not ids:
+                rls[k] = order[:0]
+            elif ids == list(range(ids[0], ids[-1] + 1)):
+                rls[k] = order[offs[ids[0]]:offs[ids[-1] + 1]]
+            else:
+                rls[k] = torch.cat([rows[i] for i in ids])
         self._v8 = dict(tok=tok, pos=pos, cls=cls, Y=Y, EB=EB, pred=pred, rec=rec, rows=rows, mk=mk, mod=mod, rk=rk, ebs=ebs,
+                        rls=rls,
                         LD={}, keep=[keep0], done=0, N=N)
         self.stats["v8_dense_rows"] = self.stats.get("v8_dense_rows", 0) + int(cnt[255])
         self.stats["v8_rows"] = self.stats.get("v8_rows", 0) + N
@@ -166,17 +187,19 @@ class V8Runner(V7Runner):
         nd = int(dense.shape[0])
         if isinstance(positions, MergedPositions) and len(positions.pre):
             npre = len(positions.pre)
-            if nd < npre or not bool((dense[:npre] == torch.arange(npre, device=dev)).all()):
+            if nd < npre:
                 self._fail8.fill_(1)
+            else:                       # (the input rows must stay the dense chunk's first rows: v6's row checks)
+                self._fold(~(dense[:npre] == torch.arange(npre, device=dev)).all())
         preds_d = self._feed_dense(tok[dense].contiguous(), pos[dense].contiguous(), record)
         # ---- remaining specialised segments (the last one: the unembedding)
         for k in range(self._v8["done"] + 1, len(P.segs)):
             self._seg(k)
         if tb is not None:
             self._deferred.append(tb)
-        out = pred.to(torch.int64)
+        out = pred
         if nd:
-            out[dense] = preds_d.to(torch.int64)
+            out[dense] = preds_d.to(torch.int16)
         self._pend_n = (N, positions is None)
         if record:
             full = rec
@@ -185,6 +208,40 @@ class V8Runner(V7Runner):
             self.last_X = full
             self.last_cls = cls
         self._v8 = None
+        if os.environ.get("NS8_SHADOW") == "1":      # (diagnostics) v7 on the same chunk; its entries are committed
+            se = getattr(self, "_shadow_e", {})
+            self._shadow_e = {}
+            p7 = V7Runner._feed(self, toks, positions, False)
+            for L in self.L:
+                if L is None or L["kind"] != "attn":
+                    continue
+                for hd in L["heads"]:
+                    if not hd["own"] or hd["h"].name not in se:
+                        continue
+                    a8, b7 = se[hd["h"].name], hd["cache"]._chunk
+                    same = all(x.shape == y.shape and bool(torch.equal(x, y)) for x, y in zip(a8, b7))
+                    if not same:
+                        info = dict(head=hd["h"].name, n8=int(a8[0].shape[0]), n7=int(b7[0].shape[0]))
+                        if a8[0].shape == b7[0].shape:
+                            d = torch.nonzero((a8[1] != b7[1]).any(1) | (a8[2] != b7[2]).any(1) | (a8[0] != b7[0])).squeeze(1)
+                            if d.numel():
+                                j = int(d[0])
+                                info.update(first=j, pos=int(a8[0][j]), K8=a8[1][j].tolist(), K7=b7[1][j].tolist(),
+                                            V8=a8[2][j].tolist(), V7=b7[2][j].tolist(), ndiff=int(d.numel()))
+                        else:
+                            p8s, p7s = set(a8[0].tolist()), set(b7[0].tolist())
+                            info.update(only8=sorted(p8s - p7s)[:5], only7=sorted(p7s - p8s)[:5])
+                        print("V8 SHADOW ENTRIES", info, flush=True)
+            bad = torch.nonzero(p7.to(torch.int64) != out.to(torch.int64)).squeeze(1)
+            if bad.numel():
+                b = bad[:8]
+                print("V8 SHADOW MISMATCH", dict(n=int(bad.numel()), rows=b.tolist(), cls=cls[b].tolist(),
+                                                 pos=pos[b].tolist(), tok=tok[b].tolist(), v8=out[b].tolist(),
+                                                 v7=p7[b].tolist(), N=N,
+                                                 merged=isinstance(positions, MergedPositions),
+                                                 pre=len(positions.pre) if isinstance(positions, MergedPositions) else 0,
+                                                 fail=int(self._fail[0])), flush=True)
+                raise AssertionError("v8 != v7")
         return out
 
     def _fold(self, b):
@@ -200,7 +257,7 @@ class V8Runner(V7Runner):
             ld = torch.zeros((1, 6), dtype=torch.int64, device=self.dev)
         if k in P.kern:
             v["mod"].run(k, v["tok"], v["pos"], self.ETe, ld, v["cls"], v["Y"], v["EB"], v["rk"], v["ebs"], self._fail8,
-                         v["pred"], v["rec"])
+                         v["pred"], v["rec"], v["rls"][k])
         v["done"] = k
 
     def _ld(self, items):
@@ -279,14 +336,28 @@ class V8Runner(V7Runner):
             offs, width = P.eslots.get(li, ({}, 0))
             EB = v["EB"][P.bounds.index(li)]
             per = {}
+            gd = []
             for (cid, n), o in offs.items():
                 hd = P.heads[n][1]
                 if not hd["own"] or cid not in v["rows"]:
                     continue
                 r = v["rows"][cid]
                 dk, dv = int(hd["K4"].out), int(hd["V4"].out)
+                if li == P.b1 and P.flag1[(cid, n)]:
+                    # (by row) one gather kernel for every (class, head) of the boundary, below
+                    Kc = torch.empty((r.shape[0], dk), dtype=EB.dtype, device=self.dev)
+                    Vc = torch.empty((r.shape[0], dv), dtype=EB.dtype, device=self.dev)
+                    gd.append([r.data_ptr(), int(r.shape[0]), o, dk, dv, Kc.data_ptr(), Vc.data_ptr()])
+                    per.setdefault(id(hd), []).append((v["pos"][r], Kc, Vc, None))
+                    continue
                 cols = r if li == P.b1 else slice(0, int(r.shape[0]))    # (by row / by rank in the class)
-                per.setdefault(id(hd), []).append((v["pos"][r], EB[o:o + dk][:, cols].T, EB[o + dk:o + dk + dv][:, cols].T))
+                pr, Kc, Vc = v["pos"][r], EB[o:o + dk][:, cols].T, EB[o + dk:o + dk + dv][:, cols].T
+                # (not provably 1 on the class: support rows are the rows whose flag is 1 -- the kernel checked
+                # flag in {0, 1}; selected in _merge_own with one compaction per head)
+                m_ = None if P.flag1[(cid, n)] else (Kc[:, hd["h"].flag_dim] != 0)
+                per.setdefault(id(hd), []).append((pr, Kc, Vc, m_))
+            if gd:
+                ext8().gather_entries(EB, self._h2d(np.asarray(gd, np.int64)), max(x[1] for x in gd))
             for hid, lst in per.items():
                 inj[hid] = ("add", lst)
         self._inj8 = inj
@@ -294,15 +365,26 @@ class V8Runner(V7Runner):
             self._attn7(L, X, pos, pend)
         finally:
             self._inj8 = None
+        if os.environ.get("NS8_SHADOW") == "1":
+            self._shadow_e = getattr(self, "_shadow_e", {})
+            for hd in L["heads"]:
+                if hd["own"]:
+                    self._shadow_e[hd["h"].name] = tuple(x.clone() for x in hd["cache"]._chunk)
         # runtime premises on the new entries of the emission head(s)
         for hd in L["heads"]:
             pr = self._v8prem.get(hd["h"].name)
             if pr and hd["own"]:
                 ps, ks, vs = hd["cache"]._chunk
                 if vs.shape[0]:
-                    for j, lo, hi in pr:
-                        x = vs[:, j]
-                        self._fold(((x != torch.floor(x)) | (x < lo) | (x > hi)).any())
+                    key = ("prem", hd["h"].name)
+                    got = self._memo8.get(key)
+                    if got is None:
+                        got = self._memo8[key] = (self._h2d(np.asarray([j for j, _, _ in pr], np.int64)),
+                                                  torch.as_tensor([lo for _, lo, _ in pr], dtype=vs.dtype).to(self.dev),
+                                                  torch.as_tensor([hi for _, _, hi in pr], dtype=vs.dtype).to(self.dev))
+                    jj, lo, hi = got
+                    x = vs.index_select(1, jj)
+                    self._fold(((x != torch.floor(x)) | (x < lo) | (x > hi)).any())
         if li in P.look:
             items = []
             for n in P.look[li]:
@@ -318,15 +400,22 @@ class V8Runner(V7Runner):
             return got
         if inj[0] == "replace":
             return inj[1]
-        parts = ([got] if got[0].numel() else []) + [e for e in inj[1] if e[0].numel()]
+        parts = ([tuple(got) + (None,)] if got[0].numel() else []) + [e for e in inj[1] if e[0].numel()]
         if not parts:
             return got
-        if len(parts) == 1:
-            p, k, vv = parts[0]
+        if len(parts) == 1 and parts[0][3] is None:
+            p, k, vv, _ = parts[0]
             return p.contiguous(), k.contiguous(), vv.contiguous()
         p = torch.cat([x[0] for x in parts]); k = torch.cat([x[1] for x in parts]); vv = torch.cat([x[2] for x in parts])
-        o = torch.argsort(p, stable=True)
-        return p[o].contiguous(), k[o].contiguous(), vv[o].contiguous()
+        if any(x[3] is not None for x in parts):
+            m = torch.cat([x[3] if x[3] is not None else torch.ones(x[0].shape[0], dtype=torch.bool, device=self.dev)
+                           for x in parts])
+            s_ = torch.nonzero(m).squeeze(1)
+            p, k, vv = p[s_], k[s_], vv[s_]
+        if len(parts) > 1:
+            o = torch.argsort(p, stable=True)
+            p, k, vv = p[o], k[o], vv[o]
+        return p.contiguous(), k.contiguous(), vv.contiguous()
 
     def _attn7(self, L, X, pos, pend):
         """V7Runner._attn (= V6Runner._attn's fast path + v7's store-first zeroing) with the own entries merged"""

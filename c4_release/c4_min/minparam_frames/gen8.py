@@ -136,10 +136,35 @@ class Plan8:
             for cid, n in lst:
                 hd = self.heads[n][1]
                 k = int(hd["K4"].out) + int(hd["V4"].out)
-                o = per.get(cid, 0)
+                if b == self.b1:            # by row: the classes' rows are disjoint, their slots may overlap
+                    o = per.get(cid, 0)
+                    per[cid] = o + k
+                else:                       # by rank in the class: every (class, head) its own slots
+                    o = w
+                    w += k
                 offs[(cid, n)] = o
-                per[cid] = o + k
-            self.eslots[b] = (offs, max(per.values()))
+            self.eslots[b] = (offs, max(per.values()) if b == self.b1 else w)
+        # (class, head) whose support flag is provably exactly 1 on every row of the class (its own role lane);
+        # the others are support rows only where the flag is 1 (the runner selects them; 0 / 1 checked)
+        self.flag1 = {}
+        for b, lst in self.ent.items():
+            for cid, n in lst:
+                c = self.classes[cid]
+                hd = self.heads[n][1]
+                m = _Map(hd["K4"])
+                fd = hd["h"].flag_dim
+                val, ok = (float(m.b[fd]) if m.b is not None else 0.0), True
+                for l, w in zip(m.lane[fd], m.w[fd]):
+                    if float(w) == 0.0:
+                        continue
+                    nme = self.name_of.get(int(l))
+                    if nme == c["role_lane"]:
+                        val += float(w)
+                    elif nme in set(c["zero_lanes"]):
+                        pass
+                    else:
+                        ok = False
+                self.flag1[(cid, n)] = ok and val == 1.0
         # the segment of each class's unembedding: the last write of a lane it reads (>= 1)
         self.useg = {}
         for c in self.classes:
@@ -170,7 +195,9 @@ def _hdr(T):
             "    while (L < R) { int64_t mid = L + (R - L) / 2; if (pos[mid] <= r) L = mid + 1; else R = mid; }",
             "    return L - 1;", "}",
             "// k_lookup_rows_add7's lookup for one (row, head): 0 = no candidate, 1 = (e, w), -1 = certificate failure",
-            f"__device__ __forceinline__ int lk8(const int64_t* __restrict__ D, int g, int64_t ri, {T} rho, int64_t cap, "
+            "// (the latest entry e is found as k_lookup_rows_add7 finds it for a warp of one group: lane 0 searches for the",
+            "//  warp's smallest position, every lane steps forward from there; the same e as a search per row)",
+            f"__device__ __forceinline__ int lk8(const int64_t* __restrict__ D, int g, bool need, int64_t ri, {T} rho, int64_t cap, "
             f"{T} U, int64_t* eo, {T}* wo) {{",
             "    const int64_t* d = D + g * 6;",
             "    const int64_t* spos = (const int64_t*)d[0];",
@@ -178,7 +205,15 @@ def _hdr(T):
             "    const uint8_t* ec = (const uint8_t*)d[2];",
             "    int64_t n = d[4];",
             "    const int32_t* mx = (const int32_t*)d[5];",
-            "    int64_t e = latest_le8(spos, 0, n, ri);",
+            "    int64_t rmin = need ? ri : (int64_t)0x7fffffffffffffffLL;",
+            "    for (int o = 16; o > 0; o >>= 1) { int64_t v = __shfl_xor_sync(0xffffffffu, rmin, o); rmin = v < rmin ? v : rmin; }",
+            "    int64_t e0 = 0;",
+            "    if ((threadIdx.x & 31) == 0 && rmin != (int64_t)0x7fffffffffffffffLL) e0 = latest_le8(spos, 0, n, rmin);",
+            "    e0 = __shfl_sync(0xffffffffu, e0, 0);",
+            "    if (!need) return 0;",
+            "    int64_t e = e0; int steps = 0;",
+            "    while (e + 1 < n && spos[e + 1] <= ri && steps < 64) { e++; steps++; }",
+            "    if (steps == 64) e = latest_le8(spos, e, n, ri);",
             "    if (e < 0) return 0;",
             f"    {T} s = es[e];",
             "    bool c = ec[e] != 0;",
@@ -289,31 +324,31 @@ def generate(P: Plan8, record=False):
             if G.const(a) is None and G.held(a) and a not in G.decl and (float(w) != 0.0 or G.c is None):
                 emb_load(G, a, lines, ind)
 
-    def head_lookup(G, hd, g, lines, ind):
-        """one needed constant-query flag head: lookup + output map + residual adds (k_lookup_rows_add7)"""
-        h = hd["h"]
+    def head_find(hd, g, need, lines, ind):
+        """the lookup of head g (every lane of the warp executes it; `need`: this row's class needs it)"""
         c0 = hd["cache"]
+        U = float(R.Udev)
+        lines.append(f"{ind}int64_t e{g}_ = 0; {T} w{g}_ = ({T})0; const int s{g}_ = lk8(LD, {g}, {need}, ri, "
+                     f"{lit(hd['rho'])}, (int64_t){int(c0.dcap or 0)}, {lit(U)}, &e{g}_, &w{g}_);")
+        lines.append(f"{ind}if (s{g}_ < 0) atomicOr(fail, 1);")
+
+    def head_out(G, hd, g, lines, ind):
+        """the head's output map + residual adds for this class (k_lookup_rows_add7's arithmetic)"""
         O = _Map(hd["O"])
         oA = [int(x) for x in _np(hd["out4"]["outlA"])]
         dv = int(hd["V4"].out)
-        U = float(R.Udev)
-        for k in range(int(O.lane.shape[0])):          # (declared outside the lookup's block)
-            if G.c is None or P.name_of[oA[k]] in G.live:
-                emb_load(G, oA[k], lines, ind)
-        lines.append(f"{ind}{{ int64_t e_; {T} w_; const int st_ = lk8(LD, {g}, ri, {lit(hd['rho'])}, "
-                     f"(int64_t){int(c0.dcap or 0)}, {lit(U)}, &e_, &w_);")
-        lines.append(f"{ind}  if (st_ < 0) atomicOr(fail, 1);")
-        lines.append(f"{ind}  else if (st_ > 0) {{ const {T}* ve = (const {T}*)LD[{g} * 6 + 3] + e_ * {dv};")
-        for k in range(int(O.lane.shape[0])):
+        ks = [k for k in range(int(O.lane.shape[0])) if G.c is None or P.name_of[oA[k]] in G.live]
+        for k in ks:
+            emb_load(G, oA[k], lines, ind)
+        if not ks:
+            return
+        lines.append(f"{ind}if (s{g}_ > 0) {{ const {T}* ve = (const {T}*)LD[{g} * 6 + 3] + e{g}_ * {dv}; const {T} w_ = w{g}_;")
+        for k in ks:
             a = oA[k]
-            nme = P.name_of[a]
-            if G.c is not None and (nme not in G.live):
-                continue
             e = f"({lit(O.w[k, 0])} * (w_ * ve[{int(O.lane[k, 0])}]))"
             for p in range(1, O.P):
                 e = f"({e} + ({lit(O.w[k, p])} * (w_ * ve[{int(O.lane[k, p])}])))"
-            lines.append(f"{ind}    r{a} = r{a} + {e};")
-        lines.append(f"{ind}  }}")
+            lines.append(f"{ind}  r{a} = r{a} + {e};")
         lines.append(f"{ind}}}")
 
     def ffn(G, li, lines, ind, only=None):
@@ -425,7 +460,9 @@ def generate(P: Plan8, record=False):
                         e = f"({e} + {lit(m.b[r])})"
                     ix = "(int64_t){} * N + c" if b == P.b1 else "(int64_t){} * EBS[" + str(P.bounds.index(b)) + "] + rk[c]"
                     lines.append(f"{ind}{{ const {T} q_ = {e}; EB{b}[" + ix.format(o + j) + "] = q_;"
-                                 + (f" if (q_ != ({T})1) atomicOr(fail, 1);" if (mname == "K4" and r == hd["h"].flag_dim) else "")
+                                 + ((f" if (q_ != ({T})1) atomicOr(fail, 1);" if P.flag1[(cid, n)] else
+                                     f" if (q_ != ({T})0 && q_ != ({T})1) atomicOr(fail, 1);")
+                                    if (mname == "K4" and r == hd["h"].flag_dim) else "")
                                  + " }")
                     j += 1
 
@@ -507,31 +544,43 @@ def generate(P: Plan8, record=False):
                 lines.append(f"{ind}if (REC) REC[(int64_t){spec.lanes[n]} * N + c] = r{a};")
 
     # ---------------------------------------------------------------- prepass: marker entries
+    # pre8: the marker head's flag on every row (0, 1; 2 = neither: a failure); pre8b: key and value of the flag
+    # rows only, row-major (the cache layout)
     mk_li, mk = P.heads[P.marker]
+    fd = mk["h"].flag_dim
+    pmline = f"  int64_t pm = pos[c]; {'if (' + str(pmod) + ' > 0) pm = pm % ' + str(pmod) + ';' if pmod else ''}"
+
+    def kv_expr(G0, m, r, lines):
+        for p in range(m.P):
+            emb_load(G0, int(m.lane[r, p]), lines, "  ")
+        e = f"({lit(m.w[r, 0])} * r{int(m.lane[r, 0])})"
+        for p in range(1, m.P):
+            e = f"({e} + ({lit(m.w[r, p])} * r{int(m.lane[r, p])}))"
+        if m.b is not None:
+            e = f"({e} + {lit(m.b[r])})"
+        return e
     G0 = _Gen(P, None, [], "")
     pre = [f"__global__ void pre8(const int16_t* __restrict__ tok, const int64_t* __restrict__ pos, int64_t N, "
-           f"const {T}* __restrict__ ETe, {T}* __restrict__ KV, uint8_t* __restrict__ flg) {{",
+           f"const {T}* __restrict__ ETe, uint8_t* __restrict__ flg) {{",
            "  int64_t c = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;", "  if (c >= N) return;",
-           "  const int64_t t = tok[c];",
-           f"  int64_t pm = pos[c]; {'if (' + str(pmod) + ' > 0) pm = pm % ' + str(pmod) + ';' if pmod else ''}"]
-    j = 0
-    for mname in ("K4", "V4"):
-        m = _Map(mk[mname])
-        for r in range(int(m.lane.shape[0])):
-            for p in range(m.P):
-                emb_load(G0, int(m.lane[r, p]), pre, "  ")
-            e = f"({lit(m.w[r, 0])} * r{int(m.lane[r, 0])})"
-            for p in range(1, m.P):
-                e = f"({e} + ({lit(m.w[r, p])} * r{int(m.lane[r, p])}))"
-            if m.b is not None:
-                e = f"({e} + {lit(m.b[r])})"
-            pre.append(f"  {{ const {T} q_ = {e}; KV[(int64_t){j} * N + c] = q_;"
-                       + (f" flg[c] = q_ != ({T})0; if (q_ != ({T})0 && q_ != ({T})1) flg[c] = 2;"
-                          if (mname == "K4" and r == mk["h"].flag_dim) else "") + " }")
-            j += 1
+           "  const int64_t t = tok[c];", pmline]
+    mK, mV = _Map(mk["K4"]), _Map(mk["V4"])
+    e = kv_expr(G0, mK, fd, pre)
+    pre.append(f"  {{ const {T} q_ = {e}; flg[c] = q_ == ({T})0 ? 0 : (q_ == ({T})1 ? 1 : 2); }}")
     pre.append("}")
-    P.mk_kv = j
-    out += pre + [""]
+    G0 = _Gen(P, None, [], "")
+    preb = [f"__global__ void pre8b(const int64_t* __restrict__ sup, int64_t n, const int16_t* __restrict__ tok, "
+            f"const int64_t* __restrict__ pos, const {T}* __restrict__ ETe, {T}* __restrict__ K, {T}* __restrict__ V) {{",
+            "  int64_t i = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;", "  if (i >= n) return;",
+            "  const int64_t c = sup[i];", "  const int64_t t = tok[c];", pmline]
+    dk, dv = int(mK.lane.shape[0]), int(mV.lane.shape[0])
+    for r in range(dk):
+        preb.append(f"  K[i * {dk} + {r}] = {kv_expr(G0, mK, r, preb)};")
+    for r in range(dv):
+        preb.append(f"  V[i * {dv} + {r}] = {kv_expr(G0, mV, r, preb)};")
+    preb.append("}")
+    P.mk_dk, P.mk_dv = dk, dv
+    out += pre + [""] + preb + [""]
 
     # ---------------------------------------------------------------- front: sublayers [0, b1) + classify
     G = _Gen(P, None, [], "")
@@ -539,7 +588,8 @@ def generate(P: Plan8, record=False):
           f"const {T}* __restrict__ ETe, const int64_t* __restrict__ LD, uint8_t* __restrict__ cls, "
           f"{T}* __restrict__ Y, int64_t NY, {B_ARGS(P, T)}, const int32_t* __restrict__ rk, const int64_t* __restrict__ EBS, "
           f"int32_t* __restrict__ fail, {T}* __restrict__ REC) {{",
-          "  int64_t c = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;", "  if (c >= N) return;",
+          "  int64_t c0_ = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;", "  const bool act = c0_ < N;",
+          "  const int64_t c = act ? c0_ : N - 1;",
           "  const int64_t t = tok[c];", "  const int64_t ri = pos[c];",
           f"  int64_t pm = ri; {'if (' + str(pmod) + ' > 0) pm = pm % ' + str(pmod) + ';' if pmod else ''}"]
     for li in range(P.b1):
@@ -551,7 +601,9 @@ def generate(P: Plan8, record=False):
                 if hd["step"]:
                     continue
                 assert hd["h"].name == P.marker
-                head_lookup(G, hd, 0, fr, "  ")
+                head_find(hd, 0, "act", fr, "  ")
+                fr.append("  if (!act) return;")
+                head_out(G, hd, 0, fr, "  ")
         else:
             ffn(G, li, fr, "  ")
     # classify
@@ -588,6 +640,7 @@ def generate(P: Plan8, record=False):
 
     # ---------------------------------------------------------------- segments
     kern = []
+    P.seg_classes = {}
     for k in range(1, len(P.segs)):
         a0, a1 = P.segs[k]
         name = f"seg8_{k}"
@@ -595,13 +648,24 @@ def generate(P: Plan8, record=False):
               f"const {T}* __restrict__ ETe, const int64_t* __restrict__ LD, const uint8_t* __restrict__ cls, "
               f"{T}* __restrict__ Y, int64_t NY, {B_ARGS(P, T)}, const int32_t* __restrict__ rk, "
               f"const int64_t* __restrict__ EBS, int32_t* __restrict__ fail, int16_t* __restrict__ pred, "
-              f"{T}* __restrict__ REC) {{",
-              "  int64_t c = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;", "  if (c >= N) return;",
-              "  const int k_ = cls[c];", f"  if (k_ == {DENSE}) return;",
+              f"{T}* __restrict__ REC, const int64_t* __restrict__ rl, int64_t nrl) {{",
+              "  // one thread per row of the classes with work here, class-sorted (rl): warps of one class",
+              "  int64_t c0_ = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;",
+              "  const int64_t c = rl[c0_ < nrl ? c0_ : nrl - 1];",
+              f"  const int k_ = c0_ < nrl ? (int)cls[c] : {DENSE};",
               "  const int64_t t = tok[c];", "  const int64_t ri = pos[c];",
-              f"  int64_t pm = ri; {'if (' + str(pmod) + ' > 0) pm = pm % ' + str(pmod) + ';' if pmod else ''}",
-              "  switch (k_) {"]
+              f"  int64_t pm = ri; {'if (' + str(pmod) + ' > 0) pm = pm % ' + str(pmod) + ';' if pmod else ''}"]
+        heads_k = P.look.get(a0, [])
+        for g, n in enumerate(heads_k):
+            mask = 0
+            for c in P.classes:
+                if n in set(c["needed"]):
+                    mask |= 1 << c["id"]
+            sg.append(f"  // {n}")
+            head_find(P.heads[n][1], g, f"(k_ != {DENSE} && ((({mask}ULL) >> k_) & 1ULL))", sg, "  ")
+        sg += [f"  if (k_ == {DENSE}) return;", "  switch (k_) {"]
         any_work = False
+        wk = set()
         for c in P.classes:
             Gc = _Gen(P, c, [], "")
             body = []
@@ -620,7 +684,7 @@ def generate(P: Plan8, record=False):
                 if L["kind"] == "attn":
                     for hd in L["heads"]:
                         if hd["h"].name in nd and li == a0:
-                            head_lookup(Gc, hd, gi[hd["h"].name], body, "    ")
+                            head_out(Gc, hd, gi[hd["h"].name], body, "    ")
                         else:
                             assert hd["h"].name not in nd, (c["cls"], hd["h"].name, li)
                 else:
@@ -635,10 +699,12 @@ def generate(P: Plan8, record=False):
                 unembed(Gc, body, "    ")
             if body:
                 any_work = True
+                wk.add(c["id"])
                 sg.append(f"  case {c['id']}: {{")
                 sg += body
                 sg.append("    break; }")
         sg += ["  default: break;", "  }", "}"]
+        P.seg_classes[k] = sorted(wk)
         if any_work:
             out += sg + [""]
             kern.append((name, k))
@@ -646,15 +712,19 @@ def generate(P: Plan8, record=False):
     # ---------------------------------------------------------------- host side
     nb = len(P.bounds)
     host = ["", f"static const int NBND = {nb};",
-            "void pre(torch::Tensor tok, torch::Tensor pos, torch::Tensor ETe, torch::Tensor KV, torch::Tensor flg) {",
+            "void pre(torch::Tensor tok, torch::Tensor pos, torch::Tensor ETe, torch::Tensor flg) {",
             "  const c10::cuda::CUDAGuard guard(tok.device());", "  int64_t N = tok.size(0); if (N == 0) return;",
             "  dim3 b(256), g((unsigned)((N + 255) / 256));",
             f"  pre8<<<g, b, 0, at::cuda::getCurrentCUDAStream()>>>(tok.data_ptr<int16_t>(), pos.data_ptr<int64_t>(), N, "
-            f"ETe.data_ptr<{T}>(), KV.data_ptr<{T}>(), flg.data_ptr<uint8_t>());", "}", "",
+            f"ETe.data_ptr<{T}>(), flg.data_ptr<uint8_t>());", "}", "",
+            "void preb(torch::Tensor sup, torch::Tensor tok, torch::Tensor pos, torch::Tensor ETe, torch::Tensor K, torch::Tensor V) {",
+            "  const c10::cuda::CUDAGuard guard(tok.device());", "  int64_t n = sup.size(0); if (n == 0) return;",
+            "  dim3 b(256), g((unsigned)((n + 255) / 256));",
+            f"  pre8b<<<g, b, 0, at::cuda::getCurrentCUDAStream()>>>(sup.data_ptr<int64_t>(), n, tok.data_ptr<int16_t>(), "
+            f"pos.data_ptr<int64_t>(), ETe.data_ptr<{T}>(), K.data_ptr<{T}>(), V.data_ptr<{T}>());", "}", "",
             "void run(int64_t k, torch::Tensor tok, torch::Tensor pos, torch::Tensor ETe, torch::Tensor LD, torch::Tensor cls, "
             "torch::Tensor Y, std::vector<torch::Tensor> EB, torch::Tensor rk, torch::Tensor ebs, torch::Tensor fail, "
-            "torch::Tensor pred, "
-            "c10::optional<torch::Tensor> rec) {",
+            "torch::Tensor pred, c10::optional<torch::Tensor> rec, torch::Tensor rl) {",
             "  const c10::cuda::CUDAGuard guard(tok.device());", "  int64_t N = tok.size(0); if (N == 0) return;",
             "  auto st = at::cuda::getCurrentCUDAStream();",
             f"  TORCH_CHECK((int)EB.size() == NBND);",
@@ -666,11 +736,12 @@ def generate(P: Plan8, record=False):
     host.append(f"    case 0: front8<<<g, b, 0, st>>>(tok.data_ptr<int16_t>(), pos.data_ptr<int64_t>(), N, ETe.data_ptr<{T}>(), "
                 f"LD.data_ptr<int64_t>(), cls.data_ptr<uint8_t>(), Y.data_ptr<{T}>(), NY, {ebp}, rk.data_ptr<int32_t>(), ebs.data_ptr<int64_t>(), fail.data_ptr<int32_t>(), rec_); return;")
     for name, k in kern:
-        host.append(f"    case {k}: {name}<<<g, b, 0, st>>>(tok.data_ptr<int16_t>(), pos.data_ptr<int64_t>(), N, ETe.data_ptr<{T}>(), "
+        host.append(f"    case {k}: {{ int64_t nrl = rl.size(0); if (nrl == 0) return; dim3 gr((unsigned)((nrl + 127) / 128)); "
+                    f"{name}<<<gr, b, 0, st>>>(tok.data_ptr<int16_t>(), pos.data_ptr<int64_t>(), N, ETe.data_ptr<{T}>(), "
                     f"LD.data_ptr<int64_t>(), cls.data_ptr<uint8_t>(), Y.data_ptr<{T}>(), NY, {ebp}, rk.data_ptr<int32_t>(), ebs.data_ptr<int64_t>(), "
-                    f"fail.data_ptr<int32_t>(), pred.data_ptr<int16_t>(), rec_); return;")
+                    f"fail.data_ptr<int32_t>(), pred.data_ptr<int16_t>(), rec_, rl.data_ptr<int64_t>(), nrl); return; }}")
     host += ["    default: TORCH_CHECK(false, \"gen8: no such kernel\");", "  }", "}", "",
-             "PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) { m.def(\"pre\", &pre); m.def(\"run\", &run); }"]
+             "PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) { m.def(\"pre\", &pre); m.def(\"preb\", &preb); m.def(\"run\", &run); }"]
     out += host
     return "\n".join(out) + "\n"
 

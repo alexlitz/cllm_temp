@@ -65,6 +65,7 @@ def compare(spec, P, X8, X2, cls, p8, p2):
     d = cls == 255
     if d.any():
         a, b = X8[d], X2[d]
+        a, b = np.ascontiguousarray(a), np.ascontiguousarray(b)
         if not np.array_equal(a.view(np.uint8), b.view(np.uint8)):
             bad = np.nonzero(np.any(a.view(np.uint8).reshape(a.shape[0], a.shape[1], -1) !=
                                     b.view(np.uint8).reshape(b.shape[0], b.shape[1], -1), axis=(0, 2)))[0]
@@ -82,7 +83,7 @@ def compare(spec, P, X8, X2, cls, p8, p2):
         if not np.all(b[:, -1] == 1.0):
             info["diff"].append(f"{c['cls']}: v2 role lane != 1")
             ok = False
-        if not np.array_equal(a[:, :-1].view(np.uint8), b[:, :-1].view(np.uint8)):
+        if not np.array_equal(np.ascontiguousarray(a[:, :-1]).view(np.uint8), np.ascontiguousarray(b[:, :-1]).view(np.uint8)):
             j = np.nonzero(np.any(a[:, :-1] != b[:, :-1], axis=0) | np.any(np.isnan(a[:, :-1]), axis=0))[0]
             info["diff"].append(f"{c['cls']}: needed lanes differ {[c['live'][x] for x in j[:5]] if len(j) else 'bits'}")
             ok = False
