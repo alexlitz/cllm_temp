@@ -1,0 +1,116 @@
+{
+ "event": "end",
+ "label": "e1m1-faithful-fp64",
+ "tokens": 968267195,
+ "steps": 27664777,
+ "wall_s": 46.2,
+ "seg_tok_s": 20964730,
+ "chunks": 316,
+ "requests": 10,
+ "input_rows": 54,
+ "n_input_total": 1906189,
+ "cache_rows": 2645714,
+ "stdout_bytes": 0,
+ "frames": 5,
+ "bad": null,
+ "gpu_s": 45.8,
+ "ref_s": 0.0,
+ "host_s": 9.9,
+ "ckpt_s": 0.0,
+ "gpu_peak_gib": 14.72,
+ "hchain": "64c340511996a79c",
+ "prof": null,
+ "kind": "fp64",
+ "fingerprint": "cc937c2703dbb713",
+ "translation_sha256": "2a470bae3be53088a5932913ba160ef0c4dbff60a60bd94be9ac6970d4a56f93",
+ "image_sha256": "dd7124e4d522a4fde5223cda9e212ecb0a89f337a2b627570cbf59c77bc18573",
+ "compact": true,
+ "planar": true,
+ "keys": "script",
+ "exact": true,
+ "first_bad": null,
+ "start_step": 167112366,
+ "frames_verified": [
+  {
+   "k": 11,
+   "sha256": "1adb9819e696c92f32bfaeb2e3f6fce057b189f2460971f4ce8e8281c93f4394",
+   "wall_s": 9.04,
+   "seg_wall_s": 9.04,
+   "tokens": 193347315,
+   "equal": true
+  },
+  {
+   "k": 12,
+   "sha256": "61a8e0ca7b084ea347c5cb86fb7134338bd6804b4b6ef0f30d39dd513730957b",
+   "wall_s": 18.22,
+   "seg_wall_s": 18.22,
+   "tokens": 386527680,
+   "equal": true
+  },
+  {
+   "k": 13,
+   "sha256": "6bf5397c4eb5517f1668631340183034dc4a0ca79425eb40fbcb20a9158bf0d8",
+   "wall_s": 27.48,
+   "seg_wall_s": 27.48,
+   "tokens": 580040265,
+   "equal": true
+  },
+  {
+   "k": 14,
+   "sha256": "5c009519ac8b397438dd8fd4984b35a6d0afbc8eb08dc50554935f0d30506dad",
+   "wall_s": 36.82,
+   "seg_wall_s": 36.82,
+   "tokens": 774174835,
+   "equal": true
+  },
+  {
+   "k": 15,
+   "sha256": "7900d1523d2be50bae43e9d0974f12e7e91a2a687955b7fd8009768f712d9102",
+   "wall_s": 46.16,
+   "seg_wall_s": 46.16,
+   "tokens": 968267160,
+   "equal": true
+  }
+ ],
+ "frames_equal": 5,
+ "seed": {
+  "memory_frames": 647602,
+  "seed_tokens": 22666140,
+  "prefill_s": 0.4,
+  "seed_s": 1.6,
+  "start_step": 167112366,
+  "cache": 2645043,
+  "by_role": {
+   "marker": 1,
+   "gather_byte": 24,
+   "gather_flag": 3,
+   "prog_byte": 7,
+   "prog_op": 1,
+   "instart": 1,
+   "fetch": 376566,
+   "emit": 2,
+   "memory": 2268438
+  },
+  "frames_before": 11,
+  "n_input": 1906135
+ },
+ "stream_sha256": "bc28135422c004b9d2746cbbed8b1d959bf80a133b6579d5a5b0353543a48c29",
+ "dev": "cuda:1",
+ "chunk": 3150000,
+ "evaluator": "v5",
+ "pipelined": true,
+ "tokens_per_frame": [
+  193180365,
+  193512585,
+  194134570,
+  194092325
+ ],
+ "seconds_per_frame": [
+  9.2,
+  9.3,
+  9.3,
+  9.3
+ ],
+ "total_s": 53.6,
+ "verified_fps_frames_after_first": 0.107759
+}

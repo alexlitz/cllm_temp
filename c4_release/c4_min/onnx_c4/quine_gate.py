@@ -33,7 +33,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["native", "refvm", "cmodel"])
     ap.add_argument("--work", type=Path, default=Path("/tmp/c4onnx_quine"))
-    ap.add_argument("--kind", default="fp32", choices=["fp32", "fp64"])
+    ap.add_argument("--kind", default="fp32", choices=["fp32", "fp64", "mixed-plan"])
     ap.add_argument("--mini", type=int, default=40, help="cmodel: size of the reduced T' / P'")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()

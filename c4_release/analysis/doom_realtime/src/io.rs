@@ -287,6 +287,16 @@ pub fn format_printf<F: FnMut(f64) -> Vec<u8>>(fmt: &[u8], args: &[f64], mut rd_
         match conv {
             0x64 | 0x69 => out.extend(py_int(&spec, sx(a), b'd')?),
             0x75 => out.extend(py_int(&spec, a, b'd')?),
+            // "%08x" of a u32 (the word-hex frame line, docs/DOOM_STEPS_OPT.md §8): the same 8 bytes
+            // py_int writes (zero-padded, at most 8 digits below 2^32), without the temporary vectors
+            0x78 if spec.zero && spec.width == 8 && spec.prec.is_none() && !spec.minus && !spec.plus
+                && !spec.space && !spec.alt && a >= 0.0 && a < 4294967296.0 && a.fract() == 0.0 => {
+                let v = a as u32;
+                for k in (0..8).rev() {
+                    let d = ((v >> (4 * k)) & 15) as u8;
+                    out.push(if d < 10 { b'0' + d } else { b'a' + d - 10 });
+                }
+            }
             0x78 => out.extend(py_int(&spec, a, b'x')?),
             0x58 => out.extend(py_int(&spec, a, b'X')?),
             0x63 => out.push(((a as u32) & 0xff) as u8),
@@ -369,9 +379,27 @@ pub type Files = Arc<HashMap<Vec<u8>, Arc<Vec<u8>>>>;
 
 /// memory adapter of the I/O boundary
 pub trait IoMem {
+    /// the C string at a: bytes a, a+1, ... (each read with load_word) up to the first NUL, at
+    /// most cap of them.  An implementation may read it faster, with the same result.
+    fn cstr(&mut self, a: f64, cap: usize, bad: &mut bool) -> Vec<u8> {
+        cstr_loop(self, a, cap, bad)
+    }
     fn load_word(&mut self, a: f64, bad: &mut bool) -> f64;
     fn write_bytes(&mut self, a: f64, bytes: &[u8], bad: &mut bool);
     fn write_word(&mut self, a: f64, v: f64, bad: &mut bool);
+}
+
+/// IoMem::cstr's definition: byte by byte through load_word
+pub fn cstr_loop<M: IoMem + ?Sized>(mem: &mut M, a: f64, cap: usize, bad: &mut bool) -> Vec<u8> {
+    let mut s = Vec::new();
+    for i in 0..cap {
+        let b = (mem.load_word(a + i as f64, bad) as u32 & 0xff) as u8;
+        if b == 0 {
+            break;
+        }
+        s.push(b);
+    }
+    s
 }
 
 /// the I/O executor of ONE lane / of the draft
@@ -495,18 +523,10 @@ impl DoomIO {
 
     #[allow(clippy::too_many_arguments)]
     fn dispatch_inner<M: IoMem>(&mut self, op: i32, ax: f64, argc: f64, sp: f64, mem: &mut M, log: &InputLog, bad: &mut bool) -> Result<f64, IoErr> {
-        let arg = |mem: &mut M, bad: &mut bool, i: f64| mem.load_word(sp + 8.0 * (argc - 1.0 - i), bad);
-        let rd_str = |mem: &mut M, bad: &mut bool, a: f64| {
-            let mut s = Vec::new();
-            for i in 0..4096 {
-                let b = (mem.load_word(a + i as f64, bad) as u32 & 0xff) as u8;
-                if b == 0 {
-                    break;
-                }
-                s.push(b);
-            }
-            s
-        };
+        let slot = arg_slot();
+        let arg = |mem: &mut M, bad: &mut bool, i: f64| mem.load_word(sp + slot * (argc - 1.0 - i), bad);
+        let cap = cstr_max();
+        let rd_str = |mem: &mut M, bad: &mut bool, a: f64| mem.cstr(a, cap, bad);
         if op == READ && self.host.is_some() && arg(mem, bad, 0.0) == 0.0 {
             let n = arg(mem, bad, 2.0);
             let chunk = self.host.as_mut().unwrap().read_stdin(n, log)?;
@@ -606,6 +626,26 @@ impl DoomIO {
             GETCHAR => Ok(MASK),
             _ => Err(IoErr::Error(format!("doom syscall {op}"))),
         }
+    }
+}
+
+/// the longest C string the I/O rules read (printf format / %s / open path): 4096 as the
+/// package's nibble_filesys.read_cstring; LLMVM_DOOM_CSTR_MAX=N raises it for the lean image,
+/// whose frame is ONE printf("%s%s\n") of two 64,000-char planes (the frames-network tool,
+/// doom_e1m1.E1M1Tool, reads %s to the NUL).  A driver-side I/O setting, the same for the draft
+/// and every verifier.  Read once.
+pub fn cstr_max() -> usize {
+    static F: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *F.get_or_init(|| std::env::var("LLMVM_DOOM_CSTR_MAX").ok().and_then(|v| v.parse().ok()).unwrap_or(4096))
+}
+
+/// syscall argument spacing in bytes: 8 (the padded translation), 4 (LLMVM_DOOM_COMPACT=1)
+#[inline(always)]
+pub fn arg_slot() -> f64 {
+    if crate::program::compact() {
+        4.0
+    } else {
+        8.0
     }
 }
 

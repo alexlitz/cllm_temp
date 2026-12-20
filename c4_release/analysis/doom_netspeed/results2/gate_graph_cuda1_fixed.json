@@ -1,0 +1,74 @@
+{
+ "kind": "fp32",
+ "what": "corpus",
+ "shard": "0/11",
+ "ev": "v3+graph-nocheck",
+ "fingerprint": "8b5d4fe1c21ba359",
+ "dev": "cuda:1",
+ "chunk": 280,
+ "rows": {
+  "c88:1046": {
+   "tokens": 841,
+   "rows": 1174,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "c88:1007": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "c88:1000": {
+   "tokens": 176,
+   "rows": 257,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "c88:576": {
+   "tokens": 596,
+   "rows": 803,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "c88:900": {
+   "tokens": 5216,
+   "rows": 5621,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "c88:476": {
+   "tokens": 2626,
+   "rows": 2896,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "c88:950": {
+   "tokens": 1086,
+   "rows": 1356,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  },
+  "c88:751": {
+   "tokens": 4061,
+   "rows": 4376,
+   "tokens_equal": true,
+   "v3_eq_v2": true,
+   "verdict": "pass"
+  }
+ },
+ "seconds": 8.4,
+ "stats": {
+  "cert_fail": 2596,
+  "graph_captures": 19,
+  "graph_replays": 61,
+  "far_skips": 416
+ }
+}

@@ -1,0 +1,29 @@
+{
+ "bundle": false,
+ "refvm_stdout_tail": "TOKENS 258 1 0\nEND prompt=82 emitted=3 halted=0\n",
+ "kind": "mixed-plan",
+ "variant": "doom",
+ "fingerprint": "1b63ba6770c464a7",
+ "pid": 100000,
+ "emitted_requested": 3,
+ "ref_vm": {
+  "exit": 0,
+  "steps": null,
+  "pc": 30432,
+  "n_code": 30632,
+  "s": 2197.0
+ },
+ "refvm_stdout_equals_native": true,
+ "tokens_equal_reference": true,
+ "refvm_tokens": [
+  258,
+  1,
+  0
+ ],
+ "end": {
+  "prompt": "82",
+  "emitted": "3",
+  "halted": "0"
+ },
+ "onnx_bytes": 266165
+}

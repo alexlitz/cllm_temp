@@ -1,0 +1,83 @@
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg     Self CUDA   Self CUDA %    CUDA total  CUDA time avg    # of Calls  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                            aten::index         2.21%       8.227ms        10.34%      38.481ms      43.237us      83.602ms        25.30%      87.228ms      98.009us           890  
+                                           aten::einsum         0.11%     411.993us         1.37%       5.100ms     110.878us       0.000us         0.00%      64.465ms       1.401ms            46  
+                                              aten::bmm         0.54%       1.992ms         1.06%       3.956ms     136.406us      64.404ms        19.49%      64.404ms       2.221ms            29  
+std::enable_if<!(false), void>::type internal::gemvx...         0.00%       0.000us         0.00%       0.000us       0.000us      54.725ms        16.56%      54.725ms      94.843us           577  
+void at::native::index_elementwise_kernel<128, 4, at...         0.00%       0.000us         0.00%       0.000us       0.000us      54.512ms        16.49%      54.512ms     200.410us           272  
+void k_splin<float>(float const*, long, long const*,...         0.00%       0.000us         0.00%       0.000us       0.000us      46.661ms        14.12%      46.661ms      89.218us           523  
+void k_addto<float>(float*, long, long const*, long ...         0.00%       0.000us         0.00%       0.000us       0.000us      16.941ms         5.13%      16.941ms     100.840us           168  
+                                            aten::copy_         0.25%     911.965us         5.64%      20.965ms     112.110us      16.407ms         4.96%      16.407ms      87.737us           187  
+void at::native::index_elementwise_kernel<128, 4, at...         0.00%       0.000us         0.00%       0.000us       0.000us      16.368ms         4.95%      16.368ms      35.817us           457  
+                                           aten::cummax         0.00%       6.782us         0.01%      45.676us      22.838us       0.000us         0.00%      13.929ms       6.965ms             2  
+                                           aten::cummin         0.00%       7.796us         0.01%      44.916us      22.458us       0.000us         0.00%      13.873ms       6.937ms             2  
+                                          aten::nonzero         2.59%       9.629ms        64.90%     241.447ms     492.749us      13.367ms         4.04%      13.376ms      27.298us           490  
+void at::native::vectorized_gather_kernel<16, long>(...         0.00%       0.000us         0.00%       0.000us       0.000us      12.722ms         3.85%      12.722ms      80.521us           158  
+                                               aten::to         0.03%     113.367us         5.89%      21.925ms      85.310us       0.000us         0.00%      11.196ms      43.565us           257  
+                                         aten::_to_copy         0.17%     617.002us         5.86%      21.811ms     205.768us       0.000us         0.00%      11.196ms     105.625us           106  
+void at_cuda_detail::cub::DeviceSelectSweepKernel<at...         0.00%       0.000us         0.00%       0.000us       0.000us       9.659ms         2.92%       9.659ms      19.712us           490  
+                                              aten::sub         0.50%       1.874ms         0.86%       3.206ms      10.114us       8.727ms         2.64%       8.727ms      27.531us           317  
+                                          aten::argsort         0.00%      15.010us         0.24%     888.795us     111.099us       0.000us         0.00%       8.125ms       1.016ms             8  
+                                             aten::sort         0.05%     200.831us         0.23%     873.785us     109.223us       7.692ms         2.33%       8.125ms       1.016ms             8  
+void at_cuda_detail::cub::DeviceRadixSortOnesweepKer...         0.00%       0.000us         0.00%       0.000us       0.000us       7.016ms         2.12%       7.016ms     109.632us            64  
+                                   aten::_cummax_helper         0.00%       4.619us         0.00%      13.055us      13.055us       6.965ms         2.11%       6.965ms       6.965ms             1  
+void at::native::tensor_kernel_scan_innermost_dim_wi...         0.00%       0.000us         0.00%       0.000us       0.000us       6.965ms         2.11%       6.965ms       6.965ms             1  
+                                   aten::_cummin_helper         0.00%       5.921us         0.00%      12.634us      12.634us       6.937ms         2.10%       6.937ms       6.937ms             1  
+void at::native::tensor_kernel_scan_innermost_dim_wi...         0.00%       0.000us         0.00%       0.000us       0.000us       6.937ms         2.10%       6.937ms       6.937ms             1  
+                       Memcpy DtoH (Device -> Pageable)         0.00%       0.000us         0.00%       0.000us       0.000us       6.573ms         1.99%       6.573ms     273.894us            24  
+                                            aten::clamp         0.28%       1.039ms         0.47%       1.746ms      11.796us       5.844ms         1.77%       5.844ms      39.486us           148  
+                                       aten::index_put_         0.08%     280.493us         0.70%       2.616ms      13.016us       0.000us         0.00%       5.653ms      28.123us           201  
+                                 aten::_index_put_impl_         0.31%       1.167ms         0.63%       2.336ms      11.620us       5.653ms         1.71%       5.653ms      28.123us           201  
+void at::native::index_elementwise_kernel<128, 4, at...         0.00%       0.000us         0.00%       0.000us       0.000us       5.653ms         1.71%       5.653ms      28.123us           201  
+void gemv2N_kernel<int, int, float, float, float, fl...         0.00%       0.000us         0.00%       0.000us       0.000us       5.582ms         1.69%       5.582ms     169.152us            33  
+void at::native::elementwise_kernel<128, 2, at::nati...         0.00%       0.000us         0.00%       0.000us       0.000us       4.887ms         1.48%       4.887ms     122.165us            40  
+                                       aten::contiguous         0.01%      31.547us         0.22%     814.856us      22.635us       0.000us         0.00%       4.684ms     130.100us            36  
+                                            aten::clone         0.07%     245.522us         0.21%     783.309us      21.759us       0.000us         0.00%       4.684ms     130.100us            36  
+std::enable_if<!(false), void>::type internal::gemvx...         0.00%       0.000us         0.00%       0.000us       0.000us       4.098ms         1.24%       4.098ms     124.177us            33  
+void at::native::vectorized_elementwise_kernel<4, at...         0.00%       0.000us         0.00%       0.000us       0.000us       3.826ms         1.16%       3.826ms      55.445us            69  
+                                              aten::cat         0.43%       1.583ms         0.78%       2.898ms      11.191us       3.777ms         1.14%       3.777ms      14.582us           259  
+                                           aten::argmax         0.09%     318.996us         0.13%     493.575us      14.957us       3.711ms         1.12%       3.711ms     112.454us            33  
+void at::native::reduce_kernel<128, 4, at::native::R...         0.00%       0.000us         0.00%       0.000us       0.000us       3.711ms         1.12%       3.711ms     112.454us            33  
+                                     aten::searchsorted         0.09%     331.651us         0.24%     908.234us      11.644us       3.528ms         1.07%       3.528ms      45.230us            78  
+void at::native::(anonymous namespace)::searchsorted...         0.00%       0.000us         0.00%       0.000us       0.000us       3.528ms         1.07%       3.528ms      45.230us            78  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 372.040ms
+Self CUDA time total: 330.507ms
+
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg     Self CUDA   Self CUDA %    CUDA total  CUDA time avg    # of Calls  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                  cudaStreamSynchronize        67.43%     250.880ms        67.43%     250.880ms     358.913us       0.000us         0.00%       0.000us       0.000us           699  
+                                       cudaLaunchKernel         8.65%      32.184ms         8.65%      32.184ms       4.194us       2.378ms         0.72%       2.378ms       0.310us          7673  
+                                        cudaMemcpyAsync         6.12%      22.772ms         6.12%      22.772ms      29.536us       0.000us         0.00%       0.000us       0.000us           771  
+                                          aten::nonzero         2.59%       9.629ms        64.90%     241.447ms     492.749us      13.367ms         4.04%      13.376ms      27.298us           490  
+                                            aten::index         2.21%       8.227ms        10.34%      38.481ms      43.237us      83.602ms        25.30%      87.228ms      98.009us           890  
+                                               Resource         1.01%       3.767ms         1.01%       3.767ms     941.672us       0.000us         0.00%       0.000us       0.000us             4  
+                                            aten::empty         0.91%       3.388ms         0.91%       3.388ms       2.807us       0.000us         0.00%       0.000us       0.000us          1207  
+                                              aten::bmm         0.54%       1.992ms         1.06%       3.956ms     136.406us      64.404ms        19.49%      64.404ms       2.221ms            29  
+                                              aten::sub         0.50%       1.874ms         0.86%       3.206ms      10.114us       8.727ms         2.64%       8.727ms      27.531us           317  
+                                              aten::cat         0.43%       1.583ms         0.78%       2.898ms      11.191us       3.777ms         1.14%       3.777ms      14.582us           259  
+                                               aten::ne         0.41%       1.513ms         0.65%       2.421ms      15.227us       2.558ms         0.77%       2.558ms      16.086us           159  
+                                       aten::as_strided         0.41%       1.507ms         0.41%       1.507ms       0.435us       0.000us         0.00%       0.000us       0.000us          3464  
+                                          aten::resize_         0.38%       1.418ms         0.38%       1.418ms       2.094us       0.000us         0.00%       0.000us       0.000us           677  
+                                              aten::mul         0.32%       1.178ms         0.54%       2.012ms      10.423us       2.484ms         0.75%       2.484ms      12.869us           193  
+                                 aten::_index_put_impl_         0.31%       1.167ms         0.63%       2.336ms      11.620us       5.653ms         1.71%       5.653ms      28.123us           201  
+                                              aten::add         0.31%       1.166ms         0.53%       1.966ms      10.030us       3.367ms         1.02%       3.367ms      17.181us           196  
+                                           aten::select         0.29%       1.096ms         0.35%       1.319ms       2.613us       0.000us         0.00%       0.000us       0.000us           505  
+                                               aten::eq         0.29%       1.075ms         0.50%       1.870ms      10.872us       3.409ms         1.03%       3.409ms      19.818us           172  
+                                            aten::clamp         0.28%       1.039ms         0.47%       1.746ms      11.796us       5.844ms         1.77%       5.844ms      39.486us           148  
+                                    aten::empty_strided         0.25%     940.878us         0.45%       1.658ms       6.500us       0.000us         0.00%       0.000us       0.000us           255  
+                                      aten::bitwise_xor         0.25%     939.833us         0.45%       1.659ms       9.702us       2.824ms         0.85%       2.824ms      16.512us           171  
+                                Activity Buffer Request         0.25%     925.256us         0.25%     925.256us     462.628us       8.928us         0.00%       8.928us       4.464us             2  
+                                            aten::copy_         0.25%     911.965us         5.64%      20.965ms     112.110us      16.407ms         4.96%      16.407ms      87.737us           187  
+                                            aten::fill_         0.23%     872.552us         0.56%       2.091ms       8.011us       3.324ms         1.01%       3.324ms      12.737us           261  
+                                             aten::set_         0.23%     845.004us         0.23%     845.004us       1.724us       0.000us         0.00%       0.000us       0.000us           490  
+                                              aten::max         0.22%     820.440us         0.43%       1.591ms      15.907us       2.613ms         0.79%       2.613ms      26.132us           100  
+                                      aten::bitwise_not         0.22%     803.808us         0.37%       1.358ms      12.127us     389.891us         0.12%     389.891us       3.481us           112  
+                                             aten::view         0.21%     791.701us         0.21%     791.701us       0.613us       0.000us         0.00%       0.000us       0.000us          1291  
+                                          aten::squeeze         0.20%     741.404us         0.22%     804.731us       2.710us       0.000us         0.00%       0.000us       0.000us           297  
+                                              aten::all         0.20%     735.659us         0.32%       1.191ms      12.536us       1.081ms         0.33%       1.081ms      11.380us            95  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 372.040ms
+Self CUDA time total: 330.507ms

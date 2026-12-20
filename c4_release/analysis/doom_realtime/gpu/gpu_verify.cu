@@ -100,6 +100,7 @@ __constant__ double INV_POW2[64];
 __constant__ double INV_POW16[8];
 __constant__ double SILU01[2];
 __constant__ int cMX;   // LLMVM_MX=1: the mx machine (c4_min/mx/machine.py)
+__constant__ double cSlot = 8.0;  // syscall argument spacing: 8 (padded translation), 4 (compact, LLMVM_DOOM_COMPACT=1)
 __constant__ int cC1P;  // rule C1' (segment-granular; opt-in): no per-step proposals; states[st_off] = the lane's claimed end state
 
 __device__ __noinline__ double reciprocal_logsink(double b) {
@@ -960,7 +961,7 @@ __global__ void __launch_bounds__(128, KV_MINB) k_verify(Dev D, const LaneIn* __
             double argc = u32i(D.imms[(int)rhe(ppc)]);
             double sp = rhe(psp);
             M.bad = false;
-            double a0 = M.load_word(sp + 8.0 * (argc - 1.0 - 0.0));
+            double a0 = M.load_word(sp + cSlot * (argc - 1.0 - 0.0));
             if (M.host) { status = ST_HOST; fail_t = t; break; }
             if (M.bad) bad = true;
             if (nput >= put_cap) { status = ST_HOST; fail_t = t; break; }
@@ -1123,6 +1124,7 @@ extern "C" int gv_mem_free(unsigned long long* free_b, unsigned long long* total
 }
 
 extern "C" int gv_set_device(int d) { CK(cudaSetDevice(d)); return 0; }
+extern "C" int gv_set_slot(double v) { CK(cudaMemcpyToSymbol(cSlot, &v, sizeof v)); return 0; }
 extern "C" int gv_set_c1p(int v) { CK(cudaMemcpyToSymbol(cC1P, &v, sizeof v)); return 0; }
 
 static int upload_consts() {

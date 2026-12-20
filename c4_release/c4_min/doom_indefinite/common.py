@@ -54,6 +54,17 @@ WAD_DIR = os.path.join(REPO, "analysis", "browser_webgpu", "web")
 # reference results/fidelity_script26_ref.json (frames keyed "k").  Unset = unchanged defaults.
 IMG = os.environ.get("C4_DOOM_IMG", IMG)
 REF_JSON = os.environ.get("C4_DOOM_REF_JSON", REF_JSON)
+# Opt-in (wave 8 round 2, docs/DOOM_STEPS_OPT.md §8): C4_DOOM_FRAME_FMT=word decodes word-hex frame
+# lines (the framebuffer as 16,000 little-endian words printed with printf "%08x": 8 chars = pixels
+# 4j+3..4j).  A frame-line format, not an instruction.  Unset = the original two-hex-per-pixel line.
+FRAME_FMT = os.environ.get("C4_DOOM_FRAME_FMT", "")
+
+
+def frame_bytes(line: bytes) -> bytes:
+    px = bytes.fromhex(line.decode("ascii"))
+    if FRAME_FMT == "word" and len(px) == 64000:
+        px = b"".join(px[i:i + 4][::-1] for i in range(0, 64000, 4))
+    return px
 
 
 def ref_frames(path=None):
@@ -168,7 +179,7 @@ class Host:
             self.scanned = self.line_start = nl + 1
             if len(line) >= 100000 and all(c in b"0123456789abcdef"
                                            for c in line[:64]):
-                sha = hashlib.sha256(bytes.fromhex(line.decode("ascii"))).hexdigest()
+                sha = hashlib.sha256(frame_bytes(line)).hexdigest()
                 k = self.frames
                 self.frame_shas.append((k, sha))
                 self.frames += 1

@@ -51,7 +51,6 @@ def get(kind, variant):
     else:
         spec = M.build(unbounded=True, signed_divmod=False)
     if kind == "mixed-plan":            # the mixed build evaluated under its dtype plan (fp32 cells in float32)
-        assert variant != "doom-moe"
         return spec, M.compile_plan(spec)
     return spec, spec.compile()
 

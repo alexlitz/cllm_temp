@@ -18,11 +18,13 @@ weight and no package file was changed.
 
 | item | old models (pre-canonical) | frame fp64 | frame fp32 | Qwen2.5-0.5B |
 |---|---|---|---|---|
-| (1) C4-C ONNX runtime runs the model | fixed-point runtimes over a custom binary format, not ONNX-faithful (§1) | **1,096/1,096** (native gcc build; §8) | **1,096/1,096** (native gcc build); reference c4 VM: program 100000 (§3.1) | *(wave 8, §9)* **1,096/1,096** (native gcc build, `7621d7b1`); reference c4 VM: see §9.3 |
+| (1) C4-C ONNX runtime runs the model | fixed-point runtimes over a custom binary format, not ONNX-faithful (§1) | **1,096/1,096** (native gcc build; §8) | **1,096/1,096** (native gcc build); reference c4 VM: program 100000 (§3.1) | *(wave 8, §9)* **1,096/1,096** (native gcc build, `7621d7b1`); reference c4 VM: program 100000 176/176 (§9.3) |
 | (2) bundler, Python + C4 C | CHK4 container with a torch driver (§1) | **110/110** (every 10th program; §8) | **110/110**; bundle on the reference VM: program 100000, local, with the `__heap_ptr` preset (§8) | *(wave 8, §9)* whole suite **1,096/1,096** (§9.3) |
 | (3) quine | CHK5 bytecode quine (prints its 54-byte bytecode; no runtime or weights inside) | native, reference VM and frame network on GPU: output == source (§8) | same (§5) | *(wave 8, §9)* full size **not run**: does not fit the 0.5B's 1,024-row input section, and would take ~3.3·10^10 tokens (*derived*). The printer bytecode on the 0.5B, reduced data: exact (§9.3) |
 
 *Status updated 2026-12-18 from the queue records; the original 12-17 text is below. §8 has the final table.*
+
+*2026-12-19 (wave 8, §10):* **frame mixed** (llmvm-mixed under its dtype plan): (1) C4-C runtime **1,096/1,096** native (the runtime now mixes binary32 and binary64 tensors in one graph) and program 100000 on the reference c4 VM; (2) bundlers **1,096/1,096** (whole test_suite_1000); (3) quine: native, reference VM and frame network on GPU, output == source.
 
 ## 1. Audit (2026-12-17): what existed, against which model
 
@@ -323,7 +325,7 @@ smoke 12/12 (8,867 tokens, ~300 tok/s); full corpus: §9.5.
 |---|---|---|
 | C4-C runtime, native, sample | `gate05b.py`: the native gcc `-m32` build reads the `.onnx`, builds the prompt, decodes greedily one graph run per token, evicts itself | every 100th corpus program **11/11** + base:func, base:si_li 2/2; 17,196 + 387 tokens == reference; 70–110 tok/s; max cached rows 3,458–3,530 (= the Python BoundedVM's) |
 | C4-C runtime, native, full corpus | queue `w8-c4onnx05b-native-c1096-{0..7}of8` | **1,096/1,096 PROVEN** (8 × 137 programs, 2,819,436 emitted tokens == reference incl. HALT, nothing skipped; 2,431–4,849 s per shard on 1 thread; max cached rows 3,711). `gates/c4onnx_native_c1096_{0..7}of8.json` |
-| C4-C runtime as bytecode on the reference c4 VM | `refvm05b.py`: compiler32 bytecode of the runtime on the package's Python c4 VM, loader `above_data` (the 10.6 MB payload and the 16 MB stdin buffer need the heap above the stack) | measured prefix: 3·10^9 VM steps = parse + setup + 9 graph runs, 1,480 s (2.03 M steps/s); so about 2.6·10^8 steps (~128 s) per graph run. Program 100000 (corpus 0) needs 284 graph runs, about 10 h (*derived*). Full run: **REFUTED** `w8-c4onnx05b-refvm-c0` (record kept; 52,355 s): the run finished but emitted 176 × token 0, no HALT. Cause: the reference c4 VM divides a negative operand as unsigned 32-bit ((-7)/2 = 2147483644 vs C's -3), and `f32_sqrt` computed its exponent as (E − 28)/2 with E < 0, so every Sqrt was 0 on the VM, RMSNorm went inf/NaN and argmax was index 0. Fix 1c502e372: non-negative dividend (E + 224)/2 (same value natively). Short repro after the fix (`probe_refvm.py`, debug flag 512): all 2,437 node-output hashes of the first graph run and the next token equal the native build (325 s on the VM); `kernel_probe.c`: Sqrt/Cos/Sin/Exp bit-equal on both. Re-run **pending**: `w8-c4onnx05b-refvm-c0-r2` (whole stream, ~10–15 h *derived* from 128–184 s per graph run). Also found: `exit()` does not stop a program on the reference VM (only the runtime's error paths use it). |
+| C4-C runtime as bytecode on the reference c4 VM | `refvm05b.py`: compiler32 bytecode of the runtime on the package's Python c4 VM, loader `above_data` (the 10.6 MB payload and the 16 MB stdin buffer need the heap above the stack) | measured prefix: 3·10^9 VM steps = parse + setup + 9 graph runs, 1,480 s (2.03 M steps/s); so about 2.6·10^8 steps (~128 s) per graph run. Program 100000 (corpus 0) needs 284 graph runs, about 10 h (*derived*). Full run: **REFUTED** `w8-c4onnx05b-refvm-c0` (record kept; 52,355 s): the run finished but emitted 176 × token 0, no HALT. Cause: the reference c4 VM divides a negative operand as unsigned 32-bit ((-7)/2 = 2147483644 vs C's -3), and `f32_sqrt` computed its exponent as (E − 28)/2 with E < 0, so every Sqrt was 0 on the VM, RMSNorm went inf/NaN and argmax was index 0. Fix 1c502e372: non-negative dividend (E + 224)/2 (same value natively). Short repro after the fix (`probe_refvm.py`, debug flag 512): all 2,437 node-output hashes of the first graph run and the next token equal the native build (325 s on the VM); `kernel_probe.c`: Sqrt/Cos/Sin/Exp bit-equal on both. Re-run **PROVEN** `w8-c4onnx05b-refvm-c0-r2` (TEST, finished 2026-12-19 19:32, 50,452 s on 1 thread): the runtime's compiler32 bytecode on the package reference c4 VM (loader `above_data`), 0.5B `7621d7b1`, program 100000: **176/176 emitted tokens == reference incl. HALT**, stdout == the native gcc build, exit 768 (654 + 114); 284 graph runs (~178 s each). `gates/refvm_c0_full_r2.json`. Also found: `exit()` does not stop a program on the reference VM (only the runtime's error paths use it). |
 | bundlers, every 10th program | `bundle_gate.py --q05b-model`: listing == compiler32; C4-C bundler == Python bundler byte for byte; bundle (gcc `-m32`, 37.8 MB C file, 10.7 MB executable) tokens and exit == reference | **110/110 PROVEN** (`w8-bundlers05b-every10-{0,1}of2`, 55 + 55; 185,050 tokens) |
 | bundlers, whole test_suite_1000 | queue `w8-bundlers05b-all-{0..5}of6` | **1,096/1,096 PROVEN** (`w8-bundlers05b-all-{0..5}of6`; every test_suite_1000 program: listing == compiler32 1,096/1,096, C4-C bundler == Python bundler byte for byte, bundle tokens (2,819,436 in total) and exit == reference; 4,084–6,930 s per shard) |
 | C4-C bundler on the reference c4 VM | queue `w8-c4bundler05b-refvm-100000` | **not done**: `w8-c4bundler05b-refvm-100000` KILLED_MEMORY at the 5 GB cap after 581 s. The Python reference VM keeps one dict entry per byte, and the 10.8 MB container + 10.8 MB payload copy exceed the per-process memory limit of this wave (the frame-network bundler run, 888 KB, fit). Not retried |
@@ -353,3 +355,78 @@ A `quine.c` holding the 0.5B graph has exact sizes from `quine05b_size.py` (the 
 ### 9.5 ONNX of the I/O builds (onnxruntime), and the rank-2 graph on the corpus
 
 See `ONNX_05B.md` §4.
+
+## 10. llmvm-mixed frame network: C4-C runtime, bundlers, quine (wave 8, 2026-12-19)
+
+*[draft — AI-written, pending review]*
+
+Branch `wave8-mixed-obq-moe` (off `minflop-canonical` b592f825b). Network: the mixed frame network evaluated under its
+dtype plan (kind `mixed-plan`, `LLMVM_MIXED.md` §5.5): Doom variant `1b63ba67` for items 7–8, the neural-I/O
+unbounded signed build `e9fdcdd8` for item 9 (the `08271248` build of `LLMVM_MIXED.md` §5.5 is the same build without
+signed DIV/MOD; the quine tools build with `LLMVM_SIGNED_DIVMOD=1`, as for fp32 `cdd71098` and fp64 `94663906`). No
+stored weight changed. Queue records `w8mx-*` (cwd: frozen worktree `/home/alexlitz/c4_wt/w8-mixed-obq-q`, commit
+42d355210); result files `analysis/w8_mixed_obq/`.
+
+### 10.1 Runtime change: both float widths in one graph (`c4onnx.c`)
+
+The mixed plan graph holds FLOAT tensors (the 864 fp32-designated cells: 69 FLOAT initializers, 16 Casts to FLOAT)
+and DOUBLE tensors (everything else: 482 initializers). Before this change the runtime picked one width for the whole
+graph (binary64 if any tensor was DOUBLE) and stopped on a Cast to the other width. Now:
+* `run_graph` sets the soft-float width per node from the node's first float input (`setfd`). The fe_* layer then
+  calls `f32_*` (binary32) or `f64_*` (binary64); the constant 1 used by Sigmoid follows the width.
+* Cast converts between the widths: `f64_to_f32` (round to nearest even) and `f32_to_f64` (exact), both already in
+  the shared library. A Cast from int64 goes to the target width.
+* After each graph run the graph width (binary64 if any tensor is DOUBLE; the KV cache's width) is restored for the
+  driver.
+
+Graphs with one width run the same operations as before.
+
+| gate | result |
+|---|---|
+| regression, fp32 Doom `8b5d4fe1`, every 100th program | **11/11** (17,196 tokens, `w8mx-c4onnx-regress-fp32-every100`) |
+| regression, fp64 Doom `cc937c27`, every 100th | **11/11** (17,196 tokens, `w8mx-c4onnx-regress-fp64-every100`) |
+| regression, 0.5B `7621d7b1` rank-2 graph (gate05b), every 100th | **11/11** (17,196 tokens, `w8mx-c4onnx-regress-05b-every100`) |
+| **binary32 negative control** (`mixed_control.py`) | **PASS** `w8mx-c4onnx-binary32-control`. Unmutated graph: 5/5 wide MUL/DIV/MOD programs == reference and == the Python plan evaluator. Graphs with the seeded PLAN defects of `mixed_plan_check` (weights unchanged): with the MUL wrap cells in fp32 the runtime emits a wrong token on 2/5 programs, with the halves-split cells in fp32 on 1/5, and on every program its tokens equal the Python float32 plan evaluator's. So the FLOAT nodes really run in binary32: a binary64 evaluation of them would have passed the mutants |
+
+### 10.2 Item 7: C4-C ONNX runtime
+
+| gate | result |
+|---|---|
+| native gcc `-m32`, row selection, corpus 1,096 (streams ≤ 100,000 tokens) | **1,090/1,090** (`w8mx-c4onnx-native-c1096-{0..3}of4`: 272 + 272 + 273 + 273; 1,899,840 tokens == reference incl. HALT; 723–1,305 s per shard) |
+| the 6 streams > 100,000 tokens | 100747: **1/1** (180,776 tokens, 2,667 s, `w8mx-c4onnx-native-long-100747`); 100728, 100732, 100737, 100745: **4/4** (4 × 111,476 tokens, 1,051–1,101 s each, `w8mx-c4onnx-native-long-4x111k`); 100734: **1/1** (292,916 tokens, 7,005 s, `w8mx-c4onnx-native-long-100734`). **Total 1,096/1,096, 2,819,436 emitted tokens == reference**, nothing skipped |
+| per-node hash debug flag (512), program 100000, first graph run | all **2,217** node-output hashes and the next token equal between the native build and the compiler32 bytecode on the reference c4 VM (42 s on the VM; `analysis/w8_mixed_obq/local/probe512.txt`, local run) |
+| reference c4 VM, measured prefix | program 100000, prompt (82 rows) + 3 emitted tokens = 85 graph runs: tokens == reference, stdout == native, **2,197 s** (≈ 26 s per graph run incl. parsing; `local/refvm_prefix3.json`, local run) |
+| reference c4 VM, whole stream of program 100000 (258 graph runs) | **PROVEN** `w8mx-c4onnx-refvm-100000`: 176/176 emitted tokens == reference incl. HALT, the VM's stdout == the native build's (exit 768), **7,306 s** on the VM (≈ 28 s per graph run) |
+
+The binary64 path of the soft-float library had not run as bytecode on the reference VM in the runtime before (the
+fp64 F row in the matrix is a bundle run, `hp-bundle-refvm-fp64-100000`). It has no division of a possibly negative
+operand (checked; §9.3 explains the VM's unsigned `/`).
+
+### 10.3 Item 8: bundlers
+
+`bundle_gate.py --kind mixed-plan`, whole test_suite_1000 in 8 shards (index mod 8). For each program: the
+system_prompt.c listing == compiler32; the C4-C bundler's output == the Python bundler's, byte for byte; the bundle
+(one C file: runtime + `.onnx` + bytecode, gcc `-m32`) emits tokens == reference and exits with the reference status.
+Shard 0 also runs the C4-C bundler as bytecode on the reference c4 VM for program 100000.
+
+| gate | result |
+|---|---|
+| whole test_suite_1000, 8 shards (`w8mx-bundlers-all-{0..7}of8`, 137 each) | **1,096/1,096 PROVEN**: listing == compiler32 1,096/1,096; C4-C bundler == Python bundler byte for byte 1,096/1,096; bundle tokens == reference 1,096/1,096 (2,819,436 tokens in total) and exit == reference 1,096/1,096; 751–7,748 s per shard (the longest holds 100734) |
+| C4-C bundler as bytecode on the reference c4 VM, program 100000 (in shard 0) | output == Python bundler byte for byte (866,454 B), 33 s on the VM |
+
+Bundle size for program 100000: 866,454 B C file, 349,112 B executable. Not run: a bundle itself on the reference VM (fp32 / fp64 did one program each with the `above_data` loader, `hp-bundle-refvm-*`).
+
+### 10.4 Item 9: quine
+
+`quine.c` for mixed: **968,180 B**, sha256 `d9e8e1ab…`. T is 90,567 B; the payload P is 265,579 B (the `e9fdcdd8`
+step graph, 262,967 B, plus the 322-instruction printer); 356,154 data rows.
+
+| gate | result |
+|---|---|
+| native (`./quine n`, gcc `-m32`) | **output == source** (`w8mx-quine-native`) |
+| reference c4 VM (`quine n`, compiler32 bytecode, `above_data`) | **output == source** (`w8mx-quine-refvm`, 19 s on the VM) |
+| C4-C runtime executing the graph natively, reduced data section (not the full quine) | `w8mx-quine-cmodel-reduced-mini10` **PROVEN** (TEST, 2026-12-19 20:22): mini-10 (T′ 41 B, P′ 5 B), 534,696 emitted tokens == the I/O reference incl. HALT, reference stdout == T′ with both holes filled; 16,573 s, 32.3 tok/s (`analysis/w8_mixed_obq/quine_cmodel_reduced_mini10.json`). Earlier attempt, mini-40 (T′ 40-char template, P′ 20 B; reference 670,671 tokens): `w8mx-quine-cmodel-reduced` **TIMEOUT** at 14,400 s (record kept). Measured prefixes, every token == reference: 10,000 tokens 27 s, 40,000 in 167 s, 80,000 in 502 s (`local/quine_cmodel_reduced_rate{,2}.json`): the cost per token grows with the cache, because the runtime keeps every support row (no (Z) eviction, §6). A quadratic fit gives ~35,000 s for the whole mini-40 stream (*derived*). The mini-10 run above took 16,573 s (the derived estimate was ~22,000 s) |
+| frame network on GPU under the plan (`quine_gpu.py --kind mixed-plan`, `GpuFrameRunner2`, cuda:0) | **PASS** `w8mx-quine-gpu-full`: **864,540,426 emitted tokens == reference** (24,701,155 VM steps), HALT reached, output == quine.c byte for byte (`d9e8e1ab…`); 1,696 s, 509,730 tok/s, peak 3.41 GiB, stream hash `ea35956a…` (`analysis/w8_mixed_obq/quine_gpu_full.json`) |
+
+Not run: the full quine through the C4-C runtime. Its cost is that of the fp32 quine (§5.1: the runtime attends over
+all ~356K data rows on every memory head), more than 19 days at the measured small-cache rates (*derived*).

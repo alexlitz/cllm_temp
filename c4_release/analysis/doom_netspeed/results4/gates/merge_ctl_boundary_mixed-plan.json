@@ -1,0 +1,21 @@
+{
+ "kind": "mixed-plan",
+ "ev": "v6",
+ "seed": "/dev/shm/w8ns4/seed_e_mixed-plan",
+ "k": 70000,
+ "requests": [
+  {
+   "index": 137640719,
+   "merge_violation": "visibility",
+   "input_rows": 4,
+   "stream_rows_after": 70000,
+   "last": 257,
+   "tamper_boundary": true,
+   "passed": false,
+   "pass": false
+  }
+ ],
+ "tamper": false,
+ "seconds": 13.8,
+ "pass": false
+}

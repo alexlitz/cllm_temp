@@ -44,13 +44,33 @@ torch.set_num_threads(4)
 
 
 # ------------------------------------------------------------------ GPU runner (unbounded rules)
-def make_runner(net, dev, check=False):
-    class Runner(G2.GpuFrameRunner2):
-        def _lookup(self, c, hd, q, r, cpos, cK, cV):
-            if not (c.cam and c.dcap and c.window is not None):
-                return G2.GpuFrameRunner2._lookup(self, c, hd, q, r, cpos, cK, cV)
-            return lookup_capped(self, c, hd, q, r, cpos, cK, cV)
-    G = Runner(net, dev=dev, evict=True, check=check)
+class UnboundedRunner(G2.GpuFrameRunner2):
+    """GpuFrameRunner2 with the unbounded-build rule for capped content heads"""
+    def _lookup(self, c, hd, q, r, cpos, cK, cV):
+        if not (c.cam and c.dcap and c.window is not None):
+            return G2.GpuFrameRunner2._lookup(self, c, hd, q, r, cpos, cK, cV)
+        return lookup_capped(self, c, hd, q, r, cpos, cK, cV)
+
+
+def make_runner(net, dev, check=False, ev=None):
+    """ev: evaluator version, 'v2' (GpuFrameRunner2, the default) or 'v3' (gpu_frames3, docs/
+    FRAMES_DOOM_FAITHFUL.md §3.11); default from DOOM_GPU_EVAL"""
+    ev = ev or os.environ.get("DOOM_GPU_EVAL", "v2")
+    if ev == "v3":
+        from .gpu_frames3 import FastRunner
+        G = FastRunner(net, dev=dev, evict=True, check=check)
+    elif ev == "v4":
+        from .gpu_frames4 import CompactRunner
+        G = CompactRunner(net, dev=dev, evict=True, check=check)
+    elif ev == "v5":
+        from .gpu_frames5 import FusedRunner
+        G = FusedRunner(net, dev=dev, evict=True, check=check)
+    elif ev == "v6":
+        from .gpu_frames6 import V6Runner
+        G = V6Runner(net, dev=dev, evict=True, check=check)
+    else:
+        assert ev == "v2", ev
+        G = UnboundedRunner(net, dev=dev, evict=True, check=check)
     if os.environ.get("DOOM_GPU_PROF") == "1":
         G.prof = {}
     if os.environ.get("DOOM_GPU_PLAIN_LOOKUP") == "1":

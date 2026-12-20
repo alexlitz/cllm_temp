@@ -1,0 +1,141 @@
+{
+ "build": "neural-unb-signed",
+ "fingerprint": "e9fdcdd8c64410d1",
+ "lanes": [
+  "RV",
+  "QV"
+ ],
+ "signs": [
+  "FF",
+  "FT",
+  "TF",
+  "TT"
+ ],
+ "parts": [
+  "a",
+  "b",
+  "c",
+  "d",
+  "e"
+ ],
+ "structure_RV": {
+  "lane": "RV",
+  "cells": 151,
+  "last_writer": 27,
+  "first_reader": 29,
+  "first_island_sublayer": 5,
+  "writer_key": "('step', None)"
+ },
+ "structure_QV": {
+  "lane": "QV",
+  "cells": 151,
+  "last_writer": 27,
+  "first_reader": 29,
+  "first_island_sublayer": 5,
+  "writer_key": "('step', None)"
+ },
+ "operand_bytes": {
+  "GSTK_b0": [
+   0.0,
+   255.0,
+   true
+  ],
+  "GSTK_b1": [
+   0.0,
+   255.0,
+   true
+  ],
+  "GSTK_b2": [
+   0.0,
+   255.0,
+   true
+  ],
+  "GSTK_b3": [
+   0.0,
+   255.0,
+   true
+  ],
+  "GAX_b0": [
+   0.0,
+   255.0,
+   true
+  ],
+  "GAX_b1": [
+   0.0,
+   255.0,
+   true
+  ],
+  "GAX_b2": [
+   0.0,
+   255.0,
+   true
+  ],
+  "GAX_b3": [
+   0.0,
+   255.0,
+   true
+  ]
+ },
+ "recip": "PROOF_RESULT: PROVEN mixed build e9fdcdd8 (reciprocal cells fp64 in mixed.cell_plan): stored-constant error 2.853e-14, dot error 3.193e-12, zero-nibble weight 2.507e-18, RECIP relative error <= 1.290e-11, |a*RECIP - a/b| <= 5.542e-02 < 0.5 for all a, b < 2^32; b = 0 -> Q0 = 0: True",
+ "exact_RV": {
+  "verdict": "proven",
+  "obligations": "224",
+  "live_cells": "249",
+  "static_no_tie": "102"
+ },
+ "lemma_RV": {
+  "bita_31 == bit 31": "proven",
+  "bitb_31 == bit 31": "proven",
+  "b!=0: RV == |a| mod |b| [a<0=False, b<0=False]": "proven",
+  "b==0: RV integer in [0, 2^32] [a<0=False, b<0=False]": "proven",
+  "b!=0: RV == |a| mod |b| [a<0=False, b<0=True]": "proven",
+  "b==0: RV integer in [0, 2^32] [a<0=False, b<0=True]": "proven",
+  "b!=0: RV == |a| mod |b| [a<0=True, b<0=False]": "proven",
+  "b==0: RV integer in [0, 2^32] [a<0=True, b<0=False]": "proven",
+  "b!=0: RV == |a| mod |b| [a<0=True, b<0=True]": "proven",
+  "b==0: RV integer in [0, 2^32] [a<0=True, b<0=True]": "proven"
+ },
+ "exact_QV": {
+  "verdict": "proven",
+  "obligations": "215",
+  "live_cells": "251",
+  "static_no_tie": "102"
+ },
+ "lemma_QV": {
+  "bita_31 == bit 31": "proven",
+  "bitb_31 == bit 31": "proven",
+  "b!=0: QV == floor(|a|/|b|) [a<0=False, b<0=False]": "proven",
+  "b==0: QV integer in [0, 2^32] [a<0=False, b<0=False]": "proven",
+  "b!=0: QV == floor(|a|/|b|) [a<0=False, b<0=True]": "proven",
+  "b==0: QV integer in [0, 2^32] [a<0=False, b<0=True]": "proven",
+  "b!=0: QV == floor(|a|/|b|) [a<0=True, b<0=False]": "proven",
+  "b==0: QV integer in [0, 2^32] [a<0=True, b<0=False]": "proven",
+  "b!=0: QV == floor(|a|/|b|) [a<0=True, b<0=True]": "proven",
+  "b==0: QV integer in [0, 2^32] [a<0=True, b<0=True]": "proven"
+ },
+ "intervals": {
+  "fails": [],
+  "fp32_bound": 4503798913440818.0,
+  "lane_max": 6.338253000404099e+29,
+  "lane_max_at": [
+   25,
+   "UNDER"
+  ],
+  "reads_over": 0,
+  "read32": {
+   "MOD_lo": 65535,
+   "AXN_lo": 2251864559873358.5,
+   "DIV_lo": 51539673088.00269,
+   "AXN_hi": 17198214523.024254,
+   "MOD_hi": 65536.0
+  },
+  "lim32": 8.5070586659632215e+37
+ },
+ "negative": {
+  "N1 perturbed div_r: lemma refuted": true,
+  "N2 RV weakened to [0, 2^128]: bound fails": true,
+  "N3 no lemma: bound fails": true
+ },
+ "fails": [],
+ "wall_s": 13.5
+}

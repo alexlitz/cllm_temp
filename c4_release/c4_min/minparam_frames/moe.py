@@ -211,6 +211,18 @@ def moe_spec(spec: Spec) -> Spec:
     asg, ls = assign(spec)
     opc = [opc_lane(o) for o in ops]
     m = rebuild(spec, {name: opc for name, e in asg.items() if e is not None})
+    demoted = []
+    if len(m.sub) != len(spec.sub):
+        # Fallback, used only when routing every expert cell would deepen the network (llmvm-mixed:
+        # 44 -> 46 sublayers; the fp64 / fp32 builds never reach this, so their MoE builds are
+        # unchanged): expert cells that the base build schedules no later than the sublayer where the
+        # router's input (the OPC lanes) becomes ready stay SHARED (always evaluated on step rows).
+        opc_ready = max(spec.ready[l] for l in opc)
+        pos = {c.name: s for s, L in enumerate(spec.sub) for c in L}
+        demoted = sorted(n for n, e in asg.items() if e is not None and pos[n] <= opc_ready)
+        for n in demoted:
+            asg[n] = None
+        m = rebuild(spec, {name: opc for name, e in asg.items() if e is not None})
     assert len(m.sub) == len(spec.sub), ("MoE scheduling changed the depth", len(m.sub), len(spec.sub))
     fams = experts_of(ops)
     routers = {}
@@ -225,7 +237,7 @@ def moe_spec(spec: Spec) -> Spec:
             members = FAMILIES.get(f) if f != CTRL else [o for o in ops if family(o) == CTRL]
             W[f] = [(opc_lane(o), 1.0) for o in members if o in ops]
         routers[s] = dict(experts=fams + [NULL], W=W, b={**{f: 0.0 for f in fams}, NULL: 0.5})
-    m.moe = dict(assign={k: v for k, v in asg.items()}, families=fams, routers=routers,
+    m.moe = dict(assign={k: v for k, v in asg.items()}, families=fams, routers=routers, demoted=demoted,
                  family_ops={f: (FAMILIES.get(f) if f != CTRL else
                                  [o for o in ops if family(o) == CTRL]) for f in fams})
     return m

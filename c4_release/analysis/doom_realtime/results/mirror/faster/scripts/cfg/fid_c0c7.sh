@@ -1,0 +1,1 @@
+CMD="/tmp/dnf/target/release/doom_rt --mode e1m1 --frames 26 --quiet --pin-draft 63 --workers 16 --verifier-pin-each 0-15 --expanders 3 --expander-cpus 60-62 --local-states --inflight 160 --img /tmp/fid2/doom_fidelity.c4img --ref /tmp/fid2/fid_ref26.json --mirror /tmp/fid2/libmir_e1m1.so --aot /tmp/fid2/aot/libaot_e1m1.so"

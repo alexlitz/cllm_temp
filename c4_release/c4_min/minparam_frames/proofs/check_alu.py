@@ -222,6 +222,10 @@ def main():
     ap.add_argument("--claim-split", action="store_true",
                     help="signed DIV/MOD (non-div32 path): prove the AX' claim per sub-domain "
                          "(b == 0 | magnitude == 0 | magnitude >= 1, coverage proven) and per word half")
+    ap.add_argument("--moe", action="store_true",
+                    help="with --doom: the MoE organisation of the build (moe.moe_spec; same cells, expert "
+                         "cells rescheduled after OPC); the step core of its all-cells evaluation "
+                         "(routed == all-cells: proofs/check_moe.py)")
     ap.add_argument("--in-wrap", action="store_true",
                     help="with --io --unbounded: the opt-in input-row index wrap (in_wrap=True)")
     args = ap.parse_args()
@@ -249,7 +253,11 @@ def main():
     SIGNED[0] = args.signed if args.claims == "auto" else args.claims == "signed"
     if args.doom:
         spec = Mod.build(io="tool", signed_divmod=True, unbounded=True, fetch24=True, ext_io=True)
+        if args.moe:
+            from c4_min.minparam_frames.moe import moe_spec
+            spec = moe_spec(spec)
     else:
+        assert not args.moe, "--moe needs --doom"
         spec = Mod.build(io=args.io, signed_divmod=args.signed, unbounded=args.unbounded,
                          in_wrap=True if args.in_wrap else None)
     OPLIST[0] = list(getattr(spec, "oplist", range(40)))
@@ -306,7 +314,7 @@ def main():
     if DIV_SIGNS[0] is not None and {"DIV", "MOD"} & set(ops):
         part = (f"PART: DIV/MOD restricted to operand-sign cases {args.div_signs} (T = negative); "
                 f"{'claim split per sub-domain; ' if CLAIM_SPLIT[0] else ''}")
-    print(f"PROOF_RESULT: PROVEN {part}{args.kind}{' in_wrap build ' + spec.fingerprint()[:8] if args.in_wrap else ''}{' signed-DIV/MOD build' if args.signed else ''}{' Doom variant (fetch24+ext_io, tool, unbounded) ' + spec.fingerprint()[:8] if args.doom else ''} step core: {len(ops)} opcodes ({','.join(ops)}) "
+    print(f"PROOF_RESULT: PROVEN {part}{args.kind}{' in_wrap build ' + spec.fingerprint()[:8] if args.in_wrap else ''}{' signed-DIV/MOD build' if args.signed else ''}{(' Doom variant (fetch24+ext_io, tool, unbounded)' + (' MoE' if args.moe else '') + ' ' + spec.fingerprint()[:8]) if args.doom else ''} step core: {len(ops)} opcodes ({','.join(ops)}) "
           f"equal the reference step for all 32-bit inputs; next-frame byte cells exact; float "
           f"evaluation exact on live cells (no round ties, gates integral)"
           + ("; under the mixed dtype plan (mixed.cell_plan: fp32 cells exact at mant 24, any "

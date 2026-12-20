@@ -1,0 +1,20 @@
+{
+ "mode": "cmodel",
+ "source": "/tmp/w8mx_q_qc10/quine.c",
+ "source_bytes": 968180,
+ "sha256": "d9e8e1ab4efdc3cecf573c1c0a7b1a544b046856ff9cfe930102ee1ceeebdaec",
+ "T_bytes": 90567,
+ "P_bytes": 265579,
+ "onnx_bytes": 262967,
+ "fingerprint": "e9fdcdd8c64410d1",
+ "printer_instructions": 322,
+ "data_rows": 356154,
+ "mini_T": 41,
+ "mini_P": 5,
+ "tokens": 534696,
+ "seconds": 16572.8,
+ "tok_per_s": 32.3,
+ "tokens_equal_reference": true,
+ "reference_stdout_equals_expected": true,
+ "s": 16575.1
+}

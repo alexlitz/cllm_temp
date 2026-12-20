@@ -1,0 +1,12 @@
+base_c0c7 median 30.54 min 26.0189 max 35.0647
+    {'fps': 35.0647, 'eq': '26/26', 'rej': None, 'wall': 1.258, 'fast': 0.636, 'fastrr': None, 'orch': 0.189, 'cpuv': None, 'cpuR': None, 'gk': [], 'gst': [], 'stage': [], 'hostchk': [], 'acc': 602669056, 'drafted': 641990656}
+    {'fps': 26.0189, 'eq': '26/26', 'rej': None, 'wall': 1.447, 'fast': 0.609, 'fastrr': None, 'orch': 0.204, 'cpuv': None, 'cpuR': None, 'gk': [], 'gst': [], 'stage': [], 'hostchk': [], 'acc': 602669056, 'drafted': 641466368}
+v6pad_c0c7 median 46.7 min 45.1829 max 48.2164
+    {'fps': 48.2164, 'eq': '26/26', 'rej': None, 'wall': 0.933, 'fast': 0.47, 'fastrr': None, 'orch': 0.403, 'cpuv': None, 'cpuR': None, 'gk': [], 'gst': [], 'stage': [], 'hostchk': [], 'acc': 602669056, 'drafted': 613416960}
+    {'fps': 45.1829, 'eq': '26/26', 'rej': None, 'wall': 1.016, 'fast': 0.42, 'fastrr': None, 'orch': 0.419, 'cpuv': None, 'cpuR': None, 'gk': [], 'gst': [], 'stage': [], 'hostchk': [], 'acc': 602669056, 'drafted': 637272064}
+v1lean_c0c7 median 60.4 min 59.3689 max 61.4294
+    {'fps': 59.3689, 'eq': '26/26', 'rej': None, 'wall': 0.78, 'fast': 0.307, 'fastrr': None, 'orch': 0.189, 'cpuv': None, 'cpuR': None, 'gk': [], 'gst': [], 'stage': [], 'hostchk': [], 'acc': 322961408, 'drafted': 364380160}
+    {'fps': 61.4294, 'eq': '26/26', 'rej': None, 'wall': 0.696, 'fast': 0.281, 'fastrr': None, 'orch': 0.196, 'cpuv': None, 'cpuR': None, 'gk': [], 'gst': [], 'stage': [], 'hostchk': [], 'acc': 322961408, 'drafted': 363069440}
+v6lean_c0c7 median 73.18 min 68.2726 max 78.0949
+    {'fps': 68.2726, 'eq': '26/26', 'rej': None, 'wall': 0.711, 'fast': 0.337, 'fastrr': None, 'orch': 0.332, 'cpuv': None, 'cpuR': None, 'gk': [], 'gst': [], 'stage': [], 'hostchk': [], 'acc': 322961408, 'drafted': 334757888}
+    {'fps': 78.0949, 'eq': '26/26', 'rej': None, 'wall': 0.611, 'fast': 0.282, 'fastrr': None, 'orch': 0.38, 'cpuv': None, 'cpuR': None, 'gk': [], 'gst': [], 'stage': [], 'hostchk': [], 'acc': 322961408, 'drafted': 336855040}

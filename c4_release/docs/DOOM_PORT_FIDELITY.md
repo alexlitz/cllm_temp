@@ -316,6 +316,31 @@ computation of TESTING_CHECKLIST.md: the frame networks, `FRAMES_DOOM_FAITHFUL.m
 (DOOM_MIRROR_DRAFT §19, 63.92 fps). That pipeline is a Rust/CUDA port of the fp64 step, equal to the package
 by battery.
 
+### 5.6 Fewer steps per frame, same frames (wave 8, 2026-12-19)
+
+*[draft — AI-written, pending review]* Branch `wave8-doom-steps-opt`, `DOOM_STEPS_OPT.md`.
+
+Images built from this section's fidelity source:
+* through the opt-in base-ISA bytecode optimizer (`src/c4opt.py`);
+* and/or with plain-C rewrites of the hottest loops, on top of the lean patches.
+
+None of these images is canonical. Frame gates on the frame reference, results in
+`analysis/doom_steps_opt/results/`:
+* scripted frames 0–25 == native: 26/26;
+* walk_7 and combat_7 frames 0–1099 == the faithful image's: 1,100/1,100 each.
+
+| image | steps/frame, scripted (compact / full translation) |
+|---|---|
+| faithful `b0737433` | 10.33M / 15.03M |
+| faithful + optimizer `0ec030bd` (no source change) | 9.40M / 13.82M |
+| lean + rewrites + optimizer `dd7124e4` (round 1) | 5.52M / 8.36M |
+| **round 2 `e8d9b910`** (word-hex frame line, rotated colormap, FixedMul, visplanes, seg loop; branch `wave8-doom-steps-opt2`, DOOM_STEPS_OPT.md §8) | **3.64M / 5.38M** |
+
+Round 2's frame line is a different *format* (printf `%08x` per framebuffer word instead of hex planes): the line is
+still 128,000 hex chars, but the host decodes it with an opt-in word-hex decoder (`--wordhex`,
+`LLMVM_DOOM_WORDHEX=1`, `REFVM_WORDHEX=1`, `C4_DOOM_FRAME_FMT=word`). The frame bytes and their hashes are the
+same; the same gates pass (26/26 scripted == native in both translations, walk_7 / combat_7 1,100/1,100).
+
 ## 6. What remains, and why
 
 - **UB pixels** (§5.2). This is vanilla behaviour that depends on vanilla's heap layout. It is

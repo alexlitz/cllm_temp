@@ -261,6 +261,16 @@ fn u32f(x: f64) -> u32 {
     }
 }
 impl IoMem for FpIoMem<'_> {
+    /// the draft's C-string read: a scan of the flat array when the whole window is inside it
+    /// (load_word(a + i) is then the byte a + i), else the byte loop
+    fn cstr(&mut self, a: f64, cap: usize, bad: &mut bool) -> Vec<u8> {
+        if a >= 0.0 && a == a.trunc() && a < 4294967296.0 && (a as usize).saturating_add(cap) <= self.mem.flat.len() {
+            let s = &self.mem.flat[a as usize..a as usize + cap];
+            let n = s.iter().position(|&b| b == 0).unwrap_or(cap);
+            return s[..n].to_vec();
+        }
+        crate::io::cstr_loop(self, a, cap, bad)
+    }
     fn load_word(&mut self, a: f64, _bad: &mut bool) -> f64 {
         self.mem.word(u32f((a + 0.5).floor())) as f64
     }

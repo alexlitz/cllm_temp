@@ -1,0 +1,180 @@
+0 H marker#1 marker ALL own  F 1x9/9 K 2x9/9 V 9x1/9 Q 2x1/0 O 9x1/9 outl 9 rho 128.0 win 7 dcap 0
+1 F ns H 55 Win 55x3/111 Wg - Wo 10x6/55 outl 10 sinks 0 relu 54 sw 0 rnd 0 lin 1
+1 F all H 55 Win 55x3/111 Wg - Wo 10x6/55 outl 10 sinks 0 relu 54 sw 0 rnd 0 lin 1
+3 F ns H 44 Win 44x2/87 Wg - Wo 44x1/44 outl 44 sinks 0 relu 43 sw 0 rnd 0 lin 1
+3 F all H 44 Win 44x2/87 Wg - Wo 44x1/44 outl 44 sinks 0 relu 43 sw 0 rnd 0 lin 1
+4 H gather_byte#99 gather_byte step own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_byte#100 gather_byte step own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_byte#101 gather_byte step own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_byte#102 gather_byte step own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_byte#103 gather_byte step own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_byte#104 gather_byte step own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_byte#105 gather_byte step own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_byte#106 gather_byte step own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_byte#107 gather_byte step own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_byte#108 gather_byte step own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_byte#109 gather_byte step own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_byte#110 gather_byte step own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_byte#111 gather_byte step own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_byte#112 gather_byte step own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_byte#113 gather_byte step own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_byte#114 gather_byte step own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_byte#115 gather_byte step own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_byte#116 gather_byte step own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_byte#117 gather_byte step own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_byte#118 gather_byte step own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_flag#119 gather_flag ALL own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_byte#120 gather_byte ALL own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_byte#121 gather_byte ALL own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_byte#122 gather_byte ALL own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_byte#123 gather_byte ALL own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H gather_flag#124 gather_flag step own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+4 H prog_byte#125 prog_byte ALL own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 32.0 win 26 dcap 0
+4 H prog_byte#126 prog_byte ALL own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 32.0 win 26 dcap 0
+4 H prog_byte#127 prog_byte ALL own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 32.0 win 26 dcap 0
+4 H prog_op#128 prog_op ALL own  F 1x1/1 K 2x1/1 V 44x1/44 Q 2x1/0 O 44x1/44 outl 44 rho 32.0 win 26 dcap 0
+4 H prog_byte#129 prog_byte ALL own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 32.0 win 26 dcap 0
+4 H prog_byte#130 prog_byte ALL own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 32.0 win 26 dcap 0
+4 H prog_byte#131 prog_byte ALL own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 32.0 win 26 dcap 0
+4 H prog_byte#132 prog_byte ALL own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 32.0 win 26 dcap 0
+4 H instart#158 instart ALL own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 32.0 win 26 dcap 0
+5 F ns H 9 Win 9x3/16 Wg 3x1/3 Wo 8x2/9 outl 8 sinks 0 relu 3 sw 3 rnd 0 lin 3
+5 F all H 112 Win 112x3/129 Wg 24x1/24 Wo 97x4/168 outl 97 sinks 0 relu 3 sw 24 rnd 64 lin 21
+6 H fetch#149 fetch step own cam F 1x1/1 K 8x1/7 V 48x1/48 Q 8x4/7 O 48x1/48 outl 48 rho 0.0 win None dcap 0
+7 F ns H 4 Win 4x3/8 Wg - Wo 3x2/5 outl 3 sinks 0 relu 0 sw 0 rnd 1 lin 3
+7 F all H 202 Win 202x7/352 Wg 80x19/154 Wo 137x16/222 outl 137 sinks 0 relu 52 sw 80 rnd 20 lin 50
+8 H emit#152 emit ALL own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+9 F ns H 7 Win 7x4/16 Wg - Wo 4x3/7 outl 4 sinks 0 relu 3 sw 0 rnd 1 lin 3
+9 F all H 166 Win 166x4/387 Wg 82x18/102 Wo 129x6/180 outl 129 sinks 0 relu 9 sw 82 rnd 33 lin 42
+11 F ns H 5 Win 5x2/6 Wg 2x1/2 Wo 5x2/6 outl 5 sinks 0 relu 0 sw 2 rnd 1 lin 2
+11 F all H 164 Win 164x6/472 Wg 109x18/139 Wo 148x7/193 outl 148 sinks 0 relu 0 sw 109 rnd 33 lin 22
+13 F ns H 3 Win 3x1/3 Wg 1x1/1 Wo 2x2/3 outl 2 sinks 0 relu 0 sw 1 rnd 1 lin 1
+13 F all H 124 Win 124x8/536 Wg 89x1/89 Wo 120x2/146 outl 120 sinks 0 relu 0 sw 89 rnd 25 lin 10
+15 F ns H 3 Win 3x1/3 Wg 1x1/1 Wo 3x2/4 outl 3 sinks 0 relu 0 sw 1 rnd 1 lin 1
+15 F all H 105 Win 105x10/594 Wg 67x1/67 Wo 91x3/110 outl 91 sinks 0 relu 21 sw 67 rnd 7 lin 10
+17 F ns H 4 Win 4x1/4 Wg 2x1/2 Wo 4x2/5 outl 4 sinks 0 relu 0 sw 2 rnd 1 lin 1
+17 F all H 27 Win 27x96/409 Wg 15x1/15 Wo 22x2/28 outl 22 sinks 0 relu 2 sw 15 rnd 5 lin 5
+19 F ns H 2 Win 2x1/2 Wg 2x1/2 Wo 2x1/2 outl 2 sinks 0 relu 0 sw 2 rnd 0 lin 0
+19 F all H 38 Win 38x3/42 Wg 10x1/10 Wo 20x3/41 outl 20 sinks 0 relu 21 sw 10 rnd 3 lin 4
+20 H memory#196 memory step own cam F 1x1/1 K 10x1/9 V 1x1/1 Q 10x4/8 O 1x1/1 outl 1 rho 16.0 win 51 dcap 16777216
+20 H memory#211 memory step shared cam F 1x1/1 K 10x1/9 V 1x1/1 Q 10x4/8 O 1x1/1 outl 1 rho 16.0 win 51 dcap 16777216
+20 H memory#226 memory step shared cam F 1x1/1 K 10x1/9 V 1x1/1 Q 10x4/8 O 1x1/1 outl 1 rho 16.0 win 51 dcap 16777216
+20 H memory#241 memory step shared cam F 1x1/1 K 10x1/9 V 1x1/1 Q 10x4/8 O 1x1/1 outl 1 rho 16.0 win 51 dcap 16777216
+20 H memory#248 memory step shared cam F 1x1/1 K 10x1/9 V 1x1/1 Q 10x4/8 O 1x1/1 outl 1 rho 16.0 win 51 dcap 16777216
+20 H memory#263 memory step shared cam F 1x1/1 K 10x1/9 V 1x1/1 Q 10x4/8 O 1x1/1 outl 1 rho 16.0 win 51 dcap 16777216
+20 H memory#278 memory step shared cam F 1x1/1 K 10x1/9 V 1x1/1 Q 10x4/8 O 1x1/1 outl 1 rho 16.0 win 51 dcap 16777216
+20 H memory#293 memory step shared cam F 1x1/1 K 10x1/9 V 1x1/1 Q 10x4/8 O 1x1/1 outl 1 rho 16.0 win 51 dcap 16777216
+20 H memory#310 memory step shared cam F 1x1/1 K 10x1/9 V 1x1/1 Q 10x4/8 O 1x1/1 outl 1 rho 16.0 win 51 dcap 16777216
+20 H memory#325 memory step shared cam F 1x1/1 K 10x1/9 V 1x1/1 Q 10x4/8 O 1x1/1 outl 1 rho 16.0 win 51 dcap 16777216
+20 H memory#340 memory step shared cam F 1x1/1 K 10x1/9 V 1x1/1 Q 10x4/8 O 1x1/1 outl 1 rho 16.0 win 51 dcap 16777216
+20 H memory#355 memory step shared cam F 1x1/1 K 10x1/9 V 1x1/1 Q 10x4/8 O 1x1/1 outl 1 rho 16.0 win 51 dcap 16777216
+20 H memory#1827 memory step shared cam F 1x1/1 K 10x1/9 V 1x1/1 Q 10x4/8 O 1x1/1 outl 1 rho 16.0 win 51 dcap 16777216
+21 F all H 23 Win 23x3/39 Wg 6x1/6 Wo 22x2/23 outl 22 sinks 0 relu 9 sw 6 rnd 2 lin 6
+22 H memory#1842 memory step shared cam F 1x1/1 K 10x1/9 V 1x1/1 Q 10x4/8 O 1x1/1 outl 1 rho 16.0 win 51 dcap 16777216
+22 H memory#1857 memory step shared cam F 1x1/1 K 10x1/9 V 1x1/1 Q 10x4/8 O 1x1/1 outl 1 rho 16.0 win 51 dcap 16777216
+22 H memory#1872 memory step shared cam F 1x1/1 K 10x1/9 V 1x1/1 Q 10x4/8 O 1x1/1 outl 1 rho 16.0 win 51 dcap 16777216
+23 F all H 26 Win 26x3/47 Wg 8x1/8 Wo 23x2/26 outl 23 sinks 0 relu 18 sw 8 rnd 0 lin 0
+25 F all H 33 Win 33x4/41 Wg 24x4/36 Wo 15x5/37 outl 15 sinks 0 relu 0 sw 24 rnd 4 lin 5
+27 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+29 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+31 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+33 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+35 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+37 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+39 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+41 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+43 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+45 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+47 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+49 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+51 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+53 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+55 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+57 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+59 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+61 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+63 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+65 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+67 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+69 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+71 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+73 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+75 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+77 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+79 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+81 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+83 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+85 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+87 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+89 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+91 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+93 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+95 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+97 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+99 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+101 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+103 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+105 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+107 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+109 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+111 F all H 4 Win 4x3/7 Wg - Wo 4x1/4 outl 4 sinks 0 relu 0 sw 0 rnd 2 lin 2
+113 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+115 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+117 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+119 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+121 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+123 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+125 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+127 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+129 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+131 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+133 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+135 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+137 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+139 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+141 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+143 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+145 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+147 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+149 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+151 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+153 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+155 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+157 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+159 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+161 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+163 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+165 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+167 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+169 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+171 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+173 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+175 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+177 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+179 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+181 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+183 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+185 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+187 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+189 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+191 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+193 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+195 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+197 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+199 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+201 F all H 2 Win 2x3/5 Wg - Wo 2x1/2 outl 2 sinks 0 relu 0 sw 0 rnd 2 lin 0
+203 F all H 2 Win 2x3/6 Wg - Wo 1x2/2 outl 1 sinks 0 relu 2 sw 0 rnd 0 lin 0
+205 F all H 5 Win 5x4/13 Wg 4x1/4 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 1
+207 F all H 8 Win 8x1/8 Wg - Wo 7x2/10 outl 7 sinks 0 relu 0 sw 0 rnd 2 lin 6
+209 F all H 6 Win 6x2/8 Wg 2x1/2 Wo 4x2/6 outl 4 sinks 0 relu 0 sw 2 rnd 2 lin 2
+211 F all H 4 Win 4x2/6 Wg 4x1/4 Wo 4x1/4 outl 4 sinks 0 relu 0 sw 4 rnd 0 lin 0
+213 F all H 4 Win 4x1/4 Wg 4x1/4 Wo 3x2/4 outl 3 sinks 0 relu 0 sw 4 rnd 0 lin 0
+215 F all H 4 Win 4x1/4 Wg 2x1/2 Wo 3x2/5 outl 3 sinks 0 relu 0 sw 2 rnd 1 lin 1
+217 F all H 2 Win 2x1/2 Wg - Wo 2x2/3 outl 2 sinks 0 relu 0 sw 0 rnd 1 lin 1
+218 H emit#1983 emit ALL own  F 1x1/1 K 2x1/1 V 32x1/32 Q 2x1/0 O 32x1/32 outl 32 rho 8.0 win 101 dcap 0
+219 F ns H 34 Win 34x3/69 Wg - Wo 7x28/34 outl 7 sinks 0 relu 34 sw 0 rnd 0 lin 0
+219 F all H 34 Win 34x3/69 Wg - Wo 7x28/34 outl 7 sinks 0 relu 34 sw 0 rnd 0 lin 0
+220 H gather_flag#1984 gather_flag ALL own  F 1x1/1 K 2x1/1 V 1x1/1 Q 2x1/0 O 1x1/1 outl 1 rho 8.0 win 101 dcap 0
+221 F ns H 2 Win 2x2/4 Wg - Wo 2x1/2 outl 2 sinks 0 relu 2 sw 0 rnd 0 lin 0
+221 F all H 2 Win 2x2/4 Wg - Wo 2x1/2 outl 2 sinks 0 relu 2 sw 0 rnd 0 lin 0
+U 268x1/267

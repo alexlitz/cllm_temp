@@ -43,7 +43,7 @@ HBLOCK = 1 << 20
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dev", default="cuda:1")
-    ap.add_argument("--kind", default="fp32", choices=["fp32", "fp64"])
+    ap.add_argument("--kind", default="fp32", choices=["fp32", "fp64", "mixed-plan"])
     ap.add_argument("--chunk", type=int, default=350_000)
     ap.add_argument("--prefill-chunk", type=int, default=65_536)
     ap.add_argument("--need-gib", type=float, default=7.0)
