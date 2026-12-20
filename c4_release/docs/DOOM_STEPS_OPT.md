@@ -453,7 +453,27 @@ the GPU-owning agent uses) held for the run. Result `results/e1m1_r2_e_o2_fp64_v
   verified fps, but on cuda:0 with a job of the owner's on the card; and fp32 v4: 0.0865. Tokens per frame fall
   1.51× (192M → 127M); the wall-clock factor (1.96×) is not comparable run-to-run (different card and load).
 
-RESULT_NATIVE
+**On the native realtime pipeline (DOOM_MIRROR_DRAFT.md §20). Label: a ported step function re-checks every
+step (equal to the package by battery), flat memory; not the network computation.** The binaries were built from
+this branch (`build_native.sh`, `CARGO_TARGET_DIR=/tmp/so2_target`), with the word-hex decoder and a `%08x` fast
+path in `io.rs` (§8.1). The mirror for `e8d9b910` was generated with `gen_mirror.py --opt --slot 4` and PGO-built
+with §20's `pgo.sh`. Round 1's `dd7124e4` used §20's own PGO mirror. Configuration: rule C1′, `--K 4096 --S 32`,
+**one GPU (cuda:1) and only 2 CPU verifier workers** (this wave's ≤ 4-thread limit; §20's figures use 2 GPUs + 24
+workers), 8M-step GPU batches, the same session (load ~9.5), the GPU lock held. Results `results/native/`:
+
+| image | scripted 0–25 == native | walk_7 0–599 == refvm | walk_7 fps, frames 1–599 | accepted steps, walk_7 | GPU kernel s / wall s |
+|---|---|---|---|---|---|
+| round 1 `dd7124e4` (planar) | 26/26 | **600/600** (keys log == source) | 39.6 | 2,773,249,962 | 14.3 / 15.7 |
+| **`e8d9b910`** (word-hex) | **26/26** | **600/600** (keys log == source) | **61.9** | 1,753,369,167 | 8.9 / 10.2 |
+
+Both runs are GPU-bound in this configuration (the GPU kernel time is ~90% of the wall). The ratio, 1.56×,
+follows the step ratio (1.58×). The `e8d9b910` run sent more segments to the host (2,530 vs 435 NEED_HOST): the
+16 printf requests per frame. The 26-frame scripted runs last ~1 s, too short for an fps figure (40.8 vs 31.5
+reported).
+* The mirror fast pass alone (one thread, 26 scripted frames, PGO): 3.63–3.65 ms per frame for `e8d9b910` vs
+  3.93–4.07 ms for `dd7124e4`, only 1.1×.
+* Before the `%08x` fast path it was 4.2 ms. The 16,000 `%08x` conversions per frame are host work that the
+  steps no longer carry: the fast pass's step rate drops from 1.39G to ~1.0G steps/s.
 
 ### 8.6 Not done
 
