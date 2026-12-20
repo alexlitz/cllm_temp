@@ -39,6 +39,7 @@ shared with another long run (L5b self-emulation) during every run below.
 | faithful image **further out** (§3.8, 2026-12-19; seeded at frame 0 except the boot run) | fp64: walk_7 **frames 1–110 110/110**, 55,526,343,075 tokens; **combat_7 frames 1–100 100/100** (first combat trace through a network: firing, two on-demand lump loads), 50,709,741,390 tokens; fp32: combat_7 1–60 60/60, stream == fp64; fp32: walk_7 frames 1–110 110/110, stream `e0ef359a…` == fp64; **boot from the program start, no seed (fp64): frames 0–1 == native**, 8,720,694,990 tokens; 0.0096–0.0101 verified fps |
 | **one unseeded stream, boot → walk_7 frames 0–110** (§3.9, 2026-12-19; no seed, no host copy of memory) | fp64 and fp32: **111/111 == refvm**, **63,699,955,200 tokens exact from step 0**, stream hashes equal (`1a0a35fd…`); frames 1–110 == the seeded runs' at the same token positions; 0.0091 / 0.0097 verified fps |
 | **combat_7 frames 1–100 on all three frame networks** (§3.8, §3.10; seeded at frame 0) | fp64, fp32 and mixed (plan): **100/100 == refvm** each, 50,709,741,390 tokens, stream hashes equal (`a55c4961…`); 0.0097 / 0.0099 / 0.0072 verified fps |
+| *(2026-12-19, `wave8-doom-steps-opt`)* **fewer steps per frame, base ISA** (§4.1, DOOM_STEPS_OPT.md): lean + hot-loop rewrites + bytecode optimizer `dd7124e4` | 26/26 scripted == native, walk_7 and combat_7 1,100/1,100 each == refvm; **5.52M steps per frame** scripted (compact; faithful 10.33M, lean 7.85M), 8.36M full translation (faithful 15.03M); through the network (fp64, GPU): **frames 1–10 10/10 == native**, 1,920,849,525 tokens exact, 42.4–51.7 s per frame, **0.0216 verified fps** (lean re-run, same session: 56.0–57.8 s, 0.0176) |
 
 ## 1. Native frame reference (`frref.c`, `frref.py`)
 
@@ -540,6 +541,36 @@ The first attempt stopped at the first frame's printf with a *tool_result* misma
 tokens), but the host's tool read the printf arguments 8 bytes apart instead of the compact
 translation's 4 (a driver bug: the host tool's `slot` was not set; the reference's was). The
 delivered-bytes check caught it; fixed in `e1m1_faithful.gpu`.
+
+### 4.1 Fewer steps per frame in the base ISA (2026-12-19)
+
+*[draft — AI-written, pending review]* Branch `wave8-doom-steps-opt`; full write-up `DOOM_STEPS_OPT.md`.
+
+The image is still plain c4 bytecode, and the networks run it unchanged. Two changes:
+* an opt-in bytecode optimizer, `src/c4opt.py`: AX tracking, store/reload and constant-load elimination,
+  folding, identities, branch folding and threading, loop rotation;
+* plain-C rewrites of R_DrawSpan, R_DrawColumn, the frame-line hex planes and FixedDiv2.
+
+Steps per frame, scripted 1–25 (compact translation):
+
+| image | steps per frame |
+|---|---|
+| faithful | 10.33M |
+| lean | 7.85M |
+| faithful + optimizer | 9.40M |
+| lean + optimizer | 7.03M |
+| lean + rewrites | 6.16M |
+| **lean + rewrites + optimizer `dd7124e4`** | **5.52M** |
+
+Gates for `dd7124e4`:
+* scripted 0–25: 26/26 == native, with both translations;
+* walk_7 and combat_7 0–1099: 1,100/1,100 each == the faithful image's frames;
+* the 1,096 corpus with the optimizer: 1,096/1,096.
+
+Through fp64 `cc937c27` on cuda:1:
+* frames 1–10: 10/10 == native;
+* 192M tokens per frame, against 272M for lean;
+* 0.0216 against 0.0176 verified fps, with the lean run re-done in the same session.
 
 ## 5. A keyboard read through the network
 
