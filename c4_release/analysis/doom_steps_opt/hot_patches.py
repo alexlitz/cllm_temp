@@ -234,7 +234,9 @@ HOT["finx"] = lambda t: _in_function(t, r"\nint  I_FinishUpdate \(\)\s*\n\{", FI
 # (__cmr[r*256 + j] = colormaps[r*256 + ((j + 128) & 255)]), and __cmr points 128 bytes in; then
 # colormap[v & 255] == *(__cmr + (colormap - colormaps) + v) for every signed byte v when the
 # colormap pointer is a whole row of the COLORMAP lump (checked per call; otherwise the original
-# loop runs).  Filled once, on the first span/column after the first frame (colormaps are static).
+# loop runs).  off = pointer - __cmb; the test (off & -16129) == 0 && off < 8704 is 0 <= off < 8704
+# and off a multiple of 256.  __cmb = 2^30 from R_InitColormaps until the copy exists (every VM
+# address is below 2^28, so the test fails), then __cmb = colormaps.  Filled once, on the first span/column after the first frame (colormaps are static).
 # Saves the `PSH ; IMM 255 ; AND` (3 steps) per pixel of R_DrawSpan and R_DrawColumn.
 CMR_INIT = """char *__cmr;
 int __cmo;
@@ -248,6 +250,7 @@ int n;
             n = n + 1;
         }
         __cmr = __fb_lo + 128;
+        __cmb = (int) colormaps;
     }
     return 0;
 }
@@ -261,8 +264,8 @@ _SPAN_PRO = """    __do_once0 = (count + 1) & 1;
 _COL_PRO = """    __do_once0 = (count + 1) & 1;
     count = (int) dest + (count + 1) * 320;
 """
-SPAN3_NEW = (_SPAN_PRO + """    spot = (int) ds_colormap - (int) colormaps;
-    if (__cmr && spot >= 0 && spot < 8704 && (spot & 255) == 0) {
+SPAN3_NEW = (_SPAN_PRO + """    spot = (int) ds_colormap - __cmb;
+    if ((spot & (0 - 16129)) == 0 && spot < 8704) {
     spot = (int) __cmr + spot;
 """ + SPAN2_NEW[len(_SPAN_PRO):].replace(_SPX, _SPX3) + """
 }
@@ -270,8 +273,8 @@ SPAN3_NEW = (_SPAN_PRO + """    spot = (int) ds_colormap - (int) colormaps;
     }
     if (__fb_lo) __cmr_init ();
 """ + SPAN2_NEW[len(_SPAN_PRO):])
-COL3_NEW = (_COL_PRO + """    __cmo = (int) dc_colormap - (int) colormaps;
-    if (__cmr && __cmo >= 0 && __cmo < 8704 && (__cmo & 255) == 0) {
+COL3_NEW = (_COL_PRO + """    __cmo = (int) dc_colormap - __cmb;
+    if ((__cmo & (0 - 16129)) == 0 && __cmo < 8704) {
     __cmo = (int) __cmr + __cmo;
 """ + COL2_NEW[len(_COL_PRO):].replace(_CPX, _CPX3) + """
 }
@@ -284,6 +287,9 @@ assert SPAN2_NEW.startswith(_SPAN_PRO) and COL2_NEW.startswith(_COL_PRO)
 
 def _cmr(t):
     assert t.count("\nint R_DrawColumn () ") == 1
+    t = t.replace("\nint R_InitColormaps ()", "\nint __cmb;\nint R_InitColormaps ()", 1)
+    t = _in_function(t, r"\nint R_InitColormaps \(\)\s*\n\{", "    W_ReadLump (lump,colormaps);",
+                     "    W_ReadLump (lump,colormaps);\n    __cmb = 1073741824;")
     t = t.replace("\nint R_DrawColumn () ", "\n" + CMR_INIT, 1)
     t = _in_function(t, r"\nint R_DrawSpan \(\)\s*\n\{", SPAN_OLD, SPAN3_NEW)
     return _in_function(t, r"\nint R_DrawColumn \(\)\s*\n\{", COL_OLD, COL3_NEW)
@@ -305,3 +311,143 @@ FMUL_OLD = """    ah = a >> 16; al = a & 65535;
 FMUL_NEW = """    al = a & 65535;
     return (a >> 16) * b + (b >> 16) * al + (((al * (b & 65535)) >> 16) & 65535);"""
 HOT["fmul"] = lambda t: _in_function(t, r"\nFixedMul \( int a, int b \)\s*\n\{", FMUL_OLD, FMUL_NEW)
+
+# ---- round 2: cmr4 = cmr with the fast loops unrolled x4 and the per-pixel coordinate adds replaced by
+# offsets: pixel k of a group uses xfrac + k*xstep (k*xstep precomputed into locals; 32-bit wrap-around
+# addition, so xfrac + 2*xstep == (xfrac + xstep) + xstep exactly), and xfrac/yfrac/frac advance once
+# per 4 pixels.  The first (n & 3) pixels run one at a time.  Same texels, same order of stores.
+def _spx(x, y):
+    return "*(char *) (spot + ds_source[(((%s)>>(16-6))&(63*64)) + (((%s)>>16)&63)])" % (y, x)
+
+
+def _cpx(f):
+    return "*(char *) (__cmo + dc_source[((%s)>>(16))&127])" % f
+
+
+SPAN4_FAST = """    spot = (int) __cmr + spot;
+    __do_once0 = (int) dest + ((count - (int) dest) & 3);
+    while ((int) dest < __do_once0) {
+\t*dest = """ + _spx("xfrac", "yfrac") + """;
+\tdest = dest + 1;
+""" + _SADV + """    }
+    sx1 = ds_xstep; sy1 = ds_ystep; sx2 = sx1 + sx1; sy2 = sy1 + sy1;
+    sx3 = sx2 + sx1; sy3 = sy2 + sy1; sx4 = sx2 + sx2; sy4 = sy2 + sy2;
+    while ((int) dest < count) {
+\t*dest = """ + _spx("xfrac", "yfrac") + """;
+\t*(dest + 1) = """ + _spx("xfrac + sx1", "yfrac + sy1") + """;
+\t*(dest + 2) = """ + _spx("xfrac + sx2", "yfrac + sy2") + """;
+\t*(dest + 3) = """ + _spx("xfrac + sx3", "yfrac + sy3") + """;
+\txfrac = xfrac + sx4;
+\tyfrac = yfrac + sy4;
+\tdest = dest + 4;
+    }
+    return;
+    }
+"""
+COL4_FAST = """    __cmo = (int) __cmr + __cmo;
+    __do_once0 = (int) dest + ((dc_yh - dc_yl + 1) & 3) * 320;
+    while ((int) dest < __do_once0) {
+\t*dest = """ + _cpx("frac") + """;
+\tdest = dest + 320;
+\tfrac = frac + fracstep;
+    }
+    cf2 = fracstep + fracstep; cf3 = cf2 + fracstep; cf4 = cf2 + cf2;
+    while ((int) dest < count) {
+\t*dest = """ + _cpx("frac") + """;
+\t*(dest + 320) = """ + _cpx("frac + fracstep") + """;
+\t*(dest + 640) = """ + _cpx("frac + cf2") + """;
+\t*(dest + 960) = """ + _cpx("frac + cf3") + """;
+\tfrac = frac + cf4;
+\tdest = dest + 1280;
+    }
+    return;
+    }
+"""
+SPAN4_NEW = (_SPAN_PRO + """    spot = (int) ds_colormap - __cmb;
+    if ((spot & (0 - 16129)) == 0 && spot < 8704) {
+""" + SPAN4_FAST + """    if (__fb_lo) __cmr_init ();
+""" + SPAN2_NEW[len(_SPAN_PRO):])
+COL4_NEW = (_COL_PRO + """    __cmo = (int) dc_colormap - __cmb;
+    if ((__cmo & (0 - 16129)) == 0 && __cmo < 8704) {
+""" + COL4_FAST + """    if (__fb_lo) __cmr_init ();
+""" + COL2_NEW[len(_COL_PRO):])
+
+
+def _cmr4(t):
+    assert t.count("\nint R_DrawColumn () ") == 1
+    t = t.replace("\nint R_InitColormaps ()", "\nint __cmb;\nint R_InitColormaps ()", 1)
+    t = _in_function(t, r"\nint R_InitColormaps \(\)\s*\n\{", "    W_ReadLump (lump,colormaps);",
+                     "    W_ReadLump (lump,colormaps);\n    __cmb = 1073741824;")
+    t = t.replace("\nint R_DrawColumn () ", "\n" + CMR_INIT, 1)
+    t = _in_function(t, r"\nint R_DrawSpan \(\)\s*\n\{", "int spot;",
+                     "int spot;\nint sx1;\nint sy1;\nint sx2;\nint sy2;\nint sx3;\nint sy3;\nint sx4;\nint sy4;")
+    t = _in_function(t, r"\nint R_DrawColumn \(\)\s*\n\{", "int fracstep;",
+                     "int fracstep;\nint cf2;\nint cf3;\nint cf4;")
+    t = _in_function(t, r"\nint R_DrawSpan \(\)\s*\n\{", SPAN_OLD, SPAN4_NEW)
+    return _in_function(t, r"\nint R_DrawColumn \(\)\s*\n\{", COL_OLD, COL4_NEW)
+
+
+HOT["cmr4"] = _cmr4    # use instead of span2,col2 / cmr
+
+# ---- round 2: visplanes (R_FindPlane / R_CheckPlane / R_DrawPlanes).
+#   * the 320-int "top = 0xff" fills of a new visplane: pointer loop unrolled x8 (320 = 40 x 8);
+#   * the search loops written as plain conditions instead of the port's __brk flag loops
+#     (same visits, same exit value of check / x; the flags are not read after the loops);
+#   * R_DrawPlanes calls R_MakeSpans(x, t1, b1, t2, b2) only when t1 != t2 or b1 != b2: with t1 == t2
+#     and b1 == b2 all four of its while conditions are false on entry, so the call does nothing.
+_FILL_OLD = "    __vp_i = 0; while (__vp_i < (320)) { ((%s + 6))[__vp_i] = 0xff; __vp_i = __vp_i + 1; }"
+_FILL_NEW = ("    __vq = %s + 6; __ve = __vq + 320;\n    while (__vq < __ve) { " +
+             " ".join("__vq[%d] = 0xff;" % k for k in range(8)) + " __vq = __vq + 8; }")
+FIND_OLD = """    check=visplanes;
+    __brk0 = 0;
+while ((check<lastvisplane) && __brk0 == 0) {
+__cont0 = 0;
+if (__brk0 == 0 && __cont0 == 0) { if (height == check[0]
+	    && picnum == check[1]
+	    && lightlevel == check[2])
+	{if (__brk0 == 0 && __cont0 == 0) { __brk0 = 1; }
+	} }
+if (__brk0 == 0) { check = check + 649; }
+}"""
+FIND_NEW = """    check=visplanes;
+    while (check < lastvisplane && (height != check[0] || picnum != check[1] || lightlevel != check[2]))
+        check = check + 649;"""
+CHECK_OLD = """    x=intrl;
+    __brk1 = 0;
+while ((x<= intrh) && __brk1 == 0) {
+__cont1 = 0;
+if (__brk1 == 0 && __cont1 == 0) { if (((pl + 6))[x] != 0xff)
+	    __brk1 = 1; }
+if (__brk1 == 0) { x++; }
+}"""
+CHECK_NEW = """    x=intrl;
+    while (x <= intrh && ((pl + 6))[x] == 0xff) x++;"""
+MSPAN_OLD = """if (__brk2 == 0 && __cont2 == 0) { while (x<= stop) {
+	    R_MakeSpans(x,((pl + 6))[x-1],
+			((pl + 328))[x-1],
+			((pl + 6))[x],
+			((pl + 328))[x]);
+    x++;
+    } }"""
+MSPAN_NEW = """if (__brk2 == 0 && __cont2 == 0) { __mq = pl + 5 + x; while (x<= stop) {
+\t    if (__mq[0] != __mq[1] || __mq[322] != __mq[323])
+\t    R_MakeSpans(x, __mq[0], __mq[322], __mq[1], __mq[323]);
+    x++; __mq = __mq + 1;
+    } }"""
+
+
+def _planes(t):
+    fp = r"\nR_FindPlane\n\( int\theight,"
+    cp = r"\nR_CheckPlane\n\( int \*\tpl,"
+    dp = r"\nint R_DrawPlanes \(\)\s*\n\{"
+    t = _in_function(t, fp, "int __vp_i;", "int __vp_i;\nint *__vq;\nint *__ve;")
+    t = _in_function(t, fp, FIND_OLD, FIND_NEW)
+    t = _in_function(t, fp, _FILL_OLD % "check", _FILL_NEW % "check")
+    t = _in_function(t, cp, "int __vp_i;", "int __vp_i;\nint *__vq;\nint *__ve;")
+    t = _in_function(t, cp, CHECK_OLD, CHECK_NEW)
+    t = _in_function(t, cp, _FILL_OLD % "pl", _FILL_NEW % "pl")
+    t = _in_function(t, dp, "int angle;", "int angle;\nint *__mq;")
+    return _in_function(t, dp, MSPAN_OLD, MSPAN_NEW)
+
+
+HOT["planes"] = _planes
