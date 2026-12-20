@@ -1,0 +1,25 @@
+{
+ "kind": "fp64",
+ "ev": "v7",
+ "seed": "/dev/shm/w8ns5/seed_e_fp64",
+ "k": 70000,
+ "requests": [
+  {
+   "index": 137640719,
+   "input_rows": 4,
+   "stream_rows": 70000,
+   "shape_equal": true,
+   "residual_equal": false,
+   "first_diff_row": 3,
+   "n_diff_rows": 36,
+   "preds_equal": false,
+   "stream_preds_ref": false,
+   "next_pos_equal": true,
+   "caches_equal": false,
+   "pass": false
+  }
+ ],
+ "tamper": true,
+ "seconds": 11.3,
+ "pass": false
+}

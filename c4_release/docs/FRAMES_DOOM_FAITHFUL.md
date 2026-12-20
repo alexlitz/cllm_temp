@@ -1193,7 +1193,7 @@ seeding and workers, covered by the stream hashes and controls below). Queue TES
 (`analysis/doom_netspeed/submit_gates5.py`, `results5/gates/`):
 * corpus88 + battery, every residual lane, all three builds, **on cuda:0 and on cuda:1, plus every chunk forced through
   the safe retry** on cuda:1, with the kept residual storage **NaN-filled before every chunk** (`NS7_POISON=1`):
-  `w8ns5-gate-{fp32,fp64,mixed-plan}-{cuda0,cuda1,cuda1-retry}-s{0..3}of4` — <!-- R5_GATES -->; per build and mode 368
+  `w8ns5-gate-{fp32,fp64,mixed-plan}-{cuda0,cuda1,cuda1-retry}-s{0..3}of4` — **36/36 PASS**; per build and mode 368
   programs, 180,058 reference tokens: every v7 prediction == the reference token, every residual lane of every row
   bit-identical to v2 on the same device, == core.Runner outside v2's own lanes. Negative controls on shard 0 of each
   build and device (flipped FFN input and output weight **with gen5, gen6 and gen7 kernels rebuilt**, flipped attention
@@ -1204,7 +1204,10 @@ seeding and workers, covered by the stream hashes and controls below). Queue TES
   mode with the full fill, and the result is correct; the safety net, not the gate, catches it.)
 * `w8ns5-unembed-*`: the generated unembedding == `k_unembed_argmax` on 32M adversarial rows per build.
 * merged chunks with v7 on the Doom stream (`w8ns5-merge-{head,cross}-*`, controls `w8ns5-merge-ctl-{byte,boundary}-*`):
-  <!-- R5_MERGE -->.
+  head 3/3 and cross 3/3 **PASS** (6 requests each: every residual lane, predictions, caches, next_pos == the serial
+  feeds), controls 6/6 caught (one input byte changed; boundary past the rows that read the answer → `MergeViolation`).
+  The first attempts of the cross and control jobs could not find the WAD and the key script in the frozen copy
+  (`freeze5.sh` now copies them) and were re-run. **All 54 `w8ns5-*` jobs PASS.**
 * `seed_check.py` (CPU): numpy seeding == Python seeding on 8 checkpoints (e8d9b910 frames 0, 5, 10, 15; walk_7 frame 0;
   steps-opt, faithful and lean frame 0): word lists and seed token arrays equal element for element.
 * Doom-path controls (v7 + drafter process): a wrong draft token at stream index 50,000,000 (`NS_TAMPER_DRAFT`, injected in
