@@ -184,6 +184,7 @@ class FastRunner(UnboundedRunner):
                      ({self.pos_lane} if self.pos_lane is not None else set()))
         self.elanes = torch.as_tensor(emb, dtype=torch.int64, device=self.dev)
         self.ETe = self.ET[self.elanes].contiguous()
+        self._xrows, self._xpos = self.D, self.pos_lane     # residual rows / positional lane (v4 remaps)
         self._xbuf = None
         self._xlog = None
         self._lid = {id(L): li for li, L in enumerate(self.L) if L is not None}
@@ -351,17 +352,17 @@ class FastRunner(UnboundedRunner):
         if small:
             # a short chunk (input rows of a request): a temporary buffer; the long one and its
             # write log stay as they are for the next long chunk
-            X = torch.zeros((self.D, N), dtype=self.ET.dtype, device=self.dev)
+            X = torch.zeros((self._xrows, N), dtype=self.ET.dtype, device=self.dev)
             X[self.elanes] = self.ETe[:, toks]
             if self.pos_lane is not None:
                 pl = pos % self.pos_mod if self.pos_mod else pos
-                X[self.pos_lane] += pl.to(X.dtype)
+                X[self._xpos] += pl.to(X.dtype)
             if isinstance(G2._EXT, _RecordingExt):
                 G2._EXT.log = None
             return X
         if e is None or X is None or X.shape[1] != N or self._xlog is None or not self._xdone:
             self._xbuf = X = None                       # release the old buffer before allocating
-            X = torch.zeros((self.D, N), dtype=self.ET.dtype, device=self.dev)
+            X = torch.zeros((self._xrows, N), dtype=self.ET.dtype, device=self.dev)
         else:
             full, part = [], []
             for outl, rows in self._xlog:
@@ -372,12 +373,12 @@ class FastRunner(UnboundedRunner):
             if part:
                 mask = torch.zeros(N, dtype=torch.bool, device=self.dev)
                 for _, rows in part:
-                    mask[rows] = True
+                    mask.index_fill_(0, rows, True)
                 ext3().zero_at(X, torch.unique(torch.cat([o for o, _ in part])), torch.nonzero(mask).squeeze(1))
         X[self.elanes] = self.ETe[:, toks]
         if self.pos_lane is not None:
             pl = pos % self.pos_mod if self.pos_mod else pos
-            X[self.pos_lane] += pl.to(X.dtype)
+            X[self._xpos] += pl.to(X.dtype)
         self._xdone = False
         if e is not None:
             self._xbuf = X

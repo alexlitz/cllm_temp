@@ -146,8 +146,72 @@ void addto_masked(torch::Tensor X, torch::Tensor outl, torch::Tensor mask, torch
         k_addto_masked<float><<<grid, block, 0, st>>>(X.data_ptr<float>(), N, outl.data_ptr<int64_t>(), mask.data_ptr<bool>(), Y.data_ptr<float>(), out);
 }
 
+
+// compact residual (gpu_frames4): Xa (lanes live on every row, all N rows) and Xs (step-only lanes,
+// one column per step row).  gather2: Xin[i, j] = home[i] ? Xs[idx[i], j] : Xa[idx[i], st[j]]
+template <typename T>
+__global__ void k_gather2(const T* __restrict__ Xa, int64_t Na, const T* __restrict__ Xs, int64_t Ns,
+                          const int64_t* __restrict__ idx, const uint8_t* __restrict__ home,
+                          const int64_t* __restrict__ st, int64_t L, T* __restrict__ out) {
+    int64_t j = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;
+    int64_t i = blockIdx.y;
+    if (j >= Ns || i >= L) return;
+    out[i * Ns + j] = home[i] ? Xs[idx[i] * Ns + j] : Xa[idx[i] * Na + st[j]];
+}
+
+torch::Tensor gather2(torch::Tensor Xa, torch::Tensor Xs, torch::Tensor idx, torch::Tensor home, torch::Tensor st) {
+    const c10::cuda::CUDAGuard guard(Xa.device());
+    int64_t Na = Xa.size(1), Ns = st.size(0), L = idx.size(0);
+    auto out = torch::empty({L, Ns}, Xa.options());
+    if (Ns == 0 || L == 0) return out;
+    TORCH_CHECK(Xs.size(1) == Ns || Xs.numel() == 0);
+    dim3 block(256), grid((unsigned)((Ns + 255) / 256), (unsigned)L);
+    auto stc = at::cuda::getCurrentCUDAStream();
+    if (Xa.scalar_type() == torch::kFloat64)
+        k_gather2<double><<<grid, block, 0, stc>>>(Xa.data_ptr<double>(), Na, Xs.data_ptr<double>(), Ns, idx.data_ptr<int64_t>(),
+            home.data_ptr<uint8_t>(), st.data_ptr<int64_t>(), L, out.data_ptr<double>());
+    else
+        k_gather2<float><<<grid, block, 0, stc>>>(Xa.data_ptr<float>(), Na, Xs.data_ptr<float>(), Ns, idx.data_ptr<int64_t>(),
+            home.data_ptr<uint8_t>(), st.data_ptr<int64_t>(), L, out.data_ptr<float>());
+    return out;
+}
+
+// addto_split: for output j and column i: home[j] ? Xs[idx[j], ord[i]] += Y[j, i] : Xa[idx[j], rows[i]] += Y[j, i]
+// (rows unique, ords unique: plain read-modify-write, the same single addition as k_addto)
+template <typename T>
+__global__ void k_addto_split(T* __restrict__ Xa, int64_t Na, T* __restrict__ Xs, int64_t Ns,
+                              const int64_t* __restrict__ idx, const uint8_t* __restrict__ home,
+                              const int64_t* __restrict__ rows, const int64_t* __restrict__ ord,
+                              const T* __restrict__ Y, int64_t n, int64_t out, const bool* __restrict__ mask) {
+    int64_t i = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;
+    int64_t j = blockIdx.y;
+    if (i >= n || j >= out) return;
+    if (mask && !mask[i]) return;
+    T* p = home[j] ? (Xs + idx[j] * Ns + ord[i]) : (Xa + idx[j] * Na + rows[i]);
+    *p = *p + Y[j * n + i];
+}
+
+void addto_split(torch::Tensor Xa, torch::Tensor Xs, torch::Tensor idx, torch::Tensor home, torch::Tensor rows,
+                 torch::Tensor ord, torch::Tensor Y, c10::optional<torch::Tensor> mask) {
+    const bool* mp = mask.has_value() ? mask->data_ptr<bool>() : nullptr;
+    const c10::cuda::CUDAGuard guard(Xa.device());
+    int64_t Na = Xa.size(1), Ns = Xs.numel() ? Xs.size(1) : 0, out = idx.size(0), n = Y.size(1);
+    if (n == 0 || out == 0) return;
+    TORCH_CHECK(Y.is_contiguous() && rows.size(0) == n && ord.size(0) == n);
+    dim3 block(256), grid((unsigned)((n + 255) / 256), (unsigned)out);
+    auto stc = at::cuda::getCurrentCUDAStream();
+    if (Xa.scalar_type() == torch::kFloat64)
+        k_addto_split<double><<<grid, block, 0, stc>>>(Xa.data_ptr<double>(), Na, Xs.numel() ? Xs.data_ptr<double>() : nullptr, Ns,
+            idx.data_ptr<int64_t>(), home.data_ptr<uint8_t>(), rows.data_ptr<int64_t>(), ord.data_ptr<int64_t>(), Y.data_ptr<double>(), n, out, mp);
+    else
+        k_addto_split<float><<<grid, block, 0, stc>>>(Xa.data_ptr<float>(), Na, Xs.numel() ? Xs.data_ptr<float>() : nullptr, Ns,
+            idx.data_ptr<int64_t>(), home.data_ptr<uint8_t>(), rows.data_ptr<int64_t>(), ord.data_ptr<int64_t>(), Y.data_ptr<float>(), n, out, mp);
+}
+
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
     m.def("zero_at", &zero_at);
     m.def("lookup_win", &lookup_win);
     m.def("addto_masked", &addto_masked);
+    m.def("gather2", &gather2);
+    m.def("addto_split", &addto_split);
 }

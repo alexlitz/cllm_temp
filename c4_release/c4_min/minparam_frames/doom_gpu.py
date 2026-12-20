@@ -59,6 +59,9 @@ def make_runner(net, dev, check=False, ev=None):
     if ev == "v3":
         from .gpu_frames3 import FastRunner
         G = FastRunner(net, dev=dev, evict=True, check=check)
+    elif ev == "v4":
+        from .gpu_frames4 import CompactRunner
+        G = CompactRunner(net, dev=dev, evict=True, check=check)
     else:
         assert ev == "v2", ev
         G = UnboundedRunner(net, dev=dev, evict=True, check=check)
