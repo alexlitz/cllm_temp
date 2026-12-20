@@ -183,7 +183,7 @@ class DraftProc:
     process that holds page-locked memory is unsafe -- a parent page touched after the fork is copied away
     from the physical page the GPU uses); the slots are a named shared-memory block."""
 
-    def __init__(self, stream, cfg, nslot, tool_args):
+    def __init__(self, stream, cfg, nslot, tool_args, dev=None):
         import pickle
         from multiprocessing import shared_memory
         ctx = mp.get_context("spawn")
@@ -200,7 +200,12 @@ class DraftProc:
             import torch
             addr = self.bufs[0].ctypes.data
             size = nslot * self.cap * 2
-            if torch.cuda.cudart().cudaHostRegister(addr, size, 0) == 0:
+            # cudaHostRegisterPortable (1): page-locked for every CUDA context of the process, not only the
+            # current device's (the runner's device need not be the current device)
+            self.dev = torch.device(dev) if dev is not None else torch.device("cuda", torch.cuda.current_device())
+            with torch.cuda.device(self.dev):
+                rc = torch.cuda.cudart().cudaHostRegister(addr, size, 1)
+            if rc == 0:
                 self.reg = (addr, addr + size)
                 REGISTERED.append(self.reg)
         self.inq, self.outq = ctx.Queue(), ctx.Queue()
@@ -255,7 +260,8 @@ class DraftProc:
                 for i in range(torch.cuda.device_count()):
                     torch.cuda.synchronize(i)
                 REGISTERED.remove(self.reg)
-                torch.cuda.cudart().cudaHostUnregister(self.reg[0])
+                with torch.cuda.device(self.dev):
+                    torch.cuda.cudart().cudaHostUnregister(self.reg[0])
                 self.reg = None
             self.bufs = None
             self.mm = None

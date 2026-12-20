@@ -472,8 +472,10 @@ def main():
                         os.environ[k] = v
             try:
                 import torch
-                G.reset()                              # (an idle worker holds no chunk-sized buffers)
-                torch.cuda.empty_cache()
+                with torch.cuda.device(G.dev):
+                    torch.cuda.synchronize(G.dev)
+                    G.reset()                          # (an idle worker holds no chunk-sized buffers)
+                    torch.cuda.empty_cache()
             except BaseException:                      # noqa: BLE001
                 pass
             done = run.with_name(run.name.replace(".running.json", ".done.json"))

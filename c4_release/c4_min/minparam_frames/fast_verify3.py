@@ -277,7 +277,7 @@ class PipelinedVerifier2(PipelinedVerifier):
             dp = DraftProc(stream, dict(n=S["n_em"], prev=S["last"], ptail=list(S.get("tail", []))[-2 * F:], chunk=chunk,
                                         stop_at=stop_at, cross=cross, ops=ops, max_merge=self.max_merge,
                                         max_cross=self.max_cross, tamper=self.tamper_draft),
-                           self.depth + self.ring + 3, self.tool_args)
+                           self.depth + self.ring + 3, self.tool_args, dev=G.dev)
             self._dp = dp
         dt = threading.Thread(target=drafter, daemon=True)
         ht = threading.Thread(target=hoster, daemon=True)
