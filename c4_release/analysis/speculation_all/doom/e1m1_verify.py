@@ -288,6 +288,10 @@ def main():
                          "DIV/MOD at or after STEP) | reg@STEP | mem@STEP")
     ap.add_argument("--machine", choices=("fp64", "fp32"), default="fp64")
     ap.add_argument("--json", required=True)
+    ap.add_argument("--ckpt-dir", default=None,
+                    help="opt-in resume: write a checkpoint of the VERIFIED state every --ck-every s at a "
+                         "quiescent point (all drafted rounds verified); a rerun with the same dir resumes")
+    ap.add_argument("--ck-every", type=float, default=1800.0)
     a = ap.parse_args()
     assert a.machine == DV.MACHINE
     a.json = os.path.abspath(a.json)
@@ -324,6 +328,31 @@ def main():
     D.ext_state = draft_ext                         # run_round records our seam state
     assert draft_ext(dr) == ext_boot, (draft_ext(dr), ext_boot)
 
+    # ---- opt-in resume (analysis/runtime_w8/ckpt.py): the lanes start from the checkpoint's
+    # verified state (pages, regs, seam state) exactly as they start from the boot state
+    sys.path.insert(0, os.path.join(REPO, "analysis", "runtime_w8"))
+    import ckpt as CK
+    ck_path = os.path.join(os.path.abspath(a.ckpt_dir), "e1m1_verify.ckpt") if a.ckpt_dir else None
+    ck, ck_sha = (CK.load(ck_path) if ck_path else (None, None))
+    r0 = 0
+    prev = dict(acc=0, io_steps=0, stream=b"", frames=[], wall=0.0, draft_s=0.0, resumes=[])
+    mpages = None
+    if ck_path:
+        os.makedirs(os.path.dirname(ck_path), exist_ok=True)
+        mpages = {k: bytearray(v) for k, v in pages0.items()}
+    if ck is not None:
+        assert ck["args"] == [a.machine, a.B, a.K, hdr["sha256"], C.REF_JSON, os.environ.get("C4_DOOM_KEYS")], \
+            "checkpoint belongs to a different run"
+        assert ck["boot_digest"] == dg_m
+        CK.restore_draft(dr, ck["draft"])
+        pages0 = ck["pages"]
+        mpages = {k: bytearray(v) for k, v in pages0.items()}
+        regs0, ext_boot = tuple(ck["start"]), ck["ext0"]
+        r0 = ck["r"]
+        prev = ck["prev"]
+        prev["resumes"] = prev["resumes"] + [dict(at_steps=ck["done"], ckpt_sha256=ck_sha)]
+        print(f"RESUME from {ck_path} (sha {ck_sha[:16]}): {ck['done']:,} verified steps, round {r0}, "
+              f"draft frames {dr.host.frames}", flush=True)
     ctx = mp.get_context("fork")
     q_out = ctx.Queue()
     qs = [ctx.Queue(maxsize=16) for _ in range(a.workers)]
@@ -334,11 +363,35 @@ def main():
     tamper = a.tamper.split("@") if a.tamper else None
     tdone = False
     t_draft = 0.0
-    r = done = 0
+    r = r0
+    done = ck["done"] if ck is not None else 0
     start, ext0 = regs0, ext_boot
+    t_last_ck = time.time()
     res, wd = {}, []
     round_meta = []
     t_wall0 = time.time()
+    t0_epoch = prev.get("t0_epoch", t_wall0)          # wall-clock origin of the whole (resumed) run
+
+    def frames_of(stream, round_done_t):
+        """frames of the verified stream; timings are wall-clock from the run's first start (frames
+        verified before a resume keep the timings recorded at the checkpoint)."""
+        out = []
+        old = prev["frames"]
+        prev_t = t0_epoch
+        for k, sha, nl in frame_hashes(bytes(stream)):
+            if k < len(old):
+                out.append(old[k])
+                prev_t = t0_epoch + old[k]["verified_by_wall_s"]
+                continue
+            t_v = next(t for (blen, t, _acc) in round_done_t if blen > nl)
+            step_at = next(_acc for (blen, t, _acc) in round_done_t if blen > nl)
+            out.append(dict(frame=k, sha256=sha, committed_c4vm32_sha256=want.get(k),
+                            equals_committed=(sha == want[k]) if k in want else None,
+                            verified_by_wall_s=round(t_v - t0_epoch, 1),
+                            wall_since_previous_frame_s=round(t_v - prev_t, 1),
+                            verified_steps_at_round_end=step_at))
+            prev_t = t_v
+        return out
 
     def drain_results(block=False):
         while True:
@@ -406,6 +459,8 @@ def main():
         ext0 = end_ext
         done += len(states)
         r += 1
+        if mpages is not None:
+            DV.apply_deltas(mpages, [g["delta"] for g in segs])
         drain_results()
         bad = [m for m in res.values() if m["why"] is not None or m["prefix"] < m["n"]]
         if bad and not a.tamper:
@@ -414,18 +469,46 @@ def main():
         if r % 50 == 0:
             print(f"  drafted {done:,} steps, {r} rounds, draft frames {dr.host.frames}, "
                   f"verified rounds {len(res)}, {time.time() - t_wall0:.0f}s", flush=True)
+        if ck_path and time.time() - t_last_ck > a.ck_every and not a.tamper:
+            while any(i not in res for i in range(r0, r)):     # quiescent: every round verified
+                drain_results(block=True)
+            bad = [m for m in res.values() if m["why"] is not None or m["prefix"] < m["n"]]
+            if bad:
+                print(f"EARLY STOP: round {bad[0]['round']} failed: {bad[0]['why']}", flush=True)
+                break
+            acc_c = prev["acc"] + sum(res[i]["prefix"] for i in range(r0, r))
+            assert acc_c == done
+            stream_c = bytes(prev["stream"]) + b"".join(res[i]["stdout"] for i in range(r0, r))
+            rdt, a_c, s_l, t_c = [], prev["acc"], len(prev["stream"]), t_wall0
+            for i in range(r0, r):
+                a_c += res[i]["prefix"]
+                s_l += len(res[i]["stdout"])
+                t_c = max(t_c, res[i]["t_done"])
+                rdt.append((s_l, t_c, a_c))
+            frames_c = frames_of(stream_c, rdt)
+            sha_c = CK.save(ck_path, dict(
+                args=[a.machine, a.B, a.K, hdr["sha256"], C.REF_JSON, os.environ.get("C4_DOOM_KEYS")],
+                boot_digest=dg_m, draft=CK.draft_state(dr), pages={k: bytes(v) for k, v in mpages.items()},
+                start=start, ext0=ext0, r=r, done=done,
+                prev=dict(acc=acc_c, io_steps=prev["io_steps"] + sum(res[i]["io_steps"] for i in range(r0, r)),
+                          stream=stream_c, frames=frames_c, t0_epoch=t0_epoch, wall=prev["wall"] + time.perf_counter() - t_all,
+                          draft_s=prev["draft_s"] + t_draft, resumes=prev["resumes"])))
+            t_last_ck = time.time()
+            print(f"CHECKPOINT {ck_path} sha {sha_c[:16]}: {done:,} verified steps, round {r}, "
+                  f"draft frames {dr.host.frames}", flush=True)
     for q in qs:
         q.put(None)
     while len(wd) < a.workers:
         drain_results(block=True)
     for p in procs:
         p.join()
-    wall = time.perf_counter() - t_all
-    acc, first_fail, io_steps = 0, None, 0
-    stream = bytearray()
-    round_done_t = []
+    wall = time.perf_counter() - t_all + prev["wall"]
+    t_draft += prev["draft_s"]
+    acc, first_fail, io_steps = prev["acc"], None, prev["io_steps"]
+    stream = bytearray(prev["stream"])
+    round_done_t = [(len(stream), t_wall0, acc)] if stream else []
     t_ok = t_wall0
-    for i in range(r):
+    for i in range(r0, r):
         m = res[i]
         acc += m["prefix"]
         io_steps += m["io_steps"]
@@ -436,17 +519,7 @@ def main():
             first_fail = dict(round=i, window_step=acc, **(m["why"] or {}))
             break
     complete = first_fail is None and acc == done
-    frames = []
-    prev_t = t_wall0
-    for k, sha, nl in frame_hashes(bytes(stream)):
-        t_v = next(t for (blen, t, _acc) in round_done_t if blen > nl)
-        step_at = next(_acc for (blen, t, _acc) in round_done_t if blen > nl)
-        frames.append(dict(frame=k, sha256=sha, committed_c4vm32_sha256=want.get(k),
-                           equals_committed=(sha == want[k]) if k in want else None,
-                           verified_by_wall_s=round(t_v - t_wall0, 1),
-                           wall_since_previous_frame_s=round(t_v - prev_t, 1),
-                           verified_steps_at_round_end=step_at))
-        prev_t = t_v
+    frames = frames_of(stream, round_done_t)
     rep = dict(
         what=f"sound speculate-and-verify of the LOOPING E1M1 image ({os.path.basename(C.IMG)}) "
              f"on the shipped {a.machine} machine from boot: signed-divide translated stream; lanes "
@@ -454,6 +527,7 @@ def main():
              "interactive host rules as checked seam state",
         machine=a.machine, package=DV.package_info(a.machine),
         verifier_git_head=DV._git_head(),
+        resumes=prev["resumes"], checkpoint_dir=a.ckpt_dir,
         signed_divmod=SDM, bridge=not SDM, fp64_package=os.environ.get('C4_FP64_PKG', 'default'),
         image=hdr, image_path=C.IMG, ref_json=C.REF_JSON, boot_digest=dg_m, translated_instructions=len(tcode), B=a.B, K=a.K,
         workers=a.workers, rounds=r, tamper=a.tamper or None,

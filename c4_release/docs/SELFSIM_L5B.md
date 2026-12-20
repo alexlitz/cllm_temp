@@ -493,7 +493,14 @@ real network's stream.
 | mixed R | mixpu (§6: llmvm-mixed's frame weights under its dtype plan) | imm2 | 107,300,813 (== S3 count) | **71/71** | 2,499 s | 42,942 | `w8rt-l5b-mixedR-imm2` PASS |
 | mixed R | mixpu | addsi | 293,423,233 (== S3 count) | **246/246** | 6,618 s | 44,335 | `w8rt-l5b-mixedR-addsi` PASS |
 | mixed R | mixpu | cnt5 | 732,816,781 (== S3 count) | **771/771** | 16,637 s | 44,047 | `w8rt-l5b-mixedR-cnt5` PASS |
-| fp32 R | fp32u | cnt5 | **not run**: 791,966,516 steps at the measured 25,562 steps/s ≈ 31,000 s ≈ 8.6 h (*derived*), over the ~8 h budget | | | | — |
+| fp32 R | fp32u | cnt5 | 791,966,516 (== S3 count) | **771/771** | 31,447 s | 25,184 | `w8rt-l5b-fp32R-cnt5` PASS (wave 8b, 2026-12-19/20, resumable run, no resume needed) |
+
+Wave 8b added opt-in checkpoint/resume (`analysis/runtime_w8/ckpt.py`). A checkpoint is written only at a
+quiescent point, when every drafted round has been verified and accepted. It holds the verified registers, seam
+state, memory pages and stdout; the draft state is kept too, but it stays untrusted. On resume the lanes start
+from that state, as they do from boot, and the checkpoint's sha256 is re-checked at load. Resume gate: fp64 R
+imm2 was killed at 19,200,000 verified steps and resumed from its checkpoint to a verified HALT, 90,167,075
+steps, inner 71/71 (`results/l5b_fp64_fp64u_imm2_resume_test.json`).
 
 3 verifier workers + the draft process, CPU, shared box. Peak RSS ≈ 0.6 GB per worker. mixed R runs the §6 program
 (kind `mixpu`), so it too evaluates its own model's frame-form weights.

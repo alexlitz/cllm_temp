@@ -45,6 +45,8 @@ def main():
     ap.add_argument("--steps", type=int, default=0)
     ap.add_argument("--json", default=None)
     ap.add_argument("--keys", default="script", help="script (batch_for_frame) | a fidelity key trace name, e.g. walk_7")
+    ap.add_argument("--ckpt-dir", default=None, help="opt-in resume (e1m1_verify --ckpt-dir)")
+    ap.add_argument("--ck-every", type=float, default=1800.0)
     ap.add_argument("--ref", default=REF, help="reference frames json (k, sha256)")
     a = ap.parse_args()
     a.ref = os.path.abspath(a.ref)
@@ -69,13 +71,15 @@ def main():
         cmd += ["--max-draft-wall", str(a.max_draft_wall)]
     if a.steps:
         cmd += ["--steps", str(a.steps)]
+    if a.ckpt_dir:
+        cmd += ["--ckpt-dir", os.path.abspath(a.ckpt_dir), "--ck-every", str(a.ck_every)]
     print("+", " ".join(cmd), flush=True)
     p = subprocess.run(cmd, env=env)
     if p.returncode != 0 or not os.path.exists(js):
         print(f"PROOF_RESULT: INCONCLUSIVE e1m1_verify exited {p.returncode}")
         return 3
     r = json.load(open(js))
-    want = {int(f["k"]): f["sha256"] for f in json.load(open(a.ref))["frames"]}
+    want = {int(f["k"] if "k" in f else f["frame"]): f["sha256"] for f in json.load(open(a.ref))["frames"]}
     fr = r["frames"]
     eq = [f["frame"] for f in fr if want.get(f["frame"]) == f["sha256"]]
     noref = [f["frame"] for f in fr if f["frame"] not in want]
@@ -89,7 +93,7 @@ def main():
            f"{pk.get('root')}) under its sound verifier: accepted {r['accepted_steps']:,} of "
            f"{r['steps_drafted']:,} drafted steps (all_accepted {r['all_accepted']}); frames verified "
            f"{len(fr)} (0..{len(fr) - 1}), == reference {len(eq)} (keys {a.keys}; {len(noref)} without a reference); wall {r['wall_s']:.0f} s, "
-           f"{r['accepted_steps_per_s']:,.0f} accepted steps/s, {a.workers} workers; per-frame wall after frame 0 "
+           f"{r['accepted_steps_per_s']:,.0f} accepted steps/s, {a.workers} workers; resumes {len(r.get('resumes') or [])}; per-frame wall after frame 0 "
            f"{min(per) if per else 0:.0f}-{max(per) if per else 0:.0f} s; json {js}")
     print(f"PROOF_RESULT: {'PROVEN' if good else 'REFUTED'} {msg}")
     return 0 if good else 1
