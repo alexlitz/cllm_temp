@@ -495,10 +495,12 @@ impl DoomIO {
 
     #[allow(clippy::too_many_arguments)]
     fn dispatch_inner<M: IoMem>(&mut self, op: i32, ax: f64, argc: f64, sp: f64, mem: &mut M, log: &InputLog, bad: &mut bool) -> Result<f64, IoErr> {
-        let arg = |mem: &mut M, bad: &mut bool, i: f64| mem.load_word(sp + 8.0 * (argc - 1.0 - i), bad);
+        let slot = arg_slot();
+        let arg = |mem: &mut M, bad: &mut bool, i: f64| mem.load_word(sp + slot * (argc - 1.0 - i), bad);
+        let cap = cstr_max();
         let rd_str = |mem: &mut M, bad: &mut bool, a: f64| {
             let mut s = Vec::new();
-            for i in 0..4096 {
+            for i in 0..cap {
                 let b = (mem.load_word(a + i as f64, bad) as u32 & 0xff) as u8;
                 if b == 0 {
                     break;
@@ -606,6 +608,26 @@ impl DoomIO {
             GETCHAR => Ok(MASK),
             _ => Err(IoErr::Error(format!("doom syscall {op}"))),
         }
+    }
+}
+
+/// the longest C string the I/O rules read (printf format / %s / open path): 4096 as the
+/// package's nibble_filesys.read_cstring; LLMVM_DOOM_CSTR_MAX=N raises it for the lean image,
+/// whose frame is ONE printf("%s%s\n") of two 64,000-char planes (the frames-network tool,
+/// doom_e1m1.E1M1Tool, reads %s to the NUL).  A driver-side I/O setting, the same for the draft
+/// and every verifier.  Read once.
+pub fn cstr_max() -> usize {
+    static F: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *F.get_or_init(|| std::env::var("LLMVM_DOOM_CSTR_MAX").ok().and_then(|v| v.parse().ok()).unwrap_or(4096))
+}
+
+/// syscall argument spacing in bytes: 8 (the padded translation), 4 (LLMVM_DOOM_COMPACT=1)
+#[inline(always)]
+pub fn arg_slot() -> f64 {
+    if crate::program::compact() {
+        4.0
+    } else {
+        8.0
     }
 }
 

@@ -48,3 +48,7 @@ path = "src/bin/sdiv_port_check.rs"
 [[bin]]
 name = "doom_play"
 path = "src/bin/doom_play.rs"
+
+[[bin]]
+name = "vbench"
+path = "src/bin/vbench.rs"

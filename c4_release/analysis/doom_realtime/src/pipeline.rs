@@ -37,6 +37,26 @@ pub fn fromhex_bytes(line: &[u8]) -> Option<Vec<u8>> {
     Some(out)
 }
 
+/// LLMVM_DOOM_PLANAR=1: lean images print the frame as a planar hex line (the low-nibble plane,
+/// 64,000 hex chars, then the high-nibble plane); the frame's sha256 is taken over the same
+/// 64,000 framebuffer bytes as for the other images (doom_e1m1.decode_frame_line).  Read once.
+pub fn planar() -> bool {
+    static F: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *F.get_or_init(|| std::env::var("LLMVM_DOOM_PLANAR").map(|v| v == "1").unwrap_or(false))
+}
+/// the interleaved hex line of a planar line (None unless it is 128,000 chars)
+pub fn deplanar(line: &[u8]) -> Option<Vec<u8>> {
+    if line.len() != 128000 {
+        return None;
+    }
+    let mut o = vec![0u8; 128000];
+    for i in 0..64000 {
+        o[2 * i] = line[64000 + i];
+        o[2 * i + 1] = line[i];
+    }
+    Some(o)
+}
+
 #[derive(Clone, Debug)]
 pub struct Frame {
     pub k: usize,
@@ -104,7 +124,7 @@ impl Scanner {
     }
     fn frame(&mut self, l: usize, accepted: u64, wall_s: f64) {
         let line = &self.line[..l];
-        let px = fromhex_bytes(line);
+        let px = if planar() { deplanar(line).and_then(|x| fromhex_bytes(&x)) } else { fromhex_bytes(line) };
         let sha = px.as_ref().map(|p| sha256_hex(p));
         let mut with_nl = line.to_vec();
         with_nl.push(0x0a);
