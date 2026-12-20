@@ -820,10 +820,33 @@ static inline uint32_t rw_flat(const uint8_t *mem, uint32_t a) {
 void fd_argv(const uint8_t *mem, uint32_t sp, int slot, int argc, uint32_t *argv) {
     for (int k = 0; k < argc; k++) argv[k] = rw_flat(mem, sp + (uint32_t)(slot * (argc - 1 - k)));
 }
+/* memory through a 64 KiB page table (doom_frames.Mem: an absent page reads 0; addresses wrap at 2^32) */
+static inline uint8_t pg_rb(uint8_t *const *pages, uint32_t a) { const uint8_t *p = pages[a >> 16]; return p ? p[a & 0xFFFF] : 0; }
+static int64_t pg_cstr(uint8_t *const *pages, uint32_t a, uint8_t *out, int64_t limit) {
+    int64_t k = 0;
+    while (k < limit) { uint8_t b = pg_rb(pages, (uint32_t)(a + k)); if (!b) break; out[k++] = b; }
+    return k;
+}
+void fd_argv_pg(uint8_t *const *pages, uint32_t sp, int slot, int argc, uint32_t *argv) {
+    for (int k = 0; k < argc; k++) {
+        uint32_t a = sp + (uint32_t)(slot * (argc - 1 - k));
+        argv[k] = pg_rb(pages, a) | (pg_rb(pages, a + 1) << 8) | (pg_rb(pages, a + 2) << 16) | ((uint32_t)pg_rb(pages, a + 3) << 24);
+    }
+}
+static int64_t printf_core(const uint8_t *fmt, int64_t n, const uint32_t *argv, int argc, uint8_t *out, int64_t cap,
+                           const uint8_t *mem, uint8_t *const *pages);
+/* the host's tool (doom_frames.Mem pages): the same printf; trusted host code, checked against doom_frames.printf */
+int64_t fd_printf_pg(uint8_t *const *pages, const uint32_t *argv, int argc, uint8_t *out, int64_t cap, uint8_t *fmtbuf) {
+    int64_t n = pg_cstr(pages, argv[0], fmtbuf, 1 << 16);
+    return printf_core(fmtbuf, n, argv, argc, out, cap, 0, pages);
+}
 int64_t fd_printf(const uint8_t *mem, const uint32_t *argv, int argc, uint8_t *out, int64_t cap) {
     uint32_t fa = argv[0];
     int64_t n = cstrlen(mem, fa, 1 << 16);
-    const uint8_t *fmt = mem + fa;
+    return printf_core(mem + fa, n, argv, argc, out, cap, mem, 0);
+}
+static int64_t printf_core(const uint8_t *fmt, int64_t n, const uint32_t *argv, int argc, uint8_t *out, int64_t cap,
+                           const uint8_t *mem, uint8_t *const *pages) {
     int64_t o = 0, i = 0;
     int ai = 1;
     while (i < n) {
@@ -865,9 +888,14 @@ int64_t fd_printf(const uint8_t *mem, const uint32_t *argv, int argc, uint8_t *o
             o = emit_num(out, cap, o, "", 0, 0, -1, 0, arg, 16, 0);
         } else if (conv == 's') {
             if (nf || width || prec >= 0) return -1;
-            int64_t L = cstrlen(mem, arg, 1 << 16);
-            if (o + L > cap) return -2;
-            memcpy(out + o, mem + arg, L); o += L;
+            if (mem) {
+                int64_t L = cstrlen(mem, arg, 1 << 16);
+                if (o + L > cap) return -2;
+                memcpy(out + o, mem + arg, L); o += L;
+            } else {
+                if (o + (1 << 16) > cap) return -2;
+                o += pg_cstr(pages, arg, out + o, 1 << 16);
+            }
         } else {
             if (o + 2 > cap) return -2;
             out[o++] = '%'; out[o++] = conv;

@@ -80,6 +80,9 @@ def lib():
         L.fd_printf.argtypes = [P, P, ct.c_int, P, I64]
         L.fd_printf.restype = I64
         L.fd_argv.argtypes = [P, ct.c_uint32, ct.c_int, ct.c_int, P]
+        L.fd_argv_pg.argtypes = [P, ct.c_uint32, ct.c_int, ct.c_int, P]
+        L.fd_printf_pg.argtypes = [P, P, ct.c_int, P, I64, P]
+        L.fd_printf_pg.restype = I64
         L.fd_dec_pages.argtypes = [P, I64, I64, P, I64, I32, P]
         L.fd_dec_pages.restype = I64
         L.fd_dec_apply.argtypes = [P, I64, I64, P, I32, P]
@@ -469,9 +472,18 @@ class FastDraftProc:
         assert m[0] == "ready"
         self.build_log = m[1]
 
+    def _get(self):
+        """outq.get() that notices a dead child (no hang if the drafter process died)"""
+        while True:
+            try:
+                return self.outq.get(timeout=1.0)
+            except queue.Empty:
+                if not self.p.is_alive():
+                    raise RuntimeError(f"fast drafter process died (exit code {self.p.exitcode})")
+
     def _recv(self):
         while True:
-            m = self._stash.pop(0) if self._stash else self.outq.get()
+            m = self._stash.pop(0) if self._stash else self._get()
             if m[0] in ("state", "stats"):
                 self._pending_state.append(m)
                 continue
@@ -498,7 +510,7 @@ class FastDraftProc:
             for i, m in enumerate(self._pending_state):
                 if m[0] == what:
                     return self._pending_state.pop(i)[1]
-            m = self.outq.get()
+            m = self._get()
             if m[0] in ("state", "stats"):
                 self._pending_state.append(m)
             elif m[0] == "err":

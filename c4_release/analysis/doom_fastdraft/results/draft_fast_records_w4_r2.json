@@ -1,0 +1,60 @@
+{
+ "impl": "fast",
+ "mode": "records",
+ "tokens": 1278073545,
+ "steps": 36516387,
+ "chunks": 157,
+ "wall_s": 0.108,
+ "consumer_hash_s": 0.002,
+ "startup_s": 1.31,
+ "first_item_s": 0.002,
+ "tok_s": 11806564609,
+ "steps_s": 337330417,
+ "ns_per_step": 2.964,
+ "inputs_sha256": null,
+ "bounds_sha256": "a6c31fb984b61ef3bc253be80ca85b60b812f76ffeac7c7b990b0ba4034cb430",
+ "env": {
+  "NS_FD_ROUND": "32768",
+  "NS_FD_WORKERS": "4"
+ },
+ "stats": {
+  "fast_s": 0.0688,
+  "fast_steps": 37236215,
+  "mir_steps": 37092343,
+  "stepper_steps": 143872,
+  "fast_wait_s": 0.0,
+  "log_entries": 10942905,
+  "rounds": 1372,
+  "worker_mem_mb": 5.9,
+  "workers_busy_s": [
+   0.053,
+   0.042,
+   0.038,
+   0.043
+  ],
+  "workers_wait_s": [
+   0.032,
+   0.062,
+   0.065,
+   0.059
+  ],
+  "workers_apply_s": [
+   0.012,
+   0.011,
+   0.011,
+   0.012
+  ],
+  "workers_steps": [
+   9344491,
+   9447111,
+   8717010,
+   9323935
+  ],
+  "req_s": 0.0132,
+  "requests": 172,
+  "printf_native": 160,
+  "printf_python": 0,
+  "printf_checked": 0,
+  "post_wait_s": 0.0127
+ }
+}

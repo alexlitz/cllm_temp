@@ -60,6 +60,67 @@ def ids():
     return IDS
 
 
+def page_table(host):
+    """(pages dict, uint64[65536] pointers, kept arrays) over the host's memory pages; rebuilt if the dict object was
+    replaced, extended with pages others added (Mem.wb, host_frames_*: pages are only ever ADDED, never replaced)"""
+    pages = host.mem.pages
+    pt = getattr(host, "_fd_pt", None)
+    if pt is None or pt[0] is not pages:
+        pt = host._fd_pt = (pages, np.zeros(65536, np.uint64), {})
+    _, ptrs, keep = pt
+    if len(keep) != len(pages):
+        for key, p in pages.items():
+            if key not in keep:
+                a = np.frombuffer(p, np.uint8)
+                keep[key] = a
+                ptrs[key] = a.ctypes.data
+    return pt
+
+
+class HostPrintf:
+    """the host tool's PRTF through fastdraft.c fd_printf_pg on the host's own memory pages (trusted host code, the
+    same formatting as doom_frames.printf for the conversions it handles; anything else: the python printf).
+    NS_FD_PRINTF_CHECK=1: every call is also formatted by doom_frames.printf and compared (a difference raises)."""
+
+    def __init__(self, host):
+        from .fastdraft import lib
+        self.host, self.L = host, lib()
+        self.tool = host.tool
+        self.orig = self.tool.handle
+        self.buf = np.empty(1 << 22, np.uint8)
+        self.fmt = np.empty(1 << 16, np.uint8)
+        self.argv = np.empty(1 << 16, np.uint32)
+        self.check = os.environ.get("NS_FD_PRINTF_CHECK") == "1"
+        self.n_native = self.n_python = self.n_checked = 0
+        self.tool.handle = self.handle
+
+    def handle(self, op, argc, sp, mem):
+        if op != D.PRTF or mem is not self.host.mem or argc < 1 or argc > len(self.argv):
+            return self.orig(op, argc, sp, mem)
+        t = self.tool
+        _, ptrs, _ = page_table(self.host)
+        argv = self.argv[:argc]
+        self.L.fd_argv_pg(ptrs.ctypes.data, sp & D.M32, t.slot, argc, argv.ctypes.data)
+        k = self.L.fd_printf_pg(ptrs.ctypes.data, argv.ctypes.data, argc, self.buf.ctypes.data, len(self.buf),
+                                self.fmt.ctypes.data)
+        if k < 0:
+            self.n_python += 1
+            return self.orig(op, argc, sp, mem)
+        out = self.buf[:k].tobytes()
+        if self.check:
+            ref = D.printf(mem, [mem.rw(sp + t.slot * (argc - 1 - j)) for j in range(argc)])
+            if ref != out:
+                raise AssertionError("host native printf differs from doom_frames.printf")
+            self.n_checked += 1
+        self.n_native += 1
+        t.n_calls += 1
+        t.stdout += out
+        return (len(out) & D.M32).to_bytes(4, "little")
+
+    def restore(self):
+        self.tool.handle = self.orig
+
+
 def host_records(host, recs):
     """host_frames_native on records: the same memory writes (stream order), stdout bytes, request and prev_pc"""
     from .fastdraft import lib
@@ -73,18 +134,7 @@ def host_records(host, recs):
         ops = host._ops32 = np.ascontiguousarray([c.op for c in host.code], np.int32)
     L = lib()
     pages = host.mem.pages
-    pt = getattr(host, "_fd_pt", None)
-    if pt is None or pt[0] is not pages:
-        # a page table over the host's pages (rebuilt if the dict object was replaced; pages are only ever ADDED to
-        # the dict -- Mem.wb, host_frames_* -- never replaced in it)
-        ptrs = np.zeros(65536, np.uint64)
-        keep = {}
-        for key, p in pages.items():
-            a = np.frombuffer(p, np.uint8)
-            keep[key] = a
-            ptrs[key] = a.ctypes.data
-        pt = host._fd_pt = (pages, ptrs, keep)
-    _, ptrs, keep = pt
+    _, ptrs, keep = page_table(host)
     put = getattr(host, "_fd_put", None)
     if put is None or len(put) < k:
         put = host._fd_put = np.empty(max(k, 1 << 18), np.uint8)
@@ -295,6 +345,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
         self._dp = dp
         self.log(dict(event="fastdraft", build=dp.build_log, mode="records", hostdec=hostdec,
                       env={k: v for k, v in os.environ.items() if k.startswith("NS_FD")}))
+        hp = HostPrintf(host) if os.environ.get("NS_FD_HOST_PRINTF", "1") == "1" else None
         ht = threading.Thread(target=hoster, daemon=True)
         ht.start()
         self._req = None
@@ -481,13 +532,19 @@ class PipelinedVerifier3(PipelinedVerifier2):
         finally:
             hq.put(None)
             ht.join(timeout=60)
+            if hp is not None:
+                hp.restore()
+                stats.update(host_printf_native=hp.n_native, host_printf_python=hp.n_python,
+                             host_printf_checked=hp.n_checked)
             try:
                 dstats = dp.stats()
             except Exception:                          # noqa: BLE001
                 dstats = None
-            if S["bad"] is None and os.environ.get("NS_NO_FINAL_CKPT") != "1":
-                self.stream.load(dp.state())
-            dp.close()
+            try:
+                if S["bad"] is None and os.environ.get("NS_NO_FINAL_CKPT") != "1" and dp.p.is_alive():
+                    self.stream.load(dp.state())
+            finally:
+                dp.close()
         if S["bad"] is not None:
             S["n_em"] = min(S["n_em"], acc[0])
         S["wall"] = wall0 + (time.time() - t_seg)

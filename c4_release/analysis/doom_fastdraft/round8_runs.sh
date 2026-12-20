@@ -25,15 +25,30 @@ cfgenv() {
     tok)  echo "${R7[@]} NS_DRAFT_FAST=1 NS_FD_MODE=tokens NS_FD_WORKERS=$W" ;;
     rec)  echo "${R7[@]} NS_LOOP=4 NS_FD_WORKERS=$W" ;;
     recT) echo "${R7[@]} NS_LOOP=4 NS_FD_WORKERS=$W NS_FD_HOSTDEC=tokens NS_FD_XCHECK=1" ;;
-    recX) echo "${R7[@]} NS_LOOP=4 NS_FD_WORKERS=$W NS_TAMPER_DRAFT=50000000" ;;
+    recX) echo "${R7[@]} NS_LOOP=4 NS_FD_WORKERS=$W NS_TAMPER_DRAFT=50000001" ;;
     tokX) echo "${R7[@]} NS_DRAFT_FAST=1 NS_FD_MODE=tokens NS_FD_WORKERS=$W NS_TAMPER_DRAFT=50000000" ;;
   esac
 }
 for spec in "$@"; do
   IFS=: read WHAT CFG <<< "$spec"
+  if [ "$WHAT" = seg ] || [ "$WHAT" = segX ]; then
+    # segments 1-5 / 6-10 in turn on DEV through one long-lived worker; seams compared field by field.
+    # segX: seed segment 1 with one wrong memory word (fast_segments --tamper-seam 1): must be rejected
+    n=${WHAT}_${CFG}_${TAG}; rm -rf $S/$n
+    X=(); [ "$WHAT" = segX ] && X=(--tamper-seam 1)
+    env $(cfgenv $CFG) flock $LOCK $PY -m c4_min.minparam_frames.fast_segments --kind fp32 --bounds 0,5,10 --devs $DEV \
+        --ev v9 --chunk 8400000 --img $IMG --expect "" --compact --wordhex --refck $S/refck_e \
+        --prefix-cache $S/prefix_e_fp32.pkl --long-lived "${X[@]}" --out $S/$n > $WD/$n.out 2>&1
+    cp $S/$n/result.json $O/$n.json 2>/dev/null
+    rm -rf $S/$n
+    $PY -c "import json,sys; r=json.load(open('$O/$n.json')); print(json.dumps({k: r.get(k) for k in ('accepted','frames_equal','seams','verified_fps_decode')})[:900])" 2>&1 | tail -1
+    continue
+  fi
   case $WHAT in
     e10) A=(--kind fp32 --ckpt $S/refck_e/frame00_read.pkl --img $IMG --expect "" --compact --wordhex --frames 10
             --prefix-cache $S/prefix_e_fp32.pkl) ;;
+    f10) A=(--kind fp32 --ckpt $S/refck_f/frame00_read.pkl --img /home/alexlitz/c4_runs/steps_opt/r3_o3.c4img --expect ""
+            --compact --wordhex --frames 10 --want $S/ref_f.json --prefix-cache $S/prefix_f_fp32.pkl) ;;
     s25) A=(--kind fp32 --ckpt /home/alexlitz/c4_runs/frames_doom_faithful/refck/frame00_read.pkl --frames 25
             --prefix-cache $S/prefix_s25_fp32.pkl) ;;
   esac
