@@ -52,6 +52,7 @@ class FusedRunner(CompactRunner):
         dev = self.dev
         ext5()
         self._keep = []                  # tensors the descriptors point into
+        self._use_gen = os.environ.get("NS5_NOGEN") != "1"
         runs, cur = [], []
         nfused = 0
         for li, L in enumerate(self.L):
@@ -64,7 +65,7 @@ class FusedRunner(CompactRunner):
                 continue
             d = self._ns_desc(li, L)
             if d is None:
-                if L["parts"][0][0]["ns"] is not None or len(L["parts"]) > 1:
+                if any(p[0]["ns"] is not None for p in L["parts"]):
                     if cur:
                         runs.append(cur)      # a non-step part v5 does not fuse: ends the run
                     cur = []
@@ -77,7 +78,8 @@ class FusedRunner(CompactRunner):
         self._fused = set()
         for r in runs:
             desc = torch.as_tensor(np.stack([d for _, d in r]), device=dev)
-            outl = torch.cat([self.L[li]["parts"][0][0]["ns"]["out4"]["outlA"] for li, _ in r])
+            outl = torch.cat([p[0]["ns"]["out4"]["outlA"] for li, _ in r for p in self.L[li]["parts"]
+                              if p[0]["ns"] is not None])
             self._run_first[r[0][0]] = (desc, outl, [li for li, _ in r])
             self._fused.update(li for li, _ in r)
         self.stats.update(fused_ffn=nfused, fused_runs=len(runs))
@@ -87,10 +89,10 @@ class FusedRunner(CompactRunner):
             if L is None:
                 continue
             d = None
-            if L["kind"] == "ffn" and (li in self._fused or (len(L["parts"]) == 1 and L["parts"][0][0]["ns"] is None)):
+            if L["kind"] == "ffn" and (li in self._fused or all(p[0]["ns"] is None for p in L["parts"])):
                 d = self._step_desc(li, L)
             if d is None:
-                if L["kind"] == "attn" or (L["kind"] == "ffn" and L["parts"][0][0]["all"] is not None):
+                if L["kind"] == "attn" or (L["kind"] == "ffn" and any(p[0]["all"] is not None for p in L["parts"])):
                     if cur:
                         sruns.append(cur)
                     cur = []
@@ -101,7 +103,7 @@ class FusedRunner(CompactRunner):
         self._srun_first, self._sfused, self._srun_of = {}, set(), {}
         for r in sruns:
             desc = torch.as_tensor(np.stack([d for _, d in r]), device=dev)
-            logs = [self.L[li]["parts"][0][0]["all"]["out4"]["logA"] for li, _ in r]
+            logs = [p[0]["all"]["out4"]["logA"] for li, _ in r for p in self.L[li]["parts"] if p[0]["all"] is not None]
             logs = [t for t in logs if t.numel()]
             self._srun_first[r[0][0]] = (desc, torch.cat(logs) if logs else None)
             self._sfused.update(li for li, _ in r)
@@ -126,7 +128,7 @@ class FusedRunner(CompactRunner):
         self.stats.update(fused_heads=nf)
         # straight-line kernels for the fused runs (gen5.py); NS5_NOGEN=1: the descriptor kernels
         self._gen = None
-        if os.environ.get("NS5_NOGEN") != "1" and (self._run_first or self._srun_first):
+        if self._use_gen and (self._run_first or self._srun_first):
             from . import gen5
             mod, table = gen5.build(self)
             self._gen = (mod, {(k, li0): i for i, (k, li0, _) in enumerate(table)})
@@ -154,9 +156,12 @@ class FusedRunner(CompactRunner):
         self._lsmC = {}
 
     def _ns_desc(self, li, L):
-        """the descriptor row of sublayer li's non-step part, or None if v5 does not fuse it"""
+        """the descriptor row of sublayer li's non-step part, or None if v5 does not fuse it (a part
+        with a float32 cast -- the mixed plan -- only through the generated kernels)"""
         if len(L["parts"]) != 1:
-            return None
+            ok = self._use_gen and all(p[0]["ns"] is None or (not p[0]["ns"]["sinks"] and p[0]["ns"]["out4"]["outlA"] is not None)
+                                       for p in L["parts"]) and any(p[0]["ns"] is not None for p in L["parts"])
+            return np.zeros(18, np.int64) if ok else None
         g, C, cast = L["parts"][0]
         g = g["ns"]
         if g is None or cast is not None or g["sinks"] or g["H"] > MAXH or g["out4"]["outlA"] is None:
@@ -301,8 +306,12 @@ class FusedRunner(CompactRunner):
 
     def _step_desc(self, li, L):
         """the descriptor row of sublayer li's step-row part (k_ffn_run_step), or None"""
-        if li <= self._step_ready or len(L["parts"]) != 1:
+        if li <= self._step_ready:
             return None
+        if len(L["parts"]) != 1:
+            ok = self._use_gen and all(p[0]["all"] is None or not p[0]["all"]["sinks"] for p in L["parts"]) \
+                and any(p[0]["all"] is not None for p in L["parts"])
+            return np.zeros(19, np.int64) if ok else None
         g, C, cast = L["parts"][0]
         g = g["all"]
         if g is None or cast is not None or g["sinks"] or g["H"] > 256:
@@ -364,34 +373,43 @@ class FusedRunner(CompactRunner):
             self._run_ns(li, X, desc)
             if self._xlog is not None and X is self._xbuf:
                 self._xlog.append((outl, None))
-        g = L["parts"][0][0]["all"]
-        if g is None or li <= self._step_ready:
+        if li <= self._step_ready or all(p[0]["all"] is None for p in L["parts"]):
             return
         stepm, st, nst = self._step_rows(X)
         if nst == 0:
             return
-        C = L["parts"][0][1]
-        Xin = ext3_gather(X, self.Xs, g["g4"]["idx"], g["g4"]["home"], st)
-        pre = g["Win4"](Xin)
-        if "kind4" not in g:
-            H = pre.shape[0]
-            kind = torch.zeros(H, dtype=torch.int8, device=self.dev)
-            swrow = torch.zeros(H, dtype=torch.int64, device=self.dev)
-            for k, key in ((1, "relu"), (2, "lin"), (3, "rnd"), (4, "sw")):
-                if g[key].numel():
-                    kind[g[key]] = k
-            if g["sw"].numel():
-                swrow[g["sw"]] = torch.arange(g["sw"].numel(), device=self.dev)
-            g["kind4"], g["swrow4"] = kind, swrow
-        gg = g["Wg4"](Xin).contiguous() if g["sw"].numel() else None
         from .gpu_frames3 import ext3
-        h = ext3().ffn_act(pre.contiguous(), gg, g["kind4"], g["swrow4"], float(C))
-        for (i, Ks) in g["sinks4"]:
-            lg = Ks(Xin)
-            m = torch.clamp(lg.max(dim=0).values, min=0.0)
-            h[i] = torch.exp(-m) / (torch.exp(-m) + torch.exp(lg - m.unsqueeze(0)).sum(dim=0))
-        out = g["Wo"](h)
-        self._add(X, g["out4"], st, self._ordall, out)
+        upd = []
+        for d, C, cast in L["parts"]:          # v4's step-row parts, every part before any add
+            g = d["all"]
+            if g is None:
+                continue
+            Xin = ext3_gather(X, self.Xs, g["g4"]["idx"], g["g4"]["home"], st)
+            if cast is not None:
+                Xin = Xin.to(cast)
+            pre = g["Win4"](Xin)
+            if "kind4" not in g:
+                H = pre.shape[0]
+                kind = torch.zeros(H, dtype=torch.int8, device=self.dev)
+                swrow = torch.zeros(H, dtype=torch.int64, device=self.dev)
+                for k, key in ((1, "relu"), (2, "lin"), (3, "rnd"), (4, "sw")):
+                    if g[key].numel():
+                        kind[g[key]] = k
+                if g["sw"].numel():
+                    swrow[g["sw"]] = torch.arange(g["sw"].numel(), device=self.dev)
+                g["kind4"], g["swrow4"] = kind, swrow
+            gg = g["Wg4"](Xin).contiguous() if g["sw"].numel() else None
+            h = ext3().ffn_act(pre.contiguous(), gg, g["kind4"], g["swrow4"], float(C))
+            for (i, Ks) in g["sinks4"]:
+                lg = Ks(Xin)
+                m = torch.clamp(lg.max(dim=0).values, min=0.0)
+                h[i] = torch.exp(-m) / (torch.exp(-m) + torch.exp(lg - m.unsqueeze(0)).sum(dim=0))
+            out = g["Wo"](h)
+            if cast is not None:
+                out = out.to(X.dtype)
+            upd.append((g["out4"], out))
+        for o4, out in upd:
+            self._add(X, o4, st, self._ordall, out)
 
     def _run_ns(self, li, X, desc):
         if self._gen is not None:

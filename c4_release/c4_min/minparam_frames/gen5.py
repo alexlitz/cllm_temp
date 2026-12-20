@@ -48,11 +48,11 @@ def _sum_expr(m, j, ref, lit):
     return e
 
 
-def _sublayer(g, C, dt, ref, addr, lines, indent):
-    """one FFN part: units into registers h<u>, then outputs added at addr(k)"""
+def _units(g, C, dt, ref, lines, indent, tag):
+    """one FFN part's units into registers h<tag>_<u> (computed in the part's dtype dt)"""
     T = "double" if dt == np.float64 else "float"
     lit = lambda v: _lit(v, dt)
-    Win, Wo = _Map(g["Win4"]), _Map(g["Wo"])
+    Win = _Map(g["Win4"])
     Wg = _Map(g["Wg4"]) if g["Wg4"] is not None else None
     H = int(g["H"])
     kind = np.zeros(H, np.int8)
@@ -67,25 +67,45 @@ def _sublayer(g, C, dt, ref, addr, lines, indent):
     Cl = lit(C)
     for u in range(H):
         k = int(kind[u])
+        h = f"h{tag}_{u}"
         if k == 0:
-            lines.append(f"{indent}const {T} h{u} = ({T})0;")
+            lines.append(f"{indent}const {T} {h} = ({T})0;")
             continue
         pe = _sum_expr(Win, u, ref, lit)
-        lines.append(f"{indent}const {T} p{u} = {pe};")
+        lines.append(f"{indent}const {T} p{tag}_{u} = {pe};")
+        p = f"p{tag}_{u}"
         if k == 1:
-            lines.append(f"{indent}const {T} h{u} = (p{u} < ({T})0) ? ({T})0 : p{u};")
+            lines.append(f"{indent}const {T} {h} = ({p} < ({T})0) ? ({T})0 : {p};")
         elif k == 2:
-            lines.append(f"{indent}const {T} h{u} = p{u};")
+            lines.append(f"{indent}const {T} {h} = {p};")
         elif k == 3:
-            lines.append(f"{indent}const {T} a{u} = p{u} + {Cl}; const {T} h{u} = a{u} - {Cl};")
+            lines.append(f"{indent}const {T} a{tag}_{u} = {p} + {Cl}; const {T} {h} = a{tag}_{u} - {Cl};")
         else:
             ge = _sum_expr(Wg, int(swrow[u]), ref, lit)
-            lines.append(f"{indent}const {T} g{u} = {ge}; const {T} t{u} = ({T})1 + exp(-g{u}); "
-                         f"const {T} s{u} = g{u} / t{u}; const {T} h{u} = s{u} * p{u};")
+            lines.append(f"{indent}const {T} g{tag}_{u} = {ge}; const {T} t{tag}_{u} = ({T})1 + exp(-g{tag}_{u}); "
+                         f"const {T} s{tag}_{u} = g{tag}_{u} / t{tag}_{u}; const {T} {h} = s{tag}_{u} * {p};")
+
+
+def _outputs(g, dt, xdt, addr, lines, indent, tag):
+    """the part's output map (in its dtype), cast to the residual's dtype, one addition each"""
+    T = "double" if dt == np.float64 else "float"
+    XT = "double" if xdt == np.float64 else "float"
+    lit = lambda v: _lit(v, dt)
+    Wo = _Map(g["Wo"])
     for k in range(int(Wo.lane.shape[0])):
-        e = _sum_expr(Wo, k, lambda u: f"h{u}", lit)
+        e = _sum_expr(Wo, k, lambda u: f"h{tag}_{u}", lit)
         a = addr(k)
-        lines.append(f"{indent}{{ const {T} o = {e}; {a} = {a} + o; }}")
+        cv = "o" if T == XT else f"(({XT})o)"
+        lines.append(f"{indent}{{ const {T} o = {e}; {a} = {a} + {cv}; }}")
+
+
+def _sublayer(parts, xdt, lines, indent):
+    """parts: [(g, C, part dtype, input ref, output addr)] in v4's order: every part's units first,
+    then the parts' outputs in order (v4 collects every part's update before adding any)"""
+    for t, (g, C, dt, ref, addr) in enumerate(parts):
+        _units(g, C, dt, ref, lines, indent, t)
+    for t, (g, C, dt, ref, addr) in enumerate(parts):
+        _outputs(g, dt, xdt, addr, lines, indent, t)
 
 
 def generate(runner):
@@ -104,8 +124,6 @@ def generate(runner):
                  f"  {T}* __restrict__ x = X + c;"]
         for li in lis:
             L = runner.L[li]
-            g, C, _ = L["parts"][0]
-            g = g["ns"]
             masked = li > runner._step_ready
             lines.append(f"  // sublayer {li}")
             lines.append("  {")
@@ -115,9 +133,20 @@ def generate(runner):
             else:
                 lines.append(f"    if (sv != ({T})0) atomicOr(viol, 1);")
                 lines.append("    {")
-            outA = _np(g["out4"]["outlA"])
-            _sublayer(g, C, dt, lambda l: f"x[(int64_t){l} * N]", lambda kk: f"x[(int64_t){int(outA[kk])} * N]",
-                      lines, "      ")
+            parts = []
+            for d, C, cast in L["parts"]:
+                g = d["ns"]
+                if g is None:
+                    continue
+                outA = _np(g["out4"]["outlA"])
+                pdt = dt if cast is None else np.float32
+                if cast is None:
+                    ref = lambda l: f"x[(int64_t){l} * N]"
+                else:
+                    inl = _np(g["inl4"])
+                    ref = lambda l, inl=inl: f"((float)x[(int64_t){int(inl[l])} * N])"
+                parts.append((g, C, pdt, ref, lambda kk, outA=outA: f"x[(int64_t){int(outA[kk])} * N]"))
+            _sublayer(parts, dt, lines, "      ")
             lines.append("    }")
             lines.append("  }")
         lines.append("}")
@@ -134,19 +163,24 @@ def generate(runner):
         lis = sorted(li for li in runner._sfused if runner._srun_of[li] == li0)
         for li in lis:
             L = runner.L[li]
-            g, C, _ = L["parts"][0]
-            g = g["all"]
-            ih, ii = _np(g["g4"]["home"]), _np(g["g4"]["idx"])
-            oh, oi = _np(g["out4"]["home"]), _np(g["out4"]["idx"])
+            parts = []
+            for d, C, cast in L["parts"]:
+                g = d["all"]
+                if g is None:
+                    continue
+                ih, ii = _np(g["g4"]["home"]), _np(g["g4"]["idx"])
+                oh, oi = _np(g["out4"]["home"]), _np(g["out4"]["idx"])
+                cv = "" if cast is None else "(float)"
 
-            def ref(l, ih=ih, ii=ii):
-                return f"xs[(int64_t){int(ii[l])} * Ns]" if ih[l] else f"xa[(int64_t){int(ii[l])} * Na]"
+                def ref(l, ih=ih, ii=ii, cv=cv):
+                    return f"({cv}xs[(int64_t){int(ii[l])} * Ns])" if ih[l] else f"({cv}xa[(int64_t){int(ii[l])} * Na])"
 
-            def addr(kk, oh=oh, oi=oi):
-                return f"xs[(int64_t){int(oi[kk])} * Ns]" if oh[kk] else f"xa[(int64_t){int(oi[kk])} * Na]"
+                def addr(kk, oh=oh, oi=oi):
+                    return f"xs[(int64_t){int(oi[kk])} * Ns]" if oh[kk] else f"xa[(int64_t){int(oi[kk])} * Na]"
+                parts.append((g, C, dt if cast is None else np.float32, ref, addr))
             lines.append(f"  // sublayer {li} (step rows)")
             lines.append("  {")
-            _sublayer(g, C, dt, ref, addr, lines, "    ")
+            _sublayer(parts, dt, lines, "    ")
             lines.append("  }")
         lines.append("}")
         out += lines + [""]
