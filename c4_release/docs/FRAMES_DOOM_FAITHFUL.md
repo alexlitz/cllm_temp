@@ -41,6 +41,7 @@ shared with another long run (L5b self-emulation) during every run below.
 | **combat_7 frames 1–100 on all three frame networks** (§3.8, §3.10; seeded at frame 0) | fp64, fp32 and mixed (plan): **100/100 == refvm** each, 50,709,741,390 tokens, stream hashes equal (`a55c4961…`); 0.0097 / 0.0099 / 0.0072 verified fps |
 | **faster network evaluation** (§3.11, 2026-12-20; GPU evaluator v3 + pipelined loop, no build change) | every residual lane == v2 on corpus88 + battery (3 builds, 12/12 queue gates); script 1–25 and lean 1–10 stream hashes == recorded on all three builds; same-session **1.84–2.2× per GPU** (fp32 46.6–48.4 s per faithful frame on a quiet GPU, 0.021 verified fps); **two GPUs by segments with checked VM-state seams: 0.042 verified fps** (fp32, frames 1–10); ~1,650× (one GPU) / ~830× (two) from 35 fps |
 | **faster network evaluation, round 3** (§3.14, 2026-12-20; evaluator v5: fused per-row kernels generated per build, exact certificate, two-level memory cache; no build change) | every residual lane == v2 on corpus88 + battery, 3 builds × cuda:0 and cuda:1 + forced safe retry (queue gates); script 1–25, lean 1–10 and steps-opt 1–10 stream hashes == recorded on all three builds; steps-opt image fp32 **0.208 verified fps on one GPU** (39.9M tok/s; v4 0.0865), fp64/mixed 0.116; **two GPUs by segments 0.345** (0.263 with start-up; v4 0.149 / 0.058); per-process start-up ~97 s → ~9 s (extension JIT 88 s → 0); ~170× (one GPU) / ~100× (two) from 35 fps |
+| **faster network evaluation, round 4** (§3.15, 2026-12-20; the fewer-steps image `e8d9b910` through v5, then evaluator v6 + verify loop v3: asynchronous prediction checks, request answers at the head of the next chunk, printf requests inside a chunk with a device visibility check, warp-split step kernels; no build change) | ⟪GATES_SHORT⟫; `e8d9b910` scripted 1–10 10/10 on all three builds (hash `e26b99eb…`); fp32 **0.563 verified fps on one GPU** (71.0M tok/s; v5 same session 0.283), **1.005 on two GPUs** (decode; 0.581 with start-up); walk_7 1–110 110/110 at 0.550 one GPU; fp64 0.227 / 0.413, mixed 0.229 / 0.351; ~62× (one GPU) / ~35× (two) from 35 fps (*derived*) |
 | *(2026-12-19, `wave8-doom-steps-opt`)* **fewer steps per frame, base ISA** (§4.1, DOOM_STEPS_OPT.md): lean + hot-loop rewrites + bytecode optimizer `dd7124e4` | 26/26 scripted == native, walk_7 and combat_7 1,100/1,100 each == refvm; **5.52M steps per frame** scripted (compact; faithful 10.33M, lean 7.85M), 8.36M full translation (faithful 15.03M); through the network (fp64, GPU): **frames 1–10 10/10 == native**, 1,920,849,525 tokens exact, 42.4–51.7 s per frame, **0.0216 verified fps** (lean re-run, same session: 56.0–57.8 s, 0.0176) |
 
 ## 1. Native frame reference (`frref.c`, `frref.py`)
@@ -993,8 +994,37 @@ GPU-only (`bench_chunks`, uint16 drafts, 8.4M rows): v6 ~70M tokens/s.
 
 **5. Gates** (frozen copy of `1fc40c6f5`; `results4/gates/`): ⟪GATES⟫
 
-**6. Speed** (final runs, `round4_final.sh`; one GPU = cuda:1, lock held; two GPUs = cuda:1 + cuda:0 with the other
-tenant's job on cuda:0): ⟪SPEED⟫
+**6. Speed** (final runs `round4_final.sh`, code at `1fc40c6f5`; one GPU = cuda:1, lock held, v5 rerun in the same
+session; two GPUs = cuda:1 + cuda:0; `results4/{e10,segments,walk110}_F{5,6}_*.json`). Image `e8d9b910`, scripted
+frames from its frame-0 checkpoint; every run **10/10 (or 20/20) == native**, stream hash `e26b99eb…` (one stream) and the
+segment hashes of part 1 for every build; every two-GPU run **accepted** (every seam equal on every field):
+
+| build | one GPU: v5 (round 3), same session | **one GPU: v6 + loop v3** | tokens/s | two GPUs, one process per segment (frames 1–10): decode / with start-up | **two GPUs, long-lived workers (frames 1–20): decode** / with start-up |
+|---|---|---|---|---|---|
+| fp32 (8.4M rows) | 3.4–3.7 s, 0.283 fps | **1.7–2.1 s per frame, 0.563 verified fps** | 71.0M | 0.826 / 0.454 | **1.005** / 0.581 |
+| fp64 (4.2M) | 6.0–6.4 s, 0.161 | **4.3–4.6 s, 0.227** | 28.4M | 0.439 / 0.294 | **0.413** / 0.304 |
+| mixed, plan (4.2M) | 6.0–6.3 s, 0.163 | **4.2–4.5 s, 0.229** | 28.9M | 0.365 / 0.250 | **0.351** / 0.263 |
+
+Same-session speedup, one GPU: fp32 **1.99×**, fp64 1.41×, mixed 1.40×. Two GPUs against one: fp32 1.79×, fp64 1.82×,
+mixed 1.53× (the decode fps of a segment includes its first frame's warm-up, the one-GPU fps does not; the other tenant's
+job was on cuda:0 for the mixed runs). "With start-up" is frames over the whole two-GPU wall (process start, network build,
+loading the generated kernels, seeding every segment): ~14 s for fp32, so it dominates 10–20-frame runs.
+
+**Longer run, fp32, one GPU: walk_7 frames 1–110 on `e8d9b910` — 110/110 == the faithful image's frames**, 13,903,774,045
+tokens all exact, stream hash `f24ee2ee…` (== the v5 run of part 1), 1.5–2.0 s per frame, **0.550 verified fps**, 69.0M
+tokens/s (v5: 0.269).
+
+**The recorded stream hashes, through v6 + loop v3** (`results4/e1m1_*v6l3_*.json`, one GPU, cuda:1):
+
+| run | fp32 | fp64 | mixed (plan) |
+|---|---|---|---|
+| steps-opt `dd7124e4` frames 1–10 (`c86a3753…`) | **10/10, equal**, 2.6–2.7 s per frame, 0.381 fps (round 3: 0.208) | **10/10, equal**, 6.6–7.1 s, 0.146 (round 3: 0.116) | **10/10, equal**, 6.6–7.0 s, 0.148 (0.116) |
+| lean frames 1–10 (`05749b3d…`) | **10/10, equal**, 3.7–3.8 s, 0.268 fps (round 3: 0.115) | **10/10, equal**, 9.5–10.2 s, 0.102 (0.0737) | **10/10, equal**, 9.4–10.0 s, 0.104 (0.0811) |
+| faithful script frames 1–25 (`8c883187…`) | **25/25, equal**, 13,148,811,305 tokens, 7.0–7.6 s, 0.137 fps (round 3: 0.0605) | **25/25, equal**, 18.8–19.6 s, 0.0519 (0.0387) | **25/25, equal**, 18.0–18.8 s, 0.0542 (0.0351) |
+
+Negative controls on the Doom path (v6 + loop v3): a tampered seam (long-lived workers, `--tamper-seam 1`) → seam
+`words_sha256` differs, run **rejected**; a wrong draft token at stream index 50,000,000 (`NS_TAMPER_DRAFT`) → **rejected**
+at that index (got 261, expected 260; the checker accepted 42,000,000 tokens before the failing chunk and nothing after it).
 
 **7. Where the time goes now, and the gap to 35 fps.** ⟪PROFILE⟫
 

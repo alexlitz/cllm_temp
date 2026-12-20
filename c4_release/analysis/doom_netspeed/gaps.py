@@ -14,7 +14,10 @@ for e in gpu:
         gaps.append((e["ts"] - end, end, e["name"][:50]))
     busy += e["dur"]
     end = max(end, e["ts"] + e["dur"])
-print(f"span {(t1 - t0) / 1e3:.1f} ms, kernels {busy / 1e3:.1f} ms, idle {sum(g[0] for g in gaps) / 1e3:.1f} ms in {len(gaps)} gaps")
+nk = sum(1 for e in gpu if e.get("cat") == "kernel")
+nsync = sum(1 for e in ev if e.get("cat") == "cuda_runtime" and e["name"] in ("cudaStreamSynchronize", "cudaDeviceSynchronize"))
+print(f"span {(t1 - t0) / 1e3:.1f} ms, kernels {busy / 1e3:.1f} ms ({nk} kernel launches, {len(gpu) - nk} copies/memsets, "
+      f"{nsync} stream syncs), idle {sum(g[0] for g in gaps) / 1e3:.1f} ms in {len(gaps)} gaps")
 big = sorted(gaps, reverse=True)[:25]
 by = collections.Counter()
 for g, s0, nxt in gaps:
