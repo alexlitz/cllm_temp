@@ -74,6 +74,9 @@ def make_runner(net, dev, check=False, ev=None):
     elif ev == "v8":                           # round 6 (opt-in), docs/FRAMES_DOOM_FAITHFUL.md §3.17
         from .gpu_frames8 import V8Runner
         G = V8Runner(net, dev=dev, evict=True, check=check)
+    elif ev == "v9":                           # round 7 (opt-in), docs/FRAMES_DOOM_FAITHFUL.md §3.18
+        from .gpu_frames9 import V9Runner
+        G = V9Runner(net, dev=dev, evict=True, check=check)
     else:
         assert ev == "v2", ev
         G = UnboundedRunner(net, dev=dev, evict=True, check=check)

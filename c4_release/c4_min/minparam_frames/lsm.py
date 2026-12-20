@@ -98,6 +98,53 @@ def evict_merge_v2(self, cpos, cK, cV):
     self.pos, self.K, self.V, self.hk = pos, K, V, hk
 
 
+def evict_merge_v9(self, cpos, cK, cV):
+    """evict_merge_v2 with the run ends / starts of the (key-hash) runs taken by a segmented max / min over the
+    run ids instead of flip + cummin / cummax over the whole array (round 7, evaluator v9).  The entries are
+    sorted by kh, so a run is a contiguous index range: li[i] (the smallest j >= i with last[j]) is the largest
+    index of i's run and fi[i] (the largest j <= i with first[j]) its smallest -- the same integers.  Everything
+    else is evict_merge_v2 operation for operation."""
+    assert self.cam
+    if cpos.shape[0] == 0:
+        return
+    self._grp = None
+    pos, K, V, hk = self.combined(cpos, cK, cV)
+    if pos.shape[0] and (self.g is not None or self.zero):
+        kh = _hash_cols(K) ^ hk
+        o = torch.argsort(pos, stable=True)
+        o = o[torch.argsort(kh[o], stable=True)]
+        pos, K, V, hk, kh = pos[o], K[o], V[o], hk[o], kh[o]
+        n = pos.shape[0]
+        last = torch.ones(n, dtype=torch.bool, device=pos.device)
+        last[:-1] = kh[1:] != kh[:-1]
+        first = torch.ones(n, dtype=torch.bool, device=pos.device)
+        first[1:] = kh[1:] != kh[:-1]
+        idx = torch.arange(n, device=pos.device)
+        gid = torch.cumsum(first.to(torch.int64), 0) - 1
+        gend = torch.zeros(n, dtype=torch.int64, device=pos.device).scatter_reduce_(0, gid, idx, "amax", include_self=False)
+        li = gend[gid]
+        same = (K == K[li]).all(dim=1)
+        if not bool(same.all()):
+            raise AssertionError("full-key hash collision")
+        keep = torch.ones(n, dtype=torch.bool, device=pos.device)
+        if self.g is not None:
+            keep &= (pos[li] - pos) < self.g                      # (D)
+        if self.zero:
+            gsta = torch.zeros(n, dtype=torch.int64, device=pos.device).scatter_reduce_(0, gid, idx, "amin", include_self=False)
+            fi = gsta[gid]
+            kept_before = torch.cumsum(keep.to(torch.int64), 0)
+            cnt = kept_before[li] - torch.where(fi > 0, kept_before[fi - 1], torch.zeros_like(fi))
+            alone = last & (cnt == 1)
+            zero_v = (V == 0).all(dim=1)
+            keep &= ~(alone & zero_v)                              # (Z)
+        ik = torch.nonzero(keep).squeeze(1)
+        pos, K, V, hk = pos[ik], K[ik], V[ik], hk[ik]
+        o = torch.argsort(pos, stable=True)
+        o = o[torch.argsort(hk[o], stable=True)]
+        pos, K, V, hk = pos[o], K[o], V[o], hk[o]
+    self.pos, self.K, self.V, self.hk = pos, K, V, hk
+
+
 class Part:
     """entries sorted by (hash, position) + group table"""
     __slots__ = ("pos", "K", "V", "hk", "gh", "gst", "gen", "kref", "dmax", "dead", "gid", "n", "G")
@@ -247,7 +294,7 @@ class LSMCache(Cache):
         else:
             old = (cpos[:0], cK[:0], cV[:0], chk[:0])
         t = self._plain(*old)
-        evict_merge_v2(t, cpos, cK, cV)                  # v2's rules on the touched groups
+        (evict_merge_v9 if getattr(self, "_v9", False) else evict_merge_v2)(t, cpos, cK, cV)   # v2's rules on the touched groups
         if rest is not None:
             nd = _sort_hp(torch.cat([rest[0], t.pos]), torch.cat([rest[1], t.K]), torch.cat([rest[2], t.V]),
                           torch.cat([rest[3], t.hk]))
