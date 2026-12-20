@@ -712,6 +712,26 @@ real per-row work the network defines: role decoding, gather-head queries, emiss
 host-sync bubbles (109 syncs, mostly one per lookup group for the certificate fallback and one per content head), plus
 the per-process start-up for short segments.
 
+### 3.13 The round-2 fewer-steps image `e8d9b910` through fp64 v4 (2026-12-20)
+
+*[draft — AI-written, pending review]* Branch `wave8-doom-steps-opt2`, `DOOM_STEPS_OPT.md` §8. The image: 3.64M
+steps per scripted frame (round 1's `dd7124e4`: 5.52M), base ISA, same frames. Its frame line is printf `%08x` per
+framebuffer word, so the host decodes it with `--wordhex` (an opt-in frame-line *format*, not an instruction;
+no network or weight change). fp64 `cc937c27`, v4 + pipelined loop, cuda:1, seeded once at its own frame-0
+reference checkpoint:
+
+| | `dd7124e4` (§3.12, cuda:0, owner job on the card) | **`e8d9b910`** (cuda:1) |
+|---|---|---|
+| scripted frames == native | 1–10: 10/10 | 1–10: **10/10** |
+| tokens, all exact | 1,920,849,525 | **1,269,673,545** |
+| tokens per frame | 192M | **127M** |
+| s per frame | 22.6–23.1 | **11.3–12.9** |
+| verified fps (*derived*: frames after frame 1 / wall) | 0.0439 | **0.0859** |
+
+The token factor is 1.51×; the wall-clock factor (1.96×) mixes in a different card and load and is not a
+same-session comparison. fp32 and mixed runs of `e8d9b910` and walk_7 / combat_7 through the network were not
+run. Result: `analysis/doom_steps_opt/results/e1m1_r2_e_o2_fp64_v4_gpu.json`.
+
 ## 4. Lean faithful image
 
 `analysis/frames_e1m1/lean/build_lean.py` gained `--src`: the lean patches applied to the
