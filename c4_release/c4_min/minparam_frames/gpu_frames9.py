@@ -1,5 +1,5 @@
 """GPU teacher-forced frame evaluator, v9 (round 7, opt-in `--ev v9`).  *[draft -- AI-written, pending review]*
-(docs/FRAMES_DOOM_FAITHFUL.md §3.18)
+(docs/FRAMES_DOOM_FAITHFUL.md §3.19)
 
 v8 (role-specialised rows, gpu_frames8) with the dense rows' cache bookkeeping made cheaper.  Every value that
 reaches the residual, every cache entry and every prediction is v8's (= v2's) operation on the same operands:

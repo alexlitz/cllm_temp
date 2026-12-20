@@ -1,5 +1,5 @@
 """Gate for evaluator v9 (v8 + opcode-class step rows + the memory cache's kernel commit) against v2.
-*[draft -- AI-written, pending review]*  docs/FRAMES_DOOM_FAITHFUL.md §3.18
+*[draft -- AI-written, pending review]*  docs/FRAMES_DOOM_FAITHFUL.md §3.19
 
 netspeed_gate8's gate with v9: per program (corpus88 / battery, Doom variant build), the prompt and the reference
 stream teacher-forced in chunks through v2 and through v9, every residual lane of every row recorded.  Pass =

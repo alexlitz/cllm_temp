@@ -1,4 +1,4 @@
-"""Opcode-class step-row kernels for evaluator v9 (docs/FRAMES_DOOM_FAITHFUL.md §3.18).  *[draft -- AI-written,
+"""Opcode-class step-row kernels for evaluator v9 (docs/FRAMES_DOOM_FAITHFUL.md §3.19).  *[draft -- AI-written,
 pending review]*
 
 proofs/check_steps.py derives, per opcode class C (an opcode family of moe.FAMILIES, or CTRL), the step cells after

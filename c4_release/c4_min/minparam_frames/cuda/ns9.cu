@@ -1,4 +1,4 @@
-// helper kernels for gpu_frames9 (evaluator v9).  *[draft -- AI-written, pending review]*  docs/FRAMES_DOOM_FAITHFUL.md §3.18
+// helper kernels for gpu_frames9 (evaluator v9).  *[draft -- AI-written, pending review]*  docs/FRAMES_DOOM_FAITHFUL.md §3.19
 //
 // evict_rows: v2's eviction rules (gpu_frames.Cache.evict_merge (D), (Z) and the full-key collision check, as in
 // lsm.evict_merge_v2 / v9) for the entries of the hash groups a chunk touches, one thread per ENTRY.  The caller passes
