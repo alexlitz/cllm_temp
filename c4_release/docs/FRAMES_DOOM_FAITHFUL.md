@@ -42,7 +42,7 @@ shared with another long run (L5b self-emulation) during every run below.
 | **faster network evaluation** (§3.11, 2026-12-20; GPU evaluator v3 + pipelined loop, no build change) | every residual lane == v2 on corpus88 + battery (3 builds, 12/12 queue gates); script 1–25 and lean 1–10 stream hashes == recorded on all three builds; same-session **1.84–2.2× per GPU** (fp32 46.6–48.4 s per faithful frame on a quiet GPU, 0.021 verified fps); **two GPUs by segments with checked VM-state seams: 0.042 verified fps** (fp32, frames 1–10); ~1,650× (one GPU) / ~830× (two) from 35 fps |
 | **faster network evaluation, round 3** (§3.14, 2026-12-20; evaluator v5: fused per-row kernels generated per build, exact certificate, two-level memory cache; no build change) | every residual lane == v2 on corpus88 + battery, 3 builds × cuda:0 and cuda:1 + forced safe retry (queue gates); script 1–25, lean 1–10 and steps-opt 1–10 stream hashes == recorded on all three builds; steps-opt image fp32 **0.208 verified fps on one GPU** (39.9M tok/s; v4 0.0865), fp64/mixed 0.116; **two GPUs by segments 0.345** (0.263 with start-up; v4 0.149 / 0.058); per-process start-up ~97 s → ~9 s (extension JIT 88 s → 0); ~170× (one GPU) / ~100× (two) from 35 fps |
 | **faster network evaluation, round 4** (§3.15, 2026-12-20; the fewer-steps image `e8d9b910` through v5, then evaluator v6 + verify loop v3: asynchronous prediction checks, request answers at the head of the next chunk, printf requests inside a chunk with a device visibility check, warp-split step kernels; no build change) | every residual lane == v2 on corpus88 + battery, 3 builds × cuda:0 and cuda:1 + forced safe retry (36/36 queue gates, controls caught); merged request chunks == serial feeds on the Doom stream (6/6 + 6/6 controls); script 1–25, lean 1–10 and steps-opt 1–10 stream hashes == recorded on all three builds; `e8d9b910` scripted 1–10 10/10 on all three builds (hash `e26b99eb…`); fp32 **0.563 verified fps on one GPU** (71.0M tok/s; v5 same session 0.283), **1.005 on two GPUs** (decode; 0.581 with start-up); walk_7 1–110 110/110 at 0.550 one GPU; fp64 0.227 / 0.413, mixed 0.229 / 0.351; ~62× (one GPU) / ~35× (two) from 35 fps (*derived*) |
-| **faster network evaluation, round 6** (§3.17, 2026-12-20; role-specialised rows: a static per-role proof on the real weights + evaluator v8 evaluating per class only the proven-needed cells; native-slot draft, native host decode; no build change) | per role class the needed cells / lanes / readers and the unembedding candidates **proven** on all three builds (queue `w8ns6-roles-*`, negative controls refuted); float32-exact lanes of fp64 / mixed proven (`w8ns6-f32lanes-*`); v8 gates `w8ns6-*` (see §3.17.8); stream hashes `e26b99eb`, `f24ee2ee`, `c86a3753`, `05749b3d`, `8c883187` reproduced on every build; fp32 **1.286 verified fps one GPU** (same session v7 0.790), walk_7 1–110 **1.327 one GPU, 2.489 two GPUs**; fp64 0.576 / 0.985, mixed 0.566 / 0.948; ~27× (one GPU) / ~14× (two) from 35 fps (*derived*) |
+| **faster network evaluation, round 6** (§3.17, 2026-12-20; role-specialised rows: a static per-role proof on the real weights + evaluator v8 evaluating per class only the proven-needed cells; native-slot draft, native host decode; no build change) | per role class the needed cells / lanes / readers and the unembedding candidates **proven** on all three builds (queue `w8ns6-roles-*`, negative controls refuted); float32-exact lanes of fp64 / mixed proven (`w8ns6-f32lanes-*`); v8 gates **56/56** `w8ns6-*` (36 corpus + battery shards: 3 builds × both GPUs + forced safe retry, NaN-poisoned storage, controls caught; merged-chunk gates and controls); stream hashes `e26b99eb`, `f24ee2ee`, `c86a3753`, `05749b3d`, `8c883187` reproduced on every build; fp32 **1.286 verified fps one GPU** (same session v7 0.790), walk_7 1–110 **1.327 one GPU, 2.489 two GPUs**; fp64 0.576 / 0.985, mixed 0.566 / 0.948; ~27× (one GPU) / ~14× (two) from 35 fps (*derived*) |
 | *(2026-12-19, `wave8-doom-steps-opt`)* **fewer steps per frame, base ISA** (§4.1, DOOM_STEPS_OPT.md): lean + hot-loop rewrites + bytecode optimizer `dd7124e4` | 26/26 scripted == native, walk_7 and combat_7 1,100/1,100 each == refvm; **5.52M steps per frame** scripted (compact; faithful 10.33M, lean 7.85M), 8.36M full translation (faithful 15.03M); through the network (fp64, GPU): **frames 1–10 10/10 == native**, 1,920,849,525 tokens exact, 42.4–51.7 s per frame, **0.0216 verified fps** (lean re-run, same session: 56.0–57.8 s, 0.0176) |
 
 ## 1. Native frame reference (`frref.c`, `frref.py`)
@@ -1475,7 +1475,30 @@ syncs and v7's Python dispatch, ~20 ms of a ~60 ms chunk in which the GPU is idl
 chunk, half of it the stream hash) and the draft (now ~900M tokens/s, far from binding); (d) fp64 / mixed: the step
 network in float64 (role rows are cheap in either dtype); (e) on two GPUs, cuda:0's other tenant.
 
-<!-- R6-REST -->
+**8. Gates and records** (queue, `analysis/doom_netspeed/submit_gates6.py`, records `results6/gates/` in the frozen copies
+`~/c4_runs/wave8_netspeed6/frozen_{5aa2e022a,8f52a4aec}` — the second differs only in building each generated module on
+first use; the first full gate shard ran on the first):
+* static, CPU: `w8ns6-roles-{fp32,fp64,mixed-plan}` **PROVEN** (§3.17.1, mask verified, negative controls refuted),
+  `w8ns6-f32lanes-{fp64,mixed-plan}` **PROVEN** (§3.17.2, controls lose their claims), `w8ns6-unembed-restrict-*`
+  (TEST, 700,000 adversarial rows per build) **PASS**;
+* `w8ns6-gate-{fp32,fp64,mixed-plan}-{cuda0,cuda1,cuda1-retry}-s{0..3}of4` (`netspeed_gate8`, NaN-poisoned storage:
+  v7's kept residual, v8's carried lanes and entry buffers filled with NaN before every chunk) — **36/36 PASS**; per
+  build and mode 368 programs (corpus88 + operand battery + micro), 180,058 reference tokens, 220,054 rows of which
+  187,068 role-specialised: every v8 prediction == the reference token == v2's; dense rows bit-identical to v2 on every
+  lane; on role-specialised rows every lane the class needs bit-identical (fp32 2,013,732 (row, lane) values, fp64
+  1,903,692, mixed 2,013,732) and every lane proven zero exactly +0 in v2 (210,011,340 / 99,080,016 / 175,403,760
+  values — the static claim (b) checked on real rows); in the retry mode every chunk's v8 result is discarded and the
+  chunk evaluated again by v7's safe mode (the fallback), whose result is compared. Negative controls on shard 0 of
+  each build and device, every generated kernel rebuilt after each flip: flipped front FFN input weight, flipped select
+  FFN output weight, flipped attention value weight (the marker head, used by the pre-pass), wrong draft token, a class
+  mask with one needed lane removed (refuted by the checker) — **all caught** (6 × 5).
+* `w8ns6-merge-{head,cross}-*`: merged request chunks through v8 (input rows at the head of the next chunk, and across
+  a request with the device visibility check) == the serial feeds on every recorded lane (dense rows all lanes;
+  role-specialised rows the needed lanes, the rest NaN in both), every prediction, the caches and next_pos —
+  **6/6 PASS**; controls `w8ns6-merge-ctl-{byte,boundary}-*` (one input byte changed; boundary past the rows that read
+  the answer → `MergeViolation`) **6/6 caught**. **All 56 `w8ns6-*` jobs PROVEN / PASS.**
+* Doom-path controls: §3.17.6 (wrong draft token, tampered seam: both rejected). Stream hashes: §3.17.6.
+
 
 **What was tried and did not help / was not done.**
 * First v8 version (one thread per row in row order, the lookups inside the class switch): a warp holds ~32 different
