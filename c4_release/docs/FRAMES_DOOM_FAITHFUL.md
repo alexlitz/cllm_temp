@@ -1952,7 +1952,64 @@ every lane; the caches' canonical entries after every chunk. Covered by static p
 not hold are read by nothing on the row (check_v10 R/W, check_roles, check_steps). Run-time premises with fallback: as
 listed above.
 
-{{R8_MEAS}}
+**4. Speed, through the verify loop** (one GPU = cuda:1, lock held, round 7's loop configuration — drafter process with
+native slots, native host decode, loop v3, 4-thread hash; `r8/runs.sh`; results `results8/`). Every run **10/10 ==
+native** (20/20 for two GPUs):
+
+| run | verified fps | s per frame | stream hash |
+|---|---|---|---|
+| `e8d9b910` frames 1–10, fp32, **v9** (round 7's evaluator, this session) | 1.523 | 0.6–0.8 | `e26b99eb…` |
+| `e8d9b910` frames 1–10, fp32, **v10** first version (family classes) | 1.741 | 0.5–0.8 | `e26b99eb…` |
+| `e8d9b910` frames 1–10, fp32, **v10** final | **1.754** (1.15× v9) | 0.5–0.8 | `e26b99eb…` |
+| **`ff751b71` frames 1–10, fp32, v10** — first run of this image through the network (item G) | **1.940** | 0.5 (0.8 at a request-heavy frame) | **`beb521b2…`** (new; 111–114M tokens per frame) |
+| `e8d9b910` frames 1–10, fp64, v10 runner (v10's kernels do not cover fp64: v9's path) | 0.672 | | `e26b99eb…` |
+| two GPUs, fp32 v10, persistent workers, frames 1–20 in four 5-frame segments (cuda:1 + cuda:0; the owner's GPU job on cuda:0, 52% utilisation) | **1.653 decode** / 0.814 with start-up; per segment cuda:1 1.72–1.74, cuda:0 1.29–1.48 | | seams equal on every field, accepted |
+
+All-in per VM step in the loop (fp32, `e8d9b910`, 3.63M steps per frame): v9 181 ns → **v10 157 ns**; GPU kernel time
+148 → 88 ns (without the bench's copy). 12% of the steps (the chunks that carry a request's input rows) still run v9's
+path (MergedPositions; v10 routes them there): 32.7M of 37.1M step rows went through v10's kernels.
+
+**5. A–G: what each gave.**
+
+| item | built? | factor (measured) |
+|---|---|---|
+| **A** per-step kernels with the residual in registers, driven in 4 launches per chunk | **yes** (K1–K4; the byte rows keep v8's kernels) | v9's lookup + step FFN + entries/merge + embed/unembed categories (89.8 ns per step) → v10 kernels 23.9 + descriptors 10.3 + boundary bookkeeping 9.2; chunk GPU time 35.6 → 21 ms; launches ~1,100 → 654, syncs 26 → 17; loop 1.52 → 1.74 fps |
+| **A** native driver (one call, device-side sizes, one sync) | **no** | after A the chunk is GPU-bound (cProfile: ~3,500 Python calls, the wall is waiting in 17 syncs); a native driver would remove the ~4–6 ms of sync bubbles per 28 ms chunk (≤ ~1.2×), not the GPU work |
+| **B(1)** constant-query heads as a running scan | **partly**: the latest entry found by counting a 64-entry warp window (same index as the binary search) | K1 3.9 → 2.3 ms with the launch-bound change; the byte rows' kernels: no measurable change |
+| **B(2)/(3)** heads pruned per class (memory heads only on opcodes that read memory) | **yes**, statically proven (check_v10) | K3 4.1 → 2.1 ms (CTRL split into 8 classes: LI looks up 8 memory heads, PSH / IMM / LEA 4, every class skips BYTEF, emission and the program-entry heads) |
+| **C** entries in final layout (no merge) | **partly**: the step rows' entries are written by K2/K3 in row-major cache layout and enter v8's merge as one sorted part; the byte rows' entries and the lookup descriptors (cache + chunk concatenation, entry_dot) are unchanged | — (descriptors + merges are still ~15 ns per step) |
+| **D** the 34 non-step rows in the step's thread | **no** | v8's role kernels unchanged: 28.3 ns per step, now the largest GPU item |
+| **E** device-side compare | **no** | in the loop the prediction copy is async into pinned memory (~1.4 ms per chunk on the copy engine) and the compare runs on the host thread off the critical path; nothing to gain at this rate |
+| **F** two GPUs | measured with persistent workers | 1.653 verified fps decode (20 frames, 5-frame segments; cuda:0 shared with the owner's job) |
+| **G** `ff751b71` through the network | **yes** | 10/10 == native, 1.940 verified fps (1.11× `e8d9b910`'s, = its step ratio) |
+
+**6. The gap to 35 fps and the floor** (*derived* from measured rates). 35 fps = 127M steps/s on `e8d9b910` (114M on
+`ff751b71`): 7.9 ns per step on one GPU, ~15.7 per GPU on two (17.5 on `ff751b71`). Reached: one GPU 1.754 fps
+(`e8d9b910`) / 1.940 (`ff751b71`) → **20× / 18× short**; two GPUs 1.653 decode (contended) → 21× short. Measured
+primitive costs on this GPU (`r8/floor_bench.py`, cuda:1): a random 8-byte gather from a 2.1M-entry table **0.10 ns**
+(64M in flight), a sorted-array search into 2.1M entries **0.48 ns**, streaming **684 GB/s**. A step needs at most ~5
+content lookups (memory / fetch: ~2.5 ns as sorted searches), ~22 gathers that are same-frame (registers in a frame
+kernel), ~35 rows × ~16 bytes of tokens and entries (~1 ns) and ~500 cells of arithmetic (≪ 1 ns): **~4–5 ns per step on
+one A5000 by primitives — realtime is not ruled out by the hardware.** What this evaluator's architecture costs instead
+(measured, fp32): the step rows' kernels 24 ns per step (latency-bound threads at 255 registers with spills: K1 9.7,
+K2 4.8, K3 8.7), the byte rows 28 ns (0.83 ns per row in per-class row kernels), the attention bookkeeping between them
+(descriptors, merges, partitions, commit) ~30 ns, sync bubbles ~25 ns: **even with the bookkeeping and bubbles at zero
+the two kernel families alone are ~52 ns per step ≈ 5.3 fps per GPU, ~10.6 on two at perfect scaling — 3.3× short.**
+Realtime needs the frame-level restructuring that A/D describe — one thread or warp per FRAME (34 byte rows + the step
+row), the in-frame gathers and the marker / emission lookups as registers, the memory lookups as the only random
+accesses — not more per-row kernels. At the rate reached, realtime by segment-parallelism would take **~20 A5000s**
+(35 / 1.74, the uncontended per-GPU segment rate measured in the two-GPU run: cuda:1's workers ran at 1.72–1.74 while
+cuda:0 ran concurrently, i.e. ~1.0 per-GPU efficiency for two GPUs; more than two GPUs not measured), and that is
+throughput with per-segment seeding, not interactive latency.
+
+**What was tried and did not help / not kept.**
+* `__launch_bounds__(128, 2)` on K3: no change (2.1 ms); on K1 (128, 4): 3.9 → 2.3 ms (kept).
+* The windowed search in gen8's byte-row kernels: no measurable change (their cost is not the forward scan).
+* v9's family classes in v10 (CTRL = 83% of steps looks up all 16 memory heads): K3 4.1 ms; split classes 2.1 ms.
+* A first role check read only END-needed role lanes (the other role lanes' writers were not evaluated, so the check was
+  vacuous for them); found by check_v10 (42 unverified writers per class) and fixed: every front cell is evaluated.
+
+{{R8_GATES}}
 
 ## 4. Lean faithful image
 
