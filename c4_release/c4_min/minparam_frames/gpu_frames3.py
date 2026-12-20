@@ -45,8 +45,11 @@ def ext3():
         import os
         G2.ext()                         # sets the toolchain environment
         from torch.utils.cpp_extension import load
+        import hashlib
         here = os.path.dirname(os.path.abspath(__file__))
-        _EXT3 = load(name="rv_ns3", sources=[os.path.join(here, "cuda", "ns3.cu")],
+        src = os.path.join(here, "cuda", "ns3.cu")
+        tag = hashlib.sha256(open(src, "rb").read()).hexdigest()[:10]     # one build per source text
+        _EXT3 = load(name="rv_ns3_" + tag, sources=[src],
                      extra_cuda_cflags=["--fmad=false", "-ccbin", "g++-15", "-O3"], extra_cflags=["-O2"])
     return _EXT3
 
