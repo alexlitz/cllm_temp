@@ -1,1 +1,0 @@
-{"event": "seeded", "memory_frames": 614634, "seed_tokens": 21512260, "prefill_s": 0.3, "seed_s": 0.4, "start_step": 110430170, "cache": 2526706, "by_role": {"marker": 1, "gather_byte": 24, "gather_flag": 3, "prog_byte": 7, "prog_op": 1, "instart": 1, "fetch": 383915, "emit": 2, "memory": 2142752}, "frames_before": 1, "n_input": 1906013, "t": "2026-12-20 14:50:49"}

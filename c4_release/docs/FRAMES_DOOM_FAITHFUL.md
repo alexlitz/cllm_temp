@@ -1618,6 +1618,202 @@ S=$S $P/bench.sh [--prof | --torchprof]                                   # v8 G
 flock ~/c4_runs/gpu_bench.lock $PY $P/knockout_bench.py --seed $S/seed_e_fp32 --skip none|stepffn|stepffn,fetch
 ```
 
+### 3.19 Round 7: evaluator v9 — opcode-class step rows (static proof + kernels), the memory cache's commit in kernels, cache-bookkeeping fixes (2026-12-20)
+
+*[draft — AI-written, pending review]* Branch `wave8-doom-netspeed7` (off `minflop-canonical` `8a03d4faa`, canonical
+`8e40fbbac` merged). New, all opt-in (`--ev v9`): `c4_min/minparam_frames/{gpu_frames9.py, gen9.py, cuda/ns9.cu,
+netspeed_gate9.py, proofs/check_steps.py}`; `lsm.py` gained `evict_merge_v9` and `LSMCache._commit9` (used only by a
+cache a v9 runner marks; every other caller unchanged); `doom_gpu` stream hash with a thread pool (`NS_HASH_THREADS`,
+opt-in; the same chained SHA-256); tools and results `analysis/doom_netspeed/{round7_runs.sh, round7_final.sh, one7.sh,
+prof7.sh, categories7.py, freeze7.sh, submit_gates7.py, results7/}`. No build, weight or fingerprint changed; v2…v8
+and the default loops are unchanged. Same computation as §3.11–§3.17: GPU batched teacher-forced evaluation of the
+frame networks (fp32 `8b5d4fe1`, fp64 `cc937c27`, mixed `1b63ba67` under its plan), every emitted token compared with
+the draft, 35-token frames, base ISA, token input, causal attention, no macro-instructions, no host-computed value
+entering the network. Image `e8d9b910` (127M tokens = 3.63M steps per scripted frame). Machine: 2× RTX A5000;
+one-GPU numbers on cuda:1 with `~/c4_runs/gpu_bench.lock` held; another agent's jobs and the round's own queue gates
+shared the lock (runs serialised, not concurrent).
+
+**1. What changed in v9, and what each part gave** (fp32, GPU-only `bench_chunks` on 5 × 8.4M-row chunks of
+`e8d9b910`, warm repetitions, cuda:1; then the verify loop).
+
+| change | how it stays exact | GPU-only (tokens/s) |
+|---|---|---|
+| v8 (round 6), same session | — | 139–150M |
+| **no per-chunk materialisation of the memory cache for a width read**: a head with no support rows in a chunk read its cache's key width as `c.K.shape[1]`; for the two-level memory cache that rebuilt the whole canonical cache (~2.1M entries: a concatenation and two stable sorts, 3.5 ms GPU + a host sync) every chunk; v9 reads the width from the base part | a shape, no value | 150M (1.08×) |
+| memory-cache commit: run ends / starts by a segmented max / min (`evict_merge_v9`) instead of flip + `cummin` / `cummax` | the same integers (a run is a contiguous index range) | (in the line above) |
+| **opcode-class step rows** (items 2–3 below) | static proof + run-time class check + fallback | 160M (1.07×) |
+| memory-cache commit in kernels (`_commit9`, item 4) | same entries in the same order as the generic commit; shadow-checked | 161–163M (~1.01×) |
+
+In the verify loop (one GPU, cuda:1, scripted frames 1–10, same session, `round7_final.sh one`): **fp32 1.284 → 1.538
+verified fps (1.20×), fp64 0.563 → 0.693 (1.23×), mixed 0.538 → 0.641 (1.19×)**; every run 10/10 == native, stream
+hash `e26b99eb…` on every build.
+
+**2. What is proven per opcode class (`proofs/check_steps.py`, per build; queue `w8ns7-steps-*` PROVEN).** A step row
+is a row of the frame class (END, 0) (role lanes exactly the one-hot `ROLE_END_0`, token in the class's set — round
+6's class predicate). Its opcode is decoded by the network: the fetch head (sublayer 6, the only writer of the 44
+`OPC_*` lanes) copies the instruction's opcode one-hot. An *opcode class* adds the premise "every `OPC_*` lane is
+exactly the one-hot of an opcode of the class after sublayer 6", **checked at run time on the network's own lanes**
+(`cls9`); a row that fails it gets every cell (class 255). Per opcode o the abstract interpretation of round 6
+(`check_moe.check_finite`, intervals + integrality, sound for the float evaluation; heads bounded by the all-row
+analysis, the emission head's values by round 6's runtime-checked premise) with the OPC pin gives Z_o, the step cells
+provably exactly ±0 (fp32: 75–86 of 1,283). Classes = the MoE opcode families of `moe.py` (BIT, CMP, ADDSUB, MUL,
+DIVMOD) + CTRL (the other 28 opcodes). Per class C: Z_C = ∩ Z_o over its opcodes; *sinks* = every head's query and
+support-flag reads, the key / value reads of every head the row can be a support row of, every non-step cell's reads
+(the generic path evaluates those on every row), every unembedding read (the generic unembedding reads them all), the
+`OPC_*` and role lanes; backward closure over the step cells after the fetch: a cell is *computed* iff it is in a
+generic (forced) sublayer, or it is not in Z_C and writes a live lane; every lane a computed cell reads is live (zero
+lanes included). Hence on a row of C every live lane has v2's value at every point (each of its writers is computed
+with live inputs, or is provably ±0 for every opcode of C), and no reader on the row reads a non-live lane.
+
+| build | step cells after the fetch | computed per class: CTRL / BIT / CMP / ADDSUB / MUL / DIVMOD | live lanes | forced (generic) sublayers |
+|---|---|---|---|---|
+| fp32 `8b5d4fe1` | 1,180 | **389 / 674 / 328 / 317 / 315 / 672** | 474–860 of 1,261 | none |
+| fp64 `cc937c27` | 587 | 418 / 483 / 384 / 376 / 375 / 401 | 421–492 of 659 | 15 (the sink cell) |
+| mixed `1b63ba67` (plan) | 975 | 785 / 831 / 741 / 730 / 716 / 752 | 731–896 of 1,076 | 13 |
+
+The verifier (`verify_class`, independent of the closure) re-checks every class: sinks live; every computed, non-step
+or forced cell reads only live lanes; every skipped step cell after the fetch either writes no live lane or is
+re-derived ±0 for every opcode of the class on that opcode's own snapshot. Negative controls, all refuted: a non-zero
+cell claimed zero; the OPC premise removed (78 zero claims lost on fp32); a computed cell removed from a class mask; a
+live lane removed.
+
+Opcode mix of the step rows on `e8d9b910` (from v9's run-time class check, 5 × 8.4M rows): CTRL 83.2%, ADDSUB 9.7%, BIT
+3.3%, CMP 2.7%, MUL 1.0%, DIVMOD 0.06%; no step row failed the class check.
+
+**3. Kernels (`gen9.py`).** After the fetch sublayer, the dense path's step rows are classified (`cls9`) and sorted by
+class (`ns8.partition`, a stable counting sort, one host sync for the counts); every generated step run (gen5's runs;
+the warp-split form of gen6 where gen6 split the run) becomes one kernel per class over the class's rows: gen5's / gen6's
+unit and output expressions term for term (same literals, same order including zero-weight padding terms, `--fmad=false`),
+with (i) a step unit the class does not compute not evaluated and read as the literal 0 by the output sums (it is
+provably ±0 there, or every lane it writes is dead on the class), (ii) no addition for an output lane that is not
+live, (iii) no addition for an output whose every non-zero-weight term reads a non-computed unit (the sum is ±0; no
+residual lane is ever −0). Non-step units of the step pack are always computed. Step FFN per 8.4M-row chunk (fp32,
+torch profile): **5.6 ms → 4.3 ms (1.3×)**; per class per step row: CTRL ~9 ns, ADDSUB ~32, CMP ~53, BIT ~140 (few rows,
+heavy shifter cells), MUL/DIVMOD launch-bound. Step FFN was ~15% of the chunk's GPU time, so the whole-chunk effect is
+~1.07× GPU-only.
+
+**4. The memory cache's commit in kernels (`lsm.LSMCache._commit9`, `cuda/ns9.cu evict_rows`).** The live memory cache
+holds one entry per key (measured: every hash group of the committed parts has one entry — `g` = 15 positions and the
+(Z) rule), and a chunk brings ~280K entries in ~6–17K hash groups. The generic commit (v2's rules (D) / (Z) and the
+full-key collision check on the touched groups, then a new delta part) took ~230 small torch launches and 4 host syncs
+per chunk. `_commit9`: the touched groups' committed entries are gathered (index arithmetic), concatenated with the
+chunk's entries and ordered by (group, position) with one sort (ties: committed first — the stable order of the
+generic `cat`); `evict_rows` decides v2's rules **per entry in parallel**: a per-group table of up to 16 full-key runs
+filled with atomics (run key = `_hash_cols` of the whole key, the same function; last position by `atomicMax`), then
+(D) keep iff last − position < g, the collision check against the run's last entry's key, kept counts per run, (Z) the
+single kept entry of a run with an all-zero value dropped; kept entries are taken in order; the untouched delta entries
+and the new entries are merged by hash with `searchsorted` index arithmetic (disjoint hashes). Only copies and keep
+decisions; no value of the network is computed there. A group with more than 16 distinct keys, a position ≥ 2^40 or a
+collision → the generic commit runs (state untouched; a collision raises as before). Checked: `NS9_COMMIT_CHECK=1` runs
+both commits from the same state and compares the delta part (positions, keys, values, hashes, group tables), the base
+part and the dead flags bit for bit (Doom chunks: equal on every commit; gate shard `s1` on cuda:1 runs with it). A
+first version (one thread per group) was correct but 2× slower overall: a hot stack address puts ~10^5 entries in one
+group, serialised in one thread.
+
+**5. Where the time goes now — per VM step** (fp32, cuda:1, one 8.4M-row chunk = 240,000 steps, torch profile,
+`categories7.py`: every kernel attributed by the Python stack that launched it; GPU ns per step = per 35 rows):
+
+| category | v8 GPU ns / step | **v9 GPU ns / step** | v9 idle before (ms / chunk) |
+|---|---|---|---|
+| cache commit / eviction (memory cache + flag caches) | 36.9 (537 launches) | **6.1** (229 launches) | 3.7 |
+| attention lookups (memory / fetch / constant-query, step and dense rows) | 36.9 | 37.0 | 3.0 |
+| the 34 non-step rows (role-class kernels) | 28.8 | 28.8 | 0.2 |
+| K/V entries (maps) + merge of both paths' entries | 24.3 | 24.3 | 1.0 |
+| step FFN | 26.3 | 22.2 (incl. classification + partition) | 0.5 |
+| copies (of which ~15 ns the bench's own pageable prediction copy; the loop copies into pinned buffers) | 18.9 | 23.1 | 5.1 |
+| embedding / unembedding of the dense rows | 6.3 | 6.3 | 0.2 |
+| **all (GPU kernel time)** | **179.0** | **148.4** | 13.6 ms idle in a 49 ms profiled chunk |
+
+(`results7/categories_v{8,9}_fp32.txt`. The v8 commit line includes the per-chunk materialisation of the memory cache
+— ~3.5 ms of sorts / concatenations — that v9 removed.)
+
+All-in, in the verify loop (one GPU, scripted frames 2–10 of `e8d9b910`, 3.63M steps per frame): **v8 1.284 fps =
+215 ns per step; v9 1.538 fps = 179 ns per step** (fp64 0.693 fps = 397 ns; mixed 0.641 = 430 ns). The main thread is
+the bound: ~41 ms per 8.4M-row chunk, of which ~31 ms is GPU work; with 26 host syncs per chunk and ~1,100 launches,
+the CPU's dispatch (~20–25 ms of Python per chunk) and the GPU only partly overlap. The draft (~39 ns per step per
+process) and the host thread (decode + hash, ~2 s per 10 frames = ~55 ns per step, now with the hash on 4 threads) are
+off the critical path at this rate.
+
+**6. Speed** (`round7_final.sh`; one GPU = cuda:1, lock held, round 6's configuration rerun in the same session;
+two GPUs = cuda:1 + cuda:0 through persistent workers; `results7/`). Image `e8d9b910`, scripted frames from its
+frame-0 checkpoint; every run **10/10 (20/20) == native**, stream hash `e26b99eb…` on every build:
+
+| build | one GPU: v8 + round-6 loop, same session | **one GPU: v9 + round-6 loop + threaded hash** | speedup | two GPUs, persistent workers (frames 1–20): decode / with start-up |
+|---|---|---|---|---|
+| fp32 (8.4M rows) | 1.284 (0.7–0.9 s per frame) | **1.538 verified fps** (0.6–0.7 s per frame, 150.6M tokens/s incl. frame 1) | 1.20× | 1.575 / 0.945 (round 6: 1.835 / 1.287) |
+| fp64 (4.2M) | 0.563 | **0.693** (78.2M tokens/s) | 1.23× | 0.873 / 0.657 (0.985 / 0.782) |
+| mixed, plan (4.2M) | 0.538 | **0.641** (72.8M tokens/s) | 1.19× | 1.053 / 0.718 (0.948 / 0.761) |
+
+The two-GPU numbers are **contended and not comparable with round 6's**: they ran while the round's queue gates and
+another agent's jobs shared the machine (CPU and cuda:0); per segment, the cuda:1 workers ran at 1.50 fps (fp32; round
+6: 1.33–1.35) and the cuda:0 workers at 1.04–1.19 (round 6: 1.27–1.34), and every segment's pre-seed phase took 1.4–2 s
+longer than in round 6 on unchanged code paths. Every two-GPU run **accepted** (every seam equal on every field).
+
+**The recorded stream hashes, through v9** (`results7/e1m1_*v9l3_*.json`, one GPU, cuda:1):
+
+| run | fp32 | fp64 | mixed (plan) |
+|---|---|---|---|
+| steps-opt `dd7124e4` frames 1–10 (`c86a3753…`) | **10/10, equal**, 0.9–1.0 s per frame, 1.090 fps (round 6: 0.906) | **10/10, equal**, 2.1–2.2 s, 0.463 (0.371) | **10/10, equal**, 2.4 s, 0.419 (0.359) |
+| lean frames 1–10 (`05749b3d…`) | **10/10, equal**, 1.3–1.4 s, 0.758 (0.653) | **10/10, equal**, 3.0–3.1 s, 0.329 (0.259) | **10/10, equal**, 3.2–3.3 s, 0.308 (0.253) |
+| faithful script frames 1–25 (`8c883187…`) | **25/25, equal**, 2.3–2.4 s, 0.425 (0.345) | **25/25, equal**, 5.5–6.2 s, 0.166 (0.135) | **25/25, equal**, 6.0–6.6 s, 0.158 (0.132) |
+
+and `e8d9b910` frames 1–10 (`e26b99eb…`) on all three builds (item 1). walk_7 1–110 (`f24ee2ee…`) and the unseeded
+boot → walk_7 0–110 were dropped from this round at the owner's direction (short iterations; no long runs).
+
+Doom-path controls (v9 + native drafter): a wrong draft token at stream index 50,000,000 (`NS_TAMPER_DRAFT`) →
+**rejected** at that index (got 261, expected 260); a tampered seam through the persistent v9 workers (`--tamper-seam
+1`) → 10/10 frames still == native but `words_sha256` differs at the seam and the run is **rejected** (`accepted:
+false`).
+
+**7. Gap to 35 fps, the floor, and what bounds it now** (*derived* from measured rates; 35 fps on `e8d9b910` = 127M
+steps/s; on two GPUs **~15.7 ns per step per GPU all-in**):
+* fp32 one GPU 179 ns per step → **~23× short** (35 / 1.538); two GPUs (contended, see item 6): 1.575 decode → ~22× short; round 6's
+  uncontended two-GPU walk_7 rate (2.489) was ~14× short.
+* **Per non-step row**: the role-class kernels ~6.7 ms per 8.16M rows = **~0.83 ns per non-step row (~28 ns per step
+  for its 34 rows)** — alone ~1.8× the whole 15.7 ns budget.
+* **Per step row** (everything else on the dense path: lookups, entries, step FFN, commit, embedding / unembedding,
+  copies): ~117 ns GPU per step row in v9 (v8 ~150).
+* **A step with only its opcode class's live cells**: measured, the step FFN of a CTRL step (83% of steps) costs ~9 ns
+  per row in its class kernel (all cells: ~23 ns); weighted over the mix ~18 ns. Even at zero step-FFN cost the step
+  row would cost ~100 ns GPU: the attention lookups (memory / fetch / gathers, ~35 ns), the K/V entries and their
+  merge into the chunk's caches (~24 ns), the cache commit (~10 ns after item 4) and the dense path's embedding /
+  copies dominate.
+* So the order of the bounds: (a) the CPU's dispatch of v7's dense-path machinery (~1,100 launches, 26 syncs per chunk;
+  ~10–13 ms of GPU idle per chunk); (b) attention lookups and K/V entry bookkeeping on the step rows; (c) the 34 token
+  rows (~28 ns per step); (d) fp64 / mixed: float64 step network.
+
+**8. What was not done, and why.**
+* **Native chunk driver**: not built. The measurement above says it is the next lever (the main thread is the bound;
+  ~10–13 ms of a ~41 ms chunk is GPU idle and ~20–25 ms is Python dispatch). It needs v7's whole dense path (the step
+  rows' attention through the two-level and flag caches, the merges with v8's injected entries, the commits) re-written
+  as one native schedule with device-side sizes — larger than this round allowed with the gates kept.
+* **Float32-exact lanes in the fp64 / mixed evaluators** (round 6's proof): not wired. With role rows in registers the
+  float64 work is the step network; per class the step FFN is now 4–5 ms of a fp64 chunk, so float32 lanes there would
+  buy ≤ ~10% and need dtype-aware step kernels per lane.
+* **Device-side hash-table memory cache** (one slot per key, updated in place): not built. The kernel commit (item 4)
+  removed most of the commit's launches but measured ~1.01×; the commit is no longer a large GPU item (~10 ns per step)
+  — the lookups and the dispatch around them are.
+* Larger chunks (16.8M rows): 1.52 vs 1.48 fps — the ~17 tool requests per frame cut chunks (156 chunks per 10 frames
+  at 8.4M, 82 at 16.8M); 33.6M ran out of GPU memory on a request chunk's dense path.
+* Warp-split class kernels for the large runs: no measurable change over thread-per-row (160M either way).
+
+**9. Gates and records** (queue, `analysis/doom_netspeed/submit_gates7.py`, records `results7/gates/` in the frozen copy
+`~/c4_runs/wave8_netspeed7/frozen_93e92d30c` — identical code to the branch head apart from section numbers in comments):
+@@GATES@@
+
+**Rerun** (`S=/dev/shm/w8ns7`; reference checkpoints `e1m1_faithful ref --img ~/c4_runs/steps_opt/r2_e_o2.c4img --expect ""
+--compact --wordhex --want "" --frames 21 --ckpt-dir $S/refck_e --ckpt-frames 0,5,10,15,20`; seeds `e1m1_faithful gpu …
+--frames 0 --ev v6 --out $S/seed_e_KIND`):
+
+```
+PY=~/.pyenv/versions/3.12.6/bin/python3; A=analysis/doom_netspeed
+$PY c4_min/minparam_frames/proofs/check_steps.py --kind fp32 --negative --out x.json
+$A/one7.sh v9 TAG fp32 "" NS_HASH_THREADS=4          # one GPU, 10 frames, lock held
+$A/prof7.sh v9 && $PY $A/categories7.py $S/seed_e_fp32/trace_v9.json 8400000 240000
+$A/round7_final.sh one two hashes ctl
+bash $A/freeze7.sh COMMIT; $PY $A/submit_gates7.py ~/c4_runs/wave8_netspeed7/frozen_COMMIT COMMIT
+```
+
 ## 4. Lean faithful image
 
 `analysis/frames_e1m1/lean/build_lean.py` gained `--src`: the lean patches applied to the
