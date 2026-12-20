@@ -1,0 +1,5 @@
+{"event": "worker_start", "dev": "cuda:1", "segments": [0, 2], "t": "2026-12-20 11:28:06"}
+{"event": "worker_start", "dev": "cuda:0", "segments": [1, 3], "t": "2026-12-20 11:28:06"}
+{"event": "worker_end", "dev": "cuda:1", "rc": 0, "wall_s": 41.2, "t": "2026-12-20 11:28:47"}
+{"event": "worker_end", "dev": "cuda:0", "rc": 0, "wall_s": 41.6, "t": "2026-12-20 11:28:47"}
+{"event": "end", "kind": "mixed-plan", "bounds": [0, 5, 10, 15, 20], "devs": ["cuda:1", "cuda:0"], "evaluator": "v7", "long_lived": true, "served": false, "accepted": true, "seams": [{"between": [0, 1], "step": 128823405, "equal": true, "differing": [], "seam_out": true}, {"between": [1, 2], "step": 146706558, "equal": true, "differing": [], "seam_out": true}, {"between": [2, 3], "step": 164871825, "equal": true, "differing": [], "seam_out": true}], "frames_equal": 20, "frames": 20, "tokens": 2546853050, "wall_all_s": 41.6, "max_decode_wall_s": 30.3, "verified_fps_decode": 0.66007, "verified_fps_wall": 0.48097, "total_s": 41.6, "t": "2026-12-20 11:28:47"}

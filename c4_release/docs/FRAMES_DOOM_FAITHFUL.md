@@ -1106,6 +1106,76 @@ $PY -m c4_min.minparam_frames.merge_gate --kind fp32 --seed $S/seed_e_fp32 --img
 python3 analysis/doom_netspeed/submit_gates4.py FROZEN_ROOT COMMIT TAG
 ```
 
+### 3.16 Round 5: evaluator v7 (store-first lanes, per-entry certificate, generated unembedding), the drafter in its own process, persistent workers (2026-12-20)
+
+*[draft — AI-written, pending review]* Branch `wave8-doom-netspeed5` (off `minflop-canonical` `358bbc782`). New, all opt-in:
+`c4_min/minparam_frames/{gpu_frames7.py (--ev v7), gen7.py, cuda/ns7.cu, draft_proc.py (NS_DRAFT_PROC=1)}`;
+`fast_verify3` (drafter process, `NS_NO_FINAL_CKPT`), `e1m1_faithful` (`gpu-serve` persistent worker, `NS_FAST_SEED`
+numpy seeding, `NS_PREFIX_MEMO`, phase timings), `fast_segments --serve`, `e1m1_lanes.{memory_words_np, seed_tokens_np}`;
+tools and results `analysis/doom_netspeed/{round5_*.sh, freeze5.sh, submit_gates5.py, schedule5.py, launch_callers.py,
+torch_callers.py, draft_speed.py, unembed_check.py, seed_check.py, ctl_expect_fail.py, results5/}`. No build, weight or
+fingerprint changed; v2…v6 and the default loops are unchanged. Same computation as §3.11–§3.15: GPU batched
+teacher-forced evaluation of the frame networks (fp32 `8b5d4fe1`, fp64 `cc937c27`, mixed `1b63ba67` under its plan),
+every emitted token compared with the draft, 35-token frames, base ISA, token input, causal attention, no
+macro-instructions, no host-computed value entering the network. Image `e8d9b910` (127M tokens per scripted frame,
+`--wordhex`). Machine: 2× RTX A5000; the other tenant's `dice_dense.py` ran on cuda:0 throughout (so every cuda:0 and
+two-GPU number is contended); one-GPU numbers are on cuda:1 with `~/c4_runs/gpu_bench.lock` held; MPS not used.
+
+**1. Where the time went (fresh profile of v6 + loop v3, fp32, cuda:1, 8.4M-row chunk, `round5_bench.sh prof`).** One
+chunk: 119.5 ms span, **98.9 ms of GPU work** (1,529 kernel launches, 265 copies/memsets, 21 host syncs), **20.6 ms GPU
+idle in 1,793 gaps**. GPU-only 71.1M tokens/s. Largest items: constant-query lookups 12.4 ms (6 calls), embedding 10.3
+(223 of the 283 lanes written as zeros), unembedding 7.9 (268 logits per row re-reading 13 lanes from memory), FFN runs
+`ns_*` 14.9, step runs ~9.4, `flag_mask` 4.3, the `nonzero` chain ~3, zeroing of partly written lanes 2.4. The idle was
+not sync bubbles but ~1,800 short gaps between small kernels: 542 launches and 7.4 ms of idle came from the flag caches'
+commit alone (12 torch ops per cache), 191 from the lookups' concatenations, 144 from `mixed_flags`. The CPU did ~40 ms of
+real work per chunk and spent the rest waiting in syncs, so the chunk was GPU-bound with a host-dispatch tail.
+
+**2. What changed (evaluator v7).** Every value that reaches the residual is v6's (= v2's) operation on the same
+operands in the same order:
+
+| change | how it stays exact |
+|---|---|
+| **store-first lanes** (`gen7.first_touch`): v2 starts each chunk from zeros and every writer adds. If, in launch order, the first operation that touches a lane on any row (read or write; every index a map reads counts, zero-weight padding terms included) is a write by a kernel v7 owns that writes the lane on every row, the zero fill is skipped and that write stores `(T)0 + v` (the add onto the zero, so −0 → +0 as before); rows it does not compute get an explicit 0 (masked sublayers' step rows; lookup rows without a candidate; a lookup head v2 skips for the chunk has its lanes zeroed). fp32: zero-filled lanes 223 → 34 (89 FFN outputs and 100 lookup outputs become stores). Safe mode (the retry) keeps the full fill | the stored value equals the add onto zero, and no operation reads the lane before (static analysis over the launch order, conservative) |
+| **NaN-poisoned gate**: `NS7_POISON=1` fills the kept storage with NaN before every chunk, so any lane a chunk does not write shows up in the bit-for-bit comparison | gate mode only |
+| **per-entry certificate score** (`entry_dot`): `exact_dot(K[e], q_g)` depends only on (entry, head), so it is evaluated once per cache entry by the same device function instead of once per (row, head); the group's "mixed keys" flag is computed in the same pass (the predicate `mixed_flags` computed) | the same s and certificate bit; `lookup_rows_add7` = `lookup_rows_add6` otherwise |
+| **generated unembedding** (`gen7.generate_unembed`): each distinct input lane read once, every logit `splin_row`'s expression term for term with literal weights, `k_unembed_argmax`'s scan order and NaN rule. **Quadratic readout fast path**: the unembedding's `XO` lane carries 255 tokens with logit `2k·x − k²` (checked on the literal weights: w = 2k, b = −k², k = 1…255); for an integer x with \|x\| ≤ 16,384 every such logit is computed exactly (\|2kx\| + k² < 2²⁴) and equals x² − (x − k)², so the unique maximum among them is k* = clamp(x, 1, 255): only that one is evaluated and combined with the other 13 logits by (first NaN; else max value, smallest index) — the sequential scan's result. Otherwise (non-integer, large, NaN/inf) the full scan runs | exact integer arithmetic under a per-row check, fallback otherwise; `unembed_check.py` (32M adversarial rows per build) |
+| **flag-cache commit in one kernel** (`flag_commit_scan`): the ident / ascending / `searchsorted` decisions of v4's fast path for all caches in one launch and one sync; the kept suffix taken as a view of the chunk's entries when it lies inside them | the same decisions on the same values; the same kept entries |
+| **fewer launches in the lookups**: one concatenation per array over all heads of a group; group descriptors cached per head composition | the same arrays |
+| **direct uploads**: a chunk's tokens copied to the device straight from the drafter's page-locked slot | the same tokens (device range check kept) |
+
+GPU-only (`round5_bench.sh solo`, fp32, cuda:1, 8.4M rows, warm repetitions): v6 70.3–71.1M tokens/s → per-entry score +
+generated unembedding 77–79M → + store-first lanes 78–80M → + one-kernel flag commit, fewer lookup launches 91M → +
+parallel commit scan 94–95M. fp64 (4.2M rows): v6 28.3M → v7 32.1M → + quadratic unembedding fast path **43.0M**;
+mixed 28.5M → 33.3M.
+
+**3. The verify loop was then bound by the interpreter lock.** With the faster evaluator the loop ran at 52–70M tokens/s
+against 91M GPU-only: the main thread (dispatch, ~6 s per 10 frames), the host thread (checks and decoding, ~7 s) and the
+drafter thread (the native reference VM plus whole-chunk array passes, ~11 s) summed to the wall — the threads were
+serialised by the GIL (`ref_s` 10–12 s of waiting for drafts). Changes (loop-side only; the GPU work and the chunking
+are unchanged, and every prediction is still compared with the draft in stream order):
+
+* **drafter process** (`draft_proc.DraftProc`, `NS_DRAFT_PROC=1`): the same drafter code runs in a *spawned* child (a
+  fresh interpreter) that writes each chunk `[prev, full[0..t]]` into a ring of shared-memory slots (inputs =
+  `slot[0:t+1]`, expected = `slot[1:t+2]`); the parent releases a slot after the host thread compared and decoded it.
+  The child produces tokens from the reference's frames without FastStream's growing buffer (its `ensure()`
+  re-concatenated the whole kept buffer on every call). Its `state()` for checkpoints is rebuilt from the unreleased slots,
+  so it covers the parent's position. A first version forked the child; persistent workers on a non-current device
+  then hit an illegal memory access on their second job. Fixed by spawning (no inherited CUDA context or page-locked
+  pages) and registering the slots `cudaHostRegisterPortable` on the runner's device.
+* standalone draft speed (`draft_speed.py`): FastRef token generation ~204M tokens/s, ~114M with the per-chunk passes,
+  on one core — at ~100M tokens/s of network the draft is close to being the bound again (§3.16.7).
+
+**4. Start-up** (item 4 of the brief). A segment's process had ~3.8 s before seeding (program load 0.8 s, prompt layout
+0.7 s, memory word scan and seed token build in Python ~1.6 s for 614K words, fingerprint) plus 2–3 s of final checkpoint.
+Now: `NS_FAST_SEED=1` builds the memory word list and the seed tokens with numpy (`seed_check.py`: equal element for element
+to the Python version on 8 reference checkpoints of 4 images, 4.9M words); a persistent worker per GPU
+(`e1m1_faithful gpu-serve`, started once; `fast_segments --serve`) keeps the network, the runner, the compiled kernels, the
+program and the prefix cache, and frees its chunk buffers between jobs; segments skip the final checkpoint
+(`NS_NO_FINAL_CKPT=1`, the seam files are still written and checked). Per segment: pre-seed 3.8 s → 0.5 s, seeding 1.1 s →
+0.3–0.5 s.
+
+<!-- R5_RESULTS -->
+
 ## 4. Lean faithful image
 
 `analysis/frames_e1m1/lean/build_lean.py` gained `--src`: the lean patches applied to the
