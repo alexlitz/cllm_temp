@@ -335,7 +335,20 @@ class FastRunner(UnboundedRunner):
         N = toks.shape[0]
         e = G2.ext()
         X = self._xbuf
+        small = X is not None and self._xdone and 4 * N < X.shape[1]
+        if small:
+            # a short chunk (input rows of a request): a temporary buffer; the long one and its
+            # write log stay as they are for the next long chunk
+            X = torch.zeros((self.D, N), dtype=self.ET.dtype, device=self.dev)
+            X[self.elanes] = self.ETe[:, toks]
+            if self.pos_lane is not None:
+                pl = pos % self.pos_mod if self.pos_mod else pos
+                X[self.pos_lane] += pl.to(X.dtype)
+            if isinstance(G2._EXT, _RecordingExt):
+                G2._EXT.log = None
+            return X
         if e is None or X is None or X.shape[1] != N or self._xlog is None or not self._xdone:
+            self._xbuf = X = None                       # release the old buffer before allocating
             X = torch.zeros((self.D, N), dtype=self.ET.dtype, device=self.dev)
         else:
             full, part = [], []
