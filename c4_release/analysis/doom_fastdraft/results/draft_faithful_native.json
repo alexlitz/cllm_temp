@@ -1,0 +1,20 @@
+{
+ "impl": "native",
+ "mode": "tokens",
+ "tokens": 403200000,
+ "steps": 11520000,
+ "chunks": 48,
+ "wall_s": 0.515,
+ "consumer_hash_s": 0.511,
+ "startup_s": 1.52,
+ "first_item_s": 0.967,
+ "tok_s": 782907388,
+ "steps_s": 22368783,
+ "ns_per_step": 44.705,
+ "inputs_sha256": "7e509814dcb53018e78409a540b16ea89bf8146ce6366171b1a974b3917b16a8",
+ "bounds_sha256": "e1491d1de2e64010c3a59f008441664135d3b7f44701947124b88b2a109f426c",
+ "env": {
+  "NS_FD_WORKERS": "4"
+ },
+ "stats": null
+}

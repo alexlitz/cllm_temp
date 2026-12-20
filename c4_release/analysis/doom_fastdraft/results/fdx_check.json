@@ -1,0 +1,17 @@
+{
+ "random": {
+  "records": 20000000,
+  "tokens": 700000000,
+  "equal": true
+ },
+ "doom": {
+  "steps": 4038210,
+  "equal": true
+ },
+ "mismatch": {
+  "cases": 15,
+  "equal": true
+ },
+ "expand_us_per_chunk": 100.0,
+ "all_equal": true
+}

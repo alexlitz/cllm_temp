@@ -1853,6 +1853,189 @@ $A/round7_final.sh one two hashes ctl
 bash $A/freeze7.sh COMMIT; $PY $A/submit_gates7.py ~/c4_runs/wave8_netspeed7/frozen_COMMIT COMMIT
 ```
 
+### 3.21 Round 8: a draft at the cost of the fast pass — compiled fast pass, parallel expanders, 32-byte records expanded and compared on the GPU (2026-12-20)
+
+*[draft — AI-written, pending review]* Branch `wave8-fastdraft` (off `minflop-canonical` `bf0fe6b9a`). New, all
+opt-in: `c4_min/minparam_frames/{fastdraft.c, fastdraft.py, gen_fastpass.py, fast_verify4.py (NS_LOOP=4), cuda/fdx.cu}`;
+`fast_verify3` takes the fast draft in token mode with `NS_DRAFT_FAST=1`; `gpu_frames7.V7Runner._upload_tokens`
+accepts an int16 token tensor already on its device; `e1m1_faithful` selects loop v4 with `NS_LOOP=4`. Tools and results
+`analysis/doom_fastdraft/{draft_speed8.py, host_speed8.py, host_tool_check.py, fdx_check.py, upload_bench.py,
+req_prof.py, round8_runs.sh, results/}`. No build, weight or fingerprint changed; every default path (loops v1–v3,
+`draft_proc.DraftProc`, evaluators v2–v9) is unchanged. Same computation as §3.11–§3.20: GPU batched teacher-forced
+evaluation of the frame network (fp32 `8b5d4fe1` here), every emitted token compared with the draft, 35-token frames,
+base ISA, token input, causal attention, no host-computed value entering the network. The draft stays untrusted.
+
+**1. The problem.** Round 7's drafter process (`NS_DRAFT_NATIVE=1`) runs `frref.c` — a switch interpreter that writes
+the 35 frame tokens of every step — at ~20–40 ns per VM step per process (§3.20.5: ~39 ns in the loop; 20–21 ns alone,
+item 4 below), while the "mirror" fast pass of the native pipeline (DOOM_MIRROR_DRAFT.md §1–2, §20) runs the same C4
+program at ~1.1–1.2G steps/s. At 35 fps on `e8d9b910` (3.63M steps per scripted frame) the whole budget is ~16 ns per
+step per GPU on two GPUs; the draft and everything else on the host must cost ~1–2 ns per step so that they are never the
+bound when verification gets faster.
+
+**2. Design.** The DOOM_MIRROR_DRAFT.md §1 split — a sequential fast pass that emits only checkpoints, then parallel
+expanders that rebuild the per-step proposals — re-done for the *frame* program and the frame protocol (the Rust mirror
+cannot be reused as is: it runs the `doom_rt` translation with DoomIO, unsigned DIV/MOD and no frame-protocol guard;
+`frref.c` is the reference these streams must equal):
+
+| piece | where | what it does | trusted? |
+|---|---|---|---|
+| **fast pass** | `gen_fastpass.gen` → C (one function per 4,000 instructions, labels at the 15,502 block leaders of `e8d9b910`), driven by `fastdraft.c fd_run` | the program compiled block by block with `frref.c`'s semantics (flat 2^32-byte memory, the frame-protocol guard below the stubs, signed DIV/MOD, shift ≥ 32 an error); step budget per block; stack-top forwarding inside a block; every memory write appends one 8-byte store-log entry; no per-step output. Requests, EXIT, PUTCHAR, an error, a wrapping word access: the block exits before that step and `frref.c`'s switch (`gstep`, the same code) takes it | no |
+| **rounds** | `fd_run` / `fd_req_done` | a round = start registers + its store-log range; closed every `NS_FD_ROUND` steps (default 16,384, used in the GPU runs; 32,768 in the §4 benches), at every request (the tool's delivered bytes are logged as the aligned words that cover them) and at the end of a verify chunk (rounds never straddle chunks) | no |
+| **requests** | `fastdraft.FastDraft.request` | the same tool objects (`E1M1Tool`) on the fast pass's memory; PRTF through `fd_printf` (native, `doom_frames.printf`'s logic for the conversions it handles exactly, else the python one); per frame ~17 requests, 0.33 ns per step in all (was ~8 ns per step with the python printf + python argument reads, `req_prof.py`) | no |
+| **expanders** | `fastdraft.c worker_main`, `NS_FD_WORKERS` threads | each keeps its own copy of the memory (5.9 MB for this image); round r is expanded by worker r mod W, which re-runs it from its start registers and writes its per-step output; every other worker replays r's store log. Re-running uses a second generated function set, the **recording mirror** (`gen_fastpass.gen_rec`): the same blocks, one 32-byte record written per step | no |
+| **chunk policy** | `fastdraft._child_fast` | `draft_proc.DraftProc`'s chunks exactly (chunk size, a stop at every non-deferrable request, ≤ 64 deferred PRTF requests per chunk, the same events and deferred requests), so the GPU work is unchanged: `inputs_sha256` and `bounds_sha256` of the drafted chunks equal round 6's | no |
+| **slot format (tokens)** | `FastDraftProc(mode="tokens")`, loop v3 with `NS_DRAFT_FAST=1` | DraftProc's: uint16 slot `[prev, full[0..t]]` in page-locked shared memory | no |
+| **record format (records)** | `FastDraftProc(mode="records")`, loop v4 | per VM step 8 × uint32: `pc, ax, sp, bp, stk, maddr, mval, fl` (registers after the step; `stk` = the word at the new SP; `fl` bit 0 MST, bit 1 PUTCHAR with the byte in bits 8–15, bit 2 TOOL_CALL in place of END, bit 3 a HALT token follows) — `fastdraft.c rec_tokens` / `cuda/fdx.cu k_expand` define the token function, total on every 32-byte value | no |
+| **device expansion + compare** | `cuda/fdx.cu expand`, `mismatch`; `fast_verify4` | one kernel writes the chunk's int16 tokens `D = [prev, tokens…]` from the uploaded records (0.42 ns of GPU per step: 100 µs per 240,000-step chunk); the network is teacher-forced on `D[0:t+1]`; `mismatch` takes the first index where the network's prediction ≠ `D[1:t+2]` (atomicMin); 8 bytes come back per chunk | the expansion is a fixed function; the compare is the check |
+| **host decode** | `fast_verify4.host_records` (`fd_dec_apply2`) | the accepted step's memory writes applied to the host's memory **from the records** (the same rule as `hostdec.c`: the previous row's opcode decides SC's byte store), one pass through a persistent page table; PUTCHAR bytes; the request's (op, imm, sp); `NS_FD_HOSTDEC=tokens` keeps round 6's token decode (full-decode mode) | yes (host) |
+| **host tool** | `fast_verify4.HostPrintf` | the host answers every request itself from its own memory (as loop v3); PRTF through `fd_printf_pg` on the host's pages (`NS_FD_PRINTF_CHECK=1`: every call also formatted by `doom_frames.printf` and compared) | yes (host) |
+| **stream hash** | `fast_verify4.hash_records` | the same chained sha256 over the same 2·HBLOCK-byte blocks of the token stream; each block expanded from the records into a thread's cache-sized buffer and hashed there (`NS_HASH_THREADS` threads) | bookkeeping |
+
+**Interface for evaluator v10** (kept narrow so v9 uses it now): (i) `FastDraftProc(stream, cfg, nslot, tool_args,
+dev, mode="records").get()` → `(n, t, recs, info, ev, dreqs, slot)`: `recs` a (nrec, 8) uint32 view of a page-locked
+slot (`cudaHostRegisterPortable`), `info = {prev, nrec, halted, tail}`, `ev` / `dreqs` as DraftProc's; `release(slot)`
+after the chunk is checked. (ii) `fdx.expand(rec_int32_dev, out_int16_dev, off, ids)` writes the 35 tokens per record at
+`out[off:]` (one kernel, any stream); the evaluator gets a token tensor it can feed directly (`_upload_tokens` passes a
+device int16 tensor through). (iii) `fdx.mismatch(pred, exp, out)` — the first differing index, for a device-side
+compare; a per-step megakernel can instead read the records directly (`codec.py` layout = `rec_tokens`).
+
+**What remains checked, and why the reported frames come from accepted tokens.** The network is fed `D[0:t+1]` and
+every one of its predictions is compared with `D[1:t+2]` on the device; a difference fails the run at that stream
+index (the host thread reads the index; nothing after it is accepted, no checkpoint is written). `D` is
+`expand(records)` computed by the device from the very bytes the host thread later decodes. `rec_tokens` writes
+`maddr`, `mval` and the MST / PUTCHAR / TOOL flags into tokens one-to-one (injective on those fields), so the memory
+writes, stdout bytes and request arguments the host decodes from the records **are** those of the accepted tokens. The
+host's memory is the fold of those writes plus its own deliveries; frames and stdout are what the host's tool computes
+from that memory; each draft-side tool answer that was already fed as input rows (merged chunks, as in loop v3) is
+recomputed by the host and a difference fails the run. The draft's own memory, tool answers and frames are never
+reported. Cross-check: `NS_FD_HOSTDEC=tokens` decodes the host-expanded tokens with round 6's `host_frames_native`, and
+`NS_FD_XCHECK=1` copies each device-expanded chunk back and compares it with the host expansion (both in the `recT`
+runs below).
+
+**3. Gates.**
+* Draft identity (CPU, `draft_speed8.py`, from the frame-0 checkpoints): the chunk inputs and boundaries are those of
+  round 6's native drafter — `e8d9b910` 304M tokens `inputs_sha256 1fb77d64…`, `bounds_sha256 a67d2a1d…` for the native
+  drafter, the fast draft in token mode and in record mode (host-expanded), with and without the generated mirrors;
+  faithful image (padded translation, 903,094 instructions) 403M tokens `7e509814…` / `e1491d1d…` both ways.
+  Round-3 image `ff751b71` (431,996 instructions): 1.14G tokens `a0501cd8…` / `8d0643a2…` both ways; host tool from
+  record-decoded memory: frames 1–10 == its frame reference.
+* Device expansion (`fdx_check.py`, cuda:1): `expand` == `fd_expand` on 20M random 32-byte records (every flag
+  combination, extreme words; 700M tokens) and on 4.0M real Doom records; `mismatch` finds the planted first difference
+  in 15/15 cases (int64, int32, int16 predictions).
+* Host decode (`host_speed8.py`, 36.5M steps of `e8d9b910`, 172 requests): the record decode and round 6's token decode
+  give the same memory pages (`ab5ad0a9…`), stdout and prev_pc, and every request; `hash_records` == `_hash_fast` on the
+  tokens. Host tool (`host_tool_check.py`): 172 requests answered by the host from record-decoded memory == the draft's
+  bytes; 160 PRTF through `fd_printf_pg`, each compared with `doom_frames.printf`: equal; frames 1–10 == the reference.
+* Through the network (fp32 v9, cuda:1, lock held; `round8_runs.sh`; results `analysis/doom_fastdraft/results/`) —
+  see item 5.
+
+**4. Draft cost per VM step** (`draft_speed8.py`, drafter process alone, 1.27G tokens = 36.5M steps of `e8d9b910` from
+its frame-0 checkpoint, every slot released at once, `NS_FD_ROUND=32768`; 3 interleaved runs each; machine load 6–7
+from other users; "end to end" = wall per step at the consumer, i.e. fast pass + requests + expansion + slot hand-off):
+
+| draft | end to end, ns / step | fast pass, ns / step | expanders, core-ns / step (sum over workers) |
+|---|---|---|---|
+| round 6/7 native drafter (`frref.c` tokens) | 19.7 / 21.0 / 21.5 (in the loop: ~39, §3.20.5) | — | — |
+| fast draft, tokens, 4 expanders | 7.6 / 7.9 / 5.5 | 2.3 / 2.5 / 2.1 | 25.1 / 25.7 / 18.6 (memory-bandwidth bound: 70 B per step) |
+| fast draft, records, 2 expanders | 4.5 / 3.6 / 3.3 | 2.3 / 1.9 / 1.7 | 7.8 / 5.8 / 5.2 |
+| **fast draft, records, 4 expanders** | **2.5 / 3.0 / 3.0** | 1.2 / 1.8 / 1.8 | 5.3 / 4.7 / 6.4 |
+| fast draft, records, 8 expanders | 3.6 / 2.8 / 3.1 | 2.4 / 2.0 / 2.1 | 8.7 / 5.4 / 7.4 |
+| two record drafters at once (4 expanders each, frames 0→ and 5→) | 4.6 and 5.1 per process (≈ 2.4 for the pair) | | |
+
+The fast pass (generated mirror) runs ~1.2–2.0 ns per step here (it includes publishing the rounds), against ~0.85 ns
+for the Rust mirror with PGO in DOOM_MIRROR_DRAFT.md §20; the per-step interpreter it replaces ran ~8.7 ns
+(`NS_FD_MIRROR=0`). Store density: 0.29 log entries per step (10.65M for 36.3M steps). Requests: 0.33 ns per step.
+The rest of the ~3 ns is the drafter's python chunk loop (~150 chunks per 10 frames) and the hand-off. Upload: 32 bytes
+per step instead of 70 (item 6).
+
+**5. Through the network, one GPU (fp32, evaluator v9, cuda:1, lock held, `e8d9b910` scripted frames 1–10).** Every run
+**10/10 == native, stream hash `e26b99eb…`** (the recorded value), 1,269,673,545 tokens:
+
+| run (`round8_runs.sh`, session order) | loop / draft | verified fps (frames 2–10) | per frame | main thread GPU-dispatch `gpu_s` / host thread `host_s` (10 frames) |
+|---|---|---|---|---|
+| `e10:rec` (a) | v4 records, 4 expanders, python host printf | 1.541 | 0.6–0.8 s | 6.1 / 1.7 s |
+| `e10:base` (a) | round 7: v3, native drafter, native host decode, threaded hash | 1.420 | 0.7–0.9 s | 6.6 / 2.9 s |
+| `e10:tok` (a) | v3 + fast draft in token mode (`NS_DRAFT_FAST=1`) | 1.498 | 0.6–0.8 s | 6.2 / 2.2 s |
+| `e10:recT` (a) | v4, full token decode (`NS_FD_HOSTDEC=tokens`) + device == host expansion check on every chunk (156 chunks, 1,269,673,545 tokens equal) | 1.314 (diagnostic copies) | 0.7–0.9 s | 7.5 / 5.1 s |
+| `e10:base` (b) | round 7 | **1.515** | 0.6–0.8 s | |
+| `e10:rec` (b) | v4 records + host native printf | **1.754** | 0.5–0.7 s | |
+| `e10:base` (b) | round 7 | **1.525** | 0.6–0.8 s | 6.1 / 2.1 s |
+| `e10:rec` (b) | v4 records + host native printf | **1.695** | 0.6–0.8 s | 5.8 / 1.1 s |
+| `f10:rec` — round-3 image **`ff751b71`**, first time through the network | v4 records | **1.944** | 0.5–0.7 s | 5.1 / 0.9 s |
+| `f10:base` — `ff751b71` | round 7 | 1.667 | 0.6–0.8 s | 5.6 / 2.2 s |
+
+The (a) runs shared the machine with 4 gcc jobs (a mirror build); the (b) pairs ran interleaved with nothing of mine
+on the CPU. **Before → after, same session: 1.515 / 1.525 → 1.754 / 1.695 verified fps (1.13×; ~180 → ~160 ns per VM
+step all-in); on `ff751b71` 1.667 → 1.944 (1.17×).** The gain is not draft time (round 7's drafter was already off the
+critical path): the main thread (Python dispatch of v9, the bound since §3.20.7) no longer shares the interpreter lock
+with ~0.4 s per 10 frames of python printf and the token decode in the host thread — the host thread's work is now C or
+hashlib with the lock released (*derived* from `host_s` 2.1 → 1.1 s and `gpu_s` 6.1 → 5.8 s; not separately measured).
+Every one of these runs: 10/10 frames == native, `e26b99eb…` (`ff751b71`: 10/10 == its frame reference, stream hash
+`beb521b2…`, the same in both loops).
+
+Faithful image, scripted frames 1–25, loop v4 (`s25:rec`): **25/25 == native, 13,148,811,305 tokens, `8c883187…`**
+(the recorded hash), 2.2–2.4 s per frame, 0.433 verified fps (round 7: 0.425).
+
+Controls (loop v4): a wrong record (`NS_TAMPER_DRAFT=50000001`: byte 0 of BP in step 1,428,571's record flipped, i.e.
+one draft token of the device-expanded stream) → **rejected at stream index 50,000,001** (offset 16; network 236,
+draft 237; 53.8M bytes of records uploaded, nothing after the failing chunk accepted). The register tag at index
+50,000,000 (round 6/7's control) is not a record field — a record cannot express a wrong tag, so the control flips the
+byte next to it. Segments through loop v4 on cuda:1 (`fast_segments --long-lived --bounds 0,5,10`): honest **accepted**
+(10/10, the seam equal on every field); `--tamper-seam 1` (segment 1 seeded with one wrong memory word) → seam
+`words_sha256` differs, **rejected**.
+
+**6. Host side per VM step** (`host_speed8.py`, CPU, 36.5M steps; and the loop's own counters):
+
+| host item, per VM step | round 7 (token path) | **round 8 (records)** | measured by |
+|---|---|---|---|
+| upload of the draft (PCIe, from page-locked slots; one 240,000-step chunk) | 70 B: 0.88 ms = **3.68 ns** (19.0 GB/s) | 32 B: 0.34 ms = **1.40 ns** (22.8 GB/s); + device expansion 0.42 ns of GPU | `upload_bench.py`, `fdx_check.py` |
+| comparison of every prediction | host, after a 2-byte-per-token D2H copy | device kernel (`mismatch`), 8 bytes back per chunk | loop |
+| memory-write decode | 14.1–16.8 ns (one thread, `host_frames_native` on tokens) | **3.5 ns** (one thread, one pass over the records; memory-bound) | `host_speed8.py` |
+| host tool (PRTF, 16 per frame) | ~12 ns (python printf, holds the interpreter lock) | **0.24 ns** (native `fd_printf_pg`; check mode 12 ns) | `host_tool_check.py` |
+| stream hash (sha256 ~1.95 GB/s per core = 34 core-ns per step) | 4 threads | 22.3 ns wall with 4 threads, 19.6 with 8: limited by ~8 blocks per chunk + the serial partial blocks at chunk edges | `host_speed8.py` |
+
+So the host thread costs ~25 ns per step wall today (hash ~20, decode ~3.5, the rest < 1), off the critical path at
+~160 ns per step; at 10× the verify rate the hash would bind first — a hash pipelined across chunks (blocks of several
+chunks in flight) would scale it with threads at 34 core-ns per step; not built.
+
+**7. Can the draft feed two GPUs at ≥ 10× today's verify rate?** Today's verify rate is 179 ns per step per GPU
+(§3.20.7); 10× is ~18 ns per step per GPU, i.e. ~56M steps/s per GPU, ~112M for two. One record drafter delivers
+~330–400M steps/s (2.5–3.0 ns per step) with 4 expanders; two drafters at once (one per GPU, as the segment-parallel
+runs use) ~200M steps/s each (4.6–5.1 ns). **Yes, with ~3.5× margin per GPU beyond the 10× point** (*derived* from
+these measurements). What would bind next on the host is the stream hash (item 6: ~34 core-ns per step of sha256 at
+1.95 GB/s per core — the gate's bookkeeping, not part of the check; it needs ≥ 2 cores per GPU at today's rate and
+~8 per GPU at 10×), then the record decode (~4 ns per step on one thread, memory-bound on reading 32 bytes per step
+written by other cores).
+
+**8. What was not done, and why.**
+* **(c) expanders on the GPU**: not built. The GPU is the scarce resource (verification binds at 150–180 ns per step);
+  CPU expanders already deliver ≥ 6× the 10× verify rate, and a divergent per-lane interpreter with its own 6 MB memory
+  image per lane would take GPU time from the evaluator.
+* **Stream hash on the device**: not built. The hash is chained sha256 over 2 MB blocks — one sequential stream per
+  block, ~8 blocks per 8.4M-row chunk — so a device version runs a handful of very long single-thread lanes; it stays on
+  host threads (same values), off the critical path.
+* **Corpus programs**: the generator compiles any frame-protocol program (`doom_frames.prepare` images: it ran
+  `e8d9b910` and the faithful image), but the drafter is wired to the Doom verify loop and its tool (`E1M1Tool`); corpus
+  programs keep the generic drafter. Not run through this path.
+* `ff751b71` was run for 10 frames only (item 5); its two-GPU / long runs were not.
+* A stream hash pipelined across chunks (item 6), mirror PGO: not built.
+* The tool still runs in python for READ/OPEN/LSEEK/FSTAT (≤ 2 per frame), fine at these rates.
+
+**Rerun** (`S=/dev/shm/w8fd`; reference checkpoints as §3.20's rerun into `$S/refck_e`; prefix caches
+`e1m1_faithful prefix --kind fp32 … --prefix-cache $S/prefix_e_fp32.pkl` (and `prefix_s25_fp32.pkl` for the faithful
+image); the generated mirrors are built on first use into `FRREF_CACHE` (~9 min for `e8d9b910`, ~15 min for the
+faithful image, 4 gcc jobs)):
+
+```
+PY=~/.pyenv/versions/3.12.6/bin/python3; A=analysis/doom_fastdraft; export PYTHONPATH=. FRREF_CACHE=$S/cache
+$PY $A/draft_speed8.py --ckpt $S/refck_e/frame00_read.pkl --img ~/c4_runs/steps_opt/r2_e_o2.c4img --impl fast --mode records   # [--impl native] [--no-hash]
+$PY $A/host_speed8.py  --ckpt $S/refck_e/frame00_read.pkl --img ~/c4_runs/steps_opt/r2_e_o2.c4img
+$PY $A/host_tool_check.py --ckpt $S/refck_e/frame00_read.pkl --img ~/c4_runs/steps_opt/r2_e_o2.c4img
+$PY $A/fdx_check.py --dev cuda:1; $PY $A/upload_bench.py --dev cuda:1
+W=4 TAG=x $A/round8_runs.sh cuda:1 e10:base e10:rec e10:tok e10:recT e10:recX seg:rec segX:rec s25:rec
+# loop v4 by hand: NS_DRAFT_PROC=1 NS_FAST_SEED=1 NS_HASH_THREADS=4 NS_LOOP=4 NS_FD_WORKERS=4 e1m1_faithful gpu ... --ev v9 --pipe
+```
+
 ## 4. Lean faithful image
 
 `analysis/frames_e1m1/lean/build_lean.py` gained `--src`: the lean patches applied to the

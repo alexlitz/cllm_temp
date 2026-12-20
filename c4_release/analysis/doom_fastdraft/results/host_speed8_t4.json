@@ -1,0 +1,16 @@
+{
+ "tokens": 1278073545,
+ "steps": 36516387,
+ "requests": 172,
+ "record_decode_ns": 3.457,
+ "host_expand_ns": 31.377,
+ "hash_ns": 22.33,
+ "hash_threads": 4,
+ "token_decode_ns_round6": 15.048,
+ "stream_hash": "6f8d25da0a657793d336aae895f246557797a905a0c959116704575b9b7a0caa",
+ "stream_hash_equal_to_token_path": true,
+ "pages_equal": true,
+ "pages_sha": "ab5ad0a98eae58229b873fc3e618662fa3949104bff15a97e3edca195cd216d9",
+ "stdout_equal": true,
+ "prev_pc_equal": true
+}
