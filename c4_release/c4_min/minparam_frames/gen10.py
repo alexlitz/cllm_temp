@@ -68,6 +68,21 @@ def _kinds(g):
     return kind, swrow
 
 
+def unsupported(R):
+    """why v10's generator cannot cover this build (None: it can): a mixed-precision plan (two-part sublayers) or a
+    sink cell (the log-sink divide, fp64) -- such builds run v9's path unchanged"""
+    if getattr(R.net, "plan", None) is not None:
+        return "mixed-precision plan (two-part FFN sublayers)"
+    for li, L in enumerate(R.L):
+        if L is not None and L["kind"] == "ffn":
+            for d, C, cast in L["parts"]:
+                for which in ("all", "ns"):
+                    g = d[which]
+                    if g is not None and g.get("sinks4"):
+                        return f"sink cell in sublayer {li}"
+    return None
+
+
 class Plan10:
     """the static structure of the v10 step kernels (from a V10Runner: v8's role classes, v9's opcode classes)"""
 
@@ -179,7 +194,7 @@ class _Code:
 
     def live(self, lane, li):
         n = self.P.name[lane]
-        if n in self.P.x_live:
+        if n in self.P.x_live or li <= self.P.step_ready:
             return True
         if n not in self.P.e_live:
             return False
@@ -188,6 +203,10 @@ class _Code:
         return True
 
     def computed(self, name, step, li):
+        if li <= self.P.step_ready:     # the front: every cell (the role check reads the network's own role lanes)
+            return True
+        if self.c is not None and self.c["name"] == "LI" and os.environ.get("NS10_CTL_DROPCELL") == name:
+            return False               # (negative control) one computed cell removed from the LI class's kernels
         if name not in self.P.e_needed:
             return False
         if step and li > self.P.F and self.c_comp is not None and name not in self.c_comp:
@@ -253,7 +272,7 @@ def generate(P: Plan10, record=False):
         never touched reads the literal 0 (which can change only the sign of a zero, gen8)"""
         if float(w) != 0.0:
             n = P.name[g]
-            ok = n in P.e_live or n in P.e_zero or n in P.x_live
+            ok = n in P.e_live or n in P.e_zero or n in P.x_live or li <= P.step_ready
             if ok and li > P.F and G.c_live is not None:
                 ok = n in G.c_live or n in P.e_zero
             assert ok, f"class {G.c and G.c['name']}: {what} reads lane {n} (weight {w}) that is not live"
@@ -383,7 +402,7 @@ def generate(P: Plan10, record=False):
             # class analysis bounds the row's live lanes; v2's lookup result would be added to dead lanes only)
             G.skipped = getattr(G, "skipped", 0) + 1
             return
-        if os.environ.get("NS10_CTL_DROPHEAD") == n and G.c is not None and G.c["name"] == "CTRL":
+        if os.environ.get("NS10_CTL_DROPHEAD") == n and G.c is not None and G.c["name"] == "LI":
             return                     # (negative control) a needed head wrongly pruned on the CTRL class
         Q = _Map(hd["Q4"])
         ih, ii = _np(hd["Qg"]["home"]), _np(hd["Qg"]["idx"])
@@ -535,7 +554,7 @@ def generate(P: Plan10, record=False):
     pmline = f"int64_t pm = ri; {'if (' + str(pmod) + ' > 0) pm = pm % ' + str(pmod) + ';' if pmod else ''}"
 
     def prologue(k, kname):
-        mb = int(os.environ.get("NS10_MINB" + str(k + 1), os.environ.get("NS10_MINB", "1")))
+        mb = int(os.environ.get("NS10_MINB" + str(k + 1), os.environ.get("NS10_MINB", "4" if k == 0 else "1")))
         lines = [f"__global__ void __launch_bounds__(128, {mb}) {kname}({common}) {{",
                  "  const int64_t i_ = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;", "  const bool act = i_ < NS;",
                  "  const int64_t j = " + ("act ? i_ : NS - 1;" if k == 0 else "ordl[act ? i_ : NS - 1];"),

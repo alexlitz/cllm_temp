@@ -103,7 +103,12 @@ class V10Runner(V9Runner):
         self._v10on = os.environ.get("NS10", "1") == "1" and self._opc is not None and self._v8on
         self._mods10 = {}
         if self._v10on:
-            from .gen10 import Plan10
+            from .gen10 import Plan10, unsupported
+            why = unsupported(self)
+            if why:                         # (fp64: a sink cell in a step sublayer; mixed: two-precision parts) -> v9
+                self._v10on = False
+                self.stats.update(v10=False, v10_off=why)
+                return
             self._cls10 = step_classes10(self.net.spec, getattr(self.net, "plan", None),
                                          split=os.environ.get("NS10_SPLIT", "1") == "1")[0]
             self._p10 = Plan10(self)
@@ -313,11 +318,9 @@ class V10Runner(V9Runner):
                 full[:, st] = rec10[:, :ns]
             self.last_X = full
             self.last_cls = cls
-            oc = torch.full((N,), 255, dtype=torch.uint8, device=dev)
-            if ns:                      # (v10 step rows: their class id; GENERIC -> 253; other dense rows 255)
-                c_ = cls10[:ns]
-                oc[st] = torch.where(c_ == 255, torch.full_like(c_, 253), c_)
-            self.last_dense_opc = oc
+            # per dense row (= the step rows, ascending -- v9's convention): its v10 class id; GENERIC -> 253
+            c_ = cls10[:ns]
+            self.last_dense_opc = torch.where(c_ == 255, torch.full_like(c_, 253), c_)
         self._v8 = None
         return pred
 
