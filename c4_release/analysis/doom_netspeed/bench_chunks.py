@@ -27,6 +27,10 @@ def main():
     ap.add_argument("--prof", action="store_true")
     ap.add_argument("--torchprof", action="store_true")
     ap.add_argument("--repeat", type=int, default=1)
+    ap.add_argument("--syncdebug", action="store_true", help="count host-syncing ops by source line (chunk 4)")
+    ap.add_argument("--img", default=None, help="E1M1 image (default: the faithful image)")
+    ap.add_argument("--compact", action="store_true")
+    ap.add_argument("--planar", action="store_true")
     ap.add_argument("--devs", default=None, help="two devices: the two-process row split (fast_verify2)")
     ap.add_argument("--tamper", type=int, default=0, help="(--devs) corrupt the k-th a->b transfer in rep 0")
     ap.add_argument("--tamper-cache", action="store_true", help="(--devs) corrupt b's cache after the first commit of rep 0")
@@ -40,8 +44,8 @@ def main():
     tokf = a.seed / f"tokens_{a.chunks}x{a.chunk}.npy"
     st = pickle.load(open(a.seed / "ckpt.pkl", "rb"))
     if not tokf.exists():
-        prog = EF.load_program()
-        fr = FastRef(prog, EF.make_tool("script", False, EF.E.read_wad()))
+        prog = EF.load_program(a.img, None, a.compact) if a.img else EF.load_program()
+        fr = FastRef(prog, EF.make_tool("script", a.planar, EF.E.read_wad()))
         s = FastStream(fr)
         s.load(st["stream"])
         n = st["S"]["n_em"]
@@ -87,7 +91,25 @@ def main():
         while n + a.chunk <= len(toks):
             d = toks[n:n + a.chunk - 1]
             inp = np.concatenate([[last], d])
-            if a.torchprof and k == 3 and not a.devs:
+            if a.syncdebug and k == 3:
+                import collections, traceback, warnings
+                cnt = collections.Counter()
+
+                def sw(message, category, filename, lineno, file=None, line=None):
+                    fr = [f for f in traceback.extract_stack() if "minparam_frames" in f.filename]
+                    cnt[(str(message)[:60], fr[-1].filename.split("/")[-1] + ":" + str(fr[-1].lineno) if fr else "?")] += 1
+                old = warnings.showwarning
+                warnings.showwarning = sw
+                warnings.simplefilter("always")
+                torch.cuda.set_sync_debug_mode("warn")
+                p = G.feed_chunk(inp, commit=False).cpu().numpy()
+                G.commit_pending()
+                torch.cuda.set_sync_debug_mode(0)
+                warnings.showwarning = old
+                for (m, loc), v in cnt.most_common(40):
+                    print(f"SYNC {v:4d} {loc} {m}")
+                print("SYNC total", sum(cnt.values()))
+            elif a.torchprof and k == 3 and not a.devs:
                 from torch.profiler import profile, ProfilerActivity
                 with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA], with_stack=True) as pr:
                     p = G.feed_chunk(inp, commit=False).cpu().numpy()

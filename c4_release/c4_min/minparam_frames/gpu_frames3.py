@@ -184,6 +184,7 @@ class FastRunner(UnboundedRunner):
                      ({self.pos_lane} if self.pos_lane is not None else set()))
         self.elanes = torch.as_tensor(emb, dtype=torch.int64, device=self.dev)
         self.ETe = self.ET[self.elanes].contiguous()
+        self._xrows, self._xpos = self.D, self.pos_lane     # residual rows / positional lane (v4 remaps)
         self._xbuf = None
         self._xlog = None
         self._lid = {id(L): li for li, L in enumerate(self.L) if L is not None}
@@ -351,17 +352,17 @@ class FastRunner(UnboundedRunner):
         if small:
             # a short chunk (input rows of a request): a temporary buffer; the long one and its
             # write log stay as they are for the next long chunk
-            X = torch.zeros((self.D, N), dtype=self.ET.dtype, device=self.dev)
+            X = torch.zeros((self._xrows, N), dtype=self.ET.dtype, device=self.dev)
             X[self.elanes] = self.ETe[:, toks]
             if self.pos_lane is not None:
                 pl = pos % self.pos_mod if self.pos_mod else pos
-                X[self.pos_lane] += pl.to(X.dtype)
+                X[self._xpos] += pl.to(X.dtype)
             if isinstance(G2._EXT, _RecordingExt):
                 G2._EXT.log = None
             return X
         if e is None or X is None or X.shape[1] != N or self._xlog is None or not self._xdone:
             self._xbuf = X = None                       # release the old buffer before allocating
-            X = torch.zeros((self.D, N), dtype=self.ET.dtype, device=self.dev)
+            X = torch.zeros((self._xrows, N), dtype=self.ET.dtype, device=self.dev)
         else:
             full, part = [], []
             for outl, rows in self._xlog:
@@ -372,12 +373,12 @@ class FastRunner(UnboundedRunner):
             if part:
                 mask = torch.zeros(N, dtype=torch.bool, device=self.dev)
                 for _, rows in part:
-                    mask[rows] = True
+                    mask.index_fill_(0, rows, True)
                 ext3().zero_at(X, torch.unique(torch.cat([o for o, _ in part])), torch.nonzero(mask).squeeze(1))
         X[self.elanes] = self.ETe[:, toks]
         if self.pos_lane is not None:
             pl = pos % self.pos_mod if self.pos_mod else pos
-            X[self.pos_lane] += pl.to(X.dtype)
+            X[self._xpos] += pl.to(X.dtype)
         self._xdone = False
         if e is not None:
             self._xbuf = X
@@ -441,10 +442,17 @@ class FastRunner(UnboundedRunner):
             self._sel = (X, stepm, g["st"], nst)
             log0 = len(self._xlog)
             torch.cuda.synchronize(self.dev)
-            cg = torch.cuda.CUDAGraph()
-            with torch.cuda.graph(cg):
-                for lj in g["seg"]:
-                    self._ffn_eager(self.L[lj], X)
+            # capture on THIS runner's device: torch.cuda.graph captures the current device's stream,
+            # so on a device other than the current one the kernels would run eagerly, uncaptured
+            # (the Doom failure on cuda:1, 2026-12-20; the corpus gate ran on the current device)
+            import contextlib
+            import os
+            dctx = contextlib.nullcontext() if os.environ.get("NS_GRAPH_NODEVICE") == "1" else torch.cuda.device(self.dev)
+            with dctx:                          # (NS_GRAPH_NODEVICE=1: the old, wrong behaviour, for the gate's control)
+                cg = torch.cuda.CUDAGraph()
+                with torch.cuda.graph(cg):
+                    for lj in g["seg"]:
+                        self._ffn_eager(self.L[lj], X)
             g["log"] = list(self._xlog[log0:])   # the writes the replay makes (for the next reset)
             del self._xlog[log0:]
             g["cg"] = cg
@@ -452,7 +460,8 @@ class FastRunner(UnboundedRunner):
         else:
             g["st"].copy_(st)
             self._sel = (X, stepm, g["st"], nst)
-        g["cg"].replay()
+        with torch.cuda.device(self.dev):
+            g["cg"].replay()
         self._xlog.extend(g["log"])
         self._graph_done = True
         self.stats["graph_replays"] = self.stats.get("graph_replays", 0) + 1
