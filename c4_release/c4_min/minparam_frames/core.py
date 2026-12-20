@@ -258,7 +258,6 @@ class Compiled:
         dt = spec.dtype
         self.plan = plan
         if plan is not None:
-            assert not getattr(spec, "moe", None), "mixed-precision plan: MoE not supported"
             assert dt == np.float64, "mixed-precision plan needs a float64 spec"
             self.C32 = np.float32(1.5 * 2 ** 23)
         idx = spec.lanes
@@ -311,6 +310,17 @@ class Compiled:
                     d["cells" if tag == "p64" else "cells32"] = units
                     d[tag] = dict(all=_pack(units, D, idx, pdt),
                                   ns=_pack([u for u in units if not u.step], D, idx, pdt))
+                moe = getattr(spec, "moe", None)
+                if moe and s in moe["routers"]:
+                    # MoE under the plan: the router is evaluated on the float64 residual; per route
+                    # one mask per pack, over that pack's units ("all" order of the pack)
+                    R_ = _router(moe, s, layer, D, idx, dt)
+                    asg = moe["assign"]
+                    for tag, key in (("p64", "cells"), ("p32", "cells32")):
+                        R_["masks_" + tag] = [np.array([(not u.step) or asg.get(u.name) is None
+                                                        or asg.get(u.name) == e for u in d[key]], bool)
+                                              for e in R_["experts"]]
+                    d["route"] = R_
                 self.layers.append(("ffn", d))
             else:
                 ns = [u for u in layer if not u.step]
@@ -376,8 +386,9 @@ def _pack(units, D, idx, dt):
                 sinks=sinks)
 
 
-def _units_vec(L, x, C):
-    """one row through a pack in the pack's dtype (x already in that dtype): Wout @ h"""
+def _units_vec(L, x, C, mask=None):
+    """one row through a pack in the pack's dtype (x already in that dtype): Wout @ h
+    (mask: MoE top-1 gate over the pack's units -- the other experts' outputs x 0)"""
     pre = L["Win"] @ x + L["b"]
     h = np.zeros_like(pre)
     if len(L["relu"]):
@@ -393,6 +404,8 @@ def _units_vec(L, x, C):
         lg = Ks @ x + kbs
         m = max(x.dtype.type(0.0), lg.max())
         h[i] = np.exp(-m) / (np.exp(-m) + np.exp(lg - m).sum())
+    if mask is not None:
+        h = np.where(mask, h, x.dtype.type(0.0))
     return L["Wout"] @ h
 
 
@@ -598,8 +611,15 @@ class Runner:
             elif "p64" in layer:            # mixed-precision plan (Compiled(plan=...))
                 which = "ns" if (fast and not self._is_step(x)) else "all"
                 L, L32 = layer["p64"][which], layer["p32"][which]
-                d64 = _units_vec(L, x, self.C) if L["H"] else None
-                d32 = _units_vec(L32, x.astype(np.float32), net.C32) if L32["H"] else None
+                m64 = m32 = None
+                if "route" in layer and which == "all" and self._is_step(x) and self.moe == "routed":
+                    R = layer["route"]        # MoE under the plan: router on the float64 residual
+                    e = int(np.argmax(R["Wr"] @ x + R["br"]))
+                    m64, m32 = R["masks_p64"][e], R["masks_p32"][e]
+                    if self.record:
+                        self.routes.append((self.n, li, R["experts"][e]))
+                d64 = _units_vec(L, x, self.C, m64) if L["H"] else None
+                d32 = _units_vec(L32, x.astype(np.float32), net.C32, m32) if L32["H"] else None
                 if d64 is not None:
                     x = x + d64
                 if d32 is not None:

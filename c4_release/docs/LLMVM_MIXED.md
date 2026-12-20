@@ -46,6 +46,37 @@ floor(x/2^16), x − 2^16·hi in float64; both halves < 2^16, cast to float32.
 branch. llmvm-fp64 (`hf_release/c4-vm-minflop`) and llmvm-fp32 (`hf_release/c4-vm-minflop-fp32`)
 are unchanged.
 
+### 2.1 Which dtype the runtime actually computes in (wave 8, 2026-12-18)
+
+*[draft — AI-written, pending review]* Branch `wave8-runtime-mixed-selfhost-l5b-doom`. The brief for this wave
+assumed that the runtime package evaluates everything in one dtype. **Measured, it does not.** The package
+already runs every cell except the three islands in float32, and the islands in float64. The R form has
+no "dtype plan" to switch on: the split is part of the code (`fp32_limb.FP = float32`; `mixed.py` joins into
+float64 only inside `_mul_halves` / `_divmod_halves` / `_shr_halves`). So no new evaluator was needed, and the
+package and its default artifacts are unchanged.
+
+An opt-in **audit mode** checks this on every op
+(`analysis/runtime_w8/mixed_dtype_audit.py`, a `TorchDispatchMode` around the package's own `run_c`; package
+files untouched):
+* **D (dtype):** every torch op outside the three island methods reads and writes only float32 tensors.
+* **S (shadow):** every such op with a float32 input is run a second time on float64 copies of its inputs.
+  The float32 result must equal the float64 result exactly. Casts to float32 must be exact.
+* Per program: exit code == expected == `reference_run_c`, and stdout == reference.
+* Two negative controls run first in every job, and the job fails unless both fire. (1) The islands are not
+  marked, so their float64 ops count as "outside" and D must fire. (2) An inexact float32 op
+  (2^24 + 1) must fire S.
+
+| item | result |
+|---|---|
+| corpus 1,096, audit D + S (`w8rt-mixed-dtype-audit-c1096-{0..7}of8`, 137 programs each, disjoint, covering the corpus; each record reads INCONCLUSIVE by the slice convention) | **1,096/1,096** exit + stdout == reference; 84,908 machine steps. **472,412,784 float32 ops outside the islands, 0 ops touching float64 or any other float dtype**; 468,712,662 of them shadowed, **0 differ** from the float64 re-evaluation. 24,538,412 ops inside the islands. Both negative controls fired in all 8 jobs. Package code sha256 `d4fabdf6…` (module directory; changed from `f26c745a…` by the opt-in `above_data` loader commit 2aa6cb4be; `SHA256SUMS` verifies) |
+| cells battery (`tests/test_mixed_cells.py`, `w8rt-mixed-cells-battery`) | PASS, 200,225 operand pairs (battery, not a proof) |
+| plain-loop throughput, same session, one job (`w8rt-bench3-same-session`, `analysis/runtime_w8/bench3.sh`; run_c, B=1, CPU 1 thread, shared box; every run == reference) | **mixed 68.9–71.4 steps/s**; fp64 package (all float64) 720–767 steps/s; fp32 package (all float32) 39.5–42.0 steps/s |
+
+So "mixed R computes its fp32 cells in float32" is measured on the whole corpus, op by op. An *all-float64
+evaluation of the mixed machine* does not exist in the package and was not built. The whole-value float64
+machine is a different machine (llmvm-fp64), and that is the all-fp64 row above. Throughput of the audit
+mode itself (~0.6 s per step) is instrumentation overhead and is not a runtime number.
+
 ## 3. Proofs
 
 | job | verdict | claim |
@@ -68,6 +99,9 @@ and this package.
 | self-host L1 (C0 compiles one-liner / if-else / loop; listing == host; program runs) | runtime package, windowed sound verifier (`levels.py l1 --machine fp32`, `LLMVM_RUNTIME=mixed`; lane class recorded `MixedFullISAVM`) | **3/3 PROVEN (TEST)**: one-liner 17,744 / if-else 65,216 / loop 74,602 accepted steps; code and data == host; exits 42 / 10 / 45 (`analysis/selfhost_levels/results/fp32_l1_mixed.json`) |
 | Doom title boot→HALT | runtime package, fixed sound verifier (`runtime_doom.py boot`) | **PROVEN (TEST)** `rmixed-doom-boot-halt`: 97,552,051 steps, HALT verified, stdout `f2a03561`, title line `2e883404` == recorded; 4,019 s by the script (4,027 s queue wall), 3 workers |
 | Doom E1M1 12 frames | runtime package, fixed sound verifier (`runtime_doom.py e1m1`) | **PROVEN (TEST)** `rmixed-e1m1-12frames` (2026-12-18 04:01): 12/12 frames verified, frame sha256s == committed, all steps accepted; equal to the recorded fp64 result; 12,061 s, 3 workers |
+| *(wave 8)* self-host L2 / L3a / L3b / L4 | runtime package, chained-segment sound verifier (`SELFHOST_LEVELS.md` §13) | **PASS (TEST)**: L2 22,455,206 steps, C1 == compiler32 == C0 (`w8rt-mixed-selfhost-l2-r2`, 10,721 s); L3a 3/3 (`-l3a`); L3b C2 == C1 == compiler32, 22,455,206 steps (`-l3b`, 10,560 s); L4 3/3, exits 42 / 10 / 45 (`-l4`) |
+| *(wave 8)* faithful E1M1 image `b0737433`, scripted input | runtime package, its own sound verifier (`analysis/runtime_w8/faithful_doom.py`, `DOOM_PORT_FIDELITY.md` §5.5) | **PASS (TEST)** `w8rt-faithful-e1m1-mixed`: 602,521,600 steps all accepted, **frames 0–25 26/26 == native**, 14,164 s, 42,539 steps/s, 343–367 s per frame (0.00283 frames/s, *derived*) |
+| *(wave 8)* L5b, runtime package as the outer machine | the package, its own sound lanes from boot, runs the `mixpu` L5b program (SELFSIM_L5B §6/§7) | **PASS (TEST)** `w8rt-l5b-mixedR-imm2`: 107,300,813 outer steps all accepted, HALT verified, inner tokens 71/71 == the real network's stream, 2,499 s; addsi 246/246 (293,423,233 steps, 6,618 s, `-addsi`); cnt5 771/771 (732,816,781 steps, 16,637 s, `-cnt5`) |
 | port battery (Rust / CUDA ports of the step) | **PORT** | 0 / 200,000 mismatches, bit-identical Rust == CUDA |
 | E1M1 12 frames | **PORT verifier** (doom_realtime, not the network, not the package) | 12/12 == committed |
 | GPU port-verifier kernel, E1M1 | **PORT** | 822M accepted steps/s in-kernel (fp64 port 182M, fp32 port 892M) |
@@ -294,9 +328,10 @@ Finding: none. No fp32 cell is inexact, so no plan change and no new fingerprint
 stand as they are.
 
 Scope. These proofs are about the step row (S), every row's keys (K) and every emitting row's gates (G).
-They say nothing about an fp32 cell's output on a row where nothing reads it. The plan casts any residual lane
-to float32 there; a lane above 3.4·10^38 would give inf/NaN. No such lane exists in these builds: they
-hold positions < 2^22 and bytes and words < 2^33. That is an argument, not a proof.
+They say nothing about an fp32 cell's output on a row where nothing reads it. The plan casts the whole residual
+vector to float32 for every fp32 pack; a lane above 3.4·10^38 would give inf/NaN. This premise (H) was
+an argument, not a proof, when this section was written. **It is now proven** for every mixed build named here:
+see §5.10.
 
 ### 5.7 Self-host, E1M1 and self-emulation under the plan (2026-12-18, wave 8)
 
@@ -316,6 +351,119 @@ fingerprint changed.
 
 The soft-float library needed nothing new. The plan uses binary64↔binary32 conversion, binary32
 add/mul/div/compare and the named exp32, and all of these were already gated (`SELFSIM_L5B.md` §1.2).
+
+### 5.8 MoE variant `d9005919`, under the dtype plan (wave 8, 2026-12-19)
+
+*[draft — AI-written, pending review]* Branch `wave8-mixed-obq-moe` (off `minflop-canonical` b592f825b). Construction:
+`FRAMES_E1M1_MOE.md` §4.5 (moe_spec of `1b63ba67`, depth 44 kept by the opt-in fallback; 16 MoE layers, 720 router
+weights). Every gate below ran the **routed** evaluation under the plan (fp32 cells in float32, router on the
+float64 residual). Queue records `w8mx-moe-*`; result files `analysis/w8_mixed_obq/moe/`. Queue cwd: frozen worktree
+`/home/alexlitz/c4_wt/w8-mixed-obq-q2` (commit 9502b52da).
+
+| item | result |
+|---|---|
+| corpus 1,096, EvictBatchRunner routed, drafts honest + flip97 | **1,096/1,096** (`w8mx-moe-c1096-{0..3}of4`, 274 each; 2,819,436 tokens) |
+| battery / negative-divisor battery | **1,334/1,334** (235,344 tokens, `w8mx-moe-battery`); **308/308** (54,208 tokens, `w8mx-moe-negdiv`) |
+| corpus88 from row 2^31 + 5 (unbounded positions + eviction) | **88/88** (130,218 tokens, `w8mx-moe-c88-row2147483653`) |
+| EvictBatchRunner (routed) == core.Runner (routed), bit-identical residuals, drafts honest / flip97 / empty | **88/88** (`w8mx-moe-batchu-c88-{0..3}of4`) |
+| tool-mode I/O sets asm + tool + argv, per-token routed evaluator with eviction | **6/6** (293,551 tokens, stdout == reference and gcc; `w8mx-moe-iosets-tool`) |
+| `check_moe --kind mixed-plan` (EXH, the real weights) | **PROVEN** `w8mx-moe-check-plan`, conditional, see below; **unconditional** re-run with (H) discharged: `w8mx-moe-check-plan-h` (§5.10) |
+| `check_moe --kind mixed` (the all-fp64 evaluation of the same build) | **PROVEN** `w8mx-moe-check-allfp64`: S, G (720 cases), R (25,285 (op, cell) pairs dead), F (lane bound 9.8·10^40) |
+| step core on the MoE build (`check_alu --kind mixed --doom --moe`), the r4 split | under the plan: `w8mx-moe-stepcore-plan-nodiv` **PROVEN** (39 opcodes, negative controls refuted, 1,379 s) + `w8mx-moe-stepcore-plan-div-{ffft,tf,tt}` **PROVEN**; all fp64: `w8mx-moe-stepcore-allfp64-nomod` **PROVEN** (39 opcodes, negative controls refuted, 1,904 s) + `w8mx-moe-stepcore-allfp64-mod-{ffft,tf,tt}` **PROVEN** (no goal near the 7,200 s wall: the longest DIV/MOD part took 1,051 s) |
+
+"Routed equal to dense": the dense (all-cells) plan evaluation of `1b63ba67` passes the same corpus, battery, negdiv
+and I/O sets (§5.5); the routed MoE evaluation gives the same tokens (every token == the reference in both). The MoE
+build has the same cells in the same sublayers as `1b63ba67` (0 cells re-placed), so its all-cells evaluation is the
+base network; the step-core proofs above were nevertheless run on the MoE spec itself.
+
+**What `w8mx-moe-check-plan` proves, and its premise.** S (same cells, embedding, unembedding, depth), G (router
+top-1 = family(op) exactly, margin ≥ ½, for 44 opcodes + none × 16 layers) and R (every step cell skipped by routing
+is dead at its opcode, 25,285 (op, cell) pairs) as for fp64/fp32. New for the plan:
+* **P1**: 1,797 (op, fp32 cell) pairs are skipped cells whose deadness rests on "output exactly 0 at this opcode".
+  Each one is exactly 0 in float32 too: its OPC weights and bias are float32 numbers, and the float32 affine read at
+  the one-hot e_o is 0 (≤ 0 for relu). Checked.
+* **P2, finiteness under the plan**: the interval analysis was made plan-aware. fp32 cells use the float32
+  epsilon, the exact-integer range 2^24 and the round range 2^22 with C = 1.5·2^23; every lane they read is cast to
+  float32; the fp32 pack's output sum is inflated at float32. It bounds every fp32 read **except 4 reads of 2 lanes
+  downstream of the DIV/MOD islands** (`AXN_lo`, `MOD_lo`, interval 4.9·10^40; their true values are 16-bit halves,
+  but plain intervals cannot relate the remainder to the quotient).
+* So the claim is **conditional on (H)**: every residual lane stays below float32 max / 4. (H) is the plan
+  evaluation's own standing premise (§5.6). It was not proven in this record. The all-fp64 evaluation's check
+  (`-allfp64`) needs no such premise.
+* **Update (§5.10):** (H) is now proven for `d9005919` and for the dense builds. `check_moe --kind mixed-plan
+  --premise-h` proves the two island lemmas in the same run and needs no premise: `w8mx-moe-check-plan-h`.
+
+## 5.9 Checklist items 7–9 on mixed F (wave 8, 2026-12-19)
+
+*[draft — AI-written, pending review]* Same branch. The fp32/fp64 tooling, kind `mixed-plan`. Details:
+`CHECKLIST_ONNX_BUNDLER_QUINE.md` §10. Summary:
+* **C4-C ONNX runtime** (`c4onnx.c` now holds binary32 and binary64 tensors in one graph, with Cast between them):
+  native gcc `-m32`, corpus 1,096 **1,096/1,096** (2,819,436 tokens == reference; `w8mx-c4onnx-native-*`, 7 records). On the reference c4 VM (the runtime's compiler32 bytecode on the package's Python c4 VM): program 100000, 176/176 tokens == reference, stdout == native (`w8mx-c4onnx-refvm-100000` PROVEN, 7,306 s); a 2,217-node hash comparison of the first graph run matched first.
+* **Bundlers** (Python and C4 C): whole test_suite_1000 **1,096/1,096** (`w8mx-bundlers-all-{0..7}of8`: listing == compiler32, C4-C bundler == Python bundler byte for byte, bundle tokens (2,819,436) and exit == reference); the C4-C bundler on the reference c4 VM == the Python bundler for program 100000.
+* **Quine** (`quine.c` 968,180 B, `d9e8e1ab…`, holding the mixed neural-I/O unbounded signed build `e9fdcdd8`):
+  native and reference-VM output == source; printed by the frame network on GPU under the plan: **864,540,426
+  tokens == reference, output == source**, 1,696 s.
+* **Premise (H)** for these plan evaluations is proven for the builds above (§5.10). That includes the quine's network
+  `e9fdcdd8` (`ph-mixed-neural-unb-signed-e9fdcdd8`) and the Doom variant `1b63ba67` (`ph-mixed-doom-1b63ba67`).
+  These runs are still measured runs. (H) only removes the inf/NaN caveat on the evaluation they used.
+
+## 5.10 Premise (H) proven (2026-12-19)
+
+*[draft — AI-written, pending review]* Branch `proof/mixed-premise-h` (off `minflop-canonical` b2b5708f3). No weight,
+plan or fingerprint changed. Checker `proofs/check_premise_h.py` (new). `proofs/check_moe.py` gains opt-in `skip=` /
+`lemmas=` arguments for `check_finite` and a `--premise-h` flag. Its default runs are unchanged.
+
+**The premise.** The plan evaluator (`core.Runner`, `_units_vec(L32, x.astype(np.float32))`) casts the **whole**
+float64 residual to float32 for every fp32 pack, including lanes that no fp32 cell reads (they meet a 0 weight, and
+0·inf = NaN). So (H) has to hold for every residual lane, on every row, after every sublayer.
+
+**Why the intervals failed, and the fix.** Plain intervals lose the link between the remainder and the quotient in the
+corrector: C1 = Q0·B, then RV = A − C1 (± B). That gives RV ≈ 10^39, then MOD_lo ≈ 4.9·10^40 and AXN_lo ≈ 4.9·10^40.
+The checker proves two lemmas on each build's own cells:
+
+* **L_RV / L_QV**: on every row, the plan-float value of the corrected remainder RV (quotient QV) is an integer in
+  [0, 2^32]. When b ≠ 0 it equals |a| mod |b| (floor(|a|/|b|)), for every 32-bit operand pair.
+
+Each lemma rests on five checks:
+
+* (a) **Structure, checked mechanically.** The lane's backward slice and Q0's slice contain no head. They read only
+  the 8 gathered operand bytes GSTK_b0..3 / GAX_b0..3: no opcode, position or flag lane. So the lane is the same
+  function of 8 bytes on every row, step row or not. Those bytes are head outputs, written before the island reads
+  them, and the analysis bounds them to integers in [0, 255] on every row. The lane's writers all come before its
+  first reader. Every slice cell is a step cell with the shared skip key or the writers' key. So under the fast
+  evaluator (step cells skipped on non-step rows) and the routed MoE evaluator (DIVMOD expert skipped) the lane is
+  either the dense value or exactly 0.
+* (b) `check_recip --kind mixed` on that build.
+* (c) Float exactness under the plan: `check_alu.check_op_exactness` at MOD (resp. DIV), with the lane added to the
+  targets.
+* (d) Z3 per operand-sign case: the bit-31 lemmas, then the two goals.
+* (e) `check_finite` run plan-aware **and skip-aware**, with the two lemmas. Every skippable cell's contribution is
+  hulled with 0. A relational group is used only if its members are skipped together. One run therefore covers the
+  dense, fast and routed evaluations.
+
+Negative controls (`--negative`, all bite): (N1) a perturbed remainder cell (`div_r` reads C1P at −½) makes
+the Z3 lemma **refuted**; (N2) L_RV weakened to [0, 2^128] and (N3) no lemmas both fail the bound.
+
+| record | build | verdict | every lane ≤ | MOD_lo reads ≤ | AXN_lo reads ≤ |
+|---|---|---|---|---|---|
+| `ph-mixed-doom-1b63ba67` | Doom `1b63ba67` | **PROVEN** | 6.34·10^29 | 65,535 | 2.25·10^15 |
+| `ph-mixed-moe-d9005919` | MoE `d9005919` | **PROVEN** | 6.34·10^29 | 65,535 | 2.25·10^15 |
+| `ph-mixed-neural-unb-08271248` | neural I/O unbounded `08271248` | **PROVEN** | 7.92·10^28 | 65,535 | 2.25·10^15 |
+| `ph-mixed-neural-unb-signed-e9fdcdd8` | neural I/O unbounded signed `e9fdcdd8` (quine) | **PROVEN** | 6.34·10^29 | 65,535 | 2.25·10^15 |
+| `ph-mixed-iw-neural-610c8e98` | in_wrap neural `610c8e98` | **PROVEN** | 7.92·10^28 | 65,535 | 2.25·10^15 |
+| `ph-mixed-iw-tool-9583209d` | in_wrap tool `9583209d` | **PROVEN** | 7.92·10^28 | 65,535 | 2.25·10^15 |
+| `w8mx-moe-check-plan-h` | MoE `d9005919`: S, G, R, P1, P2 with (H) discharged in the same run | **PROVEN** | 6.34·10^29 | 65,535 | 2.25·10^15 |
+
+The limit is float32 max / 4 = 8.51·10^37; every fp32 read is ≤ 4.5·10^15. The true values of AXN_lo are 16-bit
+halves. The 2.25·10^15 is interval looseness from the MUL_lo lane, still 22 orders of magnitude below the limit. The
+largest lane (6.34·10^29, `UNDER`, an fp64-island intermediate) is likewise a loose interval, not a reachable value.
+
+**What is now proven.** (H) holds on these builds, so their plan proofs no longer rest on it: the r4 step-core
+proofs, the §5.6 outside-cell proofs, and the MoE `-check-plan` (re-run unconditionally as `w8mx-moe-check-plan-h`).
+**What it still rests on.** `check_finite`'s existing head premise: every head selects one cached row or none. That
+is the heads records (`fdoom-*-heads`, `mpfio-*`), as before. The skip-aware mode covers `core.Runner`'s dense,
+fast and routed semantics. Other evaluators (`GpuFrameRunner2`, the C4-C runtime) are covered to the extent that they
+compute those same semantics.
 
 ## 6. FEATURE_MATRIX text (applied 2026-12-18 on branch `mixed-precision-evaluator`)
 

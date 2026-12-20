@@ -5,7 +5,8 @@
  * SparseTensorProto) and executes its graph with the operators the frame-network step graph
  * uses: Add Sub Mul Div Max Min Mod Neg Exp Sigmoid Relu MatMul Transpose Gather Concat
  * Unsqueeze Cast Where GreaterOrEqual ReduceMax ReduceSum ArgMax Identity.
- * Floats are IEEE binary32, computed in software with integers only (C4 has no float type):
+ * Floats are IEEE binary32 or binary64 (per tensor; a graph may mix both, with Cast between them),
+ * computed in software with integers only (C4 has no float type):
  * add / sub / mul / div are correctly rounded (round to nearest even, subnormals handled);
  * exp is a fixed-point evaluation (about 1 ulp); sigmoid = 1 / (1 + exp(-x)).
  * Tensors have rank <= 2.  int64 values are held in 32 bits (saturated when they do not fit).
@@ -36,13 +37,19 @@
 #include <fcntl.h>
 
 /* Float arithmetic: the shared soft-float library c4_min/selfsim_l5b/softfloat.c + exp64.c, concatenated
- * in front of this file by build.py.  A graph's float tensors are all binary32 (FD = 0, one word per
- * element) or all binary64 (FD = 1, two words per element: low word, high word).  The fe_* layer
- * below operates on element pointers; W = 1 + FD words per float element.
+ * in front of this file by build.py.  A float tensor is binary32 (one word per element) or binary64
+ * (two words per element: low word, high word).  The fe_* layer below operates on element pointers in
+ * the CURRENT width: FD = 0 (binary32) or 1 (binary64), W = 1 + FD words per element.  A graph may hold
+ * both widths (the llmvm-mixed plan graph: FLOAT fp32 cells, DOUBLE everything else): run_graph sets
+ * the width per node from the node's float inputs (setfd), Cast converts between the widths
+ * (f64_to_f32 round to nearest even, f32_to_f64 exact), and after the run the graph width GFD
+ * (binary64 if any tensor is DOUBLE; the KV cache's width) is restored for the driver.
  * binary32: f32_add / f32_sub / f32_mul / f32_div / f32_from_int, exp32 = (float) exp64((double) x).
  * binary64: f64_add / f64_sub / f64_mul / f64_div / f64_from_int / f64_lt, exp64 (fdlibm e_exp).
  * sigmoid(x) = 1 / (1 + exp(-x)) in the graph's precision. */
 int F_SIGN; int F_INF; int F_NINF; int F_ONE; int *EXP_T; int FD; int W; int *FT; int *FONE;
+int GFD; int *FONE32; int *FONE64;
+int setfd(int d) { FD = d; W = 1 + d; if (d) FONE = FONE64; else FONE = FONE32; return 0; }
 
 int f_key(int a) { if (a < 0) return -(a & ~F_SIGN); return a; }   /* binary32 total order, -0 == +0 */
 
@@ -596,6 +603,7 @@ int parse_model(int start, int end) {
 }
 
 /* ------------------------------------------------------------------ kernels --------- */
+int cpy(int *d, int *s, int n) { int i; i = 0; while (i < n) { d[i] = s[i]; i = i + 1; } return 0; }
 int ew(int t) { if (t_dtype[t] == TD) return 2; return 1; }      /* words per element */
 int isfl(int t) { return t_dtype[t] == TF || t_dtype[t] == TD; }
 
@@ -661,11 +669,13 @@ int run_unary(int k, int a, int o) {
   if (op == OP_ID) { t_data[o] = (int)A; return 0; }
   if (op == OP_CAST) {
     if (n_to[k] != TF && n_to[k] != TD) { printf("Cast to %d unsupported\n", n_to[k]); exit(8); }
-    if ((n_to[k] == TD) != FD) { printf("Cast to the other float width unsupported\n"); exit(8); }
-    t_dtype[o] = n_to[k];
-    O = ar_alloc(n * W + 1); t_data[o] = (int)O;
+    t_dtype[o] = n_to[k]; w = ew(o);
+    O = ar_alloc(n * w + 1); t_data[o] = (int)O;
     i = 0;
-    while (i < n) { if (isfl(a)) fe_copy(O + i * W, A + i * W); else fe_from_int(O + i * W, A[i]); i = i + 1; }
+    if (!isfl(a)) { setfd(w - 1); while (i < n) { fe_from_int(O + i * w, A[i]); i = i + 1; } return 0; }
+    if (ew(a) == w) { while (i < n) { cpy(O + i * w, A + i * w, w); i = i + 1; } return 0; }
+    if (w == 1) { while (i < n) { O[i] = f64_to_f32(A + 2 * i); i = i + 1; } return 0; }
+    while (i < n) { f32_to_f64(O + 2 * i, A[i]); i = i + 1; }
     return 0;
   }
   w = ew(a);
@@ -723,8 +733,6 @@ int run_matmul(int a, int b, int o) {
     i = i + 1;
   }
 }
-
-int cpy(int *d, int *s, int n) { int i; i = 0; while (i < n) { d[i] = s[i]; i = i + 1; } return 0; }
 
 int run_transpose(int a, int o) {
   int i; int j; int r; int c; int *A; int *O; int w;
@@ -887,12 +895,19 @@ int densify(int t) {              /* a sparse constant read by an op without a s
 }
 
 int run_graph() {
-  int k; int op; int a; int b; int o; int q;
+  int k; int op; int a; int b; int o; int q; int fd;
   k = 0;
   while (k < NN) {
     op = n_op[k]; o = n_out[k];
     a = NODE_IN_POOL[n_in[k]];
     if (n_nin[k] > 1) b = NODE_IN_POOL[n_in[k] + 1]; else b = -1;
+    q = 0; fd = -1;
+    while (q < n_nin[k]) {
+      if (fd < 0 && isfl(NODE_IN_POOL[n_in[k] + q])) fd = t_dtype[NODE_IN_POOL[n_in[k] + q]] == TD;
+      q = q + 1;
+    }
+    if (fd < 0) fd = GFD;
+    setfd(fd);
     q = 0;
     while (q < n_nin[k]) {
       if (!(op == OP_MATMUL && q == 1) && !(op == OP_GATHER && q == 0)) densify(NODE_IN_POOL[n_in[k] + q]);
@@ -911,6 +926,7 @@ int run_graph() {
     else run_binary(k, a, b, o);
     k = k + 1;
   }
+  setfd(GFD);
 }
 
 /* ------------------------------------------------------------------ driver ---------- */
@@ -1056,7 +1072,9 @@ int emit(int t) { PR[NPR] = t; NPR = NPR + 1; }
 
 int init_consts() {
   F_SIGN = 1 << 31; F_INF = 255 << 23; F_NINF = F_INF | F_SIGN; F_ONE = 127 << 23;
-  EXP_T = malloc(4 * 32); FT = malloc(4 * 16); FONE = malloc(8); FD = 0; W = 1;
+  EXP_T = malloc(4 * 32); FT = malloc(4 * 16); FONE32 = malloc(8); FONE64 = malloc(8); FD = 0; W = 1; GFD = 0;
+  FONE32[0] = F_ONE; FONE32[1] = 0; FONE64[0] = 0; FONE64[1] = 1072693248;     /* 0x3FF00000 */
+  FONE = FONE32;
   TF = 1; TI = 7; TB = 9; TD = 11;
   OP_ADD = 1; OP_SUB = 2; OP_MUL = 3; OP_DIV = 4; OP_MAX = 5; OP_MIN = 6; OP_MOD = 7; OP_NEG = 8;
   OP_EXP = 9; OP_SIG = 10; OP_RELU = 11; OP_MATMUL = 12; OP_TRANS = 13; OP_GATHER = 14; OP_CONCAT = 15;
@@ -1207,10 +1225,9 @@ int run_payload(int max_override) {
   n_axis = malloc(4 * MAXN); n_keep = malloc(4 * MAXN); n_to = malloc(4 * MAXN); n_axes = malloc(4 * MAXN);
   NODE_IN_POOL = malloc(4 * MAXN * 4); NIP = 0; NT = 0; NN = 0;
   parse_model(20, 20 + olen);
-  FD = 0; i = 0;
-  while (i < NT) { if (t_dtype[i] == TD) FD = 1; i = i + 1; }
-  W = 1 + FD;
-  if (FD) { FONE[0] = 0; FONE[1] = 1072693248; } else FONE[0] = F_ONE;     /* 0x3FF00000 */
+  GFD = 0; i = 0;
+  while (i < NT) { if (t_dtype[i] == TD) GFD = 1; i = i + 1; }
+  setfd(GFD);
   if (flags & 16) printf("PARSED tensors=%d nodes=%d\n", NT, NN);
   setup_io();
   AR_CAP = 1 << 26; AR = malloc(4 * AR_CAP); AR_TOP = 0;

@@ -78,7 +78,7 @@ frame network. 0.5B column: `SELFHOST_05B_LEVELS.md` (branch `feat/selfhost-05b-
 | **L4** no host compiler after the seed | **PASS** [^l4r] | **PASS** 3/3 [^l4r32] | **PASS** 3/3 (C2 compiles one-liner / if-else / loop, exits 42 / 10 / 45) [^hf] | **PASS** 3/3, exits 42 / 10 / 45 [^hf] |
 | **L5a** mechanism-form self-simulation, depth 1 | **PASS** 10 programs [^l5a] | **PASS** 8 programs [^l5a] | — not built [^l5a] | — not built |
 | **L5a** depth 2 | — not run [^l5a] | — | — | — |
-| **L5b** literal float forward | — | — | **PASS** fp64 on fp64, targets imm2 + addsi [^l5b] | **PASS** fp32 (unbounded build) on itself, imm2 + addsi [^l5b] |
+| **L5b** literal float forward | **PASS** (wave 8): imm2, addsi, cnt5. The fp64 package, every step verified by its own lanes, runs the L5b program over llmvm-fp64's **frame-form** weights; inner tokens == the real stream. A literal forward of the R step itself is not built (`SELFSIM_L5B.md` §7) | **PASS** (wave 8): imm2; addsi; cnt5 not run (*derived* 8.6 h) (`SELFSIM_L5B.md` §7) | **PASS** fp64 on fp64, targets imm2 + addsi [^l5b] | **PASS** fp32 (unbounded build) on itself, imm2 + addsi [^l5b] |
 
 [^l1r]: `levels.py l1` (`results/fp64_l1_local.json`, `fp32_l1_local.json`): C0 (the shipped
     `system_prompt.json`) on the shipped package datapath, every step verified by
@@ -422,7 +422,7 @@ Only the evaluator differs: `gpu_frames2.GpuFrameRunner2` (DOOM_REAL_VERIFY.md �
 | run | build | result | rate |
 |---|---|---|---|
 | L1 gate, one-liner | fp64 bounded `74cb0371` | **PROVEN**: 810,951 tokens, stream `7bbfbb46…` == the CPU result (`frames_fp64_oneliner_idcheck.json`), listing == compiler32, phase 2 exit 42 (`results/frames_fp64_oneliner_gpu_gate.json`) | 0.6 s GPU for the decode |
-| **L2, compiler compiles itself** | fp64 bounded `74cb0371` | **PROVEN**: **1,049,360,306 tokens / 29,981,723 steps, every token == reference**, HALT; listing from the network's stdout == compiler32 (6,379 words, 456 data bytes, listing sha `429054a9…` == the R-form C1); stream `9d324271cd4c4f28…` (compare with the detached CPU run `~/c4_runs/selfhost_rerun/frames_fp64_l2` when it finishes); cache ≤ 146,305 rows, peak GPU 6.09 GiB (`results/frames_fp64_self_gpu.json`) | **3,341 s wall, 314K tok/s**; GPU 711 s (1.48M tok/s), Python reference draft 2,543 s, host 84 s |
+| **L2, compiler compiles itself** | fp64 bounded `74cb0371` | **PROVEN**: **1,049,360,306 tokens / 29,981,723 steps, every token == reference**, HALT; listing from the network's stdout == compiler32 (6,379 words, 456 data bytes, listing sha `429054a9…` == the R-form C1); stream `9d324271cd4c4f28…` (the detached CPU re-run `~/c4_runs/selfhost_rerun/frames_fp64_l2` was stopped by owner decision, 2026-12-19; not a result); cache ≤ 146,305 rows, peak GPU 6.09 GiB (`results/frames_fp64_self_gpu.json`) | **3,341 s wall, 314K tok/s**; GPU 711 s (1.48M tok/s), Python reference draft 2,543 s, host 84 s |
 | L1 gate, one-liner | fp32 unbounded | **PROVEN**: 810,951 tokens, same stream hash, listing == compiler32, exit 42 (`results/frames_fp32_oneliner_gpu_unb_gate.json`) | 167 s wall (first-call kernel build included) |
 | **L2** | fp32 unbounded `b0b4387d` | **PROVEN**: **1,049,360,306 tokens / 29,981,723 steps, every token == reference**, HALT; listing == compiler32 (sha `429054a9…`); stream `9d324271cd4c4f28…` (same as fp64, as expected for two exact runs); cache ≤ 124,987 rows, peak GPU 5.59 GiB (`results/frames_fp32_self_gpu_unb.json`). Positions reach 1.05·10^9, past 2^24: the unbounded build's positional lane is row mod 2^22, and no host rebasing is used | **3,481 s wall, 301K tok/s**; GPU 803 s, reference 2,614 s |
 
@@ -601,6 +601,24 @@ exact runs of the same reference stream. The wall time is ~35% below fp64/fp32 (
 from the Python reference draft on a less loaded CPU (ref 1,378 s vs 1,455 s on fp64) and from a less contended
 GPU (GPU 297 s vs 902 s). It is not a property of the build. Results:
 `results/frames_mixed-plan_*_gpu_hf_{l2,l3a,l3b,l4}.json` (+ `.log`); chain output `results/mixed-plan_chain.out`.
+
+## 13. mixed R (llmvm-mixed runtime package): L2 → L4 (wave 8, 2026-12-18/19)
+
+*[draft — AI-written, pending review]* Branch `wave8-runtime-mixed-selfhost-l5b-doom`. The procedure is the
+fp32 R one (§2 [^l2r], [^l3b32], [^l4r32]), with `LLMVM_RUNTIME=mixed`: the lanes are the mixed package's
+`MixedFullISAVM`, and every result file records `runtime: mixed`, `lane_vm_class: MixedFullISAVM`. Host roles
+are those of §1.1. No package file was changed.
+
+| level | command (queue record, TEST) | result |
+|---|---|---|
+| L1 | earlier (`results/fp32_l1_mixed.json`) | 3/3 |
+| **L2** | `parallel.py --machine fp32 --P 8 --workers 1 --B 128 --B-last 64 --K 512 --last-frac 0.3 --tag mixed` (`w8rt-mixed-selfhost-l2-r2`) | **PASS**: 22,455,206 steps verified under the sound rule, 8 chained segments, chain checks true. C1 = 6,379 code words + 456 data bytes == compiler32 == C0 (sha `429054a9…`). 10,721 s, 2,094 steps/s, 1 worker × 2 threads (`results/fp32_l2par_mixed.json`). The first attempt (`w8rt-mixed-selfhost-l2`, 2 workers, B = 256) was KILLED_MEMORY at the queue's 6 GB job limit after 156 s; it is not a result |
+| **L3a** | `levels.py l3 --machine fp32 --c1 results/fp32_l2par_mixed.json --key c1 --tag mixed` (`w8rt-mixed-selfhost-l3a`) | **PASS 3/3**: C1, parsed from the machine's own L2 stdout, compiles one-liner / if-else / loop (17,744 / 65,216 / 74,602 verified steps). Code and data == compiler32; the programs run verified and exit 42 / 10 / 45 (`results/fp32_l3a_mixed.json`) |
+| **L3b** | `parallel.py … --compiler results/fp32_l2par_mixed.json --key c1 --tag mixed` (`w8rt-mixed-selfhost-l3b`) | **PASS**: C1 compiles its own source, 22,455,206 steps verified, chain true. **C2 == C1 == compiler32** (code and data). 10,560 s, 2,126 steps/s (`results/fp32_l3bpar_c1_mixed.json`) |
+| **L4** | `levels.py l3 --machine fp32 --c1 results/fp32_l3bpar_c1_mixed.json --key c2 --tag mixed` (`w8rt-mixed-selfhost-l4`) | **PASS 3/3**: C2, parsed from the machine's own L3b stdout, compiles one-liner / if-else / loop (17,744 / 65,216 / 74,602 verified steps). Listings == compiler32 (independent check only); exits 42 / 10 / 45 (`results/fp32_l3a_c2_mixed.json`) |
+
+So the chain seed C0 → (L2) C1 → (L3b) C2 → C2 compiles programs runs entirely on the mixed runtime. The host
+compiler is used only as the independent check.
 
 ## 10. Files and commits
 

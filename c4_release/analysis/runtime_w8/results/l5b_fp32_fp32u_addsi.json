@@ -1,0 +1,65 @@
+{
+ "what": "L5b, outer = runtime package under its sound verifier; inner = the L5b c4 program (named sequential forward over the frame-form weights)",
+ "outer": "fp32",
+ "machine": "fp32",
+ "lane_vm_class": "Fp32LimbFullISAVM",
+ "package": {
+  "root": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-abb1fecb8c45e08f0/hf_release/c4-vm-minflop-fp32",
+  "runtime": "fp32",
+  "lane_vm_class": "Fp32LimbFullISAVM",
+  "commit": "01f7b5616ffc84045cc22f81049936d7fa6476d4",
+  "source_sha256_16": {
+   "fp32_limb.py": "cff4d9c3f77cfd8b",
+   "vm_fullisa.py": "3c461d98a6047bb9",
+   "isa.py": "0e2f94554919d524",
+   "abi.py": "7a2f3b73d1ee298f"
+  }
+ },
+ "inner_kind": "fp32u",
+ "target": "addsi",
+ "program_instructions": 62106,
+ "program_sha256": "6f986f03cff9f52341cde833b69b2ee3efc6a10ea4c24bd89262b0d470d9e2f6",
+ "source_sha256": "709c938a56b71c9bcb1d728f95fb044dd7f97ece248ef11a99335ea08d7dc644",
+ "B": 256,
+ "K": 200,
+ "workers": 3,
+ "rounds": 6007,
+ "steps_drafted": 307544227,
+ "accepted_steps": 307544227,
+ "all_accepted": true,
+ "first_failure": null,
+ "draft_halted": true,
+ "halt_verified": true,
+ "exit_count": 246,
+ "inner_expected": 246,
+ "inner_emitted": 246,
+ "inner_equal": true,
+ "inner_first_diff": null,
+ "wall_s": 11763.517858448962,
+ "verify_loop_wall_s": 11760.631344079971,
+ "accepted_steps_per_s": 26150.31608441758,
+ "draft_s": 570.4947780649527,
+ "verify_cpu_s": [
+  11698.432225561643,
+  11672.430411750101,
+  11712.859500968189
+ ],
+ "worker_peak_rss_mib": [
+  408.51953125,
+  408.14453125,
+  408.12890625
+ ],
+ "max_steps": 1000000000000,
+ "host": {
+  "loadavg": [
+   11.783203125,
+   12.53125,
+   13.236328125
+  ],
+  "time": "2026-12-19T02:50:47",
+  "nvidia_smi": [
+   "0, 58 MiB, 0 %",
+   "1, 15113 MiB, 70 %"
+  ]
+ }
+}

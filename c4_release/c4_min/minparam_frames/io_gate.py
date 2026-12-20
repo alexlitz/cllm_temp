@@ -54,7 +54,6 @@ def get_io_net(kind, mode, unbounded=False, doom=False, in_wrap=False):
             # in_wrap: opt-in INIDX mod 2^22 for the non-Doom unbounded builds (HORIZONS.md §2.3)
             spec = M.build(io=mode, unbounded=unbounded, in_wrap=True if in_wrap else None)
         if kind == "mixed-plan":    # fp32-designated cells evaluated in float32 (LLMVM_MIXED.md §5.5)
-            assert doom != "moe"
             _NETS[key] = (spec, M.compile_plan(spec))
         else:
             _NETS[key] = (spec, spec.compile())

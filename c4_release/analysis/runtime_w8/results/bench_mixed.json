@@ -1,0 +1,44 @@
+{
+ "env": {
+  "cpu": "x86_64",
+  "torch": "2.10.0+cu128",
+  "threads": 1,
+  "pkg": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-abb1fecb8c45e08f0/hf_release/c4-vm-minflop-mixed",
+  "module": "c4vm_minflop_mixed",
+  "date": "2026-12-18 17:56"
+ },
+ "rows": [
+  {
+   "program": "arith",
+   "steps": 25,
+   "wall_s": 0.35,
+   "steps_per_s": 71.4,
+   "matches_reference": true,
+   "stdout": "56088 14285 4\n"
+  },
+  {
+   "program": "loop_sum_1000",
+   "steps": 24029,
+   "wall_s": 341.397,
+   "steps_per_s": 70.4,
+   "matches_reference": true,
+   "stdout": "500500\n"
+  },
+  {
+   "program": "fib_15",
+   "steps": 35523,
+   "wall_s": 515.557,
+   "steps_per_s": 68.9,
+   "matches_reference": true,
+   "stdout": "610\n"
+  },
+  {
+   "program": "sort_20",
+   "steps": 14641,
+   "wall_s": 212.108,
+   "steps_per_s": 69.0,
+   "matches_reference": true,
+   "stdout": "4 98\n"
+  }
+ ]
+}

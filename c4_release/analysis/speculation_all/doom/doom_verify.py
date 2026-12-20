@@ -640,7 +640,15 @@ def package_info(machine):
     """Which package the lanes ran: path, git commit of its checkout, sha256 of its
     datapath source files."""
     if machine != "fp32":
-        return None
+        try:                                                # fp64: record which package dir ran
+            import c4vm_minflop as _P
+            root = os.path.dirname(os.path.dirname(os.path.abspath(_P.__file__)))
+            src = {f: hashlib.sha256(open(os.path.join(root, "c4vm_minflop", f), "rb").read()).hexdigest()[:16]
+                   for f in ("vm_fullisa.py", "isa.py", "abi.py", "vm_runtime.py")
+                   if os.path.exists(os.path.join(root, "c4vm_minflop", f))}
+            return dict(root=root, runtime="fp64", source_sha256_16=src)
+        except Exception as e:                              # pragma: no cover
+            return dict(error=str(e)[:200])
     import run_machine_fp32 as RF
     root = str(RF.PACKAGE_ROOT)
     try:

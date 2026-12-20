@@ -1,0 +1,26 @@
+{
+ "fingerprint": "e9fdcdd8c64410d1",
+ "reference_tokens": 670671,
+ "prefixes": [
+  {
+   "emitted": 2000,
+   "seconds": 7.2,
+   "tokens_equal_reference_prefix": true,
+   "end": {
+    "prompt": "2712",
+    "emitted": "2000",
+    "halted": "0"
+   }
+  },
+  {
+   "emitted": 10000,
+   "seconds": 27.0,
+   "tokens_equal_reference_prefix": true,
+   "end": {
+    "prompt": "2712",
+    "emitted": "10000",
+    "halted": "0"
+   }
+  }
+ ]
+}
