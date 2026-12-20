@@ -326,6 +326,13 @@ Rule: the queue record wins over prose; a newer result file wins over an older t
     segment workers (`e1m1_faithful gpu-serve`, `fast_segments --serve`), all opt-in; gates `w8ns5-*` (queue TEST:
     corpus88 + battery on both GPUs + safe retry with NaN-poisoned storage, store-first / merge / weight-flip controls,
     unembedding check). On `e8d9b910` (127M tokens per frame), *derived* gap to 35 fps: ~44× (one GPU, fp32), ~26× (two GPUs).
+[^fns6]: *[draft — AI-written, pending review]* `FRAMES_DOOM_FAITHFUL.md` §3.17, branch `wave8-doom-netspeed6`:
+    role-specialised rows — `proofs/check_roles.py` (per build, on the real weights: per row class the cells not
+    evaluated / provably ±0, the lanes provably 0, the lanes a reader needs, the unembedding candidates; mask verifier;
+    negative controls refuted; queue `w8ns6-roles-*` PROVEN) and evaluator v8 (`gpu_frames8.py`, `gen8.py`,
+    `cuda/ns8.cu`: per class only the needed cells, in registers; step / unclassified rows through v7); float32-exactness
+    proofs for fp64 / mixed (`proofs/check_f32lanes.py`, `w8ns6-f32lanes-*` PROVEN; not used by an evaluator); native-slot
+    draft and native host decode; all opt-in; gates `w8ns6-*` (queue TEST). <!-- R6-FM -->
 [^dso]: *[draft — AI-written, pending review]* `DOOM_STEPS_OPT.md`, branch `wave8-doom-steps-opt`: opt-in `src/c4opt.py` (default compiler output unchanged, 1,096/1,096 listings identical; optimized corpus 1,096/1,096 identical on the reference VM) and hot-loop rewrites; frame gates 26/26 scripted, walk_7 / combat_7 1,100/1,100 each. Not canonical.
 [^dso2]: *[draft — AI-written, pending review]* `DOOM_STEPS_OPT.md` §8, `FRAMES_DOOM_FAITHFUL.md` §3.13, branch `wave8-doom-steps-opt2`: word-hex frame line (printf `%08x`; host decoders `--wordhex` / `LLMVM_DOOM_WORDHEX=1` / `REFVM_WORDHEX=1` / `C4_DOOM_FRAME_FMT=word`), rotated colormap, FixedMul rewrite (battery + Z3 PROVEN), visplane / seg-loop rewrites; gates 26/26 scripted (both translations), walk_7 / combat_7 1,100/1,100; corpus 1,096/1,096 and default listings unchanged. Not canonical.
 [^fdu]: *[draft — AI-written, pending review]* `FRAMES_DOOM_FAITHFUL.md` §3.9, branch `wave8-doom-unseeded`

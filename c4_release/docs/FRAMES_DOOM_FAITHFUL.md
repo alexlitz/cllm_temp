@@ -1417,7 +1417,52 @@ buffer (the same chained SHA-256 over the same 2·HBLOCK-byte blocks, without th
 (`host_speed6.py`, 304M tokens): **240M → 535M tokens/s**, same stream hash and same host memory pages
 (`b0f7ac7a…`). (Hashing — 0.30 s of the 0.57 s — is now the host thread's largest item.)
 
+**5. Profile before / after** (fp32, quiet cuda:1, lock held, one 8.4M-row chunk of `e8d9b910` from the frame-0 seed,
+`bench_chunks.py --torchprof`, `gaps.py`; `results6/prof/`):
+
+| | before: v7 (round 5) | after: v8 |
+|---|---|---|
+| GPU work per chunk | 75.4 ms (9.0 ns per row) | **39.6 ms (4.7 ns per row)** (43.6 ms incl. the bench's own 4 ms prediction copy) |
+| launches (kernels + copies/memsets) / host syncs | 859 + 176 / 21 | 930 + 242 / 28 |
+| GPU memory peak | 11.6 GB | 3.1 GB |
+| largest items | lookups 8.9, FFN runs ~10.5, step runs ~9.5, flag / K / V / Q maps 5.2, embedding 5.1, `flag_mask` 4.3 | step runs (v7's, step rows only) ~6, memory lookups 3.4, the role kernels together ~7 (front 1.5, the emission segment 1.8, the L4 segment 1.0, MEM segment 0.4, entries gather 1.0, partition 0.7), torch bookkeeping ~15 (sorts 3.1 — the memory cache's commit and the memory-entry merge —, gathers 3.5, cats 2.1, fills 2.1, the cache commit's `cummin`/`cummax` 1.9) |
+
+The non-step rows (34 of 35) cost ~7 ms of a chunk instead of ~45; what is left is v7's step-row network and its cache
+bookkeeping, which scale with the chunk's step rows and cache entries, not with its rows.
+
 <!-- R6-REST -->
+
+**What was tried and did not help / was not done.**
+* First v8 version (one thread per row in row order, the lookups inside the class switch): a warp holds ~32 different
+  classes, so every warp ran ~32 serialised binary searches; GPU-only no faster than v7. Hoisting the lookups out of
+  the switch with v7's warp-cooperative search, then launching each segment only over its classes' rows,
+  class-sorted, removed it (the emission segment 0.62 s → 0.09 s per 48 chunks in the sync-tick profile).
+* `torch.argsort` + `bincount` for the partition, and an outer-dimension `cumsum` (2.6 ms per chunk): replaced by a
+  counting sort kernel with an inner-dimension scan.
+* Per-class row-indexed entry buffers for every boundary would need [width × N] arrays (the memory keys: 11 floats ×
+  8.4M rows); boundaries after the first use the row's rank in its class instead. Entries of a support flag that is
+  not 1 on every row of a class (the memory keys) were first injected unfiltered — the shadow mode (`NS8_SHADOW=1`:
+  v7 on the same chunk, predictions and every head's chunk entries compared) found it; fixed before any gate.
+* GIL switch interval 0.5 ms in the loop: no change (1.306 vs 1.314 fps).
+* Larger chunks (16.8M rows): GPU-only rate unchanged (the work is per row now, not per chunk).
+* Float32 storage of the float64 builds' exact lanes (item 3): proven (§3.17.2) but not wired into an evaluator.
+* A native chunk driver (item 5): not built; with v8 the loop spends ~20 ms of a ~60 ms fp32 chunk outside GPU work
+  (28 host syncs, Python dispatch of v7's dense path), so it is now worth more than in round 5.
+
+**Rerun** (`S=/dev/shm/w8ns6`; reference checkpoints `e1m1_faithful ref … --ckpt-dir $S/refck_e --ckpt-frames
+0,5,10,15,20` (and `--keys walk_7 … refck_e_walk7 --ckpt-frames 0,55`); seeds `e1m1_faithful gpu … --frames 0 --ev v6
+--out $S/seed_e_KIND`):
+
+```
+PY=~/.pyenv/versions/3.12.6/bin/python3; A=analysis/doom_netspeed
+$PY c4_min/minparam_frames/proofs/check_roles.py --kind fp32 --negative --adversarial 20000 --out x.json
+$PY c4_min/minparam_frames/proofs/check_f32lanes.py --kind mixed-plan --negative --out y.json
+$PY $A/draft_speed6.py --ckpt $S/refck_e/frame00_read.pkl --img ~/c4_runs/steps_opt/r2_e_o2.c4img [--native]
+$PY $A/host_speed6.py --ckpt $S/refck_e/frame00_read.pkl --img ~/c4_runs/steps_opt/r2_e_o2.c4img [--native]
+S=$S EV=v8 $A/round5_bench.sh solo cuda:1        # GPU-only; `prof` for the torch profile (+ gaps.py)
+$A/round6_final.sh one walk two ctl hashes       # every measurement of §3.17.6
+bash $A/freeze6.sh COMMIT; $PY $A/submit_gates6.py ~/c4_runs/wave8_netspeed6/frozen_COMMIT COMMIT   # queue gates
+```
 
 ## 4. Lean faithful image
 

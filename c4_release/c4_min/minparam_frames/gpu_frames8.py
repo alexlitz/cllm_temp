@@ -72,8 +72,7 @@ class V8Runner(V7Runner):
         if getattr(self, "_v8cls", None) is None:
             self._v8cls, self._v8checks = role_classes(self.net.spec, plan)
         self._P8 = gen8.Plan8(self, [dict(c) for c in self._v8cls])
-        self._mod8, _ = gen8.build(self._P8, record=False)
-        self._mod8r = None
+        self._mods8 = {}                   # record -> (module, kernels, classes per kernel); built on first use
         self._memo8 = {}
         P = self._P8
         self._mk_hd = P.heads[P.marker][1]
@@ -116,11 +115,12 @@ class V8Runner(V7Runner):
         if tok.dtype != torch.int16:
             tok = tok.to(torch.int16)
         t0 = time.time()
-        mod = self._mod8r if record else self._mod8
-        if record and self._mod8r is None:
+        got = self._mods8.get(bool(record))
+        if got is None:
             from . import gen8
-            self._mod8r, _ = gen8.build(P, record=True)
-            mod = self._mod8r
+            m_, _ = gen8.build(P, record=bool(record))
+            got = self._mods8[bool(record)] = (m_, list(P.kern), dict(P.seg_classes))
+        mod, kern8, segc8 = got
         # ---- pre-pass: the marker head's entries of every row
         flg = torch.empty(N, dtype=torch.uint8, device=dev)
         mod.pre(tok, pos, self.ETe, flg)
@@ -169,8 +169,8 @@ class V8Runner(V7Runner):
         # per segment: the rows of the classes with work there, class-sorted (one slice of `order` when the class ids
         # are consecutive)
         rls = {}
-        for k in P.kern:
-            ids = [i for i in P.seg_classes[k] if cnt[i]]
+        for k in kern8:
+            ids = [i for i in segc8[k] if cnt[i]]
             if not ids:
                 rls[k] = order[:0]
             elif ids == list(range(ids[0], ids[-1] + 1)):
@@ -178,6 +178,7 @@ class V8Runner(V7Runner):
             else:
                 rls[k] = torch.cat([rows[i] for i in ids])
         self._v8 = dict(tok=tok, pos=pos, cls=cls, Y=Y, EB=EB, pred=pred, rec=rec, rows=rows, mk=mk, mod=mod, rk=rk, ebs=ebs,
+                        kern=kern8,
                         rls=rls,
                         LD={}, keep=[keep0], done=0, N=N)
         self.stats["v8_dense_rows"] = self.stats.get("v8_dense_rows", 0) + int(cnt[255])
@@ -255,7 +256,7 @@ class V8Runner(V7Runner):
         ld = v["LD"].get(a0)
         if ld is None:
             ld = torch.zeros((1, 6), dtype=torch.int64, device=self.dev)
-        if k in P.kern:
+        if k in v["kern"]:
             v["mod"].run(k, v["tok"], v["pos"], self.ETe, ld, v["cls"], v["Y"], v["EB"], v["rk"], v["ebs"], self._fail8,
                          v["pred"], v["rec"], v["rls"][k])
         v["done"] = k
