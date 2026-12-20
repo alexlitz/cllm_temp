@@ -1,0 +1,20 @@
+title --tamper boot@0 -> C0_boot round 0 accepted 0 PASS
+title --tamper reg@1234567 -> C1p_end_regs round 18 accepted 1179648 PASS
+title --tamper mem@1500000 -> C3_seam_mem round 22 accepted 1441792 PASS
+title --tamper memnew@1500000 -> C3_seam_mem round 22 accepted 1441792 PASS
+title --tamper out@100 -> C3_seam_io round 0 accepted 0 PASS
+e1m1 --tamper reg@2500000 -> C1p_end_regs round 38 accepted 2490368 PASS
+e1m1 --tamper mem@2500000 -> C3_seam_mem round 38 accepted 2490368 PASS
+title --ckpt-tamper ckreg@5 -> C1p_end_regs round 5 accepted 327680 PASS
+title --ckpt-tamper ckmem@3 -> C3_seam_mem round 3 accepted 196608 PASS
+title --ckpt-tamper ckpage@7 -> C3_seam_mem round 7 accepted 458752 PASS
+title --ckpt-tamper ckext@4 -> C3_seam_io round 4 accepted 262144 PASS
+title --ckpt-tamper ckout@6 -> C3_seam_io round 6 accepted 393216 PASS
+e1m1 --ckpt-tamper ckreg@5 -> C1p_end_regs round 5 accepted 327680 PASS
+e1m1 --ckpt-tamper ckmem@3 -> C3_seam_mem round 3 accepted 196608 PASS
+e1m1 --ckpt-tamper ckpage@7 -> C3_seam_mem round 7 accepted 458752 PASS
+e1m1 --ckpt-tamper ckext@4 -> C3_seam_io round 4 accepted 262144 PASS
+e1m1 --ckpt-tamper ckout@6 -> C3_seam_io round 6 accepted 393216 PASS
+title honest 3M -> 3000000 PASS
+e1m1 honest 3M -> 3000000 PASS
+PROOF_RESULT: PROVEN all C1' tampers rejected in the tampered round with exactly R*K accepted (TEST)

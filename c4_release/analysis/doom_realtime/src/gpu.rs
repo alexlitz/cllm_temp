@@ -93,6 +93,8 @@ pub struct Lib {
     pub shutdown: FShutdown,
     /// rule C1' (segment-granular; opt-in) switch of the kernel (absent in older libraries)
     pub set_c1p: Option<FSetDev>,
+    /// syscall argument spacing of the kernel's PUTCHAR (absent in older libraries: 8 only)
+    pub set_slot: Option<unsafe extern "C" fn(f64) -> i32>,
 }
 unsafe impl Send for Lib {}
 
@@ -130,6 +132,7 @@ impl Lib {
                 calib: std::mem::transmute::<*mut c_void, FCalib>(sym("gv_calib")?),
                 shutdown: std::mem::transmute::<*mut c_void, FShutdown>(sym("gv_shutdown")?),
                 set_c1p: sym("gv_set_c1p").ok().map(|p| std::mem::transmute::<*mut c_void, FSetDev>(p)),
+                set_slot: sym("gv_set_slot").ok().map(|p| std::mem::transmute::<*mut c_void, unsafe extern "C" fn(f64) -> i32>(p)),
             })
         }
     }
@@ -312,6 +315,17 @@ impl GpuVerifier {
                 }
             }
             None if host.rule_c1p => return Err(("GPU library has no rule C1' (rebuild gpu_verify.cu)".into(), host)),
+            None => {}
+        }
+        // the compact translation's syscall argument spacing (io::arg_slot)
+        let slot = crate::io::arg_slot();
+        match lib.set_slot {
+            Some(f) => {
+                if unsafe { f(slot) } != 0 {
+                    return Err(("gv_set_slot failed".into(), host));
+                }
+            }
+            None if slot != 8.0 => return Err(("GPU library has no gv_set_slot (rebuild gpu_verify.cu)".into(), host)),
             None => {}
         }
         Ok(GpuVerifier {

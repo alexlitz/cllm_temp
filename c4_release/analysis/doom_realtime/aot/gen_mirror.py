@@ -44,6 +44,21 @@ if DIRTY:
 WASM = "--wasm" in args
 if WASM:
     args.remove("--wasm")
+# --slot N: syscall argument spacing in bytes (8: the padded translation; 4: the compact
+# translation of lean images, LLMVM_DOOM_COMPACT=1); used by PUTCHAR
+SLOT = 8
+if "--slot" in args:
+    i = args.index("--slot"); SLOT = int(args[i + 1]); del args[i:i + 2]
+# --opt (base ISA only; same semantics, same ABI): per basic block, ONE bounds check of the
+# whole stack range the block touches (relative to SP at block entry) instead of one per stack
+# access, and stack-top forwarding: a pop that reads a slot this block pushed takes the pushed
+# value from a register (the store itself still happens; nothing else in the block can have
+# changed that slot: stack slots are 4-aligned offsets from the entry SP, and any store through
+# a non-stack address (SI/SC) drops every forwarded value).  If the block-entry check fails the
+# block exits before its first step (MIR_SLOW) and the Rust interpreter runs it step by step.
+OPT = "--opt" in args
+if OPT:
+    args.remove("--opt")
 MXOK = {42, 43, 45, 62} | set(range(46, 62)) | set(range(66, 82))
 if "--chunk" in args:
     i = args.index("--chunk"); CH = int(args[i + 1]); del args[i:i + 2]
@@ -59,6 +74,10 @@ PUTCHAR = 65
 def is_slow(op):
     if MX and op in MXOK:
         return False
+    # (before --opt this read `... or op >= 40 ...`, which also sent PUTCHAR (65) to the Rust
+    # interpreter: the C PUTCHAR below was never used; --opt compiles it, as documented)
+    if OPT:
+        return (op in IO and op != PUTCHAR) or op == 38 or (op >= 40 and op not in IO) or op < 0
     return (op in IO and op != PUTCHAR) or op == 38 or op >= 40 or op < 0
 
 
@@ -210,12 +229,88 @@ def step_code(i, op, imm, back):
         return f"{{ if (!OK4(sp)) {ex} uint32_t v = RD(m, sp); ax = {e}; sp += 4; }}"
     if op == PUTCHAR:
         # DoomIO PUTCHAR: a0 = word at sp + 8 (argc - 1); stdout <- a0 & 0xff; AX <- a0
-        return (f"{{ uint32_t a = sp + 8u * ({imm}u - 1u); if (!OK4(a)) {ex} "
+        return (f"{{ uint32_t a = sp + {SLOT}u * ({imm}u - 1u); if (!OK4(a)) {ex} "
                 f"if (s->nout >= s->out_cap) {{ s->pc = {i}; bud += {back}; s->ax = ax; s->sp = sp; s->bp = bp; s->bud = bud; return MIR_OUTFULL; }} "
                 f"ax = RD(m, a); s->out[s->nout++] = (uint8_t)ax; }}")
     if op in (34, 35, 36, 37, 39):
         return ";"
     raise AssertionError((i, op))
+
+
+ALU_E = {14: "v | ax", 15: "v ^ ax", 16: "v & ax",
+         17: "(uint32_t)(v == ax)", 18: "(uint32_t)(v != ax)",
+         19: "(uint32_t)((int32_t)v < (int32_t)ax)", 20: "(uint32_t)((int32_t)v > (int32_t)ax)",
+         21: "(uint32_t)((int32_t)v <= (int32_t)ax)", 22: "(uint32_t)((int32_t)v >= (int32_t)ax)",
+         23: "(ax >= 32 ? 0u : v << ax)",
+         24: "(uint32_t)(ax >= 32 ? ((int32_t)v >> 31) : ((int32_t)v >> ax))",
+         25: "v + ax", 26: "v - ax", 27: "v * ax",
+         28: "(ax == 0 ? 0u : v / ax)", 29: "(ax == 0 ? 0u : v % ax)"}
+
+
+def opt_block(i, j):
+    """--opt code for block [i, j) or None (then the per-instruction code is used): the
+    stack offsets (relative to SP at block entry) of every stack access are known statically
+    unless an ADJ/ENT immediate is huge; returns (entry check, body lines)."""
+    off, lo, hi = 0, 0, 0          # current SP offset; accessed byte range [lo, hi)
+    fwd = {}                       # offset -> C variable holding the word stored there
+    body = []
+    acc = False
+
+    def touch(o):
+        nonlocal lo, hi, acc
+        acc = True
+        lo, hi = min(lo, o), max(hi, o + 4)
+
+    for p in range(i, j):
+        op, imm = prog[p]
+        back = j - p
+        ex = f"{{ s->pc = {p}; bud += {back}; goto slow; }}"
+        nxt = p + 1
+        if op == 13:                                   # PSH
+            touch(off - 4)
+            body.append(f"uint32_t t{p} = ax; {{ uint32_t a = sp - 4; sp = a; WW(s, m, a, t{p}); }}")
+            off -= 4
+            fwd[off] = f"t{p}"
+        elif op == 3:                                  # JSR (ends the block)
+            touch(off - 4)
+            body.append(f"{{ uint32_t a = sp - 4; sp = a; WW(s, m, a, {nxt}u); }} JUMP({imm}u);")
+            off -= 4
+        elif op == 6:                                  # ENT
+            if imm >= (1 << 20):
+                return None
+            touch(off - 4)
+            body.append(f"uint32_t t{p} = bp; {{ uint32_t a = sp - 4; WW(s, m, a, t{p}); bp = a; sp = bp - ((uint32_t){imm}u << 2); }}")
+            fwd[off - 4] = f"t{p}"
+            off = off - 4 - 4 * imm
+        elif op == 7:                                  # ADJ
+            if imm >= (1 << 20):
+                return None
+            body.append(f"sp = sp + ((uint32_t){imm}u << 2);")
+            off += 4 * imm
+        elif op in (11, 12):                           # SI / SC: target is not a stack offset
+            touch(off)
+            src = fwd.get(off, "RD(m, sp)")
+            chk = "OK4(d)" if op == 11 else "OK1(d)"
+            st = "WW(s, m, d, ax)" if op == 11 else "WB(s, m, d, (uint8_t)ax)"
+            body.append(f"{{ uint32_t d = {src}; if (!{chk}) {ex} sp += 4; {st}; }}")
+            off += 4
+            fwd.clear()
+        elif 14 <= op <= 29:
+            touch(off)
+            src = fwd.get(off, "RD(m, sp)")
+            body.append(f"{{ uint32_t v = {src}; ax = {ALU_E[op]}; sp += 4; }}")
+            off += 4
+        else:
+            # no stack access by offset (LEA, IMM, JMP, BZ/BNZ, LEV, LI/LC, PUTCHAR, 34-39)
+            body.append(step_code(p, op, imm, back))
+    chk = None
+    if acc:
+        conds = []
+        if lo < 0:
+            conds.append(f"sp < {-lo}u")
+        conds.append(f"(uint64_t)sp + {hi} > ML" if hi >= 0 else f"(uint64_t)sp > ML + {-hi}")
+        chk = f"if (__builtin_expect({' || '.join(conds)}, 0)) {{ s->pc = {i}; bud += {j - i}; goto slow; }}"
+    return chk, body
 
 
 # blocks
@@ -264,9 +359,17 @@ for c in range(nch):
         L.append(f"B{i}: if (bud < {blen}) {{ s->pc = {i}; goto near; }} bud -= {blen};")
         if not DIRTY:
             L.append(f"  if (__builtin_expect(s->naddrs > s->addr_cap, 0)) {{ bud += {blen}; s->pc = {i}; goto addrfull; }}")
-        for p in range(i, j):
-            o, imm = prog[p]
-            L.append(f"  {step_code(p, o, imm, j - p)}")
+        ob = opt_block(i, j) if (OPT and not MX) else None
+        if ob is not None:
+            chk, body = ob
+            if chk:
+                L.append(f"  {chk}")
+            for ln in body:
+                L.append(f"  {ln}")
+        else:
+            for p in range(i, j):
+                o, imm = prog[p]
+                L.append(f"  {step_code(p, o, imm, j - p)}")
         # falls through to the next block (or the next chunk)
         i = j
     L.append(f"  s->pc = {hi}; goto jump;")
