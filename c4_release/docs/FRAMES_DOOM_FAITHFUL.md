@@ -41,6 +41,7 @@ shared with another long run (L5b self-emulation) during every run below.
 | **combat_7 frames 1–100 on all three frame networks** (§3.8, §3.10; seeded at frame 0) | fp64, fp32 and mixed (plan): **100/100 == refvm** each, 50,709,741,390 tokens, stream hashes equal (`a55c4961…`); 0.0097 / 0.0099 / 0.0072 verified fps |
 | **faster network evaluation** (§3.11, 2026-12-20; GPU evaluator v3 + pipelined loop, no build change) | every residual lane == v2 on corpus88 + battery (3 builds, 12/12 queue gates); script 1–25 and lean 1–10 stream hashes == recorded on all three builds; same-session **1.84–2.2× per GPU** (fp32 46.6–48.4 s per faithful frame on a quiet GPU, 0.021 verified fps); **two GPUs by segments with checked VM-state seams: 0.042 verified fps** (fp32, frames 1–10); ~1,650× (one GPU) / ~830× (two) from 35 fps |
 | **faster network evaluation, round 3** (§3.14, 2026-12-20; evaluator v5: fused per-row kernels generated per build, exact certificate, two-level memory cache; no build change) | every residual lane == v2 on corpus88 + battery, 3 builds × cuda:0 and cuda:1 + forced safe retry (queue gates); script 1–25, lean 1–10 and steps-opt 1–10 stream hashes == recorded on all three builds; steps-opt image fp32 **0.208 verified fps on one GPU** (39.9M tok/s; v4 0.0865), fp64/mixed 0.116; **two GPUs by segments 0.345** (0.263 with start-up; v4 0.149 / 0.058); per-process start-up ~97 s → ~9 s (extension JIT 88 s → 0); ~170× (one GPU) / ~100× (two) from 35 fps |
+| **faster network evaluation, round 4** (§3.15, 2026-12-20; the fewer-steps image `e8d9b910` through v5, then evaluator v6 + verify loop v3: asynchronous prediction checks, request answers at the head of the next chunk, printf requests inside a chunk with a device visibility check, warp-split step kernels; no build change) | every residual lane == v2 on corpus88 + battery, 3 builds × cuda:0 and cuda:1 + forced safe retry (36/36 queue gates, controls caught); merged request chunks == serial feeds on the Doom stream (6/6 + 6/6 controls); script 1–25, lean 1–10 and steps-opt 1–10 stream hashes == recorded on all three builds; `e8d9b910` scripted 1–10 10/10 on all three builds (hash `e26b99eb…`); fp32 **0.563 verified fps on one GPU** (71.0M tok/s; v5 same session 0.283), **1.005 on two GPUs** (decode; 0.581 with start-up); walk_7 1–110 110/110 at 0.550 one GPU; fp64 0.227 / 0.413, mixed 0.229 / 0.351; ~62× (one GPU) / ~35× (two) from 35 fps (*derived*) |
 | *(2026-12-19, `wave8-doom-steps-opt`)* **fewer steps per frame, base ISA** (§4.1, DOOM_STEPS_OPT.md): lean + hot-loop rewrites + bytecode optimizer `dd7124e4` | 26/26 scripted == native, walk_7 and combat_7 1,100/1,100 each == refvm; **5.52M steps per frame** scripted (compact; faithful 10.33M, lean 7.85M), 8.36M full translation (faithful 15.03M); through the network (fp64, GPU): **frames 1–10 10/10 == native**, 1,920,849,525 tokens exact, 42.4–51.7 s per frame, **0.0216 verified fps** (lean re-run, same session: 56.0–57.8 s, 0.0176) |
 
 ## 1. Native frame reference (`frref.c`, `frref.py`)
@@ -904,6 +905,205 @@ analysis/doom_netspeed/round3_runs.sh cuda:0 fp32:s25:4200000 fp32:lean10:420000
 analysis/doom_netspeed/round3_timing.sh cuda:1 o2 segLL segPP ctl
 analysis/doom_netspeed/chunk_sizes.sh cuda:1 2
 python3 analysis/doom_netspeed/submit_gates3.py $F/c4_release COMMIT TAG                  # queue gates, both GPUs + retry
+```
+
+### 3.15 Round 4: the fewer-steps image through v5; evaluator v6 and verify loop v3 (2026-12-20)
+
+*[draft — AI-written, pending review]* Branch `wave8-doom-netspeed4` (off `minflop-canonical` `e9c66ff09`). New
+(all opt-in): `c4_min/minparam_frames/{gpu_frames6.py (--ev v6), cuda/ns6.cu, gen6.py, fast_verify3.py (NS_LOOP=3),
+merge_gate.py}`; `fast_segments --wordhex`; tools and results `analysis/doom_netspeed/{round4_*.sh, summ4.py, gaps.py,
+kernel_callers.py, rows_add_prof.py, host_u16_check.py, hash_check.py, submit_gates4.py, results4/}`. No build, weight
+or fingerprint changed; the default paths (v2…v5, `fast_verify.PipelinedVerifier`) are unchanged. Same computation as
+§3.11–§3.14: GPU batched teacher-forced evaluation of the frame networks (fp32 `8b5d4fe1`, fp64 `cc937c27`, mixed
+`1b63ba67` under its plan), every emitted token compared with the draft, 35-token frames, base ISA, token input, causal
+attention, no host-computed value entering the network. Image: the round-2 fewer-steps image `e8d9b910`
+(DOOM_STEPS_OPT.md §8: 3.64M steps / 127M tokens per scripted frame, word-hex frame line, `--wordhex`), seeded once at its
+own frame-0 reference checkpoint (scripted keys) or walk_7 frame-0 checkpoint. Machine: 2× RTX A5000; another tenant's GPU
+job (`dice_dense.py`, 25–50% SM) ran on cuda:0 during most of this work, so every cuda:0 number is contended; one-GPU
+numbers are on cuda:1 with the bench lock held.
+
+**1. Part A — the combination that existed at the start: `e8d9b910` through v5** (`--ev v5 --pipe --wordhex`, round-3
+code unchanged; `results4/e10_v5_*.json`, `segments_{PP,LL}_v5_*.json`, `walk110_v5_fp32.json`). Every token checked;
+the first numbers of the round, before any change.
+
+| build (chunk) | frames 1–10 == native | stream hash | s / frame | **verified fps, one GPU** | tokens/s |
+|---|---|---|---|---|---|
+| fp32 (4.2M rows) | **10/10**, 1,269,673,545 tokens | `e26b99eb…` | 3.4–3.7 | **0.279** | 35.2M |
+| fp64 (3.15M) | **10/10** | `e26b99eb…` | 6.0–6.4 | 0.162 | 20.3M |
+| mixed, plan (3.15M) | **10/10** | `e26b99eb…` | 6.0–6.3 | 0.164 | 20.5M |
+
+The stream hash is equal across the three builds and equals the earlier fp64 v4 run of this image (DOOM_STEPS_OPT.md
+§8.5). Two GPUs, segment-parallel (all runs **accepted**: every frame == native, every seam equal on every field; segment
+hashes equal across builds — `0852b75e`/`bea7bccf` (0,5,10), `0852b75e`/`a8e894f0`/`f3843447`/`3ba89f62` (0,5,…,20)):
+
+| build | one process per segment, frames 1–10: decode fps / with start-up | long-lived workers, frames 1–20: decode / with start-up |
+|---|---|---|
+| fp32 | 0.437 / 0.312 | 0.435 / 0.326 |
+| fp64 | 0.226 / 0.179 | 0.255 / 0.210 |
+| mixed | 0.253 / 0.192 | 0.254 / 0.209 |
+
+Longer run, fp32, one GPU: **walk_7 frames 1–110 on `e8d9b910`: 110/110 == the faithful image's frames**
+(`gate_faithful_walk7_1100.json`), 13,903,774,045 tokens all exact (126M per frame), 3.1–5.5 s per frame, **0.269 verified
+fps**, 34.0M tokens/s, stream hash `f24ee2ee…`: the rate holds over real gameplay. 35 fps needs 35 × 127M ≈ 4.4G tokens/s
+verified: ~125× the one-GPU rate, ~80× the two-GPU rate (*derived*).
+
+**2. Where the time went (fresh profile, v5, fp32, quiet cuda:1, 4.2M-row chunk of this image).** Torch profiler over one
+chunk (`bench_chunks --torchprof`): **59.6 ms of GPU kernels**, ~75 ms CPU (of it 35 ms waiting in syncs); the chunk ran in
+77 ms, and the benchmark loop around it (int64 concatenation, the predictions to pageable host memory, the comparison) added
+~19 ms more (96 ms per chunk, 43.9M tokens/s). Top kernels: constant-query lookups 7.8 ms (the emission head at L218 alone
+3.3 ms: a 64-entry local array per thread), the largest step-row run 5.3 ms (255 registers + 2.8 KB spills per thread),
+embedding 5.2, the flag-map + `!= 0` + sum + `nonzero` chain ~7, unembedding 4.0, non-step FFN runs ~7, commit/eviction
+torch ops ~5. **The verify loop added more than the evaluator's own host cost:** this image's frame line is 16 printf
+requests per frame, and every request (a) ended a chunk (459 chunks for 10 frames, 2.8M rows average instead of 4.2M),
+(b) drained the host thread before it was answered (measured small: ~0.4 s per 10 frames), (c) fed its 4 input rows (the
+printf return value) as a separate 4-row chunk through the whole ~1,900-launch schedule, and (d) the next chunk, of
+another length, re-allocated and zero-filled the residual buffer. The main thread also made whole-chunk int64 copies of the
+draft (conversion, a token tail) while the GPU waited. In the loop, fp32 ran at 35.2M tokens/s against 43.9M GPU-only.
+Two concurrent processes on the two cards: GPU-only, cuda:1 kept its solo rate (42–43M) while cuda:0 ran at 31–35M — the
+other tenant's job, not interference between the two (pinning each process to its own CCD changed nothing); two processes on
+the SAME card gave only 1.10× together (contexts time-slice).
+
+**3. What changed.** Every item keeps every value that reaches the residual equal to v5's (and so v2's):
+
+| change | how it stays exact | gate |
+|---|---|---|
+| **verify loop v3** (`fast_verify3.PipelinedVerifier2`, `NS_LOOP=3`): the predictions go to pinned host memory asynchronously (CUDA event); the host thread compares every prediction with the draft, in stream order, before decoding it; the main thread commits the chunk and dispatches the next one without waiting for the comparison | the same chunks and rows in the same order on the GPU; a failed comparison FAILS the run at that index exactly as before (what the GPU did after it is discarded; a failed run writes no checkpoint) | stream hashes; `NS_TAMPER_DRAFT` control |
+| **input rows at the head of the next chunk** (`MergedPositions`): a request's answer (its input rows, at their reserved positions, all below every stream position) is the first rows of the next chunk instead of a separate chunk | the input rows see only committed entries (lower positions), as in their own chunk; the stream rows see them as in-chunk entries instead of committed ones — the chunk-boundary invariance every run here relies on (eviction proofs U4/U5) | `merge_gate` (every residual lane of every row, predictions, caches, next_pos equal to the serial feeds) + control (one input byte changed: caught) |
+| **PRTF requests inside a chunk** (cross-request chunks): the drafter does not cut a chunk at a printf request; its input rows (the draft's delivered bytes) ride at the chunk head with the request's boundary row declared; the host thread answers the request itself later, in stream order, from its own memory, and a different answer FAILS the run there (the serial loop compares the same two byte strings before feeding). fd-0 READs (frame detection, stop point) and file I/O still drain and cut | input rows lie below every stream position, so the only way a row before the request could see them is a memory-head candidate (input rows are entries of the memory cache only, measured): a device check (`merge_vis`) flags any memory query of a row before the boundary whose hash group holds a candidate from that request's input rows; non-memory supports in those rows are flagged too; a flag (or any certificate failure in such a chunk) raises `MergeViolation` and the chunk is evaluated again split at its requests (each answer at the head of the next piece) — nothing of the merged pass is kept | `merge_gate --cross` (6 requests per build: every residual lane, predictions, next_pos, a further chunk equal) + control (boundary moved past the rows that read the printf result: `MergeViolation` raised) |
+| uint16 host decoding (`host_frames_u16`: word fields assembled only on the frames that need them) and no whole-chunk int64 copy in the main thread | the same memory writes, stdout, requests, prev_pc | `host_u16_check` (400M tokens, random pieces incl. request frames) |
+| **v6 residual storage with a capacity**: a chunk of another length reuses the storage viewed as (lanes, N) and one kernel (v5's `k_embed`) writes every lane of every row — 0 off the embedding lanes, the embedding, the positional lane added — instead of freeing and re-allocating 283 lanes × N and filling them with zeros | the values of v3's `zeros; X[elanes] = ETe[:, toks]; X[pos] += pl` | netspeed_gate |
+| `flag_mask`: the stacked flag map's support test in one kernel (splin's arithmetic, `!= 0`, per-head counts) — no H × N float array | the same sums; check mode compares the mask with v5's | netspeed_gate (check mode) |
+| `lookup_rows_add6`: v5's constant-query lookup without the 64-entry local value array (each value `w · V[j]` formed where the output map uses it) | the same products, the same sum order | netspeed_gate |
+| `gen6`: the step-row FFN runs with large sublayers as warp-split kernels — 32 step rows per block, the units of a sublayer spread over 8 warps into shared memory, `__syncthreads`, then each output lane's additions (in v4's part order) on one warp | the same unit and output expressions as gen5 (literals, term order with zero padding, activations, one addition per output in part order); units read the residual only before any output of their sublayer is added; a row's columns belong to one block | netspeed_gate (generated kernels rebuilt after every weight flip) |
+| `hash_cols`: the cam hash in one kernel (while v6 evaluates / commits) | the same int64 values: `+0`, the bits, `(h ^ b)·M1` wrapping, `h ^ (h >> 29)` | `hash_check` (30M rows incl. ±0/inf/NaN/denormals); check mode compares every call |
+| token-range check on the device (deferred to the commit) instead of a host `min`/`max` over the chunk; double-buffered pinned upload | the same tokens | — |
+| chunk 8.4M rows (fp32; 11.8 GiB peak), 4.2M (fp64, mixed) | chunk size never changed a stream hash (eviction proofs) | stream hashes |
+
+**4. Measured, one step at a time** (fp32, cuda:1, lock held, `e8d9b910` frames 1–10, every run 10/10 == native with stream
+hash `e26b99eb…`; `results4/e10_*_fp32.json`):
+
+| configuration | chunks for 10 frames | s / frame (frames 2–10) | verified fps |
+|---|---|---|---|
+| v5, loop v1, 4.2M rows (Part A) | 459 | 3.4–3.7 | 0.279 |
+| v6, loop v3 (async check, input rows merged at the head, PRTF deferred), 4.2M | 459 | 2.9–3.8 | 0.324 |
+| … 6.3M rows / 8.4M rows | 363 / 313 | 2.8–3.0 / 2.6–2.9 | 0.352 / 0.365 |
+| + no whole-chunk int64 copies in the loop (uint16 decoding, the token tail) | 313 | 2.3–2.4 | 0.430 |
+| + PRTF requests inside the chunk (cross-request chunks) | 156 | 1.9–2.3 | 0.496–0.506 |
+| + gen6 step kernels, fused hash, kept-storage capacity (no re-allocation) — the evaluator gated in 5 | 156 | 1.7–2.2 | **0.552** |
+| 10.5M rows | 126 | 1.7–2.3 | 0.544 |
+
+GPU-only (`bench_chunks`, uint16 drafts, 8.4M rows): v6 ~70M tokens/s.
+
+**5. Gates** (frozen copy of `1fc40c6f5`): queue TEST jobs, all **PASS** (`results4/gates/`, `analysis/doom_netspeed/gate_summary.py`):
+* corpus88 + battery, every residual lane, all three builds, **on cuda:0 and on cuda:1, plus every chunk forced through the
+  safe retry** on cuda:1: `w8ns4-gate-{fp32,fp64,mixed-plan}-{cuda0,cuda1,cuda1-retry}-s{0..3}of4`, **36/36 PASS** — per build and
+  mode 368/368 programs, 180,058 reference tokens: every v6 prediction == the reference token, every residual lane of every
+  row bit-identical to v2 on the same device, == core.Runner outside v2's own lanes. The runner under test runs in check mode,
+  so `flag_mask` is compared with the stacked flag map and the fused hash with the torch hash on every call. Negative controls
+  on shard 0 of each build and device (flipped FFN input and output weight **with the generated kernels, gen5 and gen6, rebuilt
+  from the flipped weight**, flipped attention value weight, wrong draft token): **24/24 caught**.
+* merged chunks on the Doom stream (from each build's frame-0 seed of `e8d9b910`): input rows at the head of the next chunk
+  `w8ns4-merge-head-*` **3/3** (6 requests each: every residual lane of every row, predictions, caches, next_pos == the serial
+  feeds); across the request `w8ns4-merge-cross-fp32`, `w8ns4c-merge-cross-{fp64,mixed-plan}` **3/3** (6 requests each, the
+  same plus a further chunk equal; fp64/mixed with 30,000-row windows — the 70,000-row first attempts were stopped by the
+  queue's host-memory limit while recording float64 residuals); controls `w8ns4-merge-ctl-byte-*` (one input byte changed:
+  residuals differ) and `w8ns4-merge-ctl-boundary-*` (boundary past the rows that read the printf result: `MergeViolation`)
+  **6/6 caught**.
+* `w8ns4-hash` (fused hash == torch hash, 30M rows) and `w8ns4b-host-u16` (uint16 host decoding, 400M tokens; the first
+  attempt could not find the WAD in the frozen copy) **PASS**.
+
+**6. Speed** (final runs `round4_final.sh`, code at `1fc40c6f5`; one GPU = cuda:1, lock held, v5 rerun in the same
+session; two GPUs = cuda:1 + cuda:0; `results4/{e10,segments,walk110}_F{5,6}_*.json`). Image `e8d9b910`, scripted
+frames from its frame-0 checkpoint; every run **10/10 (or 20/20) == native**, stream hash `e26b99eb…` (one stream) and the
+segment hashes of part 1 for every build; every two-GPU run **accepted** (every seam equal on every field):
+
+| build | one GPU: v5 (round 3), same session | **one GPU: v6 + loop v3** | tokens/s | two GPUs, one process per segment (frames 1–10): decode / with start-up | **two GPUs, long-lived workers (frames 1–20): decode** / with start-up |
+|---|---|---|---|---|---|
+| fp32 (8.4M rows) | 3.4–3.7 s, 0.283 fps | **1.7–2.1 s per frame, 0.563 verified fps** | 71.0M | 0.826 / 0.454 | **1.005** / 0.581 |
+| fp64 (4.2M) | 6.0–6.4 s, 0.161 | **4.3–4.6 s, 0.227** | 28.4M | 0.439 / 0.294 | **0.413** / 0.304 |
+| mixed, plan (4.2M) | 6.0–6.3 s, 0.163 | **4.2–4.5 s, 0.229** | 28.9M | 0.365 / 0.250 | **0.351** / 0.263 |
+
+Same-session speedup, one GPU: fp32 **1.99×**, fp64 1.41×, mixed 1.40×. Two GPUs against one: fp32 1.79×, fp64 1.82×,
+mixed 1.53× (the decode fps of a segment includes its first frame's warm-up, the one-GPU fps does not; the other tenant's
+job was on cuda:0 for the mixed runs). "With start-up" is frames over the whole two-GPU wall (process start, network build,
+loading the generated kernels, seeding every segment): ~14 s for fp32, so it dominates 10–20-frame runs.
+
+**Longer run, fp32, one GPU: walk_7 frames 1–110 on `e8d9b910` — 110/110 == the faithful image's frames**, 13,903,774,045
+tokens all exact, stream hash `f24ee2ee…` (== the v5 run of part 1), 1.5–2.0 s per frame, **0.550 verified fps**, 69.0M
+tokens/s (v5: 0.269).
+
+**The recorded stream hashes, through v6 + loop v3** (`results4/e1m1_*v6l3_*.json`, one GPU, cuda:1):
+
+| run | fp32 | fp64 | mixed (plan) |
+|---|---|---|---|
+| steps-opt `dd7124e4` frames 1–10 (`c86a3753…`) | **10/10, equal**, 2.6–2.7 s per frame, 0.381 fps (round 3: 0.208) | **10/10, equal**, 6.6–7.1 s, 0.146 (round 3: 0.116) | **10/10, equal**, 6.6–7.0 s, 0.148 (0.116) |
+| lean frames 1–10 (`05749b3d…`) | **10/10, equal**, 3.7–3.8 s, 0.268 fps (round 3: 0.115) | **10/10, equal**, 9.5–10.2 s, 0.102 (0.0737) | **10/10, equal**, 9.4–10.0 s, 0.104 (0.0811) |
+| faithful script frames 1–25 (`8c883187…`) | **25/25, equal**, 13,148,811,305 tokens, 7.0–7.6 s, 0.137 fps (round 3: 0.0605) | **25/25, equal**, 18.8–19.6 s, 0.0519 (0.0387) | **25/25, equal**, 18.0–18.8 s, 0.0542 (0.0351) |
+
+Negative controls on the Doom path (v6 + loop v3): a tampered seam (long-lived workers, `--tamper-seam 1`) → seam
+`words_sha256` differs, run **rejected**; a wrong draft token at stream index 50,000,000 (`NS_TAMPER_DRAFT`) → **rejected**
+at that index (got 261, expected 260; the checker accepted 42,000,000 tokens before the failing chunk and nothing after it).
+
+**7. Where the time goes now, and the gap to 35 fps.** Profile before and after (fp32, quiet cuda:1, lock held,
+`bench_chunks --torchprof` + `gaps.py` / `kernel_callers.py` over one chunk's trace; `results4/prof/`):
+
+| | before: v5, 4.2M rows | after: v6, 8.4M rows |
+|---|---|---|
+| GPU kernel time per chunk | 60.9 ms (14.5 ns per row) | 95.9 ms (**11.4 ns per row**) |
+| kernel launches / copies+memsets / stream syncs per chunk | 1,848 / 208 / 21 | 1,529 / 265 / 21 |
+| GPU idle inside the chunk's span (benchmark loop) | 34.2 ms in 2,055 gaps | 19.0 ms in 1,793 gaps |
+| of the GPU time: generated + custom kernels / torch kernels | 39.7 / 16.8 ms | 71.4 / 19.4 ms |
+| chunks per frame in the verify loop (10 frames) | 45.9 | 15.6 |
+| tokens per second in the verify loop | 35.6M | 71.0M |
+
+After, per 8.4M-row chunk: constant-query lookups ~12 ms, embedding (every lane of every row written) 10.3, unembedding
+7.9, non-step FFN runs ~15, step-row runs ~9 (the largest 5.4, was 10.3), flag / K / V maps 5.2, `flag_mask` 4.3,
+two-level memory lookups 3.4, torch kernels 19.4 (attention bookkeeping 5.7: `nonzero_static`, gathers, transposes; flag
+lookups' concatenations 2.8; the memory cache's eviction on the touched groups 2.7; the flag caches' merge 2.1; the step-row
+set 1.6). The GPU idle of ~19 ms per chunk is spread over ~1,800 gaps; the largest shares are the commit (flag-cache merge
+3.4 ms, two-level commit 0.7), the token upload 2.4, concatenations, `.all()` checks and `searchsorted` calls of the
+commit, i.e. Python dispatch around the 21 host syncs. In the verify loop fp32 runs at 14 ns per token against 11.4 ns of
+GPU work per row: ~80% GPU-bound. fp64 and mixed run at 35 ns per token and are GPU-bound (`gpu_s` ≈ the decode wall):
+their residual and most of their arithmetic are float64, 1/32 of the float32 rate on this card.
+
+**The gap to 35 fps** (*derived* from the measured rates on `e8d9b910`, 127M tokens per scripted frame; 35 fps needs ~4.4G
+tokens/s verified): fp32 one GPU 71.0M tokens/s, 0.563 fps → **~62×**; two GPUs 1.005 fps → **~35×**; fp64 / mixed one GPU
+~155× / ~153×, two GPUs ~85× / ~100×. Round 3 → round 4 on this image (round 3 had not run it; Part A is round 3's code):
+2.0× one GPU, 2.3× two GPUs (decode). What bounds it now, in order: (a) the per-row GPU work the network defines (~11 ns per
+row for fp32: the embedding and unembedding passes over the 283 live lanes, the constant-query lookups on every row, the
+role decoding); (b) ~19 ms per chunk of host-side dispatch around the commit and the host syncs (~15% of an fp32 chunk);
+(c) for fp64 / mixed, float64 arithmetic; (d) on two GPUs, the other tenant's job on cuda:0 and the per-process start-up
+(~14 s).
+
+**What was tried and did not help / was not kept.**
+* Two verify processes on the same GPU (two segments per card): 1.10× together (no MPS; contexts time-slice). MPS was not
+  started (it would change every CUDA process of the user on this shared machine).
+* CPU pinning of the two processes to separate CCDs: no change (the two-GPU shortfall is the other tenant on cuda:0).
+* A block-count compaction of the flag supports instead of `nonzero_static` (two kernels): no faster; removed.
+* The fused hash and `flag_mask`: GPU time down a few ms per chunk but no wall-clock change measurable at this point (the chunk
+  is partly host-bound); kept because they are exact and cheaper on the GPU.
+* gen6 on runs of small sublayers (2–8 units, ~100 sublayers): slower than gen5's one-thread-per-row kernel (2 barriers per
+  sublayer); gen6 is used only where a run averages ≥ 32 units per sublayer.
+* Chunks above 8.4M rows (10.5M): no faster.
+* Not done: moving the per-chunk schedule into one C++/CUDA driver call (item 1 of the brief). The CPU-side cost per chunk
+  is now ~20 ms of GPU idle in ~1,800 small gaps, mostly the commit (flag-cache merge, two-level cache commit) and the host
+  syncs that size the next kernels; removing it needs device-side sizes for every cache (no host sync between chunks) —
+  a rewrite of the commit, not done in this round.
+
+**Rerun** (`S=/dev/shm/w8ns4`; seeds, prefix caches and reference checkpoints as in `round4_partA.sh`):
+
+```
+PY=~/.pyenv/versions/3.12.6/bin/python3; IMG=~/c4_runs/steps_opt/r2_e_o2.c4img
+$PY -m c4_min.minparam_frames.e1m1_faithful ref --frames 26 --img $IMG --expect "" --compact --wordhex --ckpt-dir $S/refck_e \
+    --ckpt-frames 0,5,10,15,20 --out $S/ref_e_script.json
+$PY -m c4_min.minparam_frames.e1m1_faithful prefix --kind fp32 --img $IMG --expect "" --compact --wordhex --out $S/x \
+    --prefix-cache $S/prefix_e_fp32.pkl
+analysis/doom_netspeed/round4_partA.sh cuda:1 one segPP segLL walk                    # Part A (v5)
+CHUNK=8400000 EV=v6 NS_LOOP=3 TAG=x KINDS=fp32 analysis/doom_netspeed/round4_partA.sh cuda:1 one segPP segLL walk
+analysis/doom_netspeed/round4_final.sh one two walk ctl hashes
+$PY -m c4_min.minparam_frames.merge_gate --kind fp32 --seed $S/seed_e_fp32 --img $IMG --compact --wordhex --cross \
+    --requests 6 --dev cuda:1 --out X.json                                              # [--tamper | --tamper-boundary]
+python3 analysis/doom_netspeed/submit_gates4.py FROZEN_ROOT COMMIT TAG
 ```
 
 ## 4. Lean faithful image

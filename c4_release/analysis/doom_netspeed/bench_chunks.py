@@ -31,10 +31,14 @@ def main():
     ap.add_argument("--img", default=None, help="E1M1 image (default: the faithful image)")
     ap.add_argument("--compact", action="store_true")
     ap.add_argument("--planar", action="store_true")
+    ap.add_argument("--wordhex", action="store_true", help="word-hex frame line image (DOOM_STEPS_OPT.md §8)")
+    ap.add_argument("--cprof", action="store_true", help="cProfile of the host side of chunk 4 (python functions)")
     ap.add_argument("--devs", default=None, help="two devices: the two-process row split (fast_verify2)")
     ap.add_argument("--tamper", type=int, default=0, help="(--devs) corrupt the k-th a->b transfer in rep 0")
     ap.add_argument("--tamper-cache", action="store_true", help="(--devs) corrupt b's cache after the first commit of rep 0")
     a = ap.parse_args()
+    if a.wordhex:
+        a.planar = "word"
     import numpy as np
     import torch
     from c4_min.minparam_frames import codec as C, e1m1_faithful as EF
@@ -55,6 +59,8 @@ def main():
             toks = toks[:stop[0]]
         np.save(tokf, toks.astype(np.int16))
     toks = np.load(tokf).astype(np.int64)
+    if a.ev == "v6":
+        toks = toks.astype(np.uint16)        # (the round-4 loop's draft dtype: no int64 copies on the host)
     spec, net = build_net(a.kind)
     if a.devs:
         from c4_min.minparam_frames.fast_verify2 import make_two_gpu
@@ -90,7 +96,7 @@ def main():
         ntok, bad, n, k = 0, None, 0, 0
         while n + a.chunk <= len(toks):
             d = toks[n:n + a.chunk - 1]
-            inp = np.concatenate([[last], d])
+            inp = np.concatenate([np.asarray([last], toks.dtype), d])
             if a.syncdebug and k == 3:
                 import collections, traceback, warnings
                 cnt = collections.Counter()
@@ -109,12 +115,29 @@ def main():
                 for (m, loc), v in cnt.most_common(40):
                     print(f"SYNC {v:4d} {loc} {m}")
                 print("SYNC total", sum(cnt.values()))
+            elif a.cprof and k == 3 and not a.devs:
+                import cProfile, pstats, io
+                torch.cuda.synchronize(G.dev)
+                pr = cProfile.Profile()
+                tc = time.time()
+                pr.enable()
+                p = G.feed_chunk(inp, commit=False).cpu().numpy()
+                G.commit_pending()
+                torch.cuda.synchronize(G.dev)
+                pr.disable()
+                tc = time.time() - tc
+                sio = io.StringIO()
+                ps = pstats.Stats(pr, stream=sio)
+                ps.sort_stats("tottime").print_stats(45)
+                ps.sort_stats("cumulative").print_stats(45)
+                Path(a.seed / f"cprof_{a.ev}.txt").write_text(f"chunk wall {tc:.4f} s\n" + sio.getvalue())
             elif a.torchprof and k == 3 and not a.devs:
                 from torch.profiler import profile, ProfilerActivity
                 with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA], with_stack=True) as pr:
                     p = G.feed_chunk(inp, commit=False).cpu().numpy()
                     G.commit_pending()
                     torch.cuda.synchronize(G.dev)
+                pr.export_chrome_trace(str(a.seed / f"trace_{a.ev}.json"))
                 Path(a.seed / f"torchprof_{a.ev}.txt").write_text(
                     pr.key_averages().table(sort_by="cuda_time_total", row_limit=90) + "\n" +
                     pr.key_averages(group_by_stack_n=5).table(sort_by="self_cpu_time_total", row_limit=30) + "\n" +
