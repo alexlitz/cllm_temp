@@ -39,6 +39,40 @@ def _child(stream, cfg, slots_mm, nslot, cap, inq, outq):
         ops, max_merge, max_cross, td = cfg["ops"], cfg["max_merge"], cfg["max_cross"], cfg["tamper"]
         stopn = np.zeros(1 << 16, bool)
         stopn[[C.L_HALT, C.L_TOOL]] = True
+        # the token source: FastStream's frames from its FastRef, without FastStream's growing buffer (its
+        # ensure() re-concatenates the whole kept buffer per call, which here would hold every unreleased slot):
+        # `carry` = the tokens generated from position n on, `events` = the tool events at or after n
+        ref, block, done = stream.ref, stream.block, stream.done
+        carry = np.array(stream.buf[n - stream.base:], np.uint16)
+        events = {k: v for k, v in stream.events.items() if k >= n}
+        rout = np.empty(35 * block + 1, np.uint16)
+        slot_ev = {}
+
+        def take(ck):
+            nonlocal done
+            parts, have = [carry], len(carry)
+            while not done and have < ck:
+                want = max(1, min(block, (ck - have + 34) // 35))     # (FastStream.ensure's request size)
+                toks, evs, halted = ref.run(want, rout)
+                for i, add in evs:
+                    events[n + have + i] = add
+                parts.append(toks.copy())
+                have += len(toks)
+                if halted:
+                    done = True
+            return np.concatenate(parts) if len(parts) > 1 else carry
+
+        def state():
+            """FastStream.state() as of the oldest unreleased chunk (== the parent's position after a drain)"""
+            ks = sorted(outst, key=lambda k: outst[k])
+            base = outst[ks[0]] if ks else n
+            segs = [bufs[k][1:outst_t[k] + 2] for k in ks] + [carry]
+            ev = {}
+            for k in ks:
+                ev.update(slot_ev[k])
+            ev.update(events)
+            return dict(ref=ref.state(), buf=np.concatenate(segs).astype(np.uint16), base=base, done=done, events=ev)
+        outst_t = {}
 
         def service(block):
             while True:
@@ -49,9 +83,10 @@ def _child(stream, cfg, slots_mm, nslot, cap, inq, outq):
                 if m[0] == "free":
                     free.append(m[1])
                     outst.pop(m[1], None)
+                    slot_ev.pop(m[1], None)
                     block = False
                 elif m[0] == "state":
-                    outq.put(("state", stream.state()))
+                    outq.put(("state", state()))
                 elif m[0] == "stop":
                     return False
 
@@ -66,7 +101,7 @@ def _child(stream, cfg, slots_mm, nslot, cap, inq, outq):
                     return None
                 f2 = buf[-2 * F:-F]
             pc = int(f2[1]) | (int(f2[2]) << 8) | (int(f2[3]) << 16) | (int(f2[4]) << 24)
-            add = stream.events.get(n + s_)
+            add = events.get(n + s_)
             if not (0 <= pc < len(ops)) or ops[pc] != D.PRTF or add is None or len(add) > max_merge:
                 return None
             return bytes(add)
@@ -80,7 +115,8 @@ def _child(stream, cfg, slots_mm, nslot, cap, inq, outq):
             if ck <= 0:
                 outq.put(("end",))
                 break
-            full = stream(n, ck)
+            fall = take(ck)
+            full = fall[:ck]
             if td is not None and n <= td < n + len(full):
                 full = np.array(full, np.uint16)
                 full[td - n] = full[td - n] ^ 1
@@ -93,22 +129,28 @@ def _child(stream, cfg, slots_mm, nslot, cap, inq, outq):
                     t = s_
                     break
                 dreqs.append((s_, add))
-            ev = {k: v for k, v in stream.events.items() if n <= k <= n + t}
+            ev = {k: v for k, v in events.items() if n <= k <= n + t}
+            for kk in ev:
+                del events[kk]
             k = free.pop()
             b = bufs[k]
             b[0] = prev
             b[1:t + 2] = full[:t + 1]
             outst[k] = n
+            outst_t[k] = t
+            slot_ev[k] = ev
             halted = len(full) <= t or full[t] == C.L_HALT
             ptail = np.concatenate([ptail, full[max(0, t + 1 - 2 * F):t + 1]])[-2 * F:]
             nxt_prev = int(full[t]) if len(full) > t else prev
+            carry = fall[t + 1:].copy()
             outq.put(("item", n, t, k, ev, dreqs))
-            stream.drop(min([n] + list(outst.values())))
             if halted:
                 outq.put(("end",))
                 break
             prev = nxt_prev
             n += t + 1
+            for kk in [kk for kk in events if kk < n]:
+                del events[kk]
         while service(True):                        # (state requests until stopped)
             pass
     except BaseException as e:                     # noqa: BLE001
@@ -116,14 +158,39 @@ def _child(stream, cfg, slots_mm, nslot, cap, inq, outq):
         outq.put(("err", traceback.format_exc()))
 
 
-class DraftProc:
-    """parent side: get() -> (n, t, exp, inp, ev, dreqs, slot) | None (end); release(slot); state(); close()"""
+def _child_spawn(payload, shm_name, nslot, cap, inq, outq):
+    """spawned child: rebuild the reference stream from (program, tool, stream state) and run _child"""
+    import pickle
+    from multiprocessing import resource_tracker, shared_memory
+    from .frref import FastRef, FastStream
+    shm = shared_memory.SharedMemory(name=shm_name)
+    try:
+        resource_tracker.unregister(shm._name, "shared_memory")    # (the parent owns and unlinks it)
+    except Exception:                                              # noqa: BLE001
+        pass
+    prog, (keys, planar), st, block, cfg = pickle.loads(payload)
+    from . import e1m1_faithful as EF
+    tool = EF.make_tool(keys, planar, EF.E.read_wad())
+    stream = FastStream(FastRef(prog, tool), block=block)
+    stream.load(st)
+    _child(stream, cfg, shm.buf, nslot, cap, inq, outq)
 
-    def __init__(self, stream, cfg, nslot):
-        ctx = mp.get_context("fork")
+
+class DraftProc:
+    """parent side: get() -> (n, t, exp, inp, ev, dreqs, slot) | None (end); release(slot); state(); close()
+
+    The child is SPAWNED (a fresh interpreter, no inherited CUDA context or page-locked buffers: forking a
+    process that holds page-locked memory is unsafe -- a parent page touched after the fork is copied away
+    from the physical page the GPU uses); the slots are a named shared-memory block."""
+
+    def __init__(self, stream, cfg, nslot, tool_args):
+        import pickle
+        from multiprocessing import shared_memory
+        ctx = mp.get_context("spawn")
         self.cap = cfg["chunk"] + 2
         self.nslot = nslot
-        self.mm = mmap.mmap(-1, nslot * self.cap * 2)
+        self.shm = shared_memory.SharedMemory(create=True, size=nslot * self.cap * 2)
+        self.mm = self.shm.buf
         self.bufs = [np.frombuffer(self.mm, np.uint16, count=self.cap, offset=k * self.cap * 2) for k in range(nslot)]
         self.reg = None
         if os.environ.get("NS_DRAFT_PIN", "1") == "1":
@@ -131,13 +198,15 @@ class DraftProc:
             # and writes them as ordinary memory): the GPU runner uploads a chunk straight from its slot
             import ctypes
             import torch
-            addr = ctypes.addressof(ctypes.c_char.from_buffer(self.mm))
+            addr = self.bufs[0].ctypes.data
             size = nslot * self.cap * 2
             if torch.cuda.cudart().cudaHostRegister(addr, size, 0) == 0:
                 self.reg = (addr, addr + size)
                 REGISTERED.append(self.reg)
         self.inq, self.outq = ctx.Queue(), ctx.Queue()
-        self.p = ctx.Process(target=_child, args=(stream, cfg, self.mm, nslot, self.cap, self.inq, self.outq),
+        payload = pickle.dumps((stream.ref.prog, tool_args, stream.state(), stream.block, cfg),
+                               protocol=pickle.HIGHEST_PROTOCOL)
+        self.p = ctx.Process(target=_child_spawn, args=(payload, self.shm.name, nslot, self.cap, self.inq, self.outq),
                              daemon=True)
         self.p.start()
         self._pending_state = []
@@ -183,7 +252,15 @@ class DraftProc:
                 self.p.terminate()
             if self.reg is not None:
                 import torch
-                torch.cuda.synchronize()
+                for i in range(torch.cuda.device_count()):
+                    torch.cuda.synchronize(i)
                 REGISTERED.remove(self.reg)
                 torch.cuda.cudart().cudaHostUnregister(self.reg[0])
                 self.reg = None
+            self.bufs = None
+            self.mm = None
+            try:
+                self.shm.close()
+            except BufferError:
+                pass                                   # (a view is still alive: the name is unlinked anyway)
+            self.shm.unlink()

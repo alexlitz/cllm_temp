@@ -69,6 +69,8 @@ def main():
     ap.add_argument("--tamper-seam", type=int, default=None, help="negative control: seed segment i with one wrong word")
     ap.add_argument("--long-lived", action="store_true", help="one worker process per device builds the network and "
                     "runner once and runs its segments (i = d, d + #devs, ...) in turn (e1m1_faithful gpu-seq)")
+    ap.add_argument("--serve", default=None, help="round 5 (opt-in): job dirs of running persistent workers "
+                    "(e1m1_faithful gpu-serve), one per device in --devs order; segments as --long-lived")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
     if a.wordhex:
@@ -129,6 +131,41 @@ def main():
             cmd += ["--frames", str(bounds[-1] - bounds[i])]
         segs.append(dict(i=i, dir=d, cmd=cmd, frames=(bounds[i] + 1, bounds[i + 1])))
     t_all = time.time()
+    if a.serve:
+        sdirs = [Path(x) for x in a.serve.split(",")]
+        assert len(sdirs) == len(devs)
+        waits = []
+        for d, (dev, sd) in enumerate(zip(devs, sdirs)):
+            rd = json.loads((sd / "ready.json").read_text())
+            assert rd["dev"] == dev and rd["kind"] == a.kind and rd["ev"] == a.ev, (rd, dev, a.kind, a.ev)
+            mine = [x for x in segs if x["i"] % len(devs) == d]
+            if not mine:
+                continue
+            job = dict(kind=a.kind, ev=a.ev, chunk=a.chunk, keys=a.keys, img=img, expect=expect or "", compact=a.compact,
+                       planar=a.planar, want=a.want, prefix_cache=str(pc),
+                       env=({"NS_TAMPER_SEED": "1"} if a.tamper_seam is not None
+                            and any(x["i"] == a.tamper_seam for x in mine) else {}),
+                       segments=[dict(ckpt=str(refck / f"frame{bounds[x['i']]:02d}_read.pkl"), out=str(x["dir"]),
+                                      frames=None if x["i"] < len(bounds) - 2 else bounds[-1] - bounds[x["i"]],
+                                      stop_step=stops[x["i"]] if x["i"] < len(bounds) - 2 else None) for x in mine])
+            name = f"{int(time.time() * 1000)}_{os.getpid()}_{d}"
+            tmp = sd / f".{name}.tmp"
+            tmp.write_text(json.dumps(job))
+            os.replace(tmp, sd / f"{name}.job.json")
+            for x in mine:
+                x["dev"] = dev
+            waits.append((sd / f"{name}.done.json", mine, time.time()))
+            say(dict(event="job_sent", dev=dev, segments=[x["i"] for x in mine], worker_pid=rd["pid"]))
+        for df, mine, t0 in waits:
+            while not df.exists():
+                time.sleep(0.05)
+            dj = json.loads(df.read_text())
+            df.unlink()
+            for x, r in zip(mine, dj["segments"]):
+                x["rc"] = 0 if r.get("exact") else 1
+                x["t0"], x["t1"] = t0, time.time()
+            say(dict(event="job_done", ok=dj["ok"], segments=[x["i"] for x in mine],
+                     errors=[r["error"][-3000:] for r in dj["segments"] if "error" in r]))
     if a.long_lived:
         procs = []
         for d, dev in enumerate(devs):
@@ -157,7 +194,7 @@ def main():
             for x in mine:
                 x["rc"], x["t0"], x["t1"] = rc, t0, t1
             say(dict(event="worker_end", dev=dev, rc=rc, wall_s=round(t1 - t0, 1)))
-    running, pending = {}, ([] if a.long_lived else list(segs))
+    running, pending = {}, ([] if (a.long_lived or a.serve) else list(segs))
     free = list(devs)
     while pending or running:
         while pending and free:
@@ -203,8 +240,9 @@ def main():
     per_dev = {}
     for r in res:
         per_dev.setdefault(r["dev"], []).append(r["decode_wall_s"])
-    dec = max(sum(v) for v in per_dev.values()) if a.long_lived else max(r["decode_wall_s"] for r in res)
-    out = dict(kind=a.kind, bounds=bounds, devs=devs, evaluator=a.ev, long_lived=a.long_lived, accepted=ok,
+    dec = max(sum(v) for v in per_dev.values()) if (a.long_lived or a.serve) else max(r["decode_wall_s"] for r in res)
+    out = dict(kind=a.kind, bounds=bounds, devs=devs, evaluator=a.ev, long_lived=a.long_lived, served=bool(a.serve),
+               accepted=ok,
                segments=res, seams=seams,
                frames_equal=sum(1 for f in frames if f.get("equal")), frames=len(frames),
                tokens=sum(r["tokens"] for r in res),

@@ -271,12 +271,13 @@ class PipelinedVerifier2(PipelinedVerifier):
                 raise herr[0]
 
         dp = None
-        if os.environ.get("NS_DRAFT_PROC") == "1":     # round 5 (opt-in): the drafter in its own process
+        if os.environ.get("NS_DRAFT_PROC") == "1" and getattr(self, "tool_args", None) is not None:
+            # round 5 (opt-in): the drafter in its own process (draft_proc.py)
             from .draft_proc import DraftProc
             dp = DraftProc(stream, dict(n=S["n_em"], prev=S["last"], ptail=list(S.get("tail", []))[-2 * F:], chunk=chunk,
                                         stop_at=stop_at, cross=cross, ops=ops, max_merge=self.max_merge,
                                         max_cross=self.max_cross, tamper=self.tamper_draft),
-                           self.depth + self.ring + 3)
+                           self.depth + self.ring + 3, self.tool_args)
             self._dp = dp
         dt = threading.Thread(target=drafter, daemon=True)
         ht = threading.Thread(target=hoster, daemon=True)
@@ -473,7 +474,7 @@ class PipelinedVerifier2(PipelinedVerifier):
                 pass
             ht.join(timeout=60)
             if dp is not None:
-                if S["bad"] is None:
+                if S["bad"] is None and os.environ.get("NS_NO_FINAL_CKPT") != "1":
                     self.stream.load(dp.state())   # (the child's stream covers S["n_em"]: for the final save)
                 dp.close()
             else:
@@ -486,9 +487,11 @@ class PipelinedVerifier2(PipelinedVerifier):
                    loop="v3", merge_input=merge, defer_prtf=self.defer_prtf, cross=cross,
                    merge_fallbacks=S.get("merge_fallbacks", 0),
                    ev_stats={k: v for k, v in getattr(G, "stats", {}).items() if isinstance(v, (int, float))})
-        if S["bad"] is None:
+        ts = time.time()
+        if S["bad"] is None and os.environ.get("NS_NO_FINAL_CKPT") != "1":   # (round 5: segments need no checkpoint)
             with slock:
                 self.save()
+        res["final_ckpt_s"] = round(time.time() - ts, 2)
         return res
 
     def _answer(self, req, ev):
