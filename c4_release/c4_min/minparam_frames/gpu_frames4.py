@@ -230,16 +230,18 @@ class CompactRunner(FastRunner):
                 if cast is not None:
                     Xin = Xin.to(cast)
                 pre = g["Win4"](Xin)
-                h = torch.zeros_like(pre)
-                if g["relu"].numel():
-                    h[g["relu"]] = torch.clamp(pre[g["relu"]], min=0.0)
-                if g["lin"].numel():
-                    h[g["lin"]] = pre[g["lin"]]
-                if g["rnd"].numel():
-                    h[g["rnd"]] = (pre[g["rnd"]] + C) - C
-                if g["sw"].numel():
-                    gg = g["Wg4"](Xin)
-                    h[g["sw"]] = (gg / (1.0 + torch.exp(-gg))) * pre[g["sw"]]
+                if "kind4" not in g:
+                    H = pre.shape[0]
+                    kind = torch.zeros(H, dtype=torch.int8, device=self.dev)
+                    swrow = torch.zeros(H, dtype=torch.int64, device=self.dev)
+                    for k, key in ((1, "relu"), (2, "lin"), (3, "rnd"), (4, "sw")):
+                        if g[key].numel():
+                            kind[g[key]] = k
+                    if g["sw"].numel():
+                        swrow[g["sw"]] = torch.arange(g["sw"].numel(), device=self.dev)
+                    g["kind4"], g["swrow4"] = kind, swrow
+                gg = g["Wg4"](Xin).contiguous() if g["sw"].numel() else None
+                h = ext3().ffn_act(pre.contiguous(), gg, g["kind4"], g["swrow4"], float(C))
                 for (i, Ks) in g["sinks4"]:
                     lg = Ks(Xin)
                     m = torch.clamp(lg.max(dim=0).values, min=0.0)
@@ -514,4 +516,4 @@ class CompactRunner(FastRunner):
             if self.st is not None and self.st[2]:
                 full[self._lanesB.unsqueeze(1), self.st[1].unsqueeze(0)] = self.Xs
             self.last_X = full
-        return preds
+        return preds.to(torch.int16)         # local ids < 2^15: a quarter of the bytes to the host
