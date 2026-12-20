@@ -81,6 +81,31 @@ class FusedRunner(CompactRunner):
             self._run_first[r[0][0]] = (desc, outl, [li for li, _ in r])
             self._fused.update(li for li, _ in r)
         self.stats.update(fused_ffn=nfused, fused_runs=len(runs))
+        # step-row parts: runs of consecutive FFN sublayers (no attention between) in one kernel
+        sruns, cur = [], []
+        for li, L in enumerate(self.L):
+            if L is None:
+                continue
+            d = None
+            if L["kind"] == "ffn" and (li in self._fused or (len(L["parts"]) == 1 and L["parts"][0][0]["ns"] is None)):
+                d = self._step_desc(li, L)
+            if d is None:
+                if L["kind"] == "attn" or (L["kind"] == "ffn" and L["parts"][0][0]["all"] is not None):
+                    if cur:
+                        sruns.append(cur)
+                    cur = []
+                continue
+            cur.append((li, d))
+        if cur:
+            sruns.append(cur)
+        self._srun_first, self._sfused = {}, set()
+        for r in sruns:
+            desc = torch.as_tensor(np.stack([d for _, d in r]), device=dev)
+            logs = [self.L[li]["parts"][0][0]["all"]["out4"]["logA"] for li, _ in r]
+            logs = [t for t in logs if t.numel()]
+            self._srun_first[r[0][0]] = (desc, torch.cat(logs) if logs else None)
+            self._sfused.update(li for li, _ in r)
+        self.stats.update(fused_step_ffn=len(self._sfused), fused_step_runs=len(sruns))
         # all-row flag heads with a constant query: lookup + output map + residual add in one kernel
         nf = 0
         for li, L in enumerate(self.L):
@@ -101,6 +126,20 @@ class FusedRunner(CompactRunner):
         assert int(self.out_ids.max()) < 2 ** 15
         self._U5 = (U.lane.contiguous(), U.w.contiguous(), None if U.b is None else U.b.contiguous())
         self._viol = None
+        self._hl = {}
+        # content caches with the capped rule (the Doom memory cache): two-level entries (lsm.py)
+        from .lsm import LSMCache
+        nl = 0
+        seen = set()
+        for lc in self.caches:
+            for c in lc or ():
+                if id(c) in seen or not (c.cam and c.dcap and c.window is not None):
+                    continue
+                seen.add(id(c))
+                LSMCache.convert(c)
+                nl += 1
+        self.stats.update(lsm_caches=nl)
+        self._lsmC = {}
 
     def _ns_desc(self, li, L):
         """the descriptor row of sublayer li's non-step part, or None if v5 does not fuse it"""
@@ -223,9 +262,60 @@ class FusedRunner(CompactRunner):
             for _, hd, _, _, _ in specs:
                 self._xlog.append((hd["out4"]["outlA"], None))
 
+    def _step_desc(self, li, L):
+        """the descriptor row of sublayer li's step-row part (k_ffn_run_step), or None"""
+        if li <= self._step_ready or len(L["parts"]) != 1:
+            return None
+        g, C, cast = L["parts"][0]
+        g = g["all"]
+        if g is None or cast is not None or g["sinks"] or g["H"] > 256:
+            return None
+        H = int(g["H"])
+        Win, Wg, Wo = g["Win4"], g["Wg4"], g["Wo"]
+        assert Win.out == H and int(Wo.lane.max()) < H
+        kind = torch.zeros(H, dtype=torch.int8, device=self.dev)
+        swrow = torch.zeros(H, dtype=torch.int64, device=self.dev)
+        for k, key in ((1, "relu"), (2, "lin"), (3, "rnd"), (4, "sw")):
+            if g[key].numel():
+                kind[g[key]] = k
+        if g["sw"].numel():
+            swrow[g["sw"]] = torch.arange(g["sw"].numel(), device=self.dev)
+        enc = lambda d: ((d["home"].to(torch.int64) << 40) | d["idx"]).contiguous()
+        inad, oad = enc(g["g4"]), enc(g["out4"])
+        ts = [Win.lane.contiguous(), Win.w.contiguous(), kind, swrow, Wo.lane.contiguous(), Wo.w.contiguous(), oad, inad]
+        if Win.b is not None:
+            ts.append(Win.b.contiguous())
+        if Wg is not None:
+            ts += [Wg.lane.contiguous(), Wg.w.contiguous()] + ([Wg.b.contiguous()] if Wg.b is not None else [])
+        self._keep.extend(ts)
+        p = lambda t: t.data_ptr()
+        Cbits = struct.unpack("<q", struct.pack("<d", float(C)))[0]
+        return np.array([p(ts[0]), p(ts[1]), p(Win.b) if Win.b is not None else 0, H, Win.P,
+                         p(Wg.lane) if Wg is not None else 0, p(Wg.w) if Wg is not None else 0,
+                         p(Wg.b) if (Wg is not None and Wg.b is not None) else 0, Wg.P if Wg is not None else 1,
+                         p(kind), p(swrow), p(ts[4]), p(ts[5]), int(Wo.out), int(Wo.P), p(oad), 0, Cbits, p(inad)],
+                        dtype=np.int64)
+
     # ------------------------------------------------------------------ FFN
     def _ffn(self, L, X):
         li = self._lid.get(id(L))
+        if li in self._sfused:
+            if li in self._fused:
+                run = self._run_first.get(li)
+                if run is not None:
+                    desc, outl, lis = run
+                    ext5().ffn_run(X, desc, int(self.step_idx4), self._viol)
+                    if self._xlog is not None and X is self._xbuf:
+                        self._xlog.append((outl, None))
+            srun = self._srun_first.get(li)
+            if srun is not None:
+                stepm, st, nst = self._step_rows(X)
+                if nst:
+                    desc, logA = srun
+                    ext5().ffn_run_step(X, self.Xs, st, desc)
+                    if logA is not None and self._xlog is not None and X is self._xbuf:
+                        self._xlog.append((logA, st))
+            return
         if li not in self._fused:
             return super()._ffn(L, X)
         run = self._run_first.get(li)
@@ -263,6 +353,61 @@ class FusedRunner(CompactRunner):
         out = g["Wo"](h)
         self._add(X, g["out4"], st, self._ordall, out)
 
+    # ------------------------------------------------------------------ embedding
+    _pin = None
+
+    def _upload_tokens(self, toks):
+        """the chunk's token ids as int16 through a reused pinned buffer (asynchronous copy; the
+        buffer is rewritten only after the previous chunk's predictions reached the host)"""
+        a = np.asarray(toks, np.int64)
+        assert a.size == 0 or (int(a.min()) >= 0 and int(a.max()) < 2 ** 15)
+        n = a.shape[0]
+        if self._pin is None or self._pin.shape[0] < n:
+            self._pin = torch.empty(max(n, 1 << 16), dtype=torch.int16).pin_memory()
+        self._pin[:n].numpy()[:] = a
+        return self._pin[:n].to(self.dev, non_blocking=True)
+
+    def _hostlanes(self, t):
+        """host copy of a static lane-index tensor (memoised per tensor object)"""
+        got = self._hl.get(id(t))
+        if got is None or got[0] is not t:
+            got = self._hl[id(t)] = (t, t.cpu().numpy())
+        return got[1]
+
+    def _embed5(self, toks, pos):
+        """v4/v3's embedding into the reused buffer (same values: the logged entries zeroed, the
+        embedding lanes overwritten, the positional lane added), as one kernel plus a masked zeroing
+        of the partly written lanes, with the lane lists taken from host copies (no host sync)"""
+        self.Xs = None
+        self.st = None
+        self._deferred = []
+        N = toks.shape[0]
+        X = self._xbuf
+        if (G2.ext() is None or X is None or X.shape[1] != N or self._xlog is None or not self._xdone):
+            return CompactRunner._embed(self, toks.to(torch.int64), pos)
+        full, part, rows = set(), set(), []
+        for outl, r in self._xlog:
+            ln = self._hostlanes(outl)
+            if r is None or 4 * r.shape[0] > N:
+                full.update(ln.tolist())
+            else:
+                part.update(ln.tolist())
+                rows.append(r)
+        if part:
+            mask = torch.zeros(N, dtype=torch.bool, device=self.dev)
+            for r in rows:
+                mask.index_fill_(0, r, True)
+            ext5().zero_masked(X, self._h2d(sorted(part)), mask)
+        ext5().embed(X, self._h2d(sorted(full)), self.elanes, self.ETe, toks, pos,
+                     -1 if self.pos_lane is None else int(self._xpos), int(self.pos_mod or 0))
+        self._xdone = False
+        self._xlog = []
+        from .gpu_frames3 import _RecordingExt
+        if not isinstance(G2._EXT, _RecordingExt):
+            G2._EXT = _RecordingExt(G2.ext())
+        G2._EXT.log = (X, self._xlog)
+        return X
+
     # ------------------------------------------------------------------ chunk
     @torch.no_grad()
     def feed_chunk(self, toks, positions=None, commit=True, record=False):
@@ -296,16 +441,19 @@ class FusedRunner(CompactRunner):
         self._sel = None
         self._graph_done = False
         dev = self.dev
-        toks = torch.as_tensor(np.asarray(toks, np.int64), device=dev)
+        toks = self._upload_tokens(toks)                    # int16 on the device, no host sync
         N = toks.shape[0]
         if positions is None:
             pos = torch.arange(self.next_pos, self.next_pos + N, dtype=torch.int64, device=dev)
         else:
             pos = torch.as_tensor(np.asarray(positions, np.int64), device=dev)
         t0 = time.time()
-        X = self._embed(toks, pos)
+        X = self._embed5(toks, pos)
         self._viol = torch.zeros(1, dtype=torch.int32, device=dev)
         self._deferred.append(self._viol[0] != 0)          # (checked at the commit: v4's step-lane assertion)
+        self._coll = torch.zeros(1, dtype=torch.int32, device=dev)
+        self._deferred.append(self._coll[0] != 0)          # (two-level lookups: v4's deferred cam hash check)
+        self._lsmC = {}
         t0 = self._tick("embed", t0)
         pend = {}
         self._pend = pend
@@ -335,6 +483,24 @@ class FusedRunner(CompactRunner):
         return preds
 
     def commit_pending(self):
+        from .lsm import LSMCache
+        if not self._safe:
+            if self._deferred:
+                flags = torch.stack(self._deferred)
+                self._deferred = []
+                if bool(flags.any()):
+                    if self._viol is not None and int(self._viol[0]):
+                        raise AssertionError("step rows before the step lane is final")
+                    raise AssertionError("cam hash collision")
+            for cid in [k for k, v in self._pend.items() if isinstance(v[0], LSMCache)]:
+                c, cp, cK, cV = self._pend.pop(cid)
+                C = self._lsmC.get(id(c))
+                if C is None:
+                    from .gpu_frames3 import sort_new
+                    C = sort_new(c, cp, cK, cV) if cp.shape[0] else None
+                if C is not None:
+                    c.commit(C)
+        self._lsmC = {}
         try:
             super().commit_pending()
         except AssertionError as ex:
@@ -390,7 +556,11 @@ class FusedRunner(CompactRunner):
         return res
 
     def _lookup_cam_m(self, c, hd, q, r, cpos, cK, cV):
-        """v4's capped content lookup with lookup_win5 (fast mode: failures only flag the chunk)"""
+        """v4's capped content lookup with lookup_win5 (fast mode: failures only flag the chunk);
+        two-level caches in fast mode: lookup_lsm over the base, the delta and the chunk's entries"""
+        from .lsm import LSMCache
+        if isinstance(c, LSMCache) and not self._safe:
+            return self._lookup_lsm(c, hd, q, r, cpos, cK, cV)
         from .gpu_frames3 import combined_fast
         from .gpu_frames import _hash_cols
         memo = self._memo.get(id(c))
@@ -438,6 +608,27 @@ class FusedRunner(CompactRunner):
                 comp, base, sh = self._keys(grp, spos, r, c.window)
                 out[bad] = self._window_cam(c, rho, True, comp, gid, spos, sK, sV, sh, base, last[bad], q[bad], r[bad])
         return out, ok
+
+    def _lookup_lsm(self, c, hd, q, r, cpos, cK, cV):
+        from .gpu_frames import _hash_cols
+        from .gpu_frames3 import sort_new
+        from .lsm import Part
+        Cp = self._memo.get(("lsmC", id(c)))
+        if Cp is None:
+            C = sort_new(c, cpos, cK, cV) if cpos.shape[0] else (cpos, cK, cV, cpos[:0])
+            self._lsmC[id(c)] = C
+            Cp = self._memo[("lsmC", id(c))] = Part(*C)
+        if c.n == 0 and Cp.n == 0:
+            return None
+        dev = q.device
+        if "cam_q_t" not in hd:
+            hd["cam_q_t"] = torch.as_tensor(hd["cam_q"], dtype=torch.int64, device=dev)
+            hd["cam_d_t"] = torch.as_tensor(list(c.cam_dims), dtype=torch.int64, device=dev)
+        qa = (q.index_select(1, hd["cam_q_t"]) * hd["qscale"]).contiguous()
+        qh = _hash_cols(qa)
+        out, okv = ext5().lookup_lsm(Cp.args(), c.D.args(), c.B.args(), qh, q.contiguous(), r, qa, hd["cam_d_t"],
+                                     float(hd["rho"]), int(c.dcap), self.Udev, self._fail, self._coll)
+        return out, okv.bool()
 
     # ------------------------------------------------------------------ far skip without syncs
     def _far(self, c, hd, pos):
