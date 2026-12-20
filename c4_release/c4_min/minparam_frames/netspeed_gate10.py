@@ -54,10 +54,42 @@ def v10_classes(G):
     return out
 
 
-def run_one(G, G2, spec, seq, chunk):
+def gpu_run10(G, seq, chunk, first, cache_log=None):
+    """netspeed_gate9.gpu_run with the chunk boundaries [0, first, first + chunk, ...]: the prompt (first rows) is its
+    own chunk, so every later chunk holds stream rows only and its step rows run v10's kernels (a chunk with a prompt
+    row fails v10's role check and is evaluated in safe mode).  The same boundaries for v2 (chunk-independent)."""
+    G.reset()
+    preds, X, cls, opc = [], [], [], []
+    bounds = [0] + list(range(first, len(seq), chunk)) + [len(seq)]
+    for a, b in zip(bounds[:-1], bounds[1:]):
+        if b <= a:
+            continue
+        G.last_cls = None
+        G.last_dense_opc = None
+        p = G.feed_chunk(seq[a:b], record=True)
+        preds.append(p.cpu().numpy())
+        X.append(G.last_X.T.cpu().numpy())
+        c = getattr(G, "last_cls", None)
+        c = np.full(len(p), 255, np.uint8) if c is None else c.cpu().numpy()
+        cls.append(c)
+        o = np.full(len(p), 255, np.uint8)
+        do = getattr(G, "last_dense_opc", None)
+        if do is not None:
+            o[np.nonzero(c == 255)[0]] = do.cpu().numpy()
+        opc.append(o)
+        if cache_log is not None:
+            cache_log.append(G9M.caches_state(G))
+    return np.concatenate(preds), np.concatenate(X), np.concatenate(cls), np.concatenate(opc)
+
+
+def run_one(G, G2, spec, seq, chunk, first=None):
     c10, c2 = [], []
-    p10, X10, cls, opc = G9M.gpu_run(G, seq, chunk, c10)
-    p2, X2, _, _ = G9M.gpu_run(G2, seq, chunk, c2)
+    if first:
+        p10, X10, cls, opc = gpu_run10(G, seq, chunk, first, c10)
+        p2, X2, _, _ = gpu_run10(G2, seq, chunk, first, c2)
+    else:
+        p10, X10, cls, opc = G9M.gpu_run(G, seq, chunk, c10)
+        p2, X2, _, _ = G9M.gpu_run(G2, seq, chunk, c2)
     ok, info = G9M.compare(spec, G._P8, v10_classes(G), X10, X2, cls, opc, p10, p2)
     csame = len(c10) == len(c2) and all(len(x) == len(y) and all(u.shape == v.shape and np.array_equal(
         u.view(np.uint8), v.view(np.uint8)) for s, t in zip(x, y) for u, v in zip(s, t)) for x, y in zip(c10, c2))
@@ -77,6 +109,7 @@ def main():
     ap.add_argument("--chunk", type=int, default=280)
     ap.add_argument("--dev", default="cuda:1")
     ap.add_argument("--controls", action="store_true")
+    ap.add_argument("--split-prompt", action="store_true", help="the prompt its own chunk: every stream chunk runs v10")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
@@ -89,7 +122,8 @@ def main():
     G2 = make_runner(net, a.dev, check=True, ev="v2")
     G10 = V10Runner(net, dev=a.dev, evict=True, check=False)
     rep = dict(kind=a.kind, what=a.what, shard=a.shard, ev="v10" + ("+retry" if os.environ.get("NS5_FORCE_RETRY") == "1" else "")
-               + ("+poison" if os.environ.get("NS7_POISON") == "1" else ""), fingerprint=spec.fingerprint()[:16],
+               + ("+poison" if os.environ.get("NS7_POISON") == "1" else "") + ("+split" if a.split_prompt else ""),
+               fingerprint=spec.fingerprint()[:16],
                dev=a.dev, chunk=a.chunk, v10_on=bool(G10._p10 is not None), rows={})
     if a.out.exists():
         prev = json.loads(a.out.read_text())
@@ -112,7 +146,7 @@ def main():
         want = [t - C.VBASE for t in want]
         prompt = [t - C.VBASE for t in C.build_prompt(code, fetch24=True)]
         seq = prompt + want[:-1]
-        p10, ok, info = run_one(G10, G2, spec, seq, a.chunk)
+        p10, ok, info = run_one(G10, G2, spec, seq, a.chunk, first=len(prompt) if a.split_prompt else None)
         got = p10[len(prompt) - 1:]
         row = dict(tokens=len(want), tokens_equal=bool(len(got) == len(want) and np.array_equal(got, np.array(want))),
                    v10_eq_v2=ok, **info)
@@ -177,10 +211,10 @@ def controls(G10, G2, spec, net, todo, chunk, RR, C, dev):
                 prompt = [t - C.VBASE for t in C.build_prompt(code, fetch24=True)]
                 seq = prompt + want[:-1]
                 r0 = G10.stats.get("safe_retries", 0)
-                G9M.gpu_run(G10, seq, chunk)
+                gpu_run10(G10, seq, chunk, len(prompt))
                 r_ok = G10.stats.get("safe_retries", 0) - r0          # retries of the unmutated runner (prompt chunks)
                 r0 = Gx.stats.get("safe_retries", 0)
-                p, ok, info = run_one(Gx, G2, spec, seq, chunk)
+                p, ok, info = run_one(Gx, G2, spec, seq, chunk, first=len(prompt))
                 r_x = Gx.stats.get("safe_retries", 0) - r0
                 used.append(name)
                 if not ok or not np.array_equal(p[len(prompt) - 1:], np.array(want)):

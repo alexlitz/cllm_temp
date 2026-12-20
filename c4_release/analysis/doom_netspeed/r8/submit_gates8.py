@@ -61,11 +61,11 @@ for dev in ("cuda:1", "cuda:0"):
                        "step kernels, a needed memory head pruned on LI) caught" if ctl else "")
                     + ("; mode: every chunk evaluated fast, discarded, and evaluated again in safe mode" if mode else ""),
                     f"{env}flock {LOCK} {PY} -m c4_min.minparam_frames.netspeed_gate10 --kind {kind} "
-                    f"--what both --n-battery 2 --shard {i}/4 --chunk 280 --dev {dev}{ctl} --out {out}")
+                    f"--what both --n-battery 2 --shard {i}/4 --chunk 280 --split-prompt --dev {dev}{ctl} --out {out}")
 S = "/dev/shm/w8ns8"
 IMG = "/home/alexlitz/c4_runs/steps_opt/r2_e_o2.c4img"
 kind = "fp32"
-base = (f"NS7_POISON=1 flock {LOCK} {PY} -m c4_min.minparam_frames.merge_gate --kind {kind} --seed {S}/seed_e_{kind} "
+base = (f"NS7_POISON=1 MERGE_V10_LANES=1 flock {LOCK} {PY} -m c4_min.minparam_frames.merge_gate --kind {kind} --seed {S}/seed_e_{kind} "
         f"--img {IMG} --compact --wordhex --k 70000 --dev cuda:1 --ev v10")
 add(f"w8ns8{tag}-merge-head-{kind}", f"v10 merged input rows (head of the next chunk), {kind}, Doom e8d9b910",
     "TEST (6 tool requests of the Doom stream from the frame-0 seed): one chunk = a request's input rows + the next "
