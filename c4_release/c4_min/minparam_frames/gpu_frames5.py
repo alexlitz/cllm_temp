@@ -138,9 +138,7 @@ class FusedRunner(CompactRunner):
         self._U5 = (U.lane.contiguous(), U.w.contiguous(), None if U.b is None else U.b.contiguous())
         self._viol = None
         self._hl = {}
-        e0 = torch.zeros(0, dtype=torch.int64, device=dev)
-        self._ordall_e = e0
-        self._noQg = dict(idx=e0, home=e0.to(torch.uint8))
+        self._ordall_e = torch.zeros(0, dtype=torch.int64, device=dev)
         # content caches with the capped rule (the Doom memory cache): two-level entries (lsm.py)
         from .lsm import LSMCache
         nl = 0
@@ -335,8 +333,6 @@ class FusedRunner(CompactRunner):
                 self._add(X, o4, rows, self._ordall if mask is not None else self._ordmap[rows], contrib, mask=mask)
         for gk, specs in fused.items():
             self._rows_add(specs, X, pos)
-
-    _fusedL = None
 
     def _lookup_multi_m(self, specs, N):
         return self._lookup_multi_m5(specs, N)
@@ -805,7 +801,3 @@ def ext3_gather(X, Xs, idx, home, st):
     from .gpu_frames3 import ext3
     return ext3().gather2(X, Xs, idx, home, st)
 
-
-def _no_query(X, cols=None):
-    """stand-in for a fused head's query map during v4's sublayer loop (the value is never used)"""
-    return X[:0, :0]
