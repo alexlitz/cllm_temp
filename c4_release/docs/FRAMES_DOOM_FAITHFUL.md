@@ -1963,7 +1963,11 @@ native** (20/20 for two GPUs):
 | `e8d9b910` frames 1–10, fp32, **v10** final | **1.754** (1.15× v9) | 0.5–0.8 | `e26b99eb…` |
 | **`ff751b71` frames 1–10, fp32, v10** — first run of this image through the network (item G) | **1.940** | 0.5 (0.8 at a request-heavy frame) | **`beb521b2…`** (new; 111–114M tokens per frame) |
 | `e8d9b910` frames 1–10, fp64, v10 runner (v10's kernels do not cover fp64: v9's path) | 0.672 | | `e26b99eb…` |
-| two GPUs, fp32 v10, persistent workers, frames 1–20 in four 5-frame segments (cuda:1 + cuda:0; the owner's GPU job on cuda:0, 52% utilisation) | **1.653 decode** / 0.814 with start-up; per segment cuda:1 1.72–1.74, cuda:0 1.29–1.48 | | seams equal on every field, accepted |
+| two GPUs, fp32 v10, persistent workers, frames 1–20 as **two 10-frame segments** (`r8/two8.sh`; cuda:1 + cuda:0, the owner's GPU job on cuda:0) | **2.174 decode** / 1.308 with start-up; per segment cuda:1 **1.786**, cuda:0 1.406 | 0.5–0.9 | seam equal on every field, accepted |
+| two GPUs, the same, four 5-frame segments (round 7's configuration; more per-segment warm-up) | 1.653 decode / 0.814 with start-up; per segment cuda:1 1.72–1.74, cuda:0 1.29–1.48 | | seams equal, accepted |
+| fp32 v10, recorded streams: steps-opt `dd7124e4` 1–10 / lean 1–10 / faithful script 1–25 | **1.324 / 0.950 / 0.541** (round 7: 1.090 / 0.758 / 0.425) | | `c86a3753…` / `05749b3d…` / `8c883187…` **equal** (10/10, 10/10, 25/25) |
+| fp64 / mixed (plan), `e8d9b910` 1–10, v10 runner = v9's path | 0.672 / 0.644 | | `e26b99eb…` equal |
+{{R8_HASH64}}
 
 All-in per VM step in the loop (fp32, `e8d9b910`, 3.63M steps per frame): v9 181 ns → **v10 157 ns**; GPU kernel time
 148 → 88 ns (without the bench's copy). 12% of the steps (the chunks that carry a request's input rows) still run v9's
@@ -1980,12 +1984,12 @@ path (MergedPositions; v10 routes them there): 32.7M of 37.1M step rows went thr
 | **C** entries in final layout (no merge) | **partly**: the step rows' entries are written by K2/K3 in row-major cache layout and enter v8's merge as one sorted part; the byte rows' entries and the lookup descriptors (cache + chunk concatenation, entry_dot) are unchanged | — (descriptors + merges are still ~15 ns per step) |
 | **D** the 34 non-step rows in the step's thread | **no** | v8's role kernels unchanged: 28.3 ns per step, now the largest GPU item |
 | **E** device-side compare | **no** | in the loop the prediction copy is async into pinned memory (~1.4 ms per chunk on the copy engine) and the compare runs on the host thread off the critical path; nothing to gain at this rate |
-| **F** two GPUs | measured with persistent workers | 1.653 verified fps decode (20 frames, 5-frame segments; cuda:0 shared with the owner's job) |
+| **F** two GPUs | measured with persistent workers (draft and host decode already run in their own process / thread per worker) | 2.174 verified fps decode with two 10-frame segments (1.653 with four 5-frame ones); cuda:1 worker 1.786 = its solo rate, cuda:0 1.406 (owner job) |
 | **G** `ff751b71` through the network | **yes** | 10/10 == native, 1.940 verified fps (1.11× `e8d9b910`'s, = its step ratio) |
 
 **6. The gap to 35 fps and the floor** (*derived* from measured rates). 35 fps = 127M steps/s on `e8d9b910` (114M on
 `ff751b71`): 7.9 ns per step on one GPU, ~15.7 per GPU on two (17.5 on `ff751b71`). Reached: one GPU 1.754 fps
-(`e8d9b910`) / 1.940 (`ff751b71`) → **20× / 18× short**; two GPUs 1.653 decode (contended) → 21× short. Measured
+(`e8d9b910`) / 1.940 (`ff751b71`) → **20× / 18× short**; two GPUs 2.174 decode (cuda:0 contended) → 16× short. Measured
 primitive costs on this GPU (`r8/floor_bench.py`, cuda:1): a random 8-byte gather from a 2.1M-entry table **0.10 ns**
 (64M in flight), a sorted-array search into 2.1M entries **0.48 ns**, streaming **684 GB/s**. A step needs at most ~5
 content lookups (memory / fetch: ~2.5 ns as sorted searches), ~22 gathers that are same-frame (registers in a frame
@@ -1998,7 +2002,7 @@ the two kernel families alone are ~52 ns per step ≈ 5.3 fps per GPU, ~10.6 on 
 Realtime needs the frame-level restructuring that A/D describe — one thread or warp per FRAME (34 byte rows + the step
 row), the in-frame gathers and the marker / emission lookups as registers, the memory lookups as the only random
 accesses — not more per-row kernels. At the rate reached, realtime by segment-parallelism would take **~20 A5000s**
-(35 / 1.74, the uncontended per-GPU segment rate measured in the two-GPU run: cuda:1's workers ran at 1.72–1.74 while
+(35 / 1.79, the uncontended per-GPU segment rate measured in the two-GPU run: cuda:1's worker ran at 1.786 while
 cuda:0 ran concurrently, i.e. ~1.0 per-GPU efficiency for two GPUs; more than two GPUs not measured), and that is
 throughput with per-segment seeding, not interactive latency.
 
