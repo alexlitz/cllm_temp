@@ -1204,7 +1204,7 @@ def _undefined_stdlib_name(exc: SyntaxError) -> Optional[str]:
     return name if name in STDLIB_SYMBOLS else None
 
 
-def compile_c(source: str, link_stdlib: bool = True) -> Tuple[List[int], List[int]]:
+def _compile_c(source: str, link_stdlib: bool = True) -> Tuple[List[int], List[int]]:
     """Compile C source, return (code, data).
 
     Args:
@@ -1232,6 +1232,22 @@ def compile_c(source: str, link_stdlib: bool = True) -> Tuple[List[int], List[in
     # control-flow does not depend on large static target literals. Calls into
     # stdlib are patched after all functions are parsed.
     return Compiler().compile(source + '\n' + stdlib_source)
+
+
+def compile_c(source: str, link_stdlib: bool = True, optimize: int = 0) -> Tuple[List[int], List[int]]:
+    """Compile C source, return (code, data).
+
+    ``optimize`` (opt-in, default 0 = off): run the base-ISA bytecode optimizer ``c4opt.py`` at
+    that level on the output (docs/DOOM_STEPS_OPT.md).  With the default the output is exactly
+    the compiler's own, as before."""
+    code, data = _compile_c(source, link_stdlib)
+    if optimize:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("c4opt", Path(__file__).with_name("c4opt.py"))
+        c4opt = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(c4opt)
+        code = c4opt.optimize_words(code, level=int(optimize))
+    return code, data
 
 
 __all__ = ['compile_c', 'Compiler', 'Op']
