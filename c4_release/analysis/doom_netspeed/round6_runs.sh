@@ -14,7 +14,7 @@ R=$(cd "$(dirname "$0")/../.." && pwd)
 PY=/home/alexlitz/.pyenv/versions/3.12.6/bin/python3
 S=${S:-/dev/shm/w8ns6}; W=${W:-/home/alexlitz/c4_runs/wave8_netspeed6}; O=${O:-$R/analysis/doom_netspeed/results6}
 LOCK=/home/alexlitz/c4_runs/gpu_bench.lock
-IMG=/home/alexlitz/c4_runs/steps_opt/r2_e_o2.c4img
+IMG=${IMG:-/home/alexlitz/c4_runs/steps_opt/r2_e_o2.c4img}
 WANT7=$R/analysis/doom_steps_opt/results/gate_faithful_walk7_1100.json
 EV=${EV:-v8}; TAG=${TAG:-$EV}; KINDS=${KINDS:-"fp32 fp64 mixed-plan"}
 mkdir -p $O $W
@@ -41,9 +41,9 @@ for what in "$@"; do
       for k in $KINDS; do
         n=e10_${TAG}_$k
         rm -rf $S/$n
-        flock $LOCK $PY -m c4_min.minparam_frames.e1m1_faithful gpu --kind $k --dev $DEV --ckpt $S/refck_e/frame00_read.pkl \
+        flock $LOCK $PY -m c4_min.minparam_frames.e1m1_faithful gpu --kind $k --dev $DEV --ckpt ${REFCK:-$S/refck_e}/frame00_read.pkl \
             "${COM[@]}" --frames 10 --ev $EV --pipe --need-gib 8 --chunk $(chunk $k) \
-            --prefix-cache $S/prefix_e_$k.pkl --out $S/$n > $W/$n.out 2>&1
+            --prefix-cache $S/prefix_${PFX:-e}_$k.pkl --out $S/$n > $W/$n.out 2>&1
         cp $S/$n/result.json $O/$n.json; cp $S/$n/log.jsonl $O/${n}_log.jsonl; rm -rf $S/$n
         tail -c 400 $W/$n.out; echo
       done ;;
@@ -57,7 +57,7 @@ for what in "$@"; do
       rm -rf $S/$n
       flock $LOCK $PY -m c4_min.minparam_frames.e1m1_faithful gpu --kind $k --dev $DEV --ckpt $S/refck_e_walk7/frame00_read.pkl \
           "${COM[@]}" --keys walk_7 --want $WANT7 --frames 110 \
-          --ev $EV --pipe --need-gib 8 --chunk $(chunk $k) --prefix-cache $S/prefix_e_$k.pkl --out $S/$n > $W/$n.out 2>&1
+          --ev $EV --pipe --need-gib 8 --chunk $(chunk $k) --prefix-cache $S/prefix_${PFX:-e}_$k.pkl --out $S/$n > $W/$n.out 2>&1
       cp $S/$n/result.json $O/$n.json; cp $S/$n/log.jsonl $O/${n}_log.jsonl; rm -rf $S/$n
       tail -c 400 $W/$n.out; echo ;;
     walk2LL) for k in $KINDS; do seg $k 0,55,110 walk2LL_${TAG}_$k $S/refck_e_walk7 --keys walk_7 --want $WANT7 --long-lived; done ;;
