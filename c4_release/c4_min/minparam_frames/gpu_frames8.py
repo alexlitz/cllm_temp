@@ -347,8 +347,9 @@ class V8Runner(V7Runner):
                     # (by row) one gather kernel for every (class, head) of the boundary, below
                     Kc = torch.empty((r.shape[0], dk), dtype=EB.dtype, device=self.dev)
                     Vc = torch.empty((r.shape[0], dv), dtype=EB.dtype, device=self.dev)
-                    gd.append([r.data_ptr(), int(r.shape[0]), o, dk, dv, Kc.data_ptr(), Vc.data_ptr()])
-                    per.setdefault(id(hd), []).append((v["pos"][r], Kc, Vc, None))
+                    Pc = torch.empty(r.shape[0], dtype=torch.int64, device=self.dev)
+                    gd.append([r.data_ptr(), int(r.shape[0]), o, dk, dv, Kc.data_ptr(), Vc.data_ptr(), Pc.data_ptr()])
+                    per.setdefault(id(hd), []).append((Pc, Kc, Vc, None))
                     continue
                 cols = r if li == P.b1 else slice(0, int(r.shape[0]))    # (by row / by rank in the class)
                 pr, Kc, Vc = v["pos"][r], EB[o:o + dk][:, cols].T, EB[o + dk:o + dk + dv][:, cols].T
@@ -357,7 +358,7 @@ class V8Runner(V7Runner):
                 m_ = None if P.flag1[(cid, n)] else (Kc[:, hd["h"].flag_dim] != 0)
                 per.setdefault(id(hd), []).append((pr, Kc, Vc, m_))
             if gd:
-                ext8().gather_entries(EB, self._h2d(np.asarray(gd, np.int64)), max(x[1] for x in gd))
+                ext8().gather_entries(EB, self._h2d(np.asarray(gd, np.int64)), max(x[1] for x in gd), v["pos"])
             for hid, lst in per.items():
                 inj[hid] = ("add", lst)
         self._inj8 = inj

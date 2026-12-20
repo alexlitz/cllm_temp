@@ -280,7 +280,9 @@ def analyse_class(spec, plan, k, toks, hb, fails):
                  needed_units=sum(1 for s, c in cells if c.name in needed and not isinstance(c, Head)),
                  lanes_nonzero=len(nonzero_lanes), lanes_live=len(live), support_heads=len(support),
                  unembed_candidates=len(cand))
+    ul = sorted({l for t in spec.out_ids for l, _ in spec.unembed[t][0]})
     return dict(cls=f"{k[0]}_{k[1]}", role_lane=rname, step=step_class, tokens=toks, stats=stats,
+                uiv={l: list(fin[l]) for l in ul},
                 needed=sorted(needed), live=sorted(live), zero_lanes=sorted(zl), support=support,
                 unembed_candidates=[int(t) for t in cand],
                 status={n: v for n, v in status.items() if v != "eval"})
@@ -322,11 +324,59 @@ def verify(spec, rec):
     return bad
 
 
+def adversarial(spec, classes, n, fails, seed=6):
+    """sampled TEST of the unembedding restriction (the proof is the interval argument in analyse_class)"""
+    dt = spec.dtype
+    rng = np.random.default_rng(seed)
+    lanes = sorted({l for t in spec.out_ids for l, _ in spec.unembed[t][0]})
+    li = {l: i for i, l in enumerate(lanes)}
+    U = np.zeros((len(spec.out_ids), len(lanes)), dt)
+    ub = np.zeros(len(spec.out_ids), dt)
+    for j, t in enumerate(spec.out_ids):
+        rd, b = spec.unembed[t]
+        for l, w in rd:
+            U[j, li[l]] += w
+        ub[j] = b
+    out = {}
+    tot = dict(rows=0, bad=0)
+    for c in classes:
+        X = np.zeros((n, len(lanes)), dt)
+        zero = set(c["zero_lanes"])
+        for l in lanes:
+            if l == c["role_lane"]:
+                X[:, li[l]] = 1
+                continue
+            if l in zero:
+                continue
+            lo, hi, it = c["uiv"][l]
+            cand = [lo, hi] + ([float(np.floor((lo + hi) / 2))] if it else [(lo + hi) / 2])
+            v = rng.uniform(lo, hi, n)
+            if it:
+                v = np.floor(v)
+            k = min(len(cand), n)
+            v[:k] = cand[:k]
+            X[:, li[l]] = np.clip(v, lo, hi).astype(dt)
+        lg = X @ U.T + ub
+        full = np.argmax(lg, axis=1)
+        cj = [j for j, t in enumerate(spec.out_ids) if t in set(c["unembed_candidates"])]
+        restr = np.asarray(cj)[np.argmax(lg[:, cj], axis=1)]
+        bad = int(np.sum(full != restr))
+        out[c["cls"]] = dict(rows=n, bad=bad)
+        tot["rows"] += n
+        tot["bad"] += bad
+        if bad:
+            fails.append(f"adversarial {c['cls']}: {bad} rows whose full argmax differs from the restricted one")
+    return dict(per_class=out, totals=tot)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--kind", choices=sorted(FPS), required=True)
     ap.add_argument("--out", type=Path, default=None)
     ap.add_argument("--negative", action="store_true")
+    ap.add_argument("--adversarial", type=int, default=0,
+                    help="TEST: per class N residual rows inside the class's proven final intervals (end points, "
+                         "integers, random values) -- the full argmax is a candidate and equals the restricted one")
     a = ap.parse_args()
     t0 = time.time()
     spec, plan = build(a.kind)
@@ -367,6 +417,9 @@ def main():
         print("negative controls", neg, flush=True)
         if not all(neg.values()):
             fails.append(f"negative controls: {neg}")
+    if a.adversarial:
+        rec["adversarial"] = adversarial(spec, classes, a.adversarial, fails)
+        print("adversarial", json.dumps(rec["adversarial"]["totals"]), flush=True)
     rec["fails"] = fails
     rec["wall_s"] = round(time.time() - t0, 1)
     tot = dict(needed=sum(m["stats"]["needed"] for m in classes), live=sum(m["stats"]["lanes_live"] for m in classes))

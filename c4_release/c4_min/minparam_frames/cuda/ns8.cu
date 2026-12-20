@@ -67,10 +67,11 @@ std::vector<torch::Tensor> partition(torch::Tensor cls) {
     return {order, rank, tot, cstart};
 }
 
-// desc rows: [rows ptr, n, slot offset, dk, dv, K ptr, V ptr]
+// desc rows: [rows ptr, n, slot offset, dk, dv, K ptr, V ptr, P ptr] (P: the rows' positions)
 template <typename T>
-__global__ void k_gather_entries(const T* __restrict__ EB, int64_t N, const int64_t* __restrict__ desc) {
-    const int64_t* d = desc + blockIdx.y * 7;
+__global__ void k_gather_entries(const T* __restrict__ EB, int64_t N, const int64_t* __restrict__ desc, const int64_t* __restrict__ pos) {
+    const int64_t* d = desc + blockIdx.y * 8;
+    int64_t* Pp = (int64_t*)d[7];
     const int64_t* rows = (const int64_t*)d[0];
     int64_t n = d[1], o = d[2];
     int dk = (int)d[3], dv = (int)d[4];
@@ -80,10 +81,11 @@ __global__ void k_gather_entries(const T* __restrict__ EB, int64_t N, const int6
         int64_t r = rows[i];
         for (int j = 0; j < dk; j++) K[i * dk + j] = EB[(o + j) * N + r];
         for (int j = 0; j < dv; j++) V[i * dv + j] = EB[(o + dk + j) * N + r];
+        Pp[i] = pos[r];
     }
 }
 
-void gather_entries(torch::Tensor EB, torch::Tensor desc, int64_t nmax) {
+void gather_entries(torch::Tensor EB, torch::Tensor desc, int64_t nmax, torch::Tensor pos) {
     const c10::cuda::CUDAGuard guard(EB.device());
     int64_t nd = desc.size(0);
     if (nd == 0 || nmax == 0) return;
@@ -91,9 +93,9 @@ void gather_entries(torch::Tensor EB, torch::Tensor desc, int64_t nmax) {
     dim3 grid((unsigned)std::min<int64_t>((nmax + 255) / 256, 4096), (unsigned)nd);
     auto st = at::cuda::getCurrentCUDAStream();
     if (EB.scalar_type() == torch::kFloat64)
-        k_gather_entries<double><<<grid, 256, 0, st>>>(EB.data_ptr<double>(), N, desc.data_ptr<int64_t>());
+        k_gather_entries<double><<<grid, 256, 0, st>>>(EB.data_ptr<double>(), N, desc.data_ptr<int64_t>(), pos.data_ptr<int64_t>());
     else
-        k_gather_entries<float><<<grid, 256, 0, st>>>(EB.data_ptr<float>(), N, desc.data_ptr<int64_t>());
+        k_gather_entries<float><<<grid, 256, 0, st>>>(EB.data_ptr<float>(), N, desc.data_ptr<int64_t>(), pos.data_ptr<int64_t>());
 }
 
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
