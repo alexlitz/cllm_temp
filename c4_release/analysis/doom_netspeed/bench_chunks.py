@@ -27,6 +27,8 @@ def main():
     ap.add_argument("--prof", action="store_true")
     ap.add_argument("--torchprof", action="store_true")
     ap.add_argument("--repeat", type=int, default=1)
+    ap.add_argument("--devs", default=None, help="two devices: the two-process row split (fast_verify2)")
+    ap.add_argument("--tamper", type=int, default=0, help="(--devs) corrupt the k-th a->b transfer in rep 0")
     a = ap.parse_args()
     import numpy as np
     import torch
@@ -49,7 +51,11 @@ def main():
         np.save(tokf, toks.astype(np.int16))
     toks = np.load(tokf).astype(np.int64)
     spec, net = build_net(a.kind)
-    G = make_runner(net, a.dev, ev=a.ev)
+    if a.devs:
+        from c4_min.minparam_frames.fast_verify2 import make_two_gpu
+        G = make_two_gpu(net, a.kind, a.devs.split(","), ev=a.ev)
+    else:
+        G = make_runner(net, a.dev, ev=a.ev)
     if a.prof:
         G.prof = {}
         cp = G.commit_pending
@@ -65,7 +71,12 @@ def main():
     for rep in range(a.repeat):
         load_caches(G, st["caches"])
         G.next_pos, G.n = st["next_pos"], st["n"]
-        G._smax = {}
+        if a.devs:
+            G.sync_to_worker()
+            if a.tamper:
+                G.tamper_next(a.tamper if rep == 0 else 0)
+        else:
+            G._smax = {}
         last = st["S"]["last"]
         torch.cuda.synchronize(G.dev)
         t0 = time.time()
@@ -73,7 +84,7 @@ def main():
         while n + a.chunk <= len(toks):
             d = toks[n:n + a.chunk - 1]
             inp = np.concatenate([[last], d])
-            if a.torchprof and k == 3:
+            if a.torchprof and k == 3 and not a.devs:
                 from torch.profiler import profile, ProfilerActivity
                 with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA], with_stack=True) as pr:
                     p = G.feed_chunk(inp, commit=False).cpu().numpy()
@@ -84,7 +95,11 @@ def main():
                     pr.key_averages(group_by_stack_n=5).table(sort_by="self_cpu_time_total", row_limit=30))
             else:
                 p = G.feed_chunk(inp, commit=False).cpu().numpy()
-                G.commit_pending()
+                try:
+                    G.commit_pending()
+                except AssertionError as ex:
+                    bad = dict(index=n, kind="state_check", msg=str(ex)[:200])
+                    break
             want = toks[n:n + a.chunk]
             if not np.array_equal(p, want):
                 j = int(np.argmax(p != want))
@@ -100,7 +115,7 @@ def main():
                  stats={k: v for k, v in G.stats.items() if isinstance(v, int)},
                  peak_gib=round(torch.cuda.max_memory_allocated(G.dev) / 2 ** 30, 2))
         if a.prof:
-            r["prof"] = {k: round(v, 3) for k, v in sorted(G.prof.items(), key=lambda kv: -kv[1])[:30]}
+            r["prof"] = {k: round(v, 3) for k, v in sorted(G.prof.items(), key=lambda kv: -kv[1])}
             G.prof = {}
         print(json.dumps(r), flush=True)
         res.append(r)

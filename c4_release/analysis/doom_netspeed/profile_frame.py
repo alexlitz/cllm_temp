@@ -44,8 +44,8 @@ def main():
     seen = {}
     mk = doom_gpu.make_runner
 
-    def make_runner(net, dev, check=False):
-        G = mk(net, dev, check)
+    def make_runner(net, dev, check=False, ev=None):
+        G = mk(net, dev, check, ev)
         cp = G.commit_pending
 
         def commit_pending():

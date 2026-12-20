@@ -121,7 +121,33 @@ std::vector<torch::Tensor> lookup_win(torch::Tensor spos, torch::Tensor K, torch
     return {out, last, cert};
 }
 
+
+// X[outl[j], r] += Y[j, r] for every row r with mask[r]  (Y over all rows; masked rows only)
+template <typename T>
+__global__ void k_addto_masked(T* __restrict__ X, int64_t N, const int64_t* __restrict__ outl,
+                               const bool* __restrict__ mask, const T* __restrict__ Y, int64_t out) {
+    int64_t i = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;
+    int64_t j = blockIdx.y;
+    if (i >= N || j >= out || !mask[i]) return;
+    T* p = X + outl[j] * N + i;
+    *p = *p + Y[j * N + i];
+}
+
+void addto_masked(torch::Tensor X, torch::Tensor outl, torch::Tensor mask, torch::Tensor Y) {
+    const c10::cuda::CUDAGuard guard(X.device());
+    int64_t N = X.size(1), out = outl.size(0);
+    if (N == 0 || out == 0) return;
+    TORCH_CHECK(Y.size(1) == N && Y.is_contiguous() && mask.size(0) == N);
+    dim3 block(256), grid((unsigned)((N + 255) / 256), (unsigned)out);
+    auto st = at::cuda::getCurrentCUDAStream();
+    if (X.scalar_type() == torch::kFloat64)
+        k_addto_masked<double><<<grid, block, 0, st>>>(X.data_ptr<double>(), N, outl.data_ptr<int64_t>(), mask.data_ptr<bool>(), Y.data_ptr<double>(), out);
+    else
+        k_addto_masked<float><<<grid, block, 0, st>>>(X.data_ptr<float>(), N, outl.data_ptr<int64_t>(), mask.data_ptr<bool>(), Y.data_ptr<float>(), out);
+}
+
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
     m.def("zero_at", &zero_at);
     m.def("lookup_win", &lookup_win);
+    m.def("addto_masked", &addto_masked);
 }

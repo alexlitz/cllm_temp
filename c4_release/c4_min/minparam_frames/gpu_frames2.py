@@ -446,14 +446,17 @@ class GpuFrameRunner2:
         return res
 
     def _ffn(self, L, X):
+        tq = time.time()
         stepm = X[self.step_idx] != 0
         sel = (("all", torch.nonzero(stepm).squeeze(1)), ("ns", torch.nonzero(~stepm).squeeze(1)))
+        tq = self._tick("ffn.select", tq)
         upd = []
         for d, C, cast in L["parts"]:
             for which, rows in sel:
                 g = d[which]
                 if g is None or rows.numel() == 0:
                     continue
+                tq = self._tick(f"ffn.{which}", tq) if self.prof is not None else tq
                 allrows = rows.shape[0] == X.shape[1]
                 cols = None if allrows else rows
                 if cast is not None:
@@ -483,6 +486,7 @@ class GpuFrameRunner2:
                 if cast is not None:
                     out = out.to(X.dtype)
                 upd.append((rows, allrows, g["outl"], out))
+                tq = self._tick(f"ffn.{which}", tq)
         for rows, allrows, outl, d in upd:
             e = ext()
             if e is not None:
@@ -491,6 +495,7 @@ class GpuFrameRunner2:
                 X[outl] += d
             else:
                 X.index_put_((outl.unsqueeze(1), rows.unsqueeze(0)), d, accumulate=True)
+        self._tick("ffn.add", tq)
 
 
 def _install():

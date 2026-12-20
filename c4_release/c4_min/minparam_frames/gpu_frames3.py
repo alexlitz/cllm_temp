@@ -183,6 +183,10 @@ class FastRunner(UnboundedRunner):
         self.ETe = self.ET[self.elanes].contiguous()
         self._xbuf = None
         self._xlog = None
+        self._lid = {id(L): li for li, L in enumerate(self.L) if L is not None}
+        self._step_ready = int(sp.ready.get(sp.step_lane, 10 ** 9)) if sp.step_lane else 10 ** 9
+        self._sel = None
+        self.mixed_plan = any(L is not None and L["kind"] == "ffn" and len(L["parts"]) > 1 for L in self.L)
 
     # ------------------------------------------------------------------ persistent residual
     def _embed(self, toks, pos):
@@ -222,6 +226,68 @@ class FastRunner(UnboundedRunner):
 
     _xdone = False
 
+    # ------------------------------------------------------------------ FFN sublayers
+    def _ffn(self, L, X):
+        """gpu_frames2._ffn with (a) the step / non-step row sets computed once per chunk once the
+        step lane is final (nothing writes it after sublayer spec.ready[step lane]; re-derived and
+        compared per sublayer when check=True), and (b) a non-step part that covers most rows
+        evaluated on every row (contiguous lanes, no row index) and added at the non-step rows
+        only (masked add).  Each row's values are computed by the same operations either way."""
+        e = G2.ext()
+        if e is None or (self.mixed_plan):
+            return super()._ffn(L, X)
+        li = self._lid.get(id(L))
+        sel = self._sel
+        if sel is None or sel[0] is not X or li is None or li <= self._step_ready:
+            stepm = X[self.step_idx] != 0
+            st = torch.nonzero(stepm).squeeze(1)
+            sel = (X, stepm, st, int(st.shape[0]))
+            if li is not None and li > self._step_ready:
+                self._sel = sel
+        elif self.check:
+            if not torch.equal(X[self.step_idx] != 0, sel[1]):
+                raise AssertionError("step lane changed after it was final")
+        _, stepm, st, nst = sel
+        N = X.shape[1]
+        upd = []
+        for d, C, cast in L["parts"]:
+            for which in ("all", "ns"):
+                g = d[which]
+                if g is None:
+                    continue
+                if which == "all":
+                    if nst == 0:
+                        continue
+                    rows, cols, nrows = st, (None if nst == N else st), nst
+                else:
+                    if nst == N:
+                        continue
+                    rows, cols, nrows = None, None, N - nst     # every row evaluated, masked add
+                pre = g["Win"](X, cols)
+                h = torch.zeros_like(pre)
+                if g["relu"].numel():
+                    h[g["relu"]] = torch.clamp(pre[g["relu"]], min=0.0)
+                if g["lin"].numel():
+                    h[g["lin"]] = pre[g["lin"]]
+                if g["rnd"].numel():
+                    h[g["rnd"]] = (pre[g["rnd"]] + C) - C
+                if g["sw"].numel():
+                    gg = g["Wg"](X, cols)
+                    h[g["sw"]] = (gg / (1.0 + torch.exp(-gg))) * pre[g["sw"]]
+                for (i, Ks) in g["sinks"]:
+                    lg = Ks(X, cols)
+                    m = torch.clamp(lg.max(dim=0).values, min=0.0)
+                    h[i] = torch.exp(-m) / (torch.exp(-m) + torch.exp(lg - m.unsqueeze(0)).sum(dim=0))
+                out = g["Wo"](h)
+                upd.append((which, cols, g["outl"], out))
+        for which, cols, outl, dlt in upd:
+            if which == "ns" and nst:
+                ext3().addto_masked(X, outl, ~stepm, dlt.contiguous())
+                if self._xlog is not None and G2._EXT.log is not None and G2._EXT.log[0] is X:
+                    self._xlog.append((outl, None))
+            else:
+                e.addto(X, outl, cols, dlt.contiguous())
+
     def commit_pending(self):
         """v2's merge, with the incremental eviction for content caches after their first full
         merge (a cache loaded from a checkpoint or the CPU runner gets one full v2 merge first)"""
@@ -238,6 +304,7 @@ class FastRunner(UnboundedRunner):
         self._pend = {}
 
     def feed_chunk(self, *a, **kw):
+        self._sel = None
         r = super().feed_chunk(*a, **kw)
         self._xdone = True              # the write log of this chunk is complete
         return r

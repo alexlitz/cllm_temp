@@ -126,7 +126,11 @@ def reference(frames=26, keys="script", img=FID_IMG, expect=FID_SHA, compact=Fal
 # ------------------------------------------------------------------ GPU (seed frame-0 checkpoint, one long chunk)
 def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=15.0, keys="script",
         img=FID_IMG, expect=FID_SHA, compact=False, planar=False, want=None, ckpt_every=1200.0,
-        prefill_chunk=4096, max_tokens=None):
+        prefill_chunk=4096, max_tokens=None, ev=None, pipe=None, devs=None):
+    """ev: GPU evaluator ('v2' default, 'v3' = gpu_frames3); pipe: draft and host processing off the
+    critical path (fast_verify.PipelinedVerifier); devs: two devices -> the two-GPU row split
+    (fast_verify2)"""
+    import os
     import torch
     from .batch_u import EvictBatchRunner
     from .doom_gpu import Verifier, make_runner, wait_gpu, cache_by_role
@@ -191,11 +195,20 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
         toks += frame_ids(pc_prev, **regs)
         seed_info = dict(memory_frames=len(words), seed_tokens=len(toks) + F, prefill_s=prefill_s)
     wait_gpu(dev, need_gib, logf)
-    G = make_runner(net, dev)
+    pipe = pipe if pipe is not None else os.environ.get("DOOM_GPU_PIPE") == "1"
+    if devs:
+        from .fast_verify2 import make_two_gpu
+        G = make_two_gpu(net, kind, devs, ev=ev)
+    else:
+        G = make_runner(net, dev, ev=ev)
     stream = FastStream(fr)
+    if pipe:
+        from .fast_verify import PipelinedVerifier as Verifier
     V = Verifier(G, stream, host, pin, out_dir, f"e1m1-faithful-{kind}", fpr, prog, lay["gap_len"], len(prog["data"]))
     if ck.exists():
         V.load(ck)
+        if hasattr(G, "sync_to_worker"):
+            G.sync_to_worker()
         V.log(dict(event="resume", tokens=V.S["n_em"], frames=len(V.S["frames"])))
     elif boot:
         G.load_cpu_runner(R)
@@ -239,7 +252,8 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
                image_sha256=prog["image"]["sha256"], compact=compact, planar=planar, keys=str(keys),
                exact=V.S["bad"] is None, first_bad=V.S["bad"], start_step=V.S["start_step"],
                frames_verified=frs, frames_equal=sum(1 for x in frs if x.get("equal")),
-               seed=V.S.get("seed"), stream_sha256=V.final_hash(), dev=dev, chunk=chunk,
+               seed=V.S.get("seed"), stream_sha256=V.final_hash(), dev=devs or dev, chunk=chunk,
+               evaluator=ev or os.environ.get("DOOM_GPU_EVAL", "v2"), pipelined=bool(pipe),
                tokens_per_frame=tok_gaps, seconds_per_frame=[round(g, 1) for g in gaps],
                total_s=round(time.time() - t_all, 1))
     if len(frs) >= 2:
@@ -269,6 +283,9 @@ def main():
     ap.add_argument("--need-gib", type=float, default=15.0)
     ap.add_argument("--max-tokens", type=int, default=None)
     ap.add_argument("--no-stop", action="store_true")
+    ap.add_argument("--ev", default=None, help="GPU evaluator: v2 (default) | v3")
+    ap.add_argument("--pipe", action="store_true", help="draft + host processing off the critical path")
+    ap.add_argument("--devs", default=None, help="two devices, e.g. cuda:0,cuda:1 (row split)")
     a = ap.parse_args()
     expect = a.expect or None
     if a.want == "script26":
@@ -289,7 +306,8 @@ def main():
         print(json.dumps({k: v for k, v in r.items() if k not in ("frames", "per_frame")}))
         raise SystemExit(0 if r["all_equal"] in (True, None) else 1)
     r = gpu(a.kind, a.ckpt, a.out, a.frames, a.chunk, a.dev, a.need_gib, a.keys, a.img, expect, a.compact,
-            a.planar, want, max_tokens=a.max_tokens)
+            a.planar, want, max_tokens=a.max_tokens, ev=a.ev, pipe=a.pipe or None,
+            devs=a.devs.split(",") if a.devs else None)
     raise SystemExit(0 if r["exact"] else 1)
 
 
