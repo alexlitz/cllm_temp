@@ -1,0 +1,26 @@
+span 119.5 ms, kernels 98.9 ms (1529 kernel launches, 265 copies/memsets, 21 stream syncs), idle 20.6 ms in 1793 gaps
+    3.69 ms  c4_min/minparam_frames/gpu_frames4.py(457): commit_pending
+    2.81 ms  c4_min/minparam_frames/gpu_frames6.py(418): _upload_tokens
+    1.90 ms  <built-in method cat of type object at 0x7713ec129b40>
+    1.31 ms  <built-in method all of Tensor object at 0x77137fb02440>
+    1.20 ms  <built-in method cpu of Tensor object at 0x77137faea260>
+    0.92 ms  <built-in method to of Tensor object at 0x7713403bc910>
+    0.78 ms  c4_min/minparam_frames/lsm.py(204): commit
+    0.70 ms  <built-in method searchsorted of type object at 0x7713ec129b40>
+    0.70 ms  <built-in method argsort of type object at 0x7713ec129b40>
+    0.66 ms  <built-in method stack of type object at 0x7713ec129b40>
+    0.51 ms  c4_min/minparam_frames/lsm.py(33): mixed_flags
+    0.46 ms  <built-in method nonzero of type object at 0x7713ec129b40>
+    0.39 ms  c4_min/minparam_frames/gpu_frames6.py(249): _rows_add
+    0.30 ms  <built-in method pin_memory of Tensor object at 0x7713403bcf50>
+    0.30 ms  c4_min/minparam_frames/lsm.py(58): evict_merge_v2
+    0.27 ms  <built-in method repeat_interleave of type object at 0x7713ec129b40>
+    0.26 ms  c4_min/minparam_frames/lsm.py(105): __init__
+    0.22 ms  <built-in method zeros of type object at 0x7713ec129b40>
+    0.20 ms  torch/functional.py(1041): _return_output
+    0.20 ms  c4_min/minparam_frames/lsm.py(27): _sort_hp
+    0.20 ms  <built-in method zeros_like of type object at 0x7713ec129b40>
+    0.20 ms  <built-in method where of type object at 0x7713ec129b40>
+    0.18 ms  <built-in method cumsum of type object at 0x7713ec129b40>
+    0.17 ms  <built-in method contiguous of Tensor object at 0x7713403bd310>
+    0.15 ms  <built-in method clamp of Tensor object at 0x7713403bd860>

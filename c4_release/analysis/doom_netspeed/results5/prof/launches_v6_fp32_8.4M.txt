@@ -1,0 +1,29 @@
+1794 launches, 98.9 ms GPU, 20.6 ms idle before them
+ launches   GPU ms  idle ms  caller
+     542     2.06     8.39  gpu_frames4.py(457): commit_pending
+     180    15.64     1.07  gpu_frames6.py(249): _rows_add
+     154     2.68     1.00  lsm.py(58): evict_merge_v2
+     144     1.36     1.17  lsm.py(33): mixed_flags
+     126     9.98     0.30  gpu_frames6.py(124): _attn
+     102     5.19     0.08  gpu_frames3.py(145): splin
+     100     0.37     0.48  lsm.py(27): _sort_hp
+      96     0.37     1.93  lsm.py(204): commit
+      85     4.42     0.27  gpu_frames5.py(756): _lookup_lsm
+      54     0.48     0.12  gpu_frames.py(130): combined
+      50     0.42     0.04  gpu_frames3.py(85): sort_new
+      34     0.08     0.65  lsm.py(105): __init__
+      20     0.01     0.52  gpu_frames4.py(358): _h2d
+      20     0.12     0.10  gpu_frames6.py(86): fast
+      17     0.69     0.12  gpu_frames5.py(800): ext3_gather
+      17     0.39     0.01  gpu_frames4.py(191): _add
+      10    12.82     0.01  gpu_frames5.py(520): _embed5
+      10     1.61     0.03  gpu_frames4.py(178): _step_rows
+       7     9.64     0.00  gpu_frames6.py(288): _ffn
+       6     1.01     2.82  gpu_frames6.py(418): _upload_tokens
+       6     7.96     0.00  gpu_frames6.py(497): _feed
+       6    14.93     0.00  gpu_frames5.py(493): _run_ns
+       3     0.01     1.30  gpu_frames5.py(628): commit_pending
+       2     0.00     0.01  gpu_frames6.py(453): _feed_chunk6
+       1     0.08     0.00  lsm.py(146): key_hash
+       1     6.45     0.09  ?
+       1     0.08     0.12  lsm.py(52): key_hash

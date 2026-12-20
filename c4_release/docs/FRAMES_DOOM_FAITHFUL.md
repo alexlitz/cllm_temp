@@ -1106,6 +1106,211 @@ $PY -m c4_min.minparam_frames.merge_gate --kind fp32 --seed $S/seed_e_fp32 --img
 python3 analysis/doom_netspeed/submit_gates4.py FROZEN_ROOT COMMIT TAG
 ```
 
+### 3.16 Round 5: evaluator v7 (store-first lanes, per-entry certificate, generated unembedding), the drafter in its own process, persistent workers (2026-12-20)
+
+*[draft — AI-written, pending review]* Branch `wave8-doom-netspeed5` (off `minflop-canonical` `358bbc782`). New, all opt-in:
+`c4_min/minparam_frames/{gpu_frames7.py (--ev v7), gen7.py, cuda/ns7.cu, draft_proc.py (NS_DRAFT_PROC=1)}`;
+`fast_verify3` (drafter process, `NS_NO_FINAL_CKPT`), `e1m1_faithful` (`gpu-serve` persistent worker, `NS_FAST_SEED`
+numpy seeding, `NS_PREFIX_MEMO`, phase timings), `fast_segments --serve`, `e1m1_lanes.{memory_words_np, seed_tokens_np}`;
+tools and results `analysis/doom_netspeed/{round5_*.sh, freeze5.sh, submit_gates5.py, schedule5.py, launch_callers.py,
+torch_callers.py, draft_speed.py, unembed_check.py, seed_check.py, ctl_expect_fail.py, results5/}`. No build, weight or
+fingerprint changed; v2…v6 and the default loops are unchanged. Same computation as §3.11–§3.15: GPU batched
+teacher-forced evaluation of the frame networks (fp32 `8b5d4fe1`, fp64 `cc937c27`, mixed `1b63ba67` under its plan),
+every emitted token compared with the draft, 35-token frames, base ISA, token input, causal attention, no
+macro-instructions, no host-computed value entering the network. Image `e8d9b910` (127M tokens per scripted frame,
+`--wordhex`). Machine: 2× RTX A5000; the other tenant's `dice_dense.py` ran on cuda:0 throughout (so every cuda:0 and
+two-GPU number is contended); one-GPU numbers are on cuda:1 with `~/c4_runs/gpu_bench.lock` held; MPS not used.
+
+**1. Where the time went (fresh profile of v6 + loop v3, fp32, cuda:1, 8.4M-row chunk, `round5_bench.sh prof`).** One
+chunk: 119.5 ms span, **98.9 ms of GPU work** (1,529 kernel launches, 265 copies/memsets, 21 host syncs), **20.6 ms GPU
+idle in 1,793 gaps**. GPU-only 71.1M tokens/s. Largest items: constant-query lookups 12.4 ms (6 calls), embedding 10.3
+(223 of the 283 lanes written as zeros), unembedding 7.9 (268 logits per row re-reading 13 lanes from memory), FFN runs
+`ns_*` 14.9, step runs ~9.4, `flag_mask` 4.3, the `nonzero` chain ~3, zeroing of partly written lanes 2.4. The idle was
+not sync bubbles but ~1,800 short gaps between small kernels: 542 launches and 7.4 ms of idle came from the flag caches'
+commit alone (12 torch ops per cache), 191 from the lookups' concatenations, 144 from `mixed_flags`. The CPU did ~40 ms of
+real work per chunk and spent the rest waiting in syncs, so the chunk was GPU-bound with a host-dispatch tail.
+
+**2. What changed (evaluator v7).** Every value that reaches the residual is v6's (= v2's) operation on the same
+operands in the same order:
+
+| change | how it stays exact |
+|---|---|
+| **store-first lanes** (`gen7.first_touch`): v2 starts each chunk from zeros and every writer adds. If, in launch order, the first operation that touches a lane on any row (read or write; every index a map reads counts, zero-weight padding terms included) is a write by a kernel v7 owns that writes the lane on every row, the zero fill is skipped and that write stores `(T)0 + v` (the add onto the zero, so −0 → +0 as before); rows it does not compute get an explicit 0 (masked sublayers' step rows; lookup rows without a candidate; a lookup head v2 skips for the chunk has its lanes zeroed). fp32: zero-filled lanes 223 → 34 (89 FFN outputs and 100 lookup outputs become stores). Safe mode (the retry) keeps the full fill | the stored value equals the add onto zero, and no operation reads the lane before (static analysis over the launch order, conservative) |
+| **NaN-poisoned gate**: `NS7_POISON=1` fills the kept storage with NaN before every chunk, so any lane a chunk does not write shows up in the bit-for-bit comparison | gate mode only |
+| **per-entry certificate score** (`entry_dot`): `exact_dot(K[e], q_g)` depends only on (entry, head), so it is evaluated once per cache entry by the same device function instead of once per (row, head); the group's "mixed keys" flag is computed in the same pass (the predicate `mixed_flags` computed) | the same s and certificate bit; `lookup_rows_add7` = `lookup_rows_add6` otherwise |
+| **generated unembedding** (`gen7.generate_unembed`): each distinct input lane read once, every logit `splin_row`'s expression term for term with literal weights, `k_unembed_argmax`'s scan order and NaN rule. **Quadratic readout fast path**: the unembedding's `XO` lane carries 255 tokens with logit `2k·x − k²` (checked on the literal weights: w = 2k, b = −k², k = 1…255); for an integer x with \|x\| ≤ 16,384 every such logit is computed exactly (\|2kx\| + k² < 2²⁴) and equals x² − (x − k)², so the unique maximum among them is k* = clamp(x, 1, 255): only that one is evaluated and combined with the other 13 logits by (first NaN; else max value, smallest index) — the sequential scan's result. Otherwise (non-integer, large, NaN/inf) the full scan runs | exact integer arithmetic under a per-row check, fallback otherwise; `unembed_check.py` (32M adversarial rows per build) |
+| **flag-cache commit in one kernel** (`flag_commit_scan`): the ident / ascending / `searchsorted` decisions of v4's fast path for all caches in one launch and one sync; the kept suffix taken as a view of the chunk's entries when it lies inside them | the same decisions on the same values; the same kept entries |
+| **fewer launches in the lookups**: one concatenation per array over all heads of a group; group descriptors cached per head composition | the same arrays |
+| **direct uploads**: a chunk's tokens copied to the device straight from the drafter's page-locked slot | the same tokens (device range check kept) |
+
+GPU-only (`round5_bench.sh solo`, fp32, cuda:1, 8.4M rows, warm repetitions): v6 70.3–71.1M tokens/s → per-entry score +
+generated unembedding 77–79M → + store-first lanes 78–80M → + one-kernel flag commit, fewer lookup launches 91M → +
+parallel commit scan 94–95M. fp64 (4.2M rows): v6 28.3M → v7 32.1M → + quadratic unembedding fast path **43.0M**;
+mixed 28.5M → 33.3M.
+
+**3. The verify loop was then bound by the interpreter lock.** With the faster evaluator the loop ran at 52–70M tokens/s
+against 91M GPU-only: the main thread (dispatch, ~6 s per 10 frames), the host thread (checks and decoding, ~7 s) and the
+drafter thread (the native reference VM plus whole-chunk array passes, ~11 s) summed to the wall — the threads were
+serialised by the GIL (`ref_s` 10–12 s of waiting for drafts). Changes (loop-side only; the GPU work and the chunking
+are unchanged, and every prediction is still compared with the draft in stream order):
+
+* **drafter process** (`draft_proc.DraftProc`, `NS_DRAFT_PROC=1`): the same drafter code runs in a *spawned* child (a
+  fresh interpreter) that writes each chunk `[prev, full[0..t]]` into a ring of shared-memory slots (inputs =
+  `slot[0:t+1]`, expected = `slot[1:t+2]`); the parent releases a slot after the host thread compared and decoded it.
+  The child produces tokens from the reference's frames without FastStream's growing buffer (its `ensure()`
+  re-concatenated the whole kept buffer on every call). Its `state()` for checkpoints is rebuilt from the unreleased slots,
+  so it covers the parent's position. A first version forked the child; persistent workers on a non-current device
+  then hit an illegal memory access on their second job. Fixed by spawning (no inherited CUDA context or page-locked
+  pages) and registering the slots `cudaHostRegisterPortable` on the runner's device.
+* standalone draft speed (`draft_speed.py`): FastRef token generation ~204M tokens/s, ~114M with the per-chunk passes,
+  on one core — at ~100M tokens/s of network the draft is close to being the bound again (§3.16.7).
+
+**4. Start-up** (item 4 of the brief). A segment's process had ~3.8 s before seeding (program load 0.8 s, prompt layout
+0.7 s, memory word scan and seed token build in Python ~1.6 s for 614K words, fingerprint) plus 2–3 s of final checkpoint.
+Now: `NS_FAST_SEED=1` builds the memory word list and the seed tokens with numpy (`seed_check.py`: equal element for element
+to the Python version on 8 reference checkpoints of 4 images, 4.9M words); a persistent worker per GPU
+(`e1m1_faithful gpu-serve`, started once; `fast_segments --serve`) keeps the network, the runner, the compiled kernels, the
+program and the prefix cache, and frees its chunk buffers between jobs; segments skip the final checkpoint
+(`NS_NO_FINAL_CKPT=1`, the seam files are still written and checked). Per segment: pre-seed 3.8 s → 0.5 s, seeding 1.1 s →
+0.3–0.5 s.
+
+**5. Step by step in the verify loop** (fp32, cuda:1, lock held, `e8d9b910` frames 1–10, 8.4M-row chunks; every run 10/10
+== native, stream hash `e26b99eb…`; `results5/e10_v7*_fp32.json`; not one session — the machine's CPU load varied):
+
+| configuration | verified fps | waiting for drafts (`ref_s`, 10 frames) |
+|---|---|---|
+| v6 + loop v3 (round 4; same-session rerun below: 0.560) | 0.563 | 0 |
+| v7: per-entry score, generated unembedding, store-first lanes | 0.660 | 0.0 s |
+| + one-kernel flag commit, fewer lookup launches (GIL-bound: the drafter thread starved) | 0.396–0.427 | 10–12 s |
+| … the same with the GIL switch interval 0.5 ms (`NS_SWITCH`) | 0.647 | 2.3 s |
+| + drafter process (forked, FastStream buffer) | 0.688 | 0.1 s |
+| + direct uploads from page-locked slots | 0.753 | 0.1 s |
+| + lean token source in the drafter | 0.809 | 0.1 s |
+| + spawned drafter (final) | 0.817 | 0.5 s (child start) |
+
+**6. Gates** (frozen copy of `422c7ea30`, which holds the final evaluator; the later commits change only the loop,
+seeding and workers, covered by the stream hashes and controls below). Queue TEST jobs `w8ns5-*`
+(`analysis/doom_netspeed/submit_gates5.py`, `results5/gates/`):
+* corpus88 + battery, every residual lane, all three builds, **on cuda:0 and on cuda:1, plus every chunk forced through
+  the safe retry** on cuda:1, with the kept residual storage **NaN-filled before every chunk** (`NS7_POISON=1`):
+  `w8ns5-gate-{fp32,fp64,mixed-plan}-{cuda0,cuda1,cuda1-retry}-s{0..3}of4` — **36/36 PASS**; per build and mode 368
+  programs, 180,058 reference tokens: every v7 prediction == the reference token, every residual lane of every row
+  bit-identical to v2 on the same device, == core.Runner outside v2's own lanes. Negative controls on shard 0 of each
+  build and device (flipped FFN input and output weight **with gen5, gen6 and gen7 kernels rebuilt**, flipped attention
+  value weight, wrong draft token): caught.
+* store-first control `w8ns5-ctl-storefirst-*` (the 6th lane of the fill list left unfilled, NaN-poisoned storage,
+  runner without internal checks): the gate **fails** for all three builds (control caught). (Leaving the *first* lane
+  unfilled — the step lane — is not caught: its NaN makes a lookup's query non-finite, the chunk is re-evaluated in safe
+  mode with the full fill, and the result is correct; the safety net, not the gate, catches it.)
+* `w8ns5-unembed-*`: the generated unembedding == `k_unembed_argmax` on 32M adversarial rows per build.
+* merged chunks with v7 on the Doom stream (`w8ns5-merge-{head,cross}-*`, controls `w8ns5-merge-ctl-{byte,boundary}-*`):
+  head 3/3 and cross 3/3 **PASS** (6 requests each: every residual lane, predictions, caches, next_pos == the serial
+  feeds), controls 6/6 caught (one input byte changed; boundary past the rows that read the answer → `MergeViolation`).
+  The first attempts of the cross and control jobs could not find the WAD and the key script in the frozen copy
+  (`freeze5.sh` now copies them) and were re-run. **All 54 `w8ns5-*` jobs PASS.**
+* `seed_check.py` (CPU): numpy seeding == Python seeding on 8 checkpoints (e8d9b910 frames 0, 5, 10, 15; walk_7 frame 0;
+  steps-opt, faithful and lean frame 0): word lists and seed token arrays equal element for element.
+* Doom-path controls (v7 + drafter process): a wrong draft token at stream index 50,000,000 (`NS_TAMPER_DRAFT`, injected in
+  the drafter process) → **rejected** at that index (got 261, expected 260; the checker accepted 42,000,000 tokens before
+  the failing chunk); a tampered seam through the persistent workers (`--tamper-seam 1`) → 10/10 frames still == native
+  but `words_sha256` differs and the run is **rejected**.
+
+**7. Speed** (`round5_final.sh`; one GPU = cuda:1, lock held, round 4's configuration rerun in the same session; two GPUs =
+cuda:1 + cuda:0, the other tenant's job on cuda:0; `results5/{e10,segments,walk110}_F{6,7}_*.json`). Image `e8d9b910`,
+scripted frames from its frame-0 checkpoint; every run **10/10 (or 20/20) == native**, stream hash `e26b99eb…` (one
+stream) and round 4's segment hashes `0852b75e/a8e894f0/f3843447/3ba89f62` for every build; every two-GPU run **accepted**
+(every seam equal on every field):
+
+| build | one GPU: v6 + loop v3, same session | **one GPU: v7 + loop v3 + drafter process** | speedup | two GPUs, long-lived workers started by the run (frames 1–20): decode / with start-up | **two GPUs, persistent workers (frames 1–20): decode / with start-up** |
+|---|---|---|---|---|---|
+| fp32 (8.4M rows) | 1.7–2.1 s, 0.560 | **1.2–1.5 s per frame, 0.800 verified fps** (87M tokens/s incl. frame 1) | 1.43× | 1.111 / 0.697 | **1.258 / 0.973** |
+| fp64 (4.2M) | 4.3–4.5 s, 0.229 | **2.6–2.7 s, 0.376** | 1.64× | 0.643 / 0.458 | **0.662 / 0.501** |
+| mixed, plan (4.2M) | 4.4–4.6 s, 0.224 | **2.5–2.6 s, 0.395** | 1.77× | 0.660 / 0.481 | **0.683 / 0.568** |
+
+"With start-up" is frames over the whole two-GPU wall; for persistent workers it is from sending the jobs (each segment
+re-seeded from its reference checkpoint) to the last result, the workers having been started before (~1 s of network and
+runner set-up each, kept across runs).
+
+**Longer run, fp32: walk_7 frames 1–110 on `e8d9b910` — 110/110 == the faithful image's frames**
+(`gate_faithful_walk7_1100.json`), 13,903,774,045 tokens all exact:
+
+| configuration | wall | **verified fps** |
+|---|---|---|
+| one GPU (cuda:1), stream hash `f24ee2ee…` (== rounds 4 and Part A) | 1.0–1.4 s per frame, 100.8M tokens/s | **0.814** (round 4: 0.550) |
+| two GPUs, persistent workers, segments 1–55 / 56–110 (seam equal) | decode 82.1 s, all 87.0 s | **1.340 decode, 1.264 with start-up** |
+| two GPUs, long-lived workers started by the run | decode 86.6 s, all 95.0 s | 1.270 / 1.158 |
+
+**The recorded stream hashes, through v7 + loop v3 + drafter process** (`results5/e1m1_*v7l3_*.json`, one GPU, cuda:1):
+
+| run | fp32 | fp64 | mixed (plan) |
+|---|---|---|---|
+| steps-opt `dd7124e4` frames 1–10 (`c86a3753…`) | **10/10, equal**, 1.8 s per frame, 0.562 fps (round 4: 0.381) | **10/10, equal**, 4.0–4.3 s, 0.244 (round 4: 0.146) | **10/10, equal**, 3.8–4.1 s, 0.255 (0.148) |
+| lean frames 1–10 (`05749b3d…`) | **10/10, equal**, 2.5–2.6 s, 0.402 (0.268) | **10/10, equal**, 5.7–6.1 s, 0.171 (0.102) | **10/10, equal**, 5.5–5.8 s, 0.178 (0.104) |
+| faithful script frames 1–25 (`8c883187…`) | **25/25, equal**, 13,148,811,305 tokens, 4.6–4.9 s, 0.208 (0.137) | **25/25, equal**, 11.0–11.8 s, 0.0869 (0.0519) | **25/25, equal**, 10.6–11.2 s, 0.0911 (0.0542) |
+
+**8. Where the time goes now, and the gap to 35 fps.** Profile before and after (fp32, quiet cuda:1, lock held,
+`round5_bench.sh prof` over one 8.4M-row chunk, `gaps.py` / `launch_callers.py` / `torch_callers.py`; `results5/prof/`):
+
+| | before: v6 | after: v7 |
+|---|---|---|
+| GPU work per chunk | 98.9 ms (11.8 ns per row) | **75.4 ms (9.0 ns per row)** |
+| launches (kernels + copies/memsets) / host syncs | 1,529 + 265 / 21 | 859 + 176 / 21 |
+| GPU idle inside the chunk | 20.6 ms in 1,793 gaps | 8–15 ms in ~1,030 gaps (two profiles) |
+| GPU-only tokens/s (`solo`) | 70.3–71.1M | 93.9–95.0M |
+| in the verify loop | 71M tokens/s, 0.563 fps | 87–101M tokens/s, 0.800–0.817 fps |
+
+After, per chunk: constant-query lookups 8.9 ms (L4's 14 all-row heads 3.3, the emission head 2.0), the largest step run
+5.4, flag / K / V / Q maps 5.2, embedding 5.1 (now 60 embedding lanes + 34 zero lanes, was 283), `flag_mask` 4.3, the FFN
+runs ~10.5, step runs ~9.5, two-level memory lookups 3.4, unembedding 0.7 (was 7.9), the memory cache's commit ~3 (its
+`cummin`/`cummax` 1.8), the zeroing of skipped heads' store-first lanes 2.5, `Xs` zero fill 1.3. The kernels are memory
+bound: one pass over the 283-lane residual of an 8.4M-row chunk is ~9.5 GB, ~12 ms at this card's bandwidth, and a chunk
+does the equivalent of ~6 such passes. fp64 / mixed (v7, 4.2M rows): the unembedding was 33 ms of 113 ms before the
+quadratic fast path (268 float64 logits per row); now GPU-bound in float64 FFN runs and lookups, and the residual itself
+is float64 (twice the bytes per lane). Mixed: the non-step runs that dominate the every-row work (sublayers 1 and 3 —
+98 of the first run's 99 units — and 41) are float64-designated in the plan, so its float32 cells do not dominate once
+fused (`schedule5.py mixed-plan`).
+
+The gap to 35 fps (*derived* from the measured rates on `e8d9b910`, 127M tokens per scripted frame; 35 fps needs ~4.4G
+tokens/s verified): fp32 one GPU 0.800–0.814 fps → **~44×**; two GPUs 1.340 (walk_7, decode) → **~26×**; fp64 / mixed one
+GPU ~93× / ~89×, two GPUs ~53× / ~51×. Round 4 → round 5 on this image: one GPU 1.43× (fp32), 1.64× (fp64), 1.77× (mixed);
+two GPUs with start-up 0.581 → 0.973 (fp32, 20 frames). What bounds it now, in order: (a) the per-row GPU work the
+network defines, memory-bound passes over the residual (~9 ns per row fp32); (b) ~8–15 ms per chunk of GPU idle around
+~1,000 small launches (the memory cache's commit, the lookups' concatenations, attention bookkeeping); (c) the reference
+draft: one process produces ~114M tokens/s with the per-chunk passes, the network now runs at ~100M — a faster evaluator
+needs a faster or parallel draft; (d) for fp64 / mixed, float64 arithmetic and bytes; (e) on two GPUs, the other
+tenant's job on cuda:0 (its segments ran 15–30% slower than cuda:1's).
+
+**What was tried and did not help / was not done.**
+* The C++/CUDA chunk driver (item 1) was **not built**. The profile showed the GPU idle was not sync bubbles but ~1,800
+  launches' worth of Python dispatch, half of it in two places (the flag caches' commit, the lookup concatenations); fusing
+  those removed ~770 launches and ~12 ms of idle, which left ~8–15 ms — a native driver would now buy ≤ 10–15% and needs
+  device-side sizes for every cache.
+* The per-entry certificate score alone: the L4 lookup 4.33 → 3.45 ms (the lookups are bound by the residual
+  read-modify-writes, not by the certificate arithmetic).
+* Role-specialised rows (item 2): not done. The structure (`schedule5.py`): non-step rows pass 5 attention sublayers with
+  constant-query flag heads and ~12 small FFN sublayers; whether a role's lanes are zero or unread is a property of the
+  values (the role decoding reads the absolute position), not of the structure, so skipping work per role needs a
+  per-role value proof; the gate cannot stand in for it on the Doom stream. Smaller dtypes for small-integer lanes: same
+  (a runtime-checked fp16 store with a safe-mode fallback would be exact, but every kernel that touches the residual would
+  have to become dtype-aware). fp64 lanes in float32: needs per-lane exactness proofs; not done.
+* The GIL switch interval (0.5 ms) recovered most of the GIL loss but not all; replaced by the drafter process.
+* A forked drafter process: persistent workers on a non-current device hit an illegal memory access on their second job;
+  replaced by a spawned child and portable page-locking (above).
+* Chunks: 8.4M rows (fp32) / 4.2M (fp64, mixed) kept from round 4.
+
+**Rerun** (`S=/dev/shm/w8ns5`; reference checkpoints and prefix caches as in `round4_partA.sh` with `S`; seeds:
+`e1m1_faithful gpu … --frames 0 --ev v6 --out $S/seed_e_KIND`):
+
+```
+PY=~/.pyenv/versions/3.12.6/bin/python3; A=analysis/doom_netspeed
+EV=v7 $A/round5_bench.sh solo cuda:1            # GPU-only; `prof` for the torch profile (+ gaps.py, launch_callers.py)
+$A/round5_final.sh one two walk ctl hashes      # every measurement of §3.16.7 and the Doom controls
+NS_DRAFT_PROC=1 NS_FAST_SEED=1 NS_LOOP=3 EV=v7 KINDS=fp32 $A/round5_runs.sh cuda:1 one
+env NS_DRAFT_PROC=1 NS_FAST_SEED=1 NS_LOOP=3 NS_PREFIX_MEMO=1 NS_NO_FINAL_CKPT=1 KINDS=fp32 $A/round5_runs.sh cuda:1 serve_start
+KINDS=fp32 $A/round5_runs.sh cuda:1 segSV walk2SV serve_stop
+bash $A/freeze5.sh COMMIT; $PY $A/submit_gates5.py ~/c4_runs/wave8_netspeed5/frozen_COMMIT COMMIT   # queue gates
+```
+
 ## 4. Lean faithful image
 
 `analysis/frames_e1m1/lean/build_lean.py` gained `--src`: the lean patches applied to the

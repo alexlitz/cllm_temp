@@ -1,0 +1,5 @@
+{"event": "worker_start", "dev": "cuda:1", "segments": [0], "t": "2026-12-20 11:35:08"}
+{"event": "worker_start", "dev": "cuda:0", "segments": [1], "t": "2026-12-20 11:35:08"}
+{"event": "worker_end", "dev": "cuda:1", "rc": 0, "wall_s": 84.9, "t": "2026-12-20 11:36:33"}
+{"event": "worker_end", "dev": "cuda:0", "rc": 0, "wall_s": 95.0, "t": "2026-12-20 11:36:43"}
+{"event": "end", "kind": "fp32", "bounds": [0, 55, 110], "devs": ["cuda:1", "cuda:0"], "evaluator": "v7", "long_lived": true, "served": false, "accepted": true, "seams": [{"between": [0, 1], "step": 314988064, "equal": true, "differing": [], "seam_out": true}], "frames_equal": 110, "frames": 110, "tokens": 13903774045, "wall_all_s": 95.0, "max_decode_wall_s": 86.6, "verified_fps_decode": 1.27021, "verified_fps_wall": 1.15827, "total_s": 95.0, "t": "2026-12-20 11:36:43"}

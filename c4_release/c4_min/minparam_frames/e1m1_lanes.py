@@ -93,6 +93,52 @@ def memory_words(ref, prog):
     return out
 
 
+def memory_words_np(ref, prog):
+    """memory_words with numpy (round 5, seeding start-up): the same [(address, word)] list in the same order
+    (pages ascending, words ascending; the consumed-input skip; in the data range a word counts if any of its
+    bytes differs from the prefix's byte there, elsewhere if it is non-zero).  seed_check.py compares the two
+    on every reference checkpoint used."""
+    import numpy as np
+    data = np.frombuffer(bytes(prog["data"]), np.uint8)
+    skip_lo = prog["base"]
+    skip_hi = prog["base"] + ref.mem.rw(prog.get("cur", D.CUR_ADDR))
+    lo, hi = C.IN_BASE, C.IN_BASE + len(prog["data"])
+    outa, outw = [], []
+    for k in sorted(ref.mem.pages):
+        p = ref.mem.pages[k]
+        w = np.frombuffer(bytes(p), np.uint32).astype(np.int64)
+        a = (k << 16) + 4 * np.arange(len(w), dtype=np.int64)
+        keep = ~((skip_lo <= a) & (a + 4 <= skip_hi))
+        ind = (lo - 4 < a) & (a < hi)
+        sel = keep & ~ind & (w != 0)
+        if ind.any():
+            b = np.frombuffer(bytes(p), np.uint8).reshape(-1, 4).astype(np.int64)
+            pa = a[:, None] + np.arange(4)[None, :] - C.IN_BASE
+            pv = np.where((pa >= 0) & (pa < len(data)), data[np.clip(pa, 0, max(len(data) - 1, 0))] if len(data) else 0, 0)
+            sel |= keep & ind & (b != pv).any(axis=1)
+        outa.append(a[sel])
+        outw.append(w[sel])
+    if not outa:
+        return []
+    A, W = np.concatenate(outa), np.concatenate(outw)
+    return list(zip(A.tolist(), W.tolist()))
+
+
+def seed_tokens_np(words, regs):
+    """the seed's memory frames as one int64 array: [frame_ids(0, mrow=(a, w), **regs) for (a, w) in words]
+    concatenated -- the template frame with the address and value bytes filled in (positions 26-33)"""
+    import numpy as np
+    t0 = np.asarray(frame_ids(0, mrow=(0, 0), **regs), np.int64)
+    n = len(words)
+    out = np.tile(t0, (n, 1))
+    if n:
+        aw = np.asarray(words, np.int64).reshape(n, 2) & 0xFFFFFFFF
+        for j in range(4):
+            out[:, 26 + j] = (aw[:, 0] >> (8 * j)) & 255
+            out[:, 30 + j] = (aw[:, 1] >> (8 * j)) & 255
+    return out.reshape(-1)
+
+
 def make_runner(net, prog, lay, prefix_cache=None, log=print):
     R = EvictBatchRunner(net)
     if prefix_cache and Path(prefix_cache).exists():

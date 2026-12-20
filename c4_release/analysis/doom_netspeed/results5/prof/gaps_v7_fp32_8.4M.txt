@@ -1,0 +1,26 @@
+span 90.0 ms, kernels 75.4 ms (859 kernel launches, 176 copies/memsets, 21 stream syncs), idle 14.5 ms in 1034 gaps
+    2.84 ms  c4_min/minparam_frames/gpu_frames6.py(418): _upload_tokens
+    1.03 ms  <built-in method cpu of Tensor object at 0x7d310c647250>
+    0.85 ms  c4_min/minparam_frames/lsm.py(204): commit
+    0.78 ms  c4_min/minparam_frames/gpu_frames7.py(235): _commit7
+    0.59 ms  <built-in method nonzero of type object at 0x7d31adb29b40>
+    0.57 ms  <built-in method argsort of type object at 0x7d31adb29b40>
+    0.55 ms  <built-in method contiguous of Tensor object at 0x7d310c646530>
+    0.47 ms  c4_min/minparam_frames/gpu_frames6.py(124): _attn
+    0.45 ms  <frozen os>(709): __getitem__
+    0.42 ms  numpy/_core/shape_base.py(380): stack
+    0.38 ms  <built-in method cat of type object at 0x7d31adb29b40>
+    0.36 ms  c4_min/minparam_frames/gpu_frames7.py(154): _rows_add
+    0.35 ms  c4_min/minparam_frames/lsm.py(58): evict_merge_v2
+    0.33 ms  <built-in method splin of pybind11_builtins.pybind11_detail_function_r
+    0.30 ms  <built-in method repeat_interleave of type object at 0x7d31adb29b40>
+    0.27 ms  <built-in method index_select of Tensor object at 0x7d31414e21c0>
+    0.26 ms  <built-in method zeros of type object at 0x7d31adb29b40>
+    0.25 ms  <built-in method hash_cols of pybind11_builtins.pybind11_detail_functi
+    0.25 ms  c4_min/minparam_frames/gpu_frames7.py(302): _feed
+    0.24 ms  c4_min/minparam_frames/lsm.py(33): mixed_flags
+    0.24 ms  bench_chunks.py(136): main
+    0.22 ms  <built-in method to of Tensor object at 0x7d310c645cc0>
+    0.21 ms  c4_min/minparam_frames/lsm.py(105): __init__
+    0.13 ms  <built-in method lookup_lsm of pybind11_builtins.pybind11_detail_funct
+    0.12 ms  <built-in method cumsum of type object at 0x7d31adb29b40>

@@ -37,6 +37,8 @@ FID = ROOT / "analysis" / "doom_fidelity"
 FID_IMG = FID / "doom_fidelity.c4img"
 FID_SHA = "b0737433e832fcfd469412374dfcc4fb2c6e27d6105cd75b2e941fc85560b43a"
 F = C.FRAME
+_PREFIX_MEMO = {}
+_PROG_MEMO = {}
 
 
 def load_keys(name):
@@ -157,11 +159,18 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     t_all = time.time()
-    prog = load_program(img, expect, compact)
     spec, net = build_net(kind) if prebuilt is None else prebuilt[:2]
-    fpr = spec.fingerprint()
-    lay = D.prompt_layout(prog)
-    pin = D.entry_len_rows(prog)
+    mk = (str(img), expect, compact, id(spec))
+    if os.environ.get("NS_PREFIX_MEMO") == "1" and mk in _PROG_MEMO:     # (persistent workers: read-only reuse)
+        prog, fpr, lay, pin = _PROG_MEMO[mk]
+    else:
+        prog = load_program(img, expect, compact)
+        fpr = spec.fingerprint()
+        lay = D.prompt_layout(prog)
+        pin = D.entry_len_rows(prog)
+        if os.environ.get("NS_PREFIX_MEMO") == "1":
+            _PROG_MEMO.clear()
+            _PROG_MEMO[mk] = (prog, fpr, lay, pin)
     wad = E.read_wad()
     fr = FastRef(prog, make_tool(keys, planar, wad))
     host = Host(prog, make_tool(keys, planar, wad))
@@ -199,7 +208,13 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
         R = EvictBatchRunner(net)
         pc_key = (fpr, prog["translation_sha256"])
         if prefix_cache and Path(prefix_cache).exists():
-            pst = pickle.load(open(prefix_cache, "rb"))
+            pk = (str(prefix_cache), os.path.getmtime(prefix_cache))
+            pst = _PREFIX_MEMO.get(pk) if os.environ.get("NS_PREFIX_MEMO") == "1" else None
+            if pst is None:
+                pst = pickle.load(open(prefix_cache, "rb"))
+                if os.environ.get("NS_PREFIX_MEMO") == "1":    # (persistent workers: loaded once, read only)
+                    _PREFIX_MEMO.clear()
+                    _PREFIX_MEMO[pk] = pst
             assert pst["key"] == pc_key, "prefix cache of another build / image"
             R.load(pst["runner"])
         else:
@@ -215,7 +230,12 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
         prefill_s = round(time.time() - t0, 1)
         snap = D.Mem()
         snap.pages = fr.mem.pages                      # one copy (FlatMem.pages builds a dict per access)
-        words = memory_words(type("S", (), {"mem": snap})(), prog)
+        fast_seed = os.environ.get("NS_FAST_SEED") == "1"     # round 5 (opt-in): numpy seeding, seed_check.py
+        if fast_seed:
+            from .e1m1_lanes import memory_words_np, seed_tokens_np
+            words = memory_words_np(type("S", (), {"mem": snap})(), prog)
+        else:
+            words = memory_words(type("S", (), {"mem": snap})(), prog)
         regs = dict(ax=fr.ax, sp=fr.sp, bp=fr.bp, stk=fr.mem.rw(fr.sp))
         last_pos = lay["seed_pos"] + 36 + F * (S0 - 1)
         if os.environ.get("NS_TAMPER_SEED"):           # negative control: one wrong seeded memory word
@@ -223,11 +243,15 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
             words = list(words)
             words[len(words) // 2] = (a0, w0 ^ 1)
         seam_in = seam_state(words, fr.tool.state(), fr.n_input, list(f), S0)
-        toks = []
-        for a, wv in words:
-            toks += frame_ids(0, mrow=(a, wv), **regs)
-        toks += frame_ids(pc_prev, **regs)
+        if fast_seed:
+            toks = np.concatenate([seed_tokens_np(words, regs), np.asarray(frame_ids(pc_prev, **regs), np.int64)])
+        else:
+            toks = []
+            for a, wv in words:
+                toks += frame_ids(0, mrow=(a, wv), **regs)
+            toks += frame_ids(pc_prev, **regs)
         seed_info = dict(memory_frames=len(words), seed_tokens=len(toks) + F, prefill_s=prefill_s)
+    t_pre = time.time()
     wait_gpu(dev, need_gib, logf)
     pipe = pipe if pipe is not None else os.environ.get("DOOM_GPU_PIPE") == "1"
     if prebuilt is not None:
@@ -246,6 +270,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
         if os.environ.get("NS_TAMPER_DRAFT"):
             Verifier.tamper_draft = int(os.environ["NS_TAMPER_DRAFT"])
     V = Verifier(G, stream, host, pin, out_dir, f"e1m1-faithful-{kind}", fpr, prog, lay["gap_len"], len(prog["data"]))
+    V.tool_args = (keys, planar)                   # (round 5: the drafter process rebuilds the tool from these)
     if ck.exists():
         V.load(ck)
         if hasattr(G, "sync_to_worker"):
@@ -281,6 +306,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
         (out_dir / "seam_in.json").write_text(json.dumps(seam_in))
         V.log(dict(event="seeded", **seed_info))
     V.S.setdefault("start_step", S0)
+    t_run = time.time()
     want = want or {}
 
     def on_frame(r):
@@ -293,7 +319,11 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
         if V.S["bad"] is None:
             snap = D.Mem()
             snap.pages = host.mem.pages
-            hw = memory_words(type("S", (), {"mem": snap})(), prog)
+            if os.environ.get("NS_FAST_SEED") == "1":
+                from .e1m1_lanes import memory_words_np
+                hw = memory_words_np(type("S", (), {"mem": snap})(), prog)
+            else:
+                hw = memory_words(type("S", (), {"mem": snap})(), prog)
             so = seam_state(hw, host.tool.state(), host.n_input, list(V.S.get("tail", [])),
                             V.S["start_step"] + V.S["n_em"] // F)
             (out_dir / "seam_out.json").write_text(json.dumps(so))
@@ -302,6 +332,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
     frs = V.S["frames"]
     gaps = [b["wall_s"] - a["wall_s"] for a, b in zip(frs, frs[1:])]   # cumulative wall: valid across resumes
     tok_gaps = [b["tokens"] - a["tokens"] for a, b in zip(frs, frs[1:])]
+    res["phase_s"] = dict(pre_seed=round(t_pre - t_all, 2), seed=round(t_run - t_pre, 2), run=round(time.time() - t_run, 2))
     res.update(event="end", kind=kind, fingerprint=fpr[:16], translation_sha256=prog["translation_sha256"],
                image_sha256=prog["image"]["sha256"], compact=compact, planar=planar, keys=str(keys),
                exact=V.S["bad"] is None, first_bad=V.S["bad"], start_step=V.S["start_step"],
@@ -319,7 +350,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["ref", "gpu", "prefix", "gpu-seq"])
+    ap.add_argument("what", choices=["ref", "gpu", "prefix", "gpu-seq", "gpu-serve"])
     ap.add_argument("--jobs", default=None, help="gpu-seq: JSON list of segments [{ckpt, out, frames|stop_step}]")
     ap.add_argument("--frames", type=int, default=26)
     ap.add_argument("--keys", default="script")
@@ -383,6 +414,76 @@ def main():
         Path(a.out).write_text(json.dumps(r, indent=1))
         print(json.dumps({k: v for k, v in r.items() if k not in ("frames", "per_frame")}))
         raise SystemExit(0 if r["all_equal"] in (True, None) else 1)
+    if a.what == "gpu-serve":
+        # round 5 (opt-in): a persistent segment worker -- builds the network and the GPU runner once and then
+        # serves job files (fast_segments --serve) until DIR/stop exists.  Each job is a list of segments run
+        # exactly as gpu-seq runs them (re-seeded per segment, runner reset); per-job environment overrides
+        # (controls) are applied for the job only.
+        from .doom_gpu import make_runner
+        from .doom_run import build_net
+        t0 = time.time()
+        spec, net = build_net(a.kind)
+        G = make_runner(net, a.dev, ev=a.ev)
+        jd = Path(a.jobs)
+        jd.mkdir(parents=True, exist_ok=True)
+        (jd / "ready.json").write_text(json.dumps(dict(pid=os.getpid(), dev=a.dev, kind=a.kind, ev=a.ev,
+                                                       setup_s=round(time.time() - t0, 1))))
+        while not (jd / "stop").exists():
+            js = sorted(jd.glob("*.job.json"))
+            if not js:
+                time.sleep(0.05)
+                continue
+            jf = js[0]
+            job = json.loads(jf.read_text())
+            run = jf.with_name(jf.name.replace(".job.json", ".running.json"))
+            jf.rename(run)
+            old = {k: os.environ.get(k) for k in job.get("env", {})}
+            os.environ.update(job.get("env", {}))
+            res, ok = [], True
+            try:
+                assert job["kind"] == a.kind and job["ev"] == a.ev, "a job for another build / evaluator"
+                jw = job.get("want")
+                if jw == "script26":
+                    want = script_ref_frames()
+                elif jw:
+                    j = json.loads(Path(jw).read_text())
+                    fl = j["frames"] if isinstance(j, dict) else j
+                    want = {int(x.get("k", x.get("frame"))): x["sha256"] for x in fl}
+                else:
+                    want = None
+                for seg in job["segments"]:
+                    t1 = time.time()
+                    r = gpu(a.kind, seg["ckpt"], seg["out"], seg.get("frames"), job["chunk"], a.dev, 0.0, job["keys"],
+                            job["img"], job.get("expect") or None, job["compact"], job["planar"], want, evaluator=a.ev,
+                            pipe=True, stop_step=seg.get("stop_step"), prefix_cache=job.get("prefix_cache"),
+                            prebuilt=(spec, net, G))
+                    res.append(dict(out=seg["out"], exact=r["exact"], call_s=round(time.time() - t1, 1),
+                                    t0=t1, t1=time.time()))
+                    ok = ok and r["exact"]
+            except BaseException as e:                 # noqa: BLE001
+                import traceback
+                res.append(dict(error=traceback.format_exc()))
+                ok = False
+            finally:
+                for k, v in old.items():
+                    if v is None:
+                        os.environ.pop(k, None)
+                    else:
+                        os.environ[k] = v
+            try:
+                import torch
+                with torch.cuda.device(G.dev):
+                    torch.cuda.synchronize(G.dev)
+                    G.reset()                          # (an idle worker holds no chunk-sized buffers)
+                    torch.cuda.empty_cache()
+            except BaseException:                      # noqa: BLE001
+                pass
+            done = run.with_name(run.name.replace(".running.json", ".done.json"))
+            tmp = done.with_suffix(".tmp")
+            tmp.write_text(json.dumps(dict(ok=ok, segments=res)))
+            os.replace(tmp, done)
+            run.unlink()
+        raise SystemExit(0)
     if a.what == "gpu-seq":
         # a long-lived segment worker (fast_segments.py --long-lived): one process per device builds the
         # network and the GPU runner once and runs its segments one after the other

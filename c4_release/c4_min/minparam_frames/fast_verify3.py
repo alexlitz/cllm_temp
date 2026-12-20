@@ -128,6 +128,9 @@ class PipelinedVerifier2(PipelinedVerifier):
         ops = np.asarray([c.op for c in host.code], np.int64)
 
         cross = merge and self.defer_prtf and self.cross
+        if os.environ.get("NS_SWITCH"):                # (round 5, opt-in) the GIL switch interval of the loop's threads
+            import sys
+            sys.setswitchinterval(float(os.environ["NS_SWITCH"]))
 
         def drafter():
             n = S["n_em"]
@@ -212,7 +215,7 @@ class PipelinedVerifier2(PipelinedVerifier):
                     return
                 th = time.time()
                 try:
-                    n, t, exp, pin, ev_done, kind, dreq, nskip, cdreqs = item
+                    n, t, exp, pin, ev_done, kind, dreq, nskip, cdreqs, slot = item
                     if pin is not None:
                         ev_done.synchronize()
                         p = pins[pin][nskip:nskip + t + 1].numpy()
@@ -254,6 +257,8 @@ class PipelinedVerifier2(PipelinedVerifier):
                 except BaseException as e:
                     herr.append(e)
                 S["host_s"] += time.time() - th
+                if slot is not None:
+                    dp.release(slot)
                 with hdone:
                     pending[0] -= 1
                     hdone.notify_all()
@@ -265,9 +270,19 @@ class PipelinedVerifier2(PipelinedVerifier):
             if herr and S["bad"] is None:
                 raise herr[0]
 
+        dp = None
+        if os.environ.get("NS_DRAFT_PROC") == "1" and getattr(self, "tool_args", None) is not None:
+            # round 5 (opt-in): the drafter in its own process (draft_proc.py)
+            from .draft_proc import DraftProc
+            dp = DraftProc(stream, dict(n=S["n_em"], prev=S["last"], ptail=list(S.get("tail", []))[-2 * F:], chunk=chunk,
+                                        stop_at=stop_at, cross=cross, ops=ops, max_merge=self.max_merge,
+                                        max_cross=self.max_cross, tamper=self.tamper_draft),
+                           self.depth + self.ring + 3, self.tool_args, dev=G.dev)
+            self._dp = dp
         dt = threading.Thread(target=drafter, daemon=True)
         ht = threading.Thread(target=hoster, daemon=True)
-        dt.start()
+        if dp is None:
+            dt.start()
         ht.start()
         self._req = None
         pend_in = None                           # (tokens, positions) of a tool answer not fed yet
@@ -293,12 +308,16 @@ class PipelinedVerifier2(PipelinedVerifier):
                 if frames is not None and len(S["frames"]) >= frames:
                     break
                 tr = time.time()
-                item = dq.get()
+                item = dq.get() if dp is None else dp.get()
                 if isinstance(item, BaseException):
                     raise item
                 if item is None:
                     break
-                n, t, exp, inp, ev, dreqs = item
+                slot = None
+                if dp is not None:
+                    n, t, exp, inp, ev, dreqs, slot = item
+                else:
+                    n, t, exp, inp, ev, dreqs = item
                 assert n == S["n_em"], (n, S["n_em"])
                 assert int(inp[0]) == S["last"]
                 S["ref_s"] += time.time() - tr
@@ -376,7 +395,7 @@ class PipelinedVerifier2(PipelinedVerifier):
                         kind = "dreq"
                 with hdone:
                     pending[0] += 1
-                hq.put((n, t, exp, pin, ev_done, kind, dreq, nskip, cd))
+                hq.put((n, t, exp, pin, ev_done, kind, dreq, nskip, cd, slot))
                 if kind == "dreq":
                     itok = np.asarray([C.L_IS0 + b for b in dreq[1]], np.uint16)
                     ipos = np.asarray([self.pin + 1 + n_in + k for k in range(len(itok))], np.int64)
@@ -428,6 +447,8 @@ class PipelinedVerifier2(PipelinedVerifier):
                     feed_pending()
                     if S["bad"] is None:
                         with slock:
+                            if dp is not None:
+                                self.stream.load(dp.state())
                             self.save()
                     last_ck = time.time()
             drain()
@@ -451,8 +472,13 @@ class PipelinedVerifier2(PipelinedVerifier):
                     dq.get_nowait()
             except queue.Empty:
                 pass
-            dt.join(timeout=10)
             ht.join(timeout=60)
+            if dp is not None:
+                if S["bad"] is None and os.environ.get("NS_NO_FINAL_CKPT") != "1":
+                    self.stream.load(dp.state())   # (the child's stream covers S["n_em"]: for the final save)
+                dp.close()
+            else:
+                dt.join(timeout=10)
         if S["bad"] is not None:
             S["n_em"] = min(S["n_em"], acc[0])    # tokens the checker accepted before the failure
         S["wall"] = wall0 + (time.time() - t_seg)
@@ -461,9 +487,11 @@ class PipelinedVerifier2(PipelinedVerifier):
                    loop="v3", merge_input=merge, defer_prtf=self.defer_prtf, cross=cross,
                    merge_fallbacks=S.get("merge_fallbacks", 0),
                    ev_stats={k: v for k, v in getattr(G, "stats", {}).items() if isinstance(v, (int, float))})
-        if S["bad"] is None:
+        ts = time.time()
+        if S["bad"] is None and os.environ.get("NS_NO_FINAL_CKPT") != "1":   # (round 5: segments need no checkpoint)
             with slock:
                 self.save()
+        res["final_ckpt_s"] = round(time.time() - ts, 2)
         return res
 
     def _answer(self, req, ev):
