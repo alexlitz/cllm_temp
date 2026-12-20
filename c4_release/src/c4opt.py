@@ -24,6 +24,8 @@ deleted unless it is a no-op on every path):
   addc    `PSH ; IMM a ; ADD ; PSH ; IMM b ; ADD` -> `PSH ; IMM a+b ; ADD` (also SUB forms).
   branch  BZ/BNZ on a known AX becomes JMP or is deleted; JMP to the next instruction is deleted;
           jumps to a JMP are threaded; `BZ a ; JMP b ; a:` -> `BNZ b` (and BNZ/BZ swapped).
+  kconst  (level 3, round 3) constants of non-escaping stack slots carried across basic blocks and
+          calls (see pass_kconst); `LEA k ; LI` of a slot known to hold c on every path -> `IMM c`.
   rotate  (level 2) `L: cond ; BZ E ; body ; JMP L ; E:` with a straight-line cond (no branch, no
           call, no store, <= 12 instructions, no branch into it except to L) -> the body's back
           edge becomes `cond ; BNZ body` (one JMP less per iteration).
@@ -40,12 +42,13 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 LEA, IMM, JMP, JSR, BZ, BNZ, ENT, ADJ, LEV, LI, LC, SI, SC, PSH = range(14)
 OR, XOR, AND, EQ, NE, LT, GT, LE, GE, SHL, SHR, ADD, SUB, MUL, DIV, MOD = range(14, 30)
+EXIT = 38
 BIN = set(range(14, 30))
 BRANCH = {JMP, BZ, BNZ, JSR}
 M32 = 0xFFFFFFFF
 STACK_REGION = 0x08000000      # constant addresses at or above this are not treated as data
 
-RULES = ("ax", "constload", "fold", "ident", "addc", "branch", "rotate")
+RULES = ("ax", "constload", "fold", "ident", "addc", "branch", "rotate", "kconst")
 
 
 def _s32(v):
@@ -398,8 +401,179 @@ def pass_rotate(code, L, rules, stats, max_cond=12):
 
 
 # ------------------------------------------------------------------------------------------
+# kconst (level 3): constants of a function's stack slots carried across basic blocks and calls.
+#
+# Per function (ENT .. the next ENT), a forward abstract interpretation over the instructions with
+# state (slot -> constant, AX, operand stack); AX / stack entries are a constant ('c', v), a slot
+# address ('L', k) (the value of LEA k) or unknown (None).  The meet at a join keeps a slot's constant
+# only if every incoming path has the same one.
+#
+# A function takes part only if no slot address ESCAPES: a LEA value may only be the address of an
+# LI / LC (AX) or of an SI / SC (popped), or be pushed (as the operand of such a store).  Anything else
+# -- arithmetic on it, storing it as a value, passing it to a call or syscall, branching on it, a join
+# of two different addresses, unequal stack depths at a join, a branch out of the function -- excludes
+# the whole function.  In such a function no pointer can point into its frame (a C object whose
+# address is never taken cannot be named through a pointer), so stores through unknown pointers and
+# calls (which run in frames below this one) leave its slots unchanged; only its own direct stores
+# change them.  This is what round 1's `ax` rule does not assume (it forgets at every leader and call).
+#
+# Rewrite: `LEA k ; LI` (or LC) where slot k holds the known constant c on every path becomes `IMM c`
+# (the LI / LC must not be a branch target).  The existing fold / branch rules then fold the tests on
+# it (e.g. the lean port's `__brk == 0 && __cont == 0` flags) in the following rounds.
+SYS_OPS = set(range(30, 40)) | {64, 65, 66}
+
+
+def _functions(code):
+    ents = [i for i, (op, _) in enumerate(code) if op == ENT]
+    for j, s in enumerate(ents):
+        yield s, (ents[j + 1] if j + 1 < len(ents) else len(code))
+
+
+def _kconst_function(code, s, e, rules, unit):
+    """IN states for instructions [s, e) of one function, or None if the function is excluded."""
+    bad = [False]
+    noesc = "neg_kconst_escape" in rules      # negative control: ignore escapes (WRONG)
+    badmeet = "neg_kconst_meet" in rules      # negative control: keep the first path's facts (WRONG)
+
+    def esc(*vals):
+        if not noesc and any(v is not None and v[0] == 'L' for v in vals):
+            bad[0] = True
+
+    def meet(a, b):
+        if a is None:
+            return b
+        sa, axa, sta = a
+        sb, axb, stb = b
+        if len(sta) != len(stb):
+            bad[0] = True
+            return a
+        if badmeet:
+            return a
+        slots = {k: v for k, v in sa.items() if sb.get(k) == v}
+
+        def mv(x, y):
+            if x == y:
+                return x
+            if (x is not None and x[0] == 'L') or (y is not None and y[0] == 'L'):
+                if not noesc:
+                    bad[0] = True
+            return None
+        return (slots, mv(axa, axb), tuple(mv(x, y) for x, y in zip(sta, stb)))
+
+    IN = {s: ({}, None, ())}
+    work = [s]
+    while work and not bad[0]:
+        i = work.pop()
+        slots, ax, st = IN[i]
+        slots = dict(slots)
+        st = list(st)
+        op, imm = code[i]
+        succ = [i + 1]
+        if op == IMM:
+            ax = ('c', imm & M32)
+        elif op == LEA:
+            ax = ('L', imm)
+        elif op in (LI, LC):
+            if ax is not None and ax[0] == 'L':
+                v = slots.get(ax[1])
+                if v is None:
+                    ax = None
+                elif op == LI:
+                    ax = ('c', v)
+                else:
+                    b = v & 255
+                    ax = ('c', (b - 256) & M32 if b & 128 else b)
+            else:
+                ax = None
+        elif op == PSH:
+            st.append(ax)
+        elif op in (SI, SC):
+            a = st.pop() if st else None
+            esc(ax)
+            if a is not None and a[0] == 'L':
+                k = a[1]
+                if op == SI and ax is not None and ax[0] == 'c':
+                    slots[k] = ax[1]
+                elif op == SC and ax is not None and ax[0] == 'c' and k in slots:
+                    slots[k] = (slots[k] & ~255 | ax[1] & 255) & M32
+                else:
+                    slots.pop(k, None)
+        elif op in BIN:
+            b = st.pop() if st else None
+            esc(ax, b)
+            v = _fold(op, b[1], ax[1]) if (b is not None and ax is not None and b[0] == 'c'
+                                            and ax[0] == 'c') else None
+            ax = ('c', v) if v is not None else None
+        elif op == JMP:
+            succ = [imm]
+        elif op in (BZ, BNZ):
+            esc(ax)
+            succ = [imm, i + 1]
+        elif op == JSR:
+            nargs = code[i + 1][1] // unit if i + 1 < e and code[i + 1][0] == ADJ else 0
+            if nargs > len(st):
+                bad[0] = True
+            elif nargs:
+                esc(*st[len(st) - nargs:])
+            ax = None
+        elif op == ADJ:
+            if imm % unit or imm < 0 or imm // unit > len(st):
+                bad[0] = True
+            else:
+                for _ in range(imm // unit):
+                    st.pop()
+        elif op == ENT:
+            if i != s:
+                bad[0] = True
+            ax = None
+        elif op == LEV or op == EXIT:
+            succ = []
+        elif op in SYS_OPS:
+            esc(ax, *st)
+            ax = None
+        else:
+            bad[0] = True
+        if bad[0]:
+            break
+        out = (slots, ax, tuple(st))
+        for t in succ:
+            if not (s <= t < e):
+                bad[0] = True
+                break
+            old = IN.get(t)
+            new = meet(old, out)
+            if old is None or new[0] != old[0] or new[1] != old[1] or new[2] != old[2]:
+                IN[t] = new
+                work.append(t)
+    return None if bad[0] else IN
+
+
+def pass_kconst(code, L, rules, stats, unit):
+    """unit = bytes per pushed argument in ADJ immediates (src/compiler.py 8, compiler32 4)."""
+    n = len(code)
+    keep = [True] * n
+    for s, e in _functions(code):
+        IN = _kconst_function(code, s, e, rules, unit)
+        if IN is None:
+            stats["kconst.excluded_fn"] += 1
+            continue
+        for i in range(s, e - 1):
+            op, imm = code[i]
+            if (op == LEA and code[i + 1][0] in (LI, LC) and (i + 1) not in L and keep[i]
+                    and i in IN and imm in IN[i][0]):
+                v = IN[i][0][imm]
+                if code[i + 1][0] == LC:
+                    b = v & 255
+                    v = (b - 256) & M32 if b & 128 else b
+                code[i] = [IMM, _imm_out(v)]
+                keep[i + 1] = False
+                stats["kconst"] += 1
+    return keep
+
+
+# ------------------------------------------------------------------------------------------
 def optimize(code: Sequence[Tuple[int, int]], level: int = 2, disable: Iterable[str] = (),
-             max_rounds: int = 8, negctl: str = ""):
+             max_rounds: int = 8, negctl: str = "", adj_unit: Optional[int] = None):
     """(op, imm) list -> (optimized (op, imm) list, old->new index map, stats)."""
     from collections import Counter
     rules = set(RULES) - set(disable)
@@ -408,6 +582,9 @@ def optimize(code: Sequence[Tuple[int, int]], level: int = 2, disable: Iterable[
     rules |= {"neg_" + x for x in negctl.split(",") if x}
     if level < 2:
         rules.discard("rotate")
+    if level < 3 or not adj_unit:
+        rules.discard("kconst")            # level 2's output is unchanged by round 3; kconst needs
+                                           # the compiler's ADJ unit (bytes per argument)
     stats = Counter()
     cur = [[int(op), int(imm)] for op, imm in code]
     n0 = len(cur)
@@ -424,6 +601,9 @@ def optimize(code: Sequence[Tuple[int, int]], level: int = 2, disable: Iterable[
     for _ in range(max_rounds):
         changed = False
         L = leaders(cur)
+        if "kconst" in rules:
+            changed |= apply(pass_kconst(cur, L, rules, stats, adj_unit))
+            L = leaders(cur)
         changed |= apply(pass_ax(cur, L, rules, stats))
         L = leaders(cur)
         changed |= apply(pass_patterns(cur, L, rules, stats))
@@ -445,10 +625,10 @@ def optimize(code: Sequence[Tuple[int, int]], level: int = 2, disable: Iterable[
 
 
 def optimize_words(words: Sequence[int], level: int = 2, disable: Iterable[str] = (),
-                   return_map: bool = False, negctl: str = ""):
+                   return_map: bool = False, negctl: str = "", adj_unit: Optional[int] = None):
     """packed compiler words (op | imm << 8) -> optimized packed words."""
     code = [(w & 0xFF, w >> 8) for w in words]
-    out, omap, stats = optimize(code, level, disable, negctl=negctl)
+    out, omap, stats = optimize(code, level, disable, negctl=negctl, adj_unit=adj_unit)
     ws = [int(op) + (int(imm) << 8) for op, imm in out]
     if return_map:
         return ws, omap, stats

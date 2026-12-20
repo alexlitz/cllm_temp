@@ -973,3 +973,40 @@ MCPY_NEW = """        e4 = dst + (n & (0 - 16));
         e4 = dst + (n & (0 - 4));
         while (d < e4) { *(int *) d = *(int *) src; d = d + 4; src = src + 4; }"""
 HOT["mcpy4"] = lambda t: _in_function(t, r"\nint c4_memcpy\(char \*dst, char \*src, int n\)\s*\n\{", MCPY_OLD, MCPY_NEW)
+
+# gcol: R_GetColumn with W_CacheLumpNum(lump, PU_CACHE) -> Z_ChangeTag -> Z_ChangeTag2 inlined for the
+# case that occurs every time after a lump's first use: lump < numlumps, lumpcache[lump] != 0, the
+# block's id is 0x1d4a11 and its user >= 0x100.  In exactly that case the original call chain stores
+# tag 101 into the block header and returns lumpcache[lump]; the inlined code does the same store and
+# returns the same pointer.  Every other case (first load, an error case) calls W_CacheLumpNum as before.
+GCOL_OLD = """    if (lump > 0)
+\treturn (char *)W_CacheLumpNum(lump,(101))+ofs;"""
+GCOL_NEW = """    if (lump > 0) {
+\tif (lump < numlumps) {
+\t    __gcp = lumpcache[lump];
+\t    if (__gcp) {
+\t\t__gcb = (int *) (((char *) __gcp) - 48);
+\t\tif (__gcb[3] == 0x1d4a11) if (__gcb[1] >= 0x100) { __gcb[2] = 101; return (char *) __gcp + ofs; }
+\t    }
+\t}
+\treturn (char *)W_CacheLumpNum(lump,(101))+ofs;
+    }"""
+
+
+def _gcol(t):
+    # numlumps / lumpcache are declared after R_GetColumn and the compiler needs a global declared
+    # before use, so the function moves to the end of the source (functions may be called before
+    # their definition; only code addresses change)
+    fn = r"\nR_GetColumn\n\( int\t\ttex,"
+    t = _in_function(t, fn, GCOL_OLD, GCOL_NEW)
+    t = _in_function(t, fn, "int ofs;", "int ofs;\nint __gcp;\nint *__gcb;")
+    m = list(re.finditer(fn, t))
+    assert len(m) == 1
+    a = t.rindex("\n", 0, m[0].start()) + 1          # the return-type line before the name
+    assert t[a:m[0].start()].strip() == "char *"
+    e = t.index("\n}\n", m[0].end()) + 3
+    fn_text = t[a:e]
+    return t[:a] + t[e:] + "\n" + fn_text
+
+
+HOT["gcol"] = _gcol

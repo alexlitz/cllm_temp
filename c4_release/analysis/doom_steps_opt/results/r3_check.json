@@ -1,0 +1,3 @@
+{"udiv": {"cases": 2147483648, "mismatches": 0, "negctl_mismatches": 829560496, "exhaustive": "all b in [0, 2^31)"},
+"frot": {"cases": 468435456, "mismatches": 0, "negctl_mismatches_first_sweep": 264241152, "d_values_exhaustive_x22": 64, "random": 200000000},
+"fmseg": {"cases": 208388672, "mismatches": 0}}

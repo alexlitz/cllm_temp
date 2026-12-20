@@ -1,0 +1,7 @@
+{"claim": "frot_x", "result": "PROVEN", "seconds": 0.0}
+{"claim": "frot_rng", "result": "PROVEN", "seconds": 0.0}
+{"claim": "frot_read", "result": "PROVEN", "seconds": 0.0}
+{"claim": "frot_step", "result": "PROVEN", "seconds": 0.0}
+{"claim": "fmseg", "result": "PROVEN", "seconds": 0.0}
+{"claim": "planes2_x", "result": "PROVEN", "seconds": 0.0}
+{"claim": "udiv", "result": "PROVEN", "seconds": 0.0}

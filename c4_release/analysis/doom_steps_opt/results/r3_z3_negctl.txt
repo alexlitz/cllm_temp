@@ -1,0 +1,7 @@
+{"claim": "frot_x_NEG", "result": "REFUTED", "seconds": 0.0, "counterexample": "[d = 2785281, x = 2785281]"}
+{"claim": "frot_rng_NEG", "result": "REFUTED", "seconds": 0.0, "counterexample": "[x = 3145983, d = 3145983]"}
+{"claim": "frot_read_NEG", "result": "REFUTED", "seconds": 0.0, "counterexample": "[d = 327943, x = 2457863]"}
+{"claim": "frot_step", "result": "PROVEN", "seconds": 0.0}
+{"claim": "fmseg_NEG", "result": "REFUTED", "seconds": 0.0, "counterexample": "[a = 59391, b = 65525]"}
+{"claim": "planes2_x_NEG", "result": "REFUTED", "seconds": 0.0, "counterexample": "[xx = 0, p = 0]"}
+{"claim": "udiv_NEG", "result": "REFUTED", "seconds": 0.6, "counterexample": "[b = 2000]"}

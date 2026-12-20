@@ -65,7 +65,7 @@ def build(src_path, patches, out_path, opt=0, opt_disable=(), hot=(), negctl="")
     stats = None
     if opt:
         bytecode, fmap, stats = c4opt.optimize_words(bytecode, level=opt, disable=opt_disable,
-                                                    return_map=True, negctl=negctl)
+                                                    return_map=True, negctl=negctl, adj_unit=8)
         funcs = {k: fmap[v] for k, v in funcs.items()}
     code = B.decode(bytecode)
     argc_at = B.compute_argc(code)
