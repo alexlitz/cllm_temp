@@ -369,9 +369,27 @@ pub type Files = Arc<HashMap<Vec<u8>, Arc<Vec<u8>>>>;
 
 /// memory adapter of the I/O boundary
 pub trait IoMem {
+    /// the C string at a: bytes a, a+1, ... (each read with load_word) up to the first NUL, at
+    /// most cap of them.  An implementation may read it faster, with the same result.
+    fn cstr(&mut self, a: f64, cap: usize, bad: &mut bool) -> Vec<u8> {
+        cstr_loop(self, a, cap, bad)
+    }
     fn load_word(&mut self, a: f64, bad: &mut bool) -> f64;
     fn write_bytes(&mut self, a: f64, bytes: &[u8], bad: &mut bool);
     fn write_word(&mut self, a: f64, v: f64, bad: &mut bool);
+}
+
+/// IoMem::cstr's definition: byte by byte through load_word
+pub fn cstr_loop<M: IoMem + ?Sized>(mem: &mut M, a: f64, cap: usize, bad: &mut bool) -> Vec<u8> {
+    let mut s = Vec::new();
+    for i in 0..cap {
+        let b = (mem.load_word(a + i as f64, bad) as u32 & 0xff) as u8;
+        if b == 0 {
+            break;
+        }
+        s.push(b);
+    }
+    s
 }
 
 /// the I/O executor of ONE lane / of the draft
@@ -498,17 +516,7 @@ impl DoomIO {
         let slot = arg_slot();
         let arg = |mem: &mut M, bad: &mut bool, i: f64| mem.load_word(sp + slot * (argc - 1.0 - i), bad);
         let cap = cstr_max();
-        let rd_str = |mem: &mut M, bad: &mut bool, a: f64| {
-            let mut s = Vec::new();
-            for i in 0..cap {
-                let b = (mem.load_word(a + i as f64, bad) as u32 & 0xff) as u8;
-                if b == 0 {
-                    break;
-                }
-                s.push(b);
-            }
-            s
-        };
+        let rd_str = |mem: &mut M, bad: &mut bool, a: f64| mem.cstr(a, cap, bad);
         if op == READ && self.host.is_some() && arg(mem, bad, 0.0) == 0.0 {
             let n = arg(mem, bad, 2.0);
             let chunk = self.host.as_mut().unwrap().read_stdin(n, log)?;
