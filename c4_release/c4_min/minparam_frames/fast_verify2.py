@@ -23,7 +23,8 @@ import numpy as np
 import torch
 import torch.multiprocessing as mp
 
-SPLIT_MIN = 1 << 16                 # shorter chunks (input rows, short tails) run whole on both GPUs
+# shorter chunks (input rows, short tails) run whole on both GPUs (NS_SPLIT_MIN: gates split small chunks too)
+SPLIT_MIN = int(os.environ.get("NS_SPLIT_MIN", 1 << 16))
 
 
 def cache_checksum(G) -> list:
@@ -69,28 +70,33 @@ def _worker(kind, dev, ev, cmd_q, res_q, ab_q, ba_q, moe):
                 tamper = cmd[1]
                 res_q.put(("ok",))
             elif op == "feed":
-                _, toks, pos, split = cmd
+                _, toks, pos, split, record = cmd
                 btail = {}
                 if split:
                     cnt = [0]
+                    done = [False]
 
                     def imp(li, own):
                         k, t = ab_q.get(timeout=600)
                         assert k == (li, own), (k, li, own)
                         t = tuple(x.to(B.dev) for x in t)
                         cnt[0] += 1
-                        if tamper is not None and cnt[0] == tamper and t[2].numel():
+                        if tamper and cnt[0] >= tamper and t[2].numel() and not done[0]:
                             t = (t[0], t[1], t[2].clone())
-                            t[2].view(-1)[0] += 1.0                 # one value of one support entry
+                            t[2].view(-1)[-1] += 1.0                # one value of the newest support entry
+                            done[0] = True
+                            import sys
+                            print(f"[worker] tampered transfer {cnt[0]} {k}", file=sys.stderr, flush=True)
                         return t
                     B.imp = imp
                     B.export = lambda li, own, t: btail.__setitem__((li, own), _cpu(t))
                 else:
                     B.imp = None
                     B.export = None
-                p = B.feed_chunk(toks, positions=pos, commit=False)
+                p = B.feed_chunk(toks, positions=pos, commit=False, record=record)
                 B.imp = B.export = None
-                res_q.put(("fed", p.cpu(), btail if split else None))
+                res_q.put(("fed", p.cpu(), btail if split else None,
+                           B.last_X.T.cpu().numpy() if record else None))
             elif op == "commit":
                 B.commit_pending()
                 res_q.put(("committed", cache_checksum(B) if cmd[1] else None))
@@ -183,7 +189,6 @@ class TwoGpuProc:
     # ------------------------------------------------------------- evaluation
     @torch.no_grad()
     def feed_chunk(self, toks, positions=None, commit=True, record=False):
-        assert not record
         toks = np.asarray(toks, np.int64)
         N = len(toks)
         pos = np.arange(self.A.next_pos, self.A.next_pos + N) if positions is None else np.asarray(positions, np.int64)
@@ -192,7 +197,7 @@ class TwoGpuProc:
         A = self.A
         if split:
             self.stats["split_chunks"] += 1
-            self.cmd_q.put(("feed", toks[h:], pos[h:], True))
+            self.cmd_q.put(("feed", toks[h:], pos[h:], True, record))
             xs = [0.0]
 
             def export(li, own, t):
@@ -202,20 +207,23 @@ class TwoGpuProc:
             A.export = export
             A.imp = None
             try:
-                pa = A.feed_chunk(toks[:h], positions=pos[:h], commit=False)
+                pa = A.feed_chunk(toks[:h], positions=pos[:h], commit=False, record=record)
             finally:
                 A.export = None
             self.stats["xfer_s"] += xs[0]
         else:
             self.stats["whole_chunks"] += 1
-            self.cmd_q.put(("feed", toks, pos, False))
-            pa = A.feed_chunk(toks, positions=pos, commit=False)
+            self.cmd_q.put(("feed", toks, pos, False, False))
+            pa = A.feed_chunk(toks, positions=pos, commit=False, record=record)
         r = self._get()
         assert r[0] == "fed"
         self._b = r[2]
         self._split = split
         self._adv = (N, positions is None)
         preds = torch.cat([pa.cpu(), r[1]]) if split else pa.cpu()
+        if record:
+            xa = A.last_X.T.cpu().numpy()
+            self.last_X_rows = np.concatenate([xa, r[3]]) if split else xa
         if commit:
             self.commit_pending()
         return preds
@@ -226,8 +234,9 @@ class TwoGpuProc:
         self.cmd_q.put(("commit", check))
         if self._b is not None:
             # a's pending entries are its own half; append b's own entries (b already holds a ++ b)
+            bown = {own: t for (li, own), t in self._b.items()}
             for cid, (c, cp, cK, cV) in list(A._pend.items()):
-                t = self._b.get(c.owner)
+                t = bown.get(c.owner)
                 if t is not None:
                     bp, bK, bV = (x.to(A.dev) for x in t)
                     A._pend[cid] = (c, torch.cat([cp, bp]), torch.cat([cK, bK]), torch.cat([cV, bV]))
@@ -247,6 +256,12 @@ class TwoGpuProc:
                                      f"{self.nchunks} (a {ca[:3]}... b {r[1][:3]}...)")
         self.nchunks += 1
         self._b = None
+
+    def reset(self):
+        """empty caches on both GPUs (a fresh context)"""
+        self.A.reset()
+        self.sync_to_worker()
+        self.nchunks = 0
 
     def worker_stats(self):
         self.cmd_q.put(("stats",))

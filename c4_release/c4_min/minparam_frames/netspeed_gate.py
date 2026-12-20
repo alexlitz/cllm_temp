@@ -66,7 +66,10 @@ def gpu_run(G, seq, chunk):
     for i in range(0, len(seq), chunk):
         p = G.feed_chunk(seq[i:i + chunk], record=True)
         preds.append(p.cpu().numpy())
-        X.append(G.last_X.T.cpu().numpy())           # staged through host memory
+        if hasattr(G, "last_X_rows"):                # two-GPU runner: rows of both halves
+            X.append(G.last_X_rows)
+        else:
+            X.append(G.last_X.T.cpu().numpy())       # staged through host memory
     return np.concatenate(preds), np.concatenate(X)
 
 
@@ -86,6 +89,8 @@ def main():
     ap.add_argument("--chunk", type=int, default=35 * 64)
     ap.add_argument("--dev", default="cuda:1")
     ap.add_argument("--ev", default="v3")
+    ap.add_argument("--devs", default=None, help="evaluate the two-GPU row split (fast_verify2) as the runner under test; "
+                    "set NS_SPLIT_MIN=2 to split every chunk")
     ap.add_argument("--no-core", action="store_true")
     ap.add_argument("--controls", action="store_true")
     ap.add_argument("--out", type=Path, required=True)
@@ -97,8 +102,12 @@ def main():
     spec, net = get(a.kind, "doom")
     inv = {v: k for k, v in spec.lanes.items()}
     G2 = make_runner(net, a.dev, check=True, ev="v2")
-    G3 = make_runner(net, a.dev, check=True, ev=a.ev)
-    rep = dict(kind=a.kind, what=a.what, shard=a.shard, ev=a.ev, fingerprint=spec.fingerprint()[:16], dev=a.dev,
+    if a.devs:
+        from c4_min.minparam_frames.fast_verify2 import TwoGpuProc
+        G3 = TwoGpuProc(net, a.kind, a.devs.split(","), ev=a.ev)
+    else:
+        G3 = make_runner(net, a.dev, check=True, ev=a.ev)
+    rep = dict(kind=a.kind, what=a.what, shard=a.shard, ev=a.ev + ("@" + a.devs if a.devs else ""), fingerprint=spec.fingerprint()[:16], dev=a.dev,
                chunk=a.chunk, rows={})
     if a.out.exists():
         prev = json.loads(a.out.read_text())

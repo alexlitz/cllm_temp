@@ -126,8 +126,8 @@ def reference(frames=26, keys="script", img=FID_IMG, expect=FID_SHA, compact=Fal
 # ------------------------------------------------------------------ GPU (seed frame-0 checkpoint, one long chunk)
 def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=15.0, keys="script",
         img=FID_IMG, expect=FID_SHA, compact=False, planar=False, want=None, ckpt_every=1200.0,
-        prefill_chunk=4096, max_tokens=None, ev=None, pipe=None, devs=None):
-    """ev: GPU evaluator ('v2' default, 'v3' = gpu_frames3); pipe: draft and host processing off the
+        prefill_chunk=4096, max_tokens=None, evaluator=None, pipe=None, devs=None):
+    """evaluator: GPU evaluator ('v2' default, 'v3' = gpu_frames3); pipe: draft and host processing off the
     critical path (fast_verify.PipelinedVerifier); devs: two devices -> the two-GPU row split
     (fast_verify2)"""
     import os
@@ -198,9 +198,9 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
     pipe = pipe if pipe is not None else os.environ.get("DOOM_GPU_PIPE") == "1"
     if devs:
         from .fast_verify2 import make_two_gpu
-        G = make_two_gpu(net, kind, devs, ev=ev)
+        G = make_two_gpu(net, kind, devs, ev=evaluator)
     else:
-        G = make_runner(net, dev, ev=ev)
+        G = make_runner(net, dev, ev=evaluator)
     stream = FastStream(fr)
     if pipe:
         from .fast_verify import PipelinedVerifier as Verifier
@@ -253,7 +253,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
                exact=V.S["bad"] is None, first_bad=V.S["bad"], start_step=V.S["start_step"],
                frames_verified=frs, frames_equal=sum(1 for x in frs if x.get("equal")),
                seed=V.S.get("seed"), stream_sha256=V.final_hash(), dev=devs or dev, chunk=chunk,
-               evaluator=ev or os.environ.get("DOOM_GPU_EVAL", "v2"), pipelined=bool(pipe),
+               evaluator=evaluator or os.environ.get("DOOM_GPU_EVAL", "v2"), pipelined=bool(pipe),
                tokens_per_frame=tok_gaps, seconds_per_frame=[round(g, 1) for g in gaps],
                total_s=round(time.time() - t_all, 1))
     if len(frs) >= 2:
@@ -306,7 +306,7 @@ def main():
         print(json.dumps({k: v for k, v in r.items() if k not in ("frames", "per_frame")}))
         raise SystemExit(0 if r["all_equal"] in (True, None) else 1)
     r = gpu(a.kind, a.ckpt, a.out, a.frames, a.chunk, a.dev, a.need_gib, a.keys, a.img, expect, a.compact,
-            a.planar, want, max_tokens=a.max_tokens, ev=a.ev, pipe=a.pipe or None,
+            a.planar, want, max_tokens=a.max_tokens, evaluator=a.ev, pipe=a.pipe or None,
             devs=a.devs.split(",") if a.devs else None)
     raise SystemExit(0 if r["exact"] else 1)
 
