@@ -65,6 +65,8 @@ def main():
     ap.add_argument("--refck", default=None, help="dir of reference checkpoints frameKK_read.pkl (made if missing)")
     ap.add_argument("--prefix-cache", default=None)
     ap.add_argument("--tamper-seam", type=int, default=None, help="negative control: seed segment i with one wrong word")
+    ap.add_argument("--long-lived", action="store_true", help="one worker process per device builds the network and "
+                    "runner once and runs its segments (i = d, d + #devs, ...) in turn (e1m1_faithful gpu-seq)")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
     from . import e1m1_faithful as EF
@@ -122,7 +124,35 @@ def main():
             cmd += ["--frames", str(bounds[-1] - bounds[i])]
         segs.append(dict(i=i, dir=d, cmd=cmd, frames=(bounds[i] + 1, bounds[i + 1])))
     t_all = time.time()
-    running, pending = {}, list(segs)
+    if a.long_lived:
+        procs = []
+        for d, dev in enumerate(devs):
+            mine = [x for x in segs if x["i"] % len(devs) == d]
+            if not mine:
+                continue
+            jobs = [dict(ckpt=str(refck / f"frame{bounds[x['i']]:02d}_read.pkl"), out=str(x["dir"]),
+                         frames=None if x["i"] < len(bounds) - 2 else bounds[-1] - bounds[x["i"]],
+                         stop_step=stops[x["i"]] if x["i"] < len(bounds) - 2 else None) for x in mine]
+            jf = a.out / f"worker{d}_jobs.json"
+            jf.write_text(json.dumps(jobs))
+            cmd = [PY, "-m", "c4_min.minparam_frames.e1m1_faithful", "gpu-seq", "--jobs", str(jf), "--out", str(a.out / "x"),
+                   "--ev", a.ev, "--chunk", str(a.chunk), "--prefix-cache", str(pc), "--want", a.want, "--dev", dev] + common
+            env = dict(os.environ)
+            if a.tamper_seam is not None and any(x["i"] == a.tamper_seam for x in mine):
+                env["NS_TAMPER_SEED"] = "1"            # (control: every segment of that worker is tampered)
+            t0 = time.time()
+            p = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=open(a.out / f"worker{d}.out", "w"), stderr=subprocess.STDOUT)
+            procs.append((d, dev, mine, p, t0))
+            for x in mine:
+                x["dev"] = dev
+            say(dict(event="worker_start", dev=dev, segments=[x["i"] for x in mine]))
+        for d, dev, mine, p, t0 in procs:
+            rc = p.wait()
+            t1 = time.time()
+            for x in mine:
+                x["rc"], x["t0"], x["t1"] = rc, t0, t1
+            say(dict(event="worker_end", dev=dev, rc=rc, wall_s=round(t1 - t0, 1)))
+    running, pending = {}, ([] if a.long_lived else list(segs))
     free = list(devs)
     while pending or running:
         while pending and free:
@@ -164,8 +194,13 @@ def main():
     ok = (all(r["exact"] for r in res) and all(x["equal"] for x in seams)
           and ks == list(range(bounds[0] + 1, bounds[-1] + 1)) and all(f.get("equal") for f in frames))
     wall = max(s["t1"] for s in segs) - min(s["t0"] for s in segs)
-    dec = max(r["decode_wall_s"] for r in res)
-    out = dict(kind=a.kind, bounds=bounds, devs=devs, evaluator=a.ev, accepted=ok, segments=res, seams=seams,
+    # decode wall per device: its segments run in turn in long-lived mode, concurrently otherwise
+    per_dev = {}
+    for r in res:
+        per_dev.setdefault(r["dev"], []).append(r["decode_wall_s"])
+    dec = max(sum(v) for v in per_dev.values()) if a.long_lived else max(r["decode_wall_s"] for r in res)
+    out = dict(kind=a.kind, bounds=bounds, devs=devs, evaluator=a.ev, long_lived=a.long_lived, accepted=ok,
+               segments=res, seams=seams,
                frames_equal=sum(1 for f in frames if f.get("equal")), frames=len(frames),
                tokens=sum(r["tokens"] for r in res),
                wall_all_s=round(wall, 1), max_decode_wall_s=round(dec, 1),
