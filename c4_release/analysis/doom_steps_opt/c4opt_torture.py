@@ -45,4 +45,31 @@ while (i < 20) { i = i + 1; if (i & 1) { s = s + 1; } else { s = s + 10; } } ret
     ("call_clobber", """int g; int f(int n) { g = g + n; return g; }
 int main() { int x; g = 1; x = f(2); x = x + g; x = x + f(3); return x + g; }"""),
     ("fib", """int fib(int n) { if (n < 2) return n; return fib(n - 1) + fib(n - 2); } int main() { return fib(15); }"""),
+
+    # ---- round 3: kconst (level 3) -- slot constants across blocks and calls
+    ("kc_flag_loop", """int main() { int i; int s; int brk; int cont; s = 0; i = 0; brk = 0;
+while (i < 50 && brk == 0) { cont = 0;
+  if (brk == 0 && cont == 0) { if (i * i > 300) { brk = 1; } }
+  if (brk == 0 && cont == 0) { if (i & 1) { cont = 1; } }
+  if (brk == 0 && cont == 0) { s = s + i; }
+  if (brk == 0) { i = i + 1; } }
+return s * 100 + i; }"""),
+    ("kc_escape_call", """int set(int *p, int v) { *p = v; return 0; }
+int main() { int f; int r; f = 0; r = 0; set(&f, 3); if (f == 0) { r = 1; } else { r = 2; } return r * 10 + f; }"""),
+    ("kc_escape_ptr", """int main() { int f; int *p; f = 0; p = &f; *p = 5; if (f == 0) return 1; return f; }"""),
+    ("kc_loop_meet", """int main() { int f; int i; int s; f = 0; s = 0; i = 0;
+while (i < 4) { if (f) { s = s + 10; } else { s = s + 1; } f = 1; i = i + 1; } return s; }"""),
+    ("kc_join_two", """int main() { int f; int g; int x; x = 3; f = 0; g = 7; if (x > 2) { f = 1; } else { g = 8; }
+if (f) { x = x + g; } if (g == 7) { x = x * 2; } return x; }"""),
+    ("kc_call_keeps", """int g; int h(int a) { g = g + a; return g; }
+int main() { int x; int y; x = 3; y = 0; g = 1; h(4); if (x == 3) { y = h(x); } return y * 100 + x * 10 + g; }"""),
+    ("kc_ternary", """int main() { int c; int x; int y; c = 1; x = c ? 11 : 22; c = 0; y = c ? 33 : 44; return x * 100 + y; }"""),
+    ("kc_char_slot", """int main() { char c; int r; c = 300; r = c; c = 200; return r * 1000 + c; }"""),
+    ("kc_recursion", """int f(int n) { int done; done = 0; if (n <= 0) { done = 1; } if (done) { return 1; } return n * f(n - 1); }
+int main() { return f(10); }"""),
+    ("kc_neighbor_ptr", """int main() { int a; int b; int *p; b = 1; a = 2; p = &a; *(p + 1) = 7; *(p - 1) = 9; return a * 100 + b; }"""),
+    ("kc_arg_slot", """int f(int a, int b) { if (b == 0) { a = a + 1; } b = 5; if (b == 5) { a = a * 3; } return a; }
+int main() { return f(4, 0) * 100 + f(4, 1); }"""),
+    ("kc_while_flag_set_in_call_arg", """int g; int t(int v) { g = v; return v; }
+int main() { int k; int s; k = 0; s = 0; while (k == 0) { s = s + t(s + 1); if (s > 20) { k = 1; } } return s * 10 + g; }"""),
 ]

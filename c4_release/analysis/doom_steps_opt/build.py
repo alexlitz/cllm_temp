@@ -40,6 +40,9 @@ def compile_src(src_text, stdlib_text):
     bytecode, data = comp.compile(src_text + "\n" + stdlib2)
     funcs = {name: s.value for name, s in comp.symbols.items() if getattr(s, "sclass", "") == "Fun"
              and comp.function_defined.get(name, False)}
+    glob = {name: s.value for name, s in comp.symbols.items() if getattr(s, "sclass", "") == "Glo"
+            and name in ("screens",)}
+    compile_src.globals = glob
     return bytecode, data, funcs, heap_base
 
 
@@ -62,18 +65,34 @@ def build(src_path, patches, out_path, opt=0, opt_disable=(), hot=(), negctl="")
     stats = None
     if opt:
         bytecode, fmap, stats = c4opt.optimize_words(bytecode, level=opt, disable=opt_disable,
-                                                    return_map=True, negctl=negctl)
+                                                    return_map=True, negctl=negctl, adj_unit=8)
         funcs = {k: fmap[v] for k, v in funcs.items()}
     code = B.decode(bytecode)
     argc_at = B.compute_argc(code)
     B.write_image(str(out_path), code, data, argc_at)
     sha = hashlib.sha256(Path(out_path).read_bytes()).hexdigest()
-    side = dict(patches=list(patches), hot=list(hot), opt=opt, negctl=negctl, opt_disable=list(opt_disable), image=str(out_path),
+    side = dict(patches=list(patches), hot=list(hot), opt=opt, globals=getattr(compile_src, "globals", {}), negctl=negctl, opt_disable=list(opt_disable), image=str(out_path),
                 sha256=sha, n_code=len(code), n_data=len(data), heap_base=hex(heap_base),
                 source=str(src_path), source_sha256=hashlib.sha256(Path(src_path).read_bytes()).hexdigest(),
                 opt_stats=stats, funcs=funcs)
     Path(str(out_path) + ".json").write_text(json.dumps(side, indent=0))
     return side
+
+
+def screens0(img, compact=True):
+    """screens[0] of an image: run the frame reference to the fd-0 read that detects frame 0 and read
+    the global `screens` (address from the sidecar).  Deterministic: same image, same heap."""
+    sys.path.insert(0, str(REPO))
+    from c4_min.minparam_frames import e1m1_faithful as EF
+    from c4_min.minparam_frames import frref as FR
+    side = json.loads(Path(str(img) + ".json").read_text())
+    prog = EF.load_program(str(img), None, compact)
+    tool = EF.make_tool("script", "word")
+    fr = FR.FastRef(prog, tool)
+    while not tool.frames:
+        _, _, halted = fr.run(1 << 20)
+        assert not halted
+    return fr.mem.rw(fr.mem.rw(side["globals"]["screens"]))
 
 
 def main():
@@ -86,8 +105,15 @@ def main():
     ap.add_argument("--negctl", default="", help="negative control only: a deliberately WRONG optimizer rule")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
+    hot = tuple(x for x in a.hot.split(",") if x)
+    if "finc=auto" in hot:
+        # pass 1 without finc gives the (layout-identical) heap, hence screens[0]; pass 2 bakes it in
+        build(a.src, [p for p in a.patches.split(",") if p], a.out, a.opt,
+              tuple(x for x in a.disable.split(",") if x), tuple(x for x in hot if x != "finc=auto"), a.negctl)
+        fb = screens0(a.out)
+        hot = tuple(("finc=%d" % fb) if x == "finc=auto" else x for x in hot)
     r = build(a.src, [p for p in a.patches.split(",") if p], a.out, a.opt,
-              tuple(x for x in a.disable.split(",") if x), tuple(x for x in a.hot.split(",") if x), a.negctl)
+              tuple(x for x in a.disable.split(",") if x), hot, a.negctl)
     r = dict(r)
     r.pop("funcs")
     print(json.dumps(r, indent=1))

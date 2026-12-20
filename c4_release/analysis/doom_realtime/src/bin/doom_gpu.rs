@@ -254,6 +254,9 @@ fn main() {
     // --gpus 0,1: one verifier thread per listed device (each with its own copy of the CUDA
     // library, so each has its own host-side context); default: one device (--gpu or the freest)
     let gpu_list: Vec<Option<i32>> = match args.get("gpus") {
+        // --gpus none (opt-in): no GPU at all; every round goes to the CPU verifier threads
+        // (--cpu-workers N >= 1 required).  *[draft -- AI-written, pending review]*
+        Some(l) if l.as_str() == "none" => Vec::new(),
         Some(l) => l.split(',').map(|x| Some(x.parse::<i32>().unwrap())).collect(),
         None => vec![gpu_pref],
     };
@@ -285,10 +288,10 @@ fn main() {
         dev_infos.push(di);
     }
     let ngpu = libs.len();
-    let lib = libs[0];
     let dev_info = if ngpu == 1 { dev_infos[0].clone() } else { format!("[{}]", dev_infos.join(",")) };
     let t_build = Instant::now();
     if args.contains_key("bench-gpu") {
+        let lib = libs[0];
         // GPU verifier alone on the first --steps drafted steps (rounds pre-drafted, batches one at a time)
         let mut d = Draft::new(prog.clone(), &img, files.clone(), log.clone());
         d.aot = aot;
@@ -913,7 +916,7 @@ fn main() {
                         let c = Arc::new(dedup.compose(&rd.d_addr, &rd.d_val));
                         // a CPU-shaped round (first segment longer than the GPU K, or the CPU shape) goes to a CPU thread
                         let cpu_shaped = cpu_k != k && rd.seg_len[0] as usize > k;
-                        if cpu_shaped || (cpu_k == k && cpu_pending[wbest] < cpu_q) {
+                        if cpu_shaped || (cpu_k == k && cpu_pending[wbest] < cpu_q) || ngpu == 0 {
                             on_cpu = true;
                             cpu_pending[wbest] += 1;
                             cpu_rounds += 1;
@@ -932,7 +935,9 @@ fn main() {
                     if !on_cpu {
                         batch_steps_acc += l;
                     }
-                    batch.push((r, rd, on_cpu));
+                    if ngpu > 0 {
+                        batch.push((r, rd, on_cpu));
+                    }
                 } else {
                     let _ = tok_tx.try_send(());
                 }
