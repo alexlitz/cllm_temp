@@ -26,7 +26,7 @@ jobs = []
 
 def add(jid, target, claim, cmd, gpu=True, timeout=7200, domain="sampled", method="TEST"):
     jobs.append(dict(id=jid, target=target, claim=claim, method=method, domain=domain, cwd=cr, cmd=cmd, threads=2,
-                     timeout_s=timeout, mem_gb=5, gpu=gpu, author="wave8-doom-netspeed4 agent"))
+                     timeout_s=timeout, mem_gb=6, gpu=gpu, author="wave8-doom-netspeed4 agent"))
 
 
 for dev in ("cuda:1", "cuda:0"):
@@ -57,10 +57,11 @@ for kind in ("fp32", "fp64", "mixed-plan"):
         "stream rows == the serial feeds (input chunk, then stream chunk) on every residual lane of every row, every "
         "prediction, the caches and next_pos", f"{base} --requests 6 --out {out_dir}/merge_head_{kind}.json")
     add(f"w8ns4{tag}-merge-cross-{kind}", f"v6 merged chunk ACROSS a request, {kind}, Doom e8d9b910",
-        "TEST (6 tool requests): one chunk = the input rows + 70,000 stream rows before the request + the rows after it "
+        "TEST (6 tool requests): one chunk = the input rows + 70,000 (fp64 / mixed: 30,000) stream rows before the request + the rows after it "
         "(the request's boundary declared, device visibility check) == the serial feeds on every residual lane and "
         "prediction, next_pos, and one further chunk equal on both runners",
-        f"{base} --cross --requests 6 --out {out_dir}/merge_cross_{kind}.json")
+        f"{base} --cross --requests 6 --out {out_dir}/merge_cross_{kind}.json"
+        + ("" if kind == "fp32" else " --k 30000 --pre 30000"))        # (float64 residual records: host memory)
     add(f"w8ns4{tag}-merge-ctl-byte-{kind}", f"control: one input byte changed in a merged chunk, {kind}",
         "TEST (negative control): a merged chunk with one input byte changed differs from the serial feeds (caught)",
         f"{base} --requests 1 --tamper --out {out_dir}/merge_ctl_byte_{kind}.json")
