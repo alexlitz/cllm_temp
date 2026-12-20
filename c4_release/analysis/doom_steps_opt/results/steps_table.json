@@ -35,6 +35,18 @@
    "lo": 7000892,
    "hi": 10802619,
    "n": 1099
+  },
+  "combat7_1100": {
+   "equal": 1100,
+   "frames": 1100,
+   "all_equal": true,
+   "frame0_step": 164462692,
+   "image": "b0737433",
+   "n_code": 580533,
+   "mean": 8407727.257506825,
+   "lo": 7004891,
+   "hi": 10952145,
+   "n": 1099
   }
  },
  "faithful_o2": {
@@ -134,6 +146,106 @@
    "mean": 6060839.03366697,
    "lo": 4709619,
    "hi": 8516753,
+   "n": 1099
+  }
+ },
+ "lean_o2": {
+  "script26_compact": {
+   "equal": 26,
+   "frames": 26,
+   "all_equal": true,
+   "frame0_step": 122068555,
+   "image": "38e05afe",
+   "n_code": 375621,
+   "mean": 7028389.2,
+   "lo": 6915679,
+   "hi": 7185891,
+   "n": 25
+  },
+  "script26_full": {
+   "equal": 26,
+   "frames": 26,
+   "all_equal": true,
+   "frame0_step": 176010645,
+   "image": "38e05afe",
+   "n_code": 375621,
+   "mean": 10524024.8,
+   "lo": 10361404,
+   "hi": 10753518,
+   "n": 25
+  },
+  "walk7_1100": {
+   "equal": 1100,
+   "frames": 1100,
+   "all_equal": true,
+   "frame0_step": 122068555,
+   "image": "38e05afe",
+   "n_code": 375621,
+   "mean": 5224024.577797998,
+   "lo": 4376658,
+   "hi": 7448497,
+   "n": 1099
+  },
+  "combat7_1100": {
+   "equal": 1100,
+   "frames": 1100,
+   "all_equal": true,
+   "frame0_step": 122068555,
+   "image": "38e05afe",
+   "n_code": 375621,
+   "mean": 5530790.806187443,
+   "lo": 4379812,
+   "hi": 7621220,
+   "n": 1099
+  }
+ },
+ "lean_hot2": {
+  "script26_compact": {
+   "equal": 26,
+   "frames": 26,
+   "all_equal": true,
+   "frame0_step": 120893596,
+   "image": "2a84ab8b",
+   "n_code": 581377,
+   "mean": 6157439.36,
+   "lo": 6057189,
+   "hi": 6315461,
+   "n": 25
+  },
+  "script26_full": {
+   "equal": 26,
+   "frames": 26,
+   "all_equal": true,
+   "frame0_step": 171508978,
+   "image": "2a84ab8b",
+   "n_code": 581377,
+   "mean": 9199422.48,
+   "lo": 9056370,
+   "hi": 9429854,
+   "n": 25
+  },
+  "walk7_1100": {
+   "equal": 1100,
+   "frames": 1100,
+   "all_equal": true,
+   "frame0_step": 120893596,
+   "image": "2a84ab8b",
+   "n_code": 581377,
+   "mean": 4575092.040946315,
+   "lo": 3811431,
+   "hi": 6484877,
+   "n": 1099
+  },
+  "combat7_1100": {
+   "equal": 1100,
+   "frames": 1100,
+   "all_equal": true,
+   "frame0_step": 120893596,
+   "image": "2a84ab8b",
+   "n_code": 581377,
+   "mean": 4827800.991810737,
+   "lo": 3810220,
+   "hi": 6437322,
    "n": 1099
   }
  },
