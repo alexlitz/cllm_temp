@@ -1,0 +1,529 @@
+"""The fast draft (round 8, opt-in NS_DRAFT_FAST=1): fast pass + parallel expanders (fastdraft.c, gen_fastpass.py).
+*[draft — AI-written, pending review]*  docs/FRAMES_DOOM_FAITHFUL.md §3.21
+
+Drop-in for draft_proc.DraftProc (same parent interface, same chunks, same requests, same tokens):
+
+  * the FAST PASS (one thread of the drafter process) runs the frame program on the reference's flat memory with no
+    per-step output -- the generated block-compiled mirror (gen_fastpass.py) plus frref.c's stepper for the steps the
+    mirror leaves -- and publishes ROUNDS (start registers + the round's store log) every NS_FD_ROUND steps and at every
+    request; requests run the same tool objects on the same memory (PRTF through a native printf when it can, else the
+    python one);
+  * EXPANDERS (NS_FD_WORKERS threads, C) each keep their own copy of the memory: the owner of round r re-runs it from
+    its checkpoint and writes its per-step output straight into the chunk's shared-memory slot; every other expander
+    replays r's store log;
+  * output: NS_FD_MODE=tokens -- the 35 frame tokens (the slot is DraftProc's: [prev, full[0..t]]);
+    NS_FD_MODE=records -- 32-byte records (fastdraft.c `Rec`) that the GPU expands to the same tokens (cuda/fdx.cu),
+    used by fast_verify4.
+
+The draft stays untrusted: every token the network is fed is compared with its prediction (fast_verify3 on the host,
+fast_verify4 on the device), and every request answer is recomputed by the host's own tool.
+"""
+from __future__ import annotations
+
+import ctypes as ct
+import hashlib
+import multiprocessing as mp
+import os
+import queue
+import subprocess
+import time
+from pathlib import Path
+
+import numpy as np
+
+from . import codec as C
+from . import doom_frames as D
+
+F = C.FRAME
+HERE = Path(__file__).resolve().parent
+SRC = HERE / "fastdraft.c"
+REC = 32
+IDS = np.asarray([C.L_REG[r] for r in C.REGS] + [C.L_MST, C.L_MNP, C.L_END, C.L_THEND, C.L_THSTART, C.L_TOOL,
+                                                     C.L_HALT], np.int32)
+FD_FULL, FD_REQ, FD_HALT, FD_ERR = 0, 1, 2, 3
+_LIB = None
+
+
+def lib():
+    global _LIB
+    if _LIB is None:
+        h = hashlib.sha256(SRC.read_bytes()).hexdigest()[:12]
+        d = Path(os.environ.get("FRREF_CACHE", Path.home() / ".cache" / "c4_frref"))
+        d.mkdir(parents=True, exist_ok=True)
+        so = d / f"fastdraft_{h}.so"
+        if not so.exists():
+            tmp = so.with_suffix(f".{os.getpid()}.tmp.so")
+            subprocess.check_call(["gcc", "-O2", "-shared", "-fPIC", "-static-libgcc", "-o", str(tmp), str(SRC),
+                                   "-lpthread"])
+            os.replace(tmp, so)
+        L = ct.CDLL(str(so))
+        P, I64, I32 = ct.c_void_p, ct.c_int64, ct.c_int32
+        L.fd_create.restype = P
+        L.fd_create.argtypes = [P, P, ct.c_int, I64, ct.c_int, I64, P, ct.c_int]
+        L.fd_run.argtypes = [P, I64]
+        L.fd_run.restype = ct.c_int
+        L.fd_req_done.argtypes = [P, ct.c_uint32, ct.c_uint32]
+        L.fd_set_dest.argtypes = [P, P, I64, I32]
+        L.fd_rounds.argtypes = [P]
+        L.fd_rounds.restype = I64
+        L.fd_wait.argtypes = [P, I64, I64]
+        L.fd_wait.restype = ct.c_int
+        L.fd_sync.argtypes = [P]
+        L.fd_poll.argtypes = [P, I64, I64]
+        L.fd_poll.restype = ct.c_int
+        L.fd_stats.argtypes = [P, P]
+        L.fd_stats.restype = ct.c_int
+        L.fd_destroy.argtypes = [P]
+        L.fd_expand.argtypes = [P, P, I64, P]
+        L.fd_expand.restype = I64
+        L.fd_printf.argtypes = [P, P, ct.c_int, P, I64]
+        L.fd_printf.restype = I64
+        L.fd_argv.argtypes = [P, ct.c_uint32, ct.c_int, ct.c_int, P]
+        L.fd_dec_pages.argtypes = [P, I64, I64, P, I64, I32, P]
+        L.fd_dec_pages.restype = I64
+        L.fd_dec_apply.argtypes = [P, I64, I64, P, I32, P]
+        L.fd_dec_put.argtypes = [P, I64, P]
+        L.fd_dec_put.restype = I64
+        _LIB = L
+    return _LIB
+
+
+def expand_host(rec: np.ndarray, out: np.ndarray | None = None) -> np.ndarray:
+    """records (n, 8) uint32 -> uint16 tokens (35 n, + HALT if the last record says so): fastdraft.c fd_expand"""
+    rec = np.ascontiguousarray(rec, np.uint32)
+    n = rec.shape[0]
+    if out is None:
+        out = np.empty(35 * n + 1, np.uint16)
+    k = lib().fd_expand(IDS.ctypes.data, rec.ctypes.data, n, out.ctypes.data)
+    return out[:k]
+
+
+# ------------------------------------------------------------------ native printf for the drafter's tool
+class NativePrintf:
+    """wraps a DoomTool so that PRTF runs fastdraft.c fd_printf on the flat memory (falls back to python for a
+    format it does not handle exactly).  NS_FD_PRINTF_CHECK=1: every call also runs the python printf and compares."""
+
+    def __init__(self, tool, memv):
+        self.tool, self.memv = tool, memv
+        self.orig = tool.handle
+        self.buf = np.empty(1 << 22, np.uint8)
+        self.argv = np.empty(1 << 16, np.uint32)
+        self.check = os.environ.get("NS_FD_PRINTF_CHECK") == "1"
+        self.n_native = self.n_python = self.n_checked = 0
+        tool.handle = self.handle
+
+    def handle(self, op, argc, sp, mem):
+        if op != D.PRTF:
+            return self.orig(op, argc, sp, mem)
+        t = self.tool
+        if argc < 1 or argc > len(self.argv):
+            return self.orig(op, argc, sp, mem)
+        argv = self.argv[:argc]
+        lib().fd_argv(self.memv.ctypes.data, sp & D.M32, t.slot, argc, argv.ctypes.data)
+        k = lib().fd_printf(self.memv.ctypes.data, argv.ctypes.data, argc, self.buf.ctypes.data, len(self.buf))
+        if k < 0:
+            self.n_python += 1
+            return self.orig(op, argc, sp, mem)
+        out = self.buf[:k].tobytes()
+        if self.check:
+            ref = D.printf(mem, [int(x) for x in argv])
+            if ref != out:
+                raise AssertionError(f"native printf differs from doom_frames.printf: {out[:80]!r} vs {ref[:80]!r}")
+            self.n_checked += 1
+        self.n_native += 1
+        t.n_calls += 1
+        t.stdout += out
+        return (len(out) & D.M32).to_bytes(4, "little")
+
+
+# ------------------------------------------------------------------ the fast pass + expanders over a FastRef
+class FastDraft:
+    def __init__(self, fr, nw=None, round_steps=None, mirror=None, log=None):
+        from .frref import St
+        self.fr = fr
+        self.L = lib()
+        nw = int(nw or os.environ.get("NS_FD_WORKERS", "8"))
+        round_steps = int(round_steps or os.environ.get("NS_FD_ROUND", "16384"))
+        mirror = mirror if mirror is not None else os.environ.get("NS_FD_MIRROR", "1") == "1"
+        self.mir_so = None
+        mp_ = None
+        if mirror:
+            from .gen_fastpass import build
+            self.mir_so = build(fr.prog, log=log)
+            self._mlib = ct.CDLL(self.mir_so)
+            mp_ = ct.cast(self._mlib.fd_mir_run, ct.c_void_p).value
+        pin = int(os.environ.get("NS_FD_PIN", "-1"))
+        self.r_cap = 1 << 14
+        self.ctx = self.L.fd_create(ct.addressof(fr.s), IDS.ctypes.data, nw, round_steps,
+                                    int(os.environ.get("NS_FD_LOGBITS", "23")), self.r_cap, mp_, pin)
+        assert self.ctx, "fd_create failed"
+        self.nw = nw
+        self.round_steps = round_steps
+        if os.environ.get("NS_FD_PRINTF", "1") == "1":
+            self.np_ = NativePrintf(fr.tool, fr.memv)
+        else:
+            self.np_ = None
+        self.req_s = 0.0
+        self.n_req = 0
+
+    def close(self):
+        if self.ctx:
+            self.L.fd_destroy(self.ctx)
+            self.ctx = None
+
+    def stats(self):
+        out = np.zeros(8 + 4 * 64, np.int64)
+        nw = self.L.fd_stats(self.ctx, out.ctypes.data)
+        w = out[8:8 + 4 * nw].reshape(nw, 4)
+        return dict(fast_s=round(out[0] / 1e9, 4), fast_steps=int(out[1]), mir_steps=int(out[2]),
+                    stepper_steps=int(out[3]), fast_wait_s=round(out[4] / 1e9, 4), log_entries=int(out[5]),
+                    rounds=int(out[6]), worker_mem_mb=round(out[7] / 2 ** 20, 1),
+                    workers_busy_s=[round(x / 1e9, 3) for x in w[:, 0]],
+                    workers_wait_s=[round(x / 1e9, 3) for x in w[:, 1]],
+                    workers_apply_s=[round(x / 1e9, 3) for x in w[:, 2]],
+                    workers_steps=[int(x) for x in w[:, 3]],
+                    req_s=round(self.req_s, 4), requests=self.n_req,
+                    printf_native=getattr(self.np_, "n_native", 0), printf_python=getattr(self.np_, "n_python", 0),
+                    printf_checked=getattr(self.np_, "n_checked", 0))
+
+    def request(self):
+        """FastRef._req without the frame (fastdraft writes it): the tool on this memory, the delivered bytes"""
+        t0 = time.perf_counter()
+        fr = self.fr
+        fr.drain()
+        s = fr.s
+        op, imm = fr.code[s.pc]
+        add = fr.tool.handle(op, imm, s.sp, fr.mem)
+        cur = s.cur_addr
+        if C.STDIN_BASE + s.n_input + len(add) > cur >= C.STDIN_BASE + s.n_input:
+            raise AssertionError("delivered input rows reach the stubs' cursor word")
+        a = C.STDIN_BASE + s.n_input
+        fr.mem.write(a, add)
+        s.n_input += len(add)
+        fr.n_req += 1
+        self.L.fd_req_done(self.ctx, a, len(add))
+        self.req_s += time.perf_counter() - t0
+        self.n_req += 1
+        return op, bytes(add)
+
+    def run_chunk(self, dest, mode, ck, n, cross, max_merge, max_cross):
+        """one chunk of ck tokens (ck % 35 == 0) from stream index n: the fast pass publishes its rounds (output at
+        dest).  -> (t, events {index: bytes}, dreqs [(s_, bytes)], halted, (r0, r1))"""
+        fr = self.fr
+        assert ck % F == 0 and n % F == 0, (ck, n)
+        cap = ck // F
+        step0 = fr.s.steps
+        self.L.fd_set_dest(self.ctx, dest, step0, mode)
+        r0 = self.L.fd_rounds(self.ctx)
+        events, dreqs = {}, []
+        t, halted = None, False
+        while True:
+            got = fr.s.steps - step0
+            st = self.L.fd_run(self.ctx, cap - got)
+            got = fr.s.steps - step0
+            if st == FD_FULL:
+                t = F * got - 1
+                break
+            if st == FD_HALT:
+                fr.drain()
+                t = F * got                       # (the HALT token after the EXIT frame)
+                halted = True
+                break
+            if st == FD_ERR:
+                fr.drain()
+                from .frref import ERRS
+                raise AssertionError(f"fast draft: {ERRS.get(fr.s.err)} at pc {fr.s.err_pc} (step {fr.s.steps})")
+            op, add = self.request()
+            s_ = F * (got + 1) - 1
+            events[n + s_] = add
+            if s_ < ck - 1 and cross and op == D.PRTF and len(add) <= max_merge and len(dreqs) < max_cross:
+                dreqs.append((s_, add))
+                if got + 1 >= cap:
+                    t = ck - 1
+                    break
+                continue
+            t = s_
+            break
+        fr.drain()
+        return t, events, dreqs, halted, (r0, self.L.fd_rounds(self.ctx))
+
+    def poll(self, r0, r1):
+        return bool(self.L.fd_poll(self.ctx, r0, r1))
+
+    def wait(self, r0, r1):
+        if self.L.fd_wait(self.ctx, r0, r1) != 0:
+            raise AssertionError("fast draft: an expander's round disagreed with the fast pass")
+
+
+# ------------------------------------------------------------------ the drafter process (DraftProc's interface)
+def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq):
+    import pickle
+    from multiprocessing import resource_tracker, shared_memory
+    try:
+        from .frref import FastRef
+        shm = shared_memory.SharedMemory(name=shm_name)
+        try:
+            resource_tracker.unregister(shm._name, "shared_memory")
+        except Exception:                                              # noqa: BLE001
+            pass
+        prog, (keys, planar), st, block, cfg = pickle.loads(payload)
+        from . import e1m1_faithful as EF
+        tool = EF.make_tool(keys, planar, EF.E.read_wad())
+        fr = FastRef(prog, tool)
+        fr.load(st["ref"])
+        assert len(st["buf"]) - (cfg["n"] - st["base"]) == 0, "fast draft: a stream with pre-generated tokens"
+        mode = 1 if cfg["mode"] == "records" else 0
+        logs = []
+        fd = FastDraft(fr, log=logs.append)
+        outq.put(("ready", logs))
+        base = np.frombuffer(shm.buf, np.uint8, count=1).ctypes.data
+        tok = [np.frombuffer(shm.buf, np.uint16, count=cap, offset=k * cap * 2) for k in range(nslot)]
+        recoff = nslot * cap * 2
+        recs = [np.frombuffer(shm.buf, np.uint32, count=rcap * 8, offset=recoff + k * rcap * REC).reshape(rcap, 8)
+                for k in range(nslot)] if mode else None
+        free = list(range(nslot))
+        n, prev = cfg["n"], cfg["prev"]
+        chunk, stop_at, cross = cfg["chunk"], cfg["stop_at"], cfg["cross"]
+        max_merge, max_cross, td = cfg["max_merge"], cfg["max_cross"], cfg["tamper"]
+        pend = []                                  # chunks whose rounds are being expanded, in order
+        outst = {}                                 # slot -> (n, t, prev, nrec, ev) for state()
+        ended = False
+        t_wait = [0.0]
+        ahead = int(os.environ.get("NS_FD_AHEAD", "3"))
+
+        def post(p):
+            k, n_, t, ev, dreqs, halted, rr, prev_ = p
+            tw = time.perf_counter()
+            fd.wait(*rr)
+            t_wait[0] += time.perf_counter() - tw
+            nrec = (t + 1) // F
+            if mode == 0:
+                b = tok[k]
+                b[0] = prev_
+                if td is not None and n_ <= td <= n_ + t:
+                    b[1 + td - n_] ^= 1
+                tail = b[max(1, t + 2 - 2 * F):t + 2].copy()
+            else:
+                r = recs[k]
+                if td is not None and n_ <= td <= n_ + t:
+                    s, o = divmod(td - n_, F)        # a byte token of a register / address / value field
+                    assert (o < 25 and o % 5) or 26 <= o <= 33, "records tamper: pick a byte token"
+                    fld, byte = ((o - 1) // 5, (o - 1) % 5) if o < 25 else ((5 if o < 30 else 6), (o - 26) % 4)
+                    r[s, fld] ^= np.uint32(1 << (8 * byte))
+                tail = expand_host(r[max(0, nrec - 2):nrec])[-2 * F:]
+            outst[k] = (n_, t, prev_, nrec, ev)
+            outq.put(("item", n_, t, k, ev, dreqs, dict(prev=int(prev_), nrec=nrec, halted=halted,
+                                                         tail=np.asarray(tail, np.uint16))))
+
+        def state():
+            for p in pend:
+                fd.wait(*p[6])
+            fd.L.fd_sync(fd.ctx)
+            ks = sorted(outst, key=lambda k: outst[k][0])
+            parts, ev = [], {}
+            for k in ks:
+                n_, t, prev_, nrec, e = outst[k]
+                if mode == 0:
+                    parts.append(tok[k][1:t + 2].copy())
+                else:
+                    parts.append(expand_host(recs[k][:nrec])[:t + 1])
+                ev.update(e)
+            for p in pend:
+                k, n_, t, e = p[0], p[1], p[2], p[3]
+                if mode == 0:
+                    b = tok[k].copy()
+                    b[0] = p[7]
+                    parts.append(b[1:t + 2])
+                else:
+                    parts.append(expand_host(recs[k][:(t + 1) // F + (1 if p[5] else 0)])[:t + 1])
+                ev.update(e)
+            base_ = outst[ks[0]][0] if ks else (pend[0][1] if pend else n)
+            buf = np.concatenate(parts).astype(np.uint16) if parts else np.zeros(0, np.uint16)
+            return dict(ref=fr.state(), buf=buf, base=base_, done=ended, events=ev)
+
+        def service(block):
+            while True:
+                try:
+                    m = inq.get() if block else inq.get_nowait()
+                except queue.Empty:
+                    return True
+                if m[0] == "free":
+                    free.append(m[1])
+                    outst.pop(m[1], None)
+                    block = False
+                elif m[0] == "state":
+                    outq.put(("state", state()))
+                elif m[0] == "stats":
+                    s = fd.stats()
+                    s["post_wait_s"] = round(t_wait[0], 4)
+                    outq.put(("stats", s))
+                elif m[0] == "stop":
+                    return False
+
+        while True:
+            if not service(False):
+                return
+            if ended:
+                while pend:
+                    post(pend.pop(0))
+                outq.put(("end",))
+                break
+            ck = chunk if stop_at is None else min(chunk, stop_at - n)
+            if ck <= 0:
+                ended = True
+                continue
+            if not free:
+                if pend:
+                    post(pend.pop(0))
+                    continue
+                if not service(True):
+                    return
+                continue
+            k = free.pop()
+            if mode == 0:
+                dest = base + k * cap * 2 + 2
+            else:
+                dest = base + recoff + k * rcap * REC
+            t, ev, dreqs, halted, rr = fd.run_chunk(dest, mode, ck, n, cross, max_merge, max_cross)
+            pend.append((k, n, t, ev, dreqs, halted, rr, prev))
+            # post every chunk that is complete (in order) without blocking; block only beyond NS_FD_AHEAD chunks
+            while pend and (fd.poll(*pend[0][6]) or len(pend) > ahead):
+                post(pend.pop(0))
+            if halted:
+                ended = True
+                continue
+            prev = C.L_TOOL if ev.get(n + t) is not None else C.L_END
+            n += t + 1
+        while service(True):
+            pass
+    except BaseException:                          # noqa: BLE001
+        import traceback
+        outq.put(("err", traceback.format_exc()))
+    finally:
+        try:
+            fd.close()
+        except Exception:                          # noqa: BLE001
+            pass
+
+
+class FastDraftProc:
+    """draft_proc.DraftProc's parent interface: get() -> (n, t, exp, inp, ev, dreqs, slot) | None; release; state;
+    close.  In records mode get() returns (n, t, recs (nrec, 8) uint32 view of the page-locked slot, info, ev, dreqs,
+    slot) with info = dict(prev, nrec, halted, tail) instead of the token views."""
+
+    def __init__(self, stream, cfg, nslot, tool_args, dev=None, mode=None):
+        import pickle
+        from multiprocessing import shared_memory
+        from .draft_proc import REGISTERED
+        ctx = mp.get_context("spawn")
+        cfg = dict(cfg)
+        self.mode = mode or os.environ.get("NS_FD_MODE", "tokens")
+        cfg["mode"] = self.mode
+        self.cap = cfg["chunk"] + 2 + 2 * 35 + 2
+        self.rcap = cfg["chunk"] // F + 4
+        self.nslot = nslot
+        tok_bytes = nslot * self.cap * 2 if self.mode == "tokens" else 0
+        if self.mode == "records":
+            # (records mode: the token slots exist only as a fallback layout of size 0)
+            self.cap_tok = 0
+        size = tok_bytes + (nslot * self.rcap * REC if self.mode == "records" else 0)
+        size = (size + 4095) // 4096 * 4096
+        self.shm = shared_memory.SharedMemory(create=True, size=size)
+        self.mm = self.shm.buf
+        cap_eff = self.cap if self.mode == "tokens" else 0
+        self.bufs = [np.frombuffer(self.mm, np.uint16, count=cap_eff, offset=k * cap_eff * 2) for k in range(nslot)]
+        self.recoff = tok_bytes
+        self.recs = [np.frombuffer(self.mm, np.uint32, count=self.rcap * 8, offset=self.recoff + k * self.rcap * REC)
+                     .reshape(self.rcap, 8) for k in range(nslot)] if self.mode == "records" else None
+        self.reg = None
+        if os.environ.get("NS_DRAFT_PIN", "1") == "1":
+            import torch
+            addr = np.frombuffer(self.mm, np.uint8, count=1).ctypes.data
+            self.dev = torch.device(dev) if dev is not None else torch.device("cuda", torch.cuda.current_device())
+            with torch.cuda.device(self.dev):
+                rc = torch.cuda.cudart().cudaHostRegister(addr, size, 1)
+            if rc == 0:
+                self.reg = (addr, addr + size)
+                REGISTERED.append(self.reg)
+        self.inq, self.outq = ctx.Queue(), ctx.Queue()
+        payload = pickle.dumps((stream.ref.prog, tool_args, stream.state(), stream.block, cfg),
+                               protocol=pickle.HIGHEST_PROTOCOL)
+        self.p = ctx.Process(target=_child_fast, args=(payload, self.shm.name, nslot,
+                                                       self.cap if self.mode == "tokens" else 0, self.rcap,
+                                                       self.inq, self.outq), daemon=True)
+        self.p.start()
+        self._pending_state = []
+        self._stash = []
+        m = self.outq.get()
+        if m[0] == "err":
+            raise RuntimeError("fast drafter process: " + m[1])
+        assert m[0] == "ready"
+        self.build_log = m[1]
+
+    def _recv(self):
+        while True:
+            m = self._stash.pop(0) if self._stash else self.outq.get()
+            if m[0] in ("state", "stats"):
+                self._pending_state.append(m)
+                continue
+            return m
+
+    def get(self):
+        m = self._recv()
+        if m[0] == "end":
+            return None
+        if m[0] == "err":
+            raise RuntimeError("fast drafter process: " + m[1])
+        _, n, t, k, ev, dreqs, info = m
+        if self.mode == "records":
+            return (n, t, self.recs[k][:info["nrec"]], info, ev, dreqs, k)
+        b = self.bufs[k]
+        return (n, t, b[1:t + 2], b[0:t + 1], ev, dreqs, k)
+
+    def release(self, k):
+        self.inq.put(("free", k))
+
+    def _ask(self, what):
+        self.inq.put((what,))
+        while True:
+            for i, m in enumerate(self._pending_state):
+                if m[0] == what:
+                    return self._pending_state.pop(i)[1]
+            m = self.outq.get()
+            if m[0] in ("state", "stats"):
+                self._pending_state.append(m)
+            elif m[0] == "err":
+                raise RuntimeError("fast drafter process: " + m[1])
+            else:
+                self._stash.append(m)
+
+    def state(self):
+        return self._ask("state")
+
+    def stats(self):
+        return self._ask("stats")
+
+    def close(self):
+        try:
+            self.inq.put(("stop",))
+            self.p.join(timeout=10)
+        finally:
+            if self.p.is_alive():
+                self.p.terminate()
+            if self.reg is not None:
+                import torch
+                from .draft_proc import REGISTERED
+                for i in range(torch.cuda.device_count()):
+                    torch.cuda.synchronize(i)
+                REGISTERED.remove(self.reg)
+                with torch.cuda.device(self.dev):
+                    torch.cuda.cudart().cudaHostUnregister(self.reg[0])
+                self.reg = None
+            self.bufs = None
+            self.recs = None
+            self.mm = None
+            try:
+                self.shm.close()
+            except BufferError:
+                pass
+            self.shm.unlink()

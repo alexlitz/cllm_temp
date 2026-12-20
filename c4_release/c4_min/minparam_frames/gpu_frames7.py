@@ -204,7 +204,13 @@ class V7Runner(V6Runner):
     def _upload_tokens(self, toks):
         """v6's upload; a uint16 chunk that lies in page-locked drafter slots (draft_proc.REGISTERED) is copied
         to the device straight from there (no host copy into the pinned staging buffer).  The slot is
-        rewritten only after the host thread released it, i.e. after the chunk's predictions arrived."""
+        rewritten only after the host thread released it, i.e. after the chunk's predictions arrived.
+        Round 8 (fast_verify4, opt-in): an int16 tensor already on this device (tokens the device expanded from the
+        fast draft's records) is used as is (the same device range check)."""
+        if isinstance(toks, torch.Tensor) and toks.is_cuda and toks.dtype == torch.int16 and toks.device == torch.device(self.dev):
+            self._tokbad = ((toks < 0) | (toks >= self.ETe.shape[1])).any() if toks.shape[0] else None
+            self.stats["device_tokens"] = self.stats.get("device_tokens", 0) + 1
+            return toks
         if isinstance(toks, np.ndarray) and toks.dtype == np.uint16 and toks.flags.c_contiguous and toks.shape[0]:
             from .draft_proc import REGISTERED
             a = toks.ctypes.data

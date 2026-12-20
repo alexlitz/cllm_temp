@@ -1,0 +1,432 @@
+"""The Doom verify loop with the fast draft's RECORDS (round 8, opt-in NS_LOOP=4; needs NS_DRAFT_PROC=1).
+*[draft — AI-written, pending review]*  docs/FRAMES_DOOM_FAITHFUL.md §3.21
+
+fast_verify3.PipelinedVerifier2 (loop v3), with the draft in fastdraft's records mode:
+
+  * the drafter process (fastdraft.FastDraftProc, mode "records": fast pass + parallel expanders) writes 32 bytes per VM
+    step into page-locked shared-memory slots; the main thread uploads a chunk's records (32 instead of 70 bytes per
+    step over PCIe) and ONE device kernel (cuda/fdx.cu `expand`) writes the chunk's tokens D = [prev, tokens...]: the
+    network is teacher-forced on D[0:t+1] and its predictions are compared with D[1:t+2] ON THE DEVICE (`mismatch`:
+    the first differing index, atomicMin); 8 bytes come back per chunk instead of the predictions;
+  * the host thread checks that index (a difference FAILS the run at that stream index, as loop v3 does; the token
+    values are fetched for the record), then decodes the accepted step's memory writes from the RECORDS (fastdraft.c
+    fd_dec_*: the same rule as hostdec.c -- opcode of the previous row's pc decides SC's byte store -- on the fields
+    the device turned into the accepted tokens; rec -> tokens is injective on them), runs every request with the
+    host's own tool on that memory and compares its answer with the draft's (as v3), and hashes the token stream
+    (expanded on the host from the same records: the same bytes, the same chained sha256 as v3's).
+    NS_FD_HOSTDEC=tokens: the decode is v3's own (hostdec.c on the host-expanded tokens) -- the full-decode mode.
+
+Why the reported frames and stdout come from accepted tokens: every token the network was fed and every prediction it
+made were compared on the device (pred[i] == D[i+1] for every i of the chunk); D is expand(records) computed by the
+device; so the records' fields ARE the accepted tokens' fields.  The host's memory is the fold of those writes plus
+the tool's own deliveries, and frames / stdout are what the host's tool computes from that memory.  The draft's
+tool answers are used only as the input rows already fed (merged chunks, as v3); each is recomputed by the host and a
+difference fails the run.
+"""
+from __future__ import annotations
+
+import os
+import queue
+import threading
+import time
+
+import numpy as np
+import torch
+
+from . import codec as C
+from . import doom_frames as D
+from .fast_verify3 import PipelinedVerifier2, host_frames_native
+
+F = C.FRAME
+_FDX = None
+
+
+def fdx():
+    global _FDX
+    if _FDX is None:
+        from .gpu_frames2 import load_ext
+        _FDX = load_ext("fd_fdx", os.path.join(os.path.dirname(os.path.abspath(__file__)), "cuda", "fdx.cu"))
+    return _FDX
+
+
+IDS = None
+
+
+def ids():
+    global IDS
+    if IDS is None:
+        from .fastdraft import IDS as I
+        IDS = [int(x) for x in I]
+    return IDS
+
+
+def host_records(host, recs):
+    """host_frames_native on records: the same memory writes (stream order), stdout bytes, request and prev_pc"""
+    from .fastdraft import lib
+    assert not host.frame, "records mode: a partial frame on the host"
+    recs = np.ascontiguousarray(recs, np.uint32)
+    k = recs.shape[0]
+    if k == 0:
+        return None
+    ops = getattr(host, "_ops32", None)
+    if ops is None:
+        ops = host._ops32 = np.ascontiguousarray([c.op for c in host.code], np.int32)
+    L = lib()
+    touched = np.zeros(65536, np.uint8)
+    nst = L.fd_dec_pages(recs.ctypes.data, k, int(host.prev_pc), ops.ctypes.data, len(ops), D.SC, touched.ctypes.data)
+    if nst < 0:
+        raise IndexError("record decode: an opcode index out of range")
+    if nst:
+        ptrs = np.zeros(65536, np.uint64)
+        keep = []
+        for key in np.nonzero(touched)[0].tolist():
+            p = host.mem.pages.get(key)
+            if p is None:
+                p = host.mem.pages[key] = bytearray(65536)
+            a = np.frombuffer(p, np.uint8)
+            keep.append(a)
+            ptrs[key] = a.ctypes.data
+        L.fd_dec_apply(recs.ctypes.data, k, int(host.prev_pc), ops.ctypes.data, D.SC, ptrs.ctypes.data)
+    if (recs[:, 7] & 2).any():
+        out = np.empty(k, np.uint8)
+        m = L.fd_dec_put(recs.ctypes.data, k, out.ctypes.data)
+        host.stdout.extend(out[:m].tobytes())
+    req = None
+    if recs[-1, 7] & 4:
+        pc = int(recs[-2, 0]) if k >= 2 else int(host.prev_pc)
+        req = ("req", host.code[pc].op, host.code[pc].imm, int(recs[-1, 2]))
+    host.prev_pc = int(recs[-1, 0])
+    return req
+
+
+class PipelinedVerifier3(PipelinedVerifier2):
+    """loop v4: records from the fast draft, tokens expanded and compared on the device"""
+
+    def run(self, chunk, max_tokens=None, frames=None, ckpt_every=1200.0, log_every=60.0, stop_at=None):
+        from .fastdraft import FastDraftProc, expand_host
+        from .gpu_frames6 import MergedPositions, MergeViolation, V6Runner
+        S, G, stream, host = self.S, self.G, self.stream, self.host
+        merge = self.merge_input and isinstance(G, V6Runner)
+        assert getattr(self, "tool_args", None) is not None, "loop v4 needs the drafter process (tool_args)"
+        t_seg = time.time()
+        wall0, n0 = S["wall"], S["n_em"]
+        last_ck = last_log = time.time()
+        consumed = [S["n_em"]]
+        ops = np.asarray([c.op for c in host.code], np.int64)
+        cross = merge and self.defer_prtf and self.cross
+        hostdec = os.environ.get("NS_FD_HOSTDEC", "records")
+        ex = fdx()
+        dev = G.dev
+        idl = ids()
+        xcheck = {"chunks": 0, "tokens": 0} if os.environ.get("NS_FD_XCHECK") == "1" else None
+
+        hq: queue.Queue = queue.Queue()
+        herr = []
+        hdone = threading.Condition()
+        pending = [0]
+        slots = threading.Semaphore(self.ring)
+        mmpin = [torch.empty(1, dtype=torch.int64).pin_memory() for _ in range(self.ring)]
+        free_pins = list(range(self.ring))
+        acc = [S["n_em"]]
+        hbuf = [np.empty(0, np.uint16)]
+        stats = dict(expand_s=0.0, dec_s=0.0, hash_s=0.0, check_s=0.0, upload_bytes=0)
+
+        def fail(b):
+            if S["bad"] is None or b["index"] < S["bad"]["index"]:
+                S["bad"] = b
+
+        def hoster():
+            while True:
+                item = hq.get()
+                if item is None:
+                    return
+                th = time.time()
+                try:
+                    n, t, recs, info, pin, ev_done, kind, dreq, nskip, cdreqs, slot, keep = item
+                    tc = time.time()
+                    ev_done.synchronize()
+                    k = int(mmpin[pin][0])
+                    free_pins.append(pin)
+                    slots.release()
+                    if k < t + 1:
+                        preds_dev, Dd = keep
+                        got = int(preds_dev[nskip + k])
+                        exp_k = int(Dd[1 + k])
+                        fail(dict(index=n + k, step=(n + k) // F, offset=(n + k) % F, got=got, expected=exp_k,
+                                  where="device"))
+                        herr.append(RuntimeError("prediction differs"))
+                    stats["check_s"] += time.time() - tc
+                    if not herr:
+                        te = time.time()
+                        nrec = info["nrec"]
+                        need = t + 1
+                        if len(hbuf[0]) < need + 1:
+                            hbuf[0] = np.empty(need + 64, np.uint16)
+                        toks = expand_host(recs, hbuf[0])[:need]
+                        stats["expand_s"] += time.time() - te
+                        if xcheck is not None:        # (diagnostics) device expansion == host expansion
+                            dd = keep[1].cpu().numpy().view(np.uint16)
+                            assert int(dd[0]) == info["prev"] and np.array_equal(dd[1:], toks), "device expansion differs"
+                            xcheck["chunks"] += 1
+                            xcheck["tokens"] += len(toks)
+                        tq = time.time()
+                        self._hash_fast(toks)
+                        stats["hash_s"] += time.time() - tq
+                        S["tail"] = [int(x) for x in toks[-F:]]
+                        nf = len(getattr(host.tool, "frames", ()))
+                        td = time.time()
+                        dec = (lambda a, b: host_records(host, recs[a // F:b // F])) if hostdec == "records" else \
+                              (lambda a, b: host_frames_native(host, toks[a:b]))
+                        o = 0
+                        for s_, add, i0 in cdreqs:
+                            req = dec(o, s_ + 1)
+                            assert req is not None, "request framing differs from the draft's"
+                            self._deferred_request(req, (n + s_, add, i0), fail, herr)
+                            o = s_ + 1
+                            if herr:
+                                break
+                        if herr:
+                            pass
+                        elif kind == "halt":
+                            dec(o, t)
+                        else:
+                            req = dec(o, t + 1)
+                            assert (req is not None) == (kind in ("req", "dreq")), "request framing differs from the draft's"
+                            if kind == "req":
+                                self._req = req
+                            elif kind == "dreq":
+                                self._deferred_request(req, dreq, fail, herr)
+                        stats["dec_s"] += time.time() - td
+                        if len(getattr(host.tool, "frames", ())) != nf:
+                            herr.append(AssertionError("a frame was detected outside a request"))
+                        acc[0] = n + t + 1
+                except BaseException as e:
+                    herr.append(e)
+                S["host_s"] += time.time() - th
+                if slot is not None:
+                    dp.release(slot)
+                with hdone:
+                    pending[0] -= 1
+                    hdone.notify_all()
+
+        def drain():
+            with hdone:
+                while pending[0]:
+                    hdone.wait()
+            if herr and S["bad"] is None:
+                raise herr[0]
+
+        dp = FastDraftProc(stream, dict(n=S["n_em"], prev=S["last"], ptail=list(S.get("tail", []))[-2 * F:], chunk=chunk,
+                                        stop_at=stop_at, cross=cross, ops=ops, max_merge=self.max_merge,
+                                        max_cross=self.max_cross, tamper=self.tamper_draft),
+                           self.depth + self.ring + 3, self.tool_args, dev=dev, mode="records")
+        self._dp = dp
+        self.log(dict(event="fastdraft", build=dp.build_log, mode="records", hostdec=hostdec,
+                      env={k: v for k, v in os.environ.items() if k.startswith("NS_FD")}))
+        ht = threading.Thread(target=hoster, daemon=True)
+        ht.start()
+        self._req = None
+        pend_in = None
+        n_in = host.n_input
+        tail = np.asarray(S.get("tail", []), np.int64)[-2 * F:]
+
+        def to_dev(a):
+            return torch.from_numpy(np.ascontiguousarray(a, np.uint16).view(np.int16)).to(dev)
+
+        def feed_pending():
+            nonlocal pend_in
+            if pend_in is not None:
+                itok, ipos = pend_in
+                pend_in = None
+                G.feed_chunk(itok.astype(np.int64), positions=ipos)
+
+        try:
+            while S["bad"] is None and not S["halted"] and not herr:
+                if max_tokens is not None and S["n_em"] >= max_tokens:
+                    break
+                if frames is not None and len(S["frames"]) >= frames:
+                    break
+                tr = time.time()
+                item = dp.get()
+                if item is None:
+                    break
+                n, t, recs, info, ev, dreqs, slot = item
+                assert n == S["n_em"], (n, S["n_em"])
+                assert info["prev"] == S["last"], (info["prev"], S["last"])
+                S["ref_s"] += time.time() - tr
+                tg = time.time()
+                with torch.cuda.device(dev):
+                    rd = torch.from_numpy(recs.view(np.int32)).to(dev, non_blocking=True)
+                    Dd = torch.empty(t + 2, dtype=torch.int16, device=dev)
+                    Dd[:1].fill_(info["prev"])
+                    ex.expand(rd, Dd, 1, idl)
+                    if info["halted"]:
+                        Dd[t + 1:t + 2].fill_(C.L_HALT)
+                stats["upload_bytes"] += recs.nbytes
+                inp = Dd[:t + 1]
+                exp_d = Dd[1:t + 2]
+                nskip = 0
+                cd = []
+                for s_, add in dreqs:
+                    assert n_in + len(add) <= self.n_data + self.gap_len, "input reservation exhausted"
+                    cd.append((s_, add, n_in))
+                    n_in += len(add)
+                if cd:
+                    heads = [] if pend_in is None else [pend_in]
+                    n_ready = 0 if pend_in is None else len(pend_in[0])
+                    pend_in = None
+                    for s_, add, i0 in cd:
+                        heads.append((np.asarray([C.L_IS0 + b for b in add], np.uint16),
+                                      np.asarray([self.pin + 1 + i0 + k for k in range(len(add))], np.int64)))
+                    itok = np.concatenate([h[0] for h in heads])
+                    ipos = np.concatenate([h[1] for h in heads])
+                    nskip = len(itok)
+                    reqs = [(self.pin + 1 + i0, self.pin + 1 + i0 + len(add), nskip + s_ + 1) for s_, add, i0 in cd]
+                    try:
+                        with torch.cuda.device(dev):
+                            toks = torch.cat([to_dev(itok), inp])
+                        preds = G.feed_chunk(toks, positions=MergedPositions(ipos, G.next_pos, nskip + len(inp), reqs, n_ready),
+                                             commit=False)
+                    except MergeViolation:
+                        S["merge_fallbacks"] = S.get("merge_fallbacks", 0) + 1
+                        nskip = 0
+                        cuts = [0] + [s_ + 1 for s_, _, _ in cd] + [len(inp)]
+                        hs = ([heads[0]] if n_ready else [None]) + heads[1 if n_ready else 0:]
+                        parts = []
+                        for k in range(len(cuts) - 1):
+                            rows = inp[cuts[k]:cuts[k + 1]]
+                            h = hs[k]
+                            if k:
+                                G.commit_pending()
+                            if h is not None:
+                                with torch.cuda.device(dev):
+                                    tk = torch.cat([to_dev(h[0]), rows])
+                                pk = G.feed_chunk(tk, positions=MergedPositions(h[1], G.next_pos, len(h[0]) + len(rows)),
+                                                  commit=False)
+                                parts.append(pk[len(h[0]):])
+                            else:
+                                parts.append(G.feed_chunk(rows, commit=False))
+                        preds = torch.cat(parts)
+                elif pend_in is not None and merge:
+                    itok, ipos = pend_in
+                    pend_in = None
+                    nskip = len(itok)
+                    with torch.cuda.device(dev):
+                        toks = torch.cat([to_dev(itok), inp])
+                    preds = G.feed_chunk(toks, positions=MergedPositions(ipos, G.next_pos, nskip + len(inp)), commit=False)
+                else:
+                    feed_pending()
+                    preds = G.feed_chunk(inp, commit=False)
+                slots.acquire()
+                pin = free_pins.pop()
+                with torch.cuda.device(dev):
+                    mm = torch.full((1,), t + 1, dtype=torch.int64, device=dev)
+                    pv = preds[nskip:nskip + t + 1]
+                    if pv.shape[0] != t + 1:
+                        mm.fill_(min(pv.shape[0], t + 1) if pv.shape[0] < t + 1 else 0)
+                    else:
+                        ex.mismatch(pv.contiguous(), exp_d, mm)
+                    mmpin[pin].copy_(mm, non_blocking=True)
+                    ev_done = torch.cuda.Event()
+                    ev_done.record(torch.cuda.current_stream(dev))
+                G.commit_pending()
+                S["gpu_s"] += time.time() - tg
+                S["n_em"] += t + 1
+                S["chunks"] += 1
+                tl = info["tail"]
+                S["last"] = int(tl[-1])
+                consumed[0] = S["n_em"]
+                kind = "halt" if S["last"] == C.L_HALT else ("req" if S["last"] == C.L_TOOL else "plain")
+                tail = np.concatenate([tail, tl[-2 * F:].astype(np.int64)])[-2 * F:]
+                dreq = None
+                if kind == "req" and self.defer_prtf and len(tail) == 2 * F and S["n_em"] % F == 0:
+                    pc = int(tail[1]) | (int(tail[2]) << 8) | (int(tail[3]) << 16) | (int(tail[4]) << 24)
+                    add = ev.get(S["n_em"] - 1)
+                    if 0 <= pc < len(ops) and ops[pc] == D.PRTF and add is not None and len(add) <= self.max_merge:
+                        assert n_in + len(add) <= self.n_data + self.gap_len, "input reservation exhausted"
+                        dreq = (S["n_em"] - 1, bytes(add), n_in)
+                        kind = "dreq"
+                with hdone:
+                    pending[0] += 1
+                hq.put((n, t, recs, info, pin, ev_done, kind, dreq, nskip, cd, slot, (preds, Dd)))
+                if kind == "dreq":
+                    itok = np.asarray([C.L_IS0 + b for b in dreq[1]], np.uint16)
+                    ipos = np.asarray([self.pin + 1 + n_in + k for k in range(len(itok))], np.int64)
+                    n_in += len(itok)
+                    pend_in = (itok, ipos)
+                    if not merge:
+                        feed_pending()
+                elif kind != "plain":
+                    nf = len(getattr(host.tool, "frames", ()))
+                    tw = time.time()
+                    drain()
+                    S["wait_s"] = S.get("wait_s", 0.0) + time.time() - tw
+                    if S["bad"] is not None:
+                        break
+                    if kind == "halt":
+                        S["halted"] = True
+                    else:
+                        req, self._req = self._req, None
+                        th = time.time()
+                        assert host.n_input == n_in, (host.n_input, n_in)
+                        add = self._answer(req, ev)
+                        if add is not None:
+                            if merge and len(add) <= self.max_merge:
+                                pend_in = (np.asarray([C.L_IS0 + b for b in add], np.uint16),
+                                           np.asarray([self.pin + 1 + n_in + k for k in range(len(add))], np.int64))
+                            else:
+                                B = 1 << 20
+                                for j0 in range(0, len(add), B):
+                                    seg = add[j0:j0 + B]
+                                    G.feed_chunk([C.L_IS0 + b for b in seg],
+                                                 positions=[self.pin + 1 + n_in + j0 + k for k in range(len(seg))])
+                            n_in += len(add)
+                        S["host_s"] += time.time() - th
+                        S["req_feed_s"] = S.get("req_feed_s", 0.0) + time.time() - th
+                    for k in range(nf, len(getattr(host.tool, "frames", ()))):
+                        fr = dict(k=k, sha256=host.tool.frames[k], wall_s=round(wall0 + time.time() - t_seg, 2),
+                                  seg_wall_s=round(time.time() - t_seg, 2), tokens=S["n_em"])
+                        if self.on_frame:
+                            self.on_frame(fr)
+                        S["frames"].append(fr)
+                        self.log(dict(event="frame", **fr))
+                now = time.time()
+                S["wall"] = wall0 + (now - t_seg)
+                if now - last_log >= log_every:
+                    last_log = now
+                    self.log(self.progress(now - t_seg, S["n_em"] - n0))
+                if now - last_ck >= ckpt_every:
+                    drain()
+                    feed_pending()
+                    if S["bad"] is None:
+                        self.stream.load(dp.state())
+                        self.save()
+                    last_ck = time.time()
+            drain()
+            if S["bad"] is None:
+                feed_pending()
+                torch.cuda.synchronize(dev)
+        finally:
+            hq.put(None)
+            ht.join(timeout=60)
+            try:
+                dstats = dp.stats()
+            except Exception:                          # noqa: BLE001
+                dstats = None
+            if S["bad"] is None and os.environ.get("NS_NO_FINAL_CKPT") != "1":
+                self.stream.load(dp.state())
+            dp.close()
+        if S["bad"] is not None:
+            S["n_em"] = min(S["n_em"], acc[0])
+        S["wall"] = wall0 + (time.time() - t_seg)
+        res = self.progress(time.time() - t_seg, S["n_em"] - n0)
+        res.update(wait_s=round(S.get("wait_s", 0.0), 2), req_feed_s=round(S.get("req_feed_s", 0.0), 2),
+                   loop="v4", draft="fast/records", hostdec=hostdec, merge_input=merge, defer_prtf=self.defer_prtf,
+                   cross=cross, merge_fallbacks=S.get("merge_fallbacks", 0), host_stats={k: round(v, 3) for k, v in stats.items()},
+                   draft_stats=dstats, xcheck=xcheck,
+                   ev_stats={k: v for k, v in getattr(G, "stats", {}).items() if isinstance(v, (int, float))})
+        ts = time.time()
+        if S["bad"] is None and os.environ.get("NS_NO_FINAL_CKPT") != "1":
+            self.save()
+        res["final_ckpt_s"] = round(time.time() - ts, 2)
+        return res

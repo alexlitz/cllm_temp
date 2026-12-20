@@ -350,6 +350,8 @@ class PipelinedVerifier2(PipelinedVerifier):
         if os.environ.get("NS_DRAFT_PROC") == "1" and getattr(self, "tool_args", None) is not None:
             # round 5 (opt-in): the drafter in its own process (draft_proc.py)
             from .draft_proc import DraftProc
+            if os.environ.get("NS_DRAFT_FAST") == "1":     # round 8 (opt-in): fast pass + parallel expanders, tokens
+                from .fastdraft import FastDraftProc as DraftProc
             dp = DraftProc(stream, dict(n=S["n_em"], prev=S["last"], ptail=list(S.get("tail", []))[-2 * F:], chunk=chunk,
                                         stop_at=stop_at, cross=cross, ops=ops, max_merge=self.max_merge,
                                         max_cross=self.max_cross, tamper=self.tamper_draft),
