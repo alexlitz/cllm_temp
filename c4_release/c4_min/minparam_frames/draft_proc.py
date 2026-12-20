@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import mmap
 import multiprocessing as mp
+import os
 import queue
 
 import numpy as np
@@ -25,6 +26,7 @@ from . import codec as C
 from . import doom_frames as D
 
 F = C.FRAME
+REGISTERED = []          # (lo, hi) host address ranges registered with CUDA (page-locked): direct uploads
 
 
 def _child(stream, cfg, slots_mm, nslot, cap, inq, outq):
@@ -123,6 +125,17 @@ class DraftProc:
         self.nslot = nslot
         self.mm = mmap.mmap(-1, nslot * self.cap * 2)
         self.bufs = [np.frombuffer(self.mm, np.uint16, count=self.cap, offset=k * self.cap * 2) for k in range(nslot)]
+        self.reg = None
+        if os.environ.get("NS_DRAFT_PIN", "1") == "1":
+            # page-lock the slots (after the fork would be too late for nothing; before it, the child only reads
+            # and writes them as ordinary memory): the GPU runner uploads a chunk straight from its slot
+            import ctypes
+            import torch
+            addr = ctypes.addressof(ctypes.c_char.from_buffer(self.mm))
+            size = nslot * self.cap * 2
+            if torch.cuda.cudart().cudaHostRegister(addr, size, 0) == 0:
+                self.reg = (addr, addr + size)
+                REGISTERED.append(self.reg)
         self.inq, self.outq = ctx.Queue(), ctx.Queue()
         self.p = ctx.Process(target=_child, args=(stream, cfg, self.mm, nslot, self.cap, self.inq, self.outq),
                              daemon=True)
@@ -168,3 +181,9 @@ class DraftProc:
         finally:
             if self.p.is_alive():
                 self.p.terminate()
+            if self.reg is not None:
+                import torch
+                torch.cuda.synchronize()
+                REGISTERED.remove(self.reg)
+                torch.cuda.cudart().cudaHostUnregister(self.reg[0])
+                self.reg = None

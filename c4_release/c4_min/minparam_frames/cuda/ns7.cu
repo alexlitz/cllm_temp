@@ -237,7 +237,8 @@ void lookup_rows_add7(torch::Tensor spos, torch::Tensor es, torch::Tensor ec, to
 //           when ident, i.e. when the positions are sorted)
 // desc rows: [old_pos, old_K, n_old, new_pos, new_K, n_new, dk, g]; out rows: [ident, start]
 template <typename T>
-__global__ void k_flag_commit_scan(const int64_t* __restrict__ desc, int64_t* __restrict__ out) {
+__global__ void k_flag_commit_scan(const int64_t* __restrict__ desc, int32_t* __restrict__ okv, int64_t* __restrict__ out) {
+    // grid (caches, stripes): every stripe tests its share of the rows; any failure clears okv[cache]
     const int64_t* d = desc + blockIdx.x * 8;
     const int64_t* op = (const int64_t*)d[0];
     const T* oK = (const T*)d[1];
@@ -248,17 +249,20 @@ __global__ void k_flag_commit_scan(const int64_t* __restrict__ desc, int64_t* __
     int dk = (int)d[6];
     int64_t g = d[7];
     const T* K0 = nK + (nn - 1) * dk;
+    int64_t tid = blockIdx.y * (int64_t)blockDim.x + threadIdx.x, nth = (int64_t)gridDim.y * blockDim.x;
     int ok = 1;
-    for (int64_t i = threadIdx.x; i < nn * dk; i += blockDim.x) if (!(nK[i] == K0[i % dk])) ok = 0;
-    for (int64_t i = threadIdx.x; i < no * dk; i += blockDim.x) if (!(oK[i] == K0[i % dk])) ok = 0;
+    for (int64_t r = tid; r < nn; r += nth)
+        for (int j = 0; j < dk; j++) if (!(nK[r * dk + j] == K0[j])) ok = 0;
+    for (int64_t r = tid; r < no; r += nth)
+        for (int j = 0; j < dk; j++) if (!(oK[r * dk + j] == K0[j])) ok = 0;
     int64_t tot = no + nn;
-    for (int64_t i = 1 + threadIdx.x; i < tot; i += blockDim.x) {
+    for (int64_t i = 1 + tid; i < tot; i += nth) {
         int64_t a = (i - 1) < no ? op[i - 1] : np_[i - 1 - no];
         int64_t b = i < no ? op[i] : np_[i - no];
         if (!(b >= a)) ok = 0;
     }
-    ok = __syncthreads_and(ok);
-    if (threadIdx.x == 0) {
+    if (!ok) atomicAnd(okv + blockIdx.x, 0);
+    if (blockIdx.y == 0 && threadIdx.x == 0) {
         int64_t v = np_[nn - 1] - g;
         int64_t L = 0, R = tot;                      // first index with pos > v
         while (L < R) {
@@ -266,21 +270,23 @@ __global__ void k_flag_commit_scan(const int64_t* __restrict__ desc, int64_t* __
             int64_t pm = mid < no ? op[mid] : np_[mid - no];
             if (pm <= v) L = mid + 1; else R = mid;
         }
-        out[blockIdx.x * 2] = ok;
-        out[blockIdx.x * 2 + 1] = L;
+        out[blockIdx.x] = L;
     }
 }
 
+// returns (n, 2) int64: [ident, start]
 torch::Tensor flag_commit_scan(torch::Tensor desc, bool f64) {
     const c10::cuda::CUDAGuard guard(desc.device());
     int64_t n = desc.size(0);
-    auto out = torch::empty({n, 2}, desc.options());
-    if (n == 0) return out;
+    auto okv = torch::ones({n}, desc.options().dtype(torch::kInt32));
+    auto start = torch::empty({n}, desc.options());
+    if (n == 0) return torch::stack({okv.to(torch::kInt64), start}, 1);
     TORCH_CHECK(desc.is_contiguous() && desc.size(1) == 8);
     auto st = at::cuda::getCurrentCUDAStream();
-    if (f64) k_flag_commit_scan<double><<<(unsigned)n, 256, 0, st>>>(desc.data_ptr<int64_t>(), out.data_ptr<int64_t>());
-    else k_flag_commit_scan<float><<<(unsigned)n, 256, 0, st>>>(desc.data_ptr<int64_t>(), out.data_ptr<int64_t>());
-    return out;
+    dim3 grid((unsigned)n, 64);
+    if (f64) k_flag_commit_scan<double><<<grid, 256, 0, st>>>(desc.data_ptr<int64_t>(), okv.data_ptr<int32_t>(), start.data_ptr<int64_t>());
+    else k_flag_commit_scan<float><<<grid, 256, 0, st>>>(desc.data_ptr<int64_t>(), okv.data_ptr<int32_t>(), start.data_ptr<int64_t>());
+    return torch::stack({okv.to(torch::kInt64), start}, 1);
 }
 
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {

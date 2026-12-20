@@ -21,6 +21,39 @@ import numpy as np
 from .gen5 import _lit, _np
 
 
+def _quadratic_group(lane, w, b, P, dt):
+    """the unembedding's quadratic readout lane, if any: a lane whose tokens all have logit w*x + b with
+    w = 2k, b = -k*k for distinct integers k forming one range [kmin, kmax] (checked on the literal weights).
+    For an integer x with |x| <= X0 every such logit is computed exactly (|2k x| + k^2 < 2^mantissa) and
+    equals x^2 - (x - k)^2, so the unique maximum over the lane's tokens is at k* = clamp(x, kmin, kmax)."""
+    if P != 1 or b is None:
+        return None
+    best = None
+    for l in set(int(x) for x in lane[:, 0]):
+        js = np.nonzero(lane[:, 0] == l)[0]
+        if len(js) < 16:
+            continue
+        ks = []
+        for j in js:
+            k = float(w[j, 0]) / 2.0
+            if k != int(k) or float(b[j]) != -(k * k):
+                ks = None
+                break
+            ks.append(int(k))
+        if ks is None or len(set(ks)) != len(ks):
+            continue
+        kmin, kmax = min(ks), max(ks)
+        if kmax - kmin + 1 != len(ks) or kmin < 0 or kmax > 4096:
+            continue
+        man = 53 if dt == np.float64 else 24
+        X0 = min(16384, ((1 << man) - kmax * kmax) // (2 * max(kmax, 1)) - 1)
+        posq = np.zeros(kmax - kmin + 1, np.int64)
+        for j, k in zip(js, ks):
+            posq[k - kmin] = j
+        best = (l, kmin, kmax, X0, posq)
+    return best
+
+
 def generate_unembed(runner):
     lane, w, b = runner._U5
     lane, w = _np(lane), _np(w)
@@ -47,12 +80,39 @@ def generate_unembed(runner):
             e = f"({e} + {lit(b[j])})"
         return e
     assert all(0 <= int(x) < 2 ** 15 for x in oid)
-    L.append(f"  {T} best = {expr(0)};")
-    L.append(f"  int bi = {int(oid[0])};")
-    L.append("  bool bnan = best != best;")
+    q = _quadratic_group(lane, w, b, P, dt)
+    if q is not None:
+        ql, kmin, kmax, X0, posq = q
+        L.insert(6, f"__constant__ int c_posq7[{kmax - kmin + 1}] = {{{', '.join(str(int(j)) for j in posq)}}};")
+        L.insert(7, f"__constant__ short c_oid7[{out}] = {{{', '.join(str(int(x)) for x in oid)}}};")
+        rest = [j for j in range(out) if int(lane[j, 0]) != ql]
+        xq = reg[ql]
+        R = "rint" if T == "double" else "rintf"
+        A = "fabs" if T == "double" else "fabsf"
+        L.append(f"  int bi;")
+        L.append(f"  if ({xq} == {R}({xq}) && {A}({xq}) <= ({T}){X0}) {{")
+        L.append(f"    // quadratic readout lane: every logit 2k*x - k*k is an exact integer here; the unique max is k* = clamp(x)")
+        L.append(f"    int ks = (int){xq}; ks = ks < {kmin} ? {kmin} : (ks > {kmax} ? {kmax} : ks);")
+        L.append(f"    const {T} vq = (({T})(2 * ks) * {xq}) + ({T})(-(ks * ks));")
+        L.append(f"    const int jq = c_posq7[ks - {kmin}];")
+        L.append(f"    {T} best = {expr(rest[0])}; int bj = {rest[0]}; bool bnan = best != best;")
+        for j in rest[1:]:
+            L.append(f"    if (!bnan) {{ const {T} v = {expr(j)}; if (v != v) {{ bj = {j}; bnan = true; }} else if (v > best) {{ best = v; bj = {j}; }} }}")
+        L.append(f"    if (!bnan && (vq > best || (vq == best && jq < bj))) bj = jq;")
+        L.append(f"    bi = c_oid7[bj];")
+        L.append(f"  }} else {{")
+        ind = "    "
+    else:
+        L.append("  int bi;")
+        L.append("  {")
+        ind = "    "
+    L.append(f"{ind}{T} best = {expr(0)};")
+    L.append(f"{ind}bi = {int(oid[0])};")
+    L.append(f"{ind}bool bnan = best != best;")
     for t in range(1, out):
-        L.append(f"  if (!bnan) {{ const {T} v = {expr(t)}; if (v != v) {{ bi = {int(oid[t])}; bnan = true; }} "
+        L.append(f"{ind}if (!bnan) {{ const {T} v = {expr(t)}; if (v != v) {{ bi = {int(oid[t])}; bnan = true; }} "
                  f"else if (v > best) {{ best = v; bi = {int(oid[t])}; }} }}")
+    L.append("  }")
     L.append("  pred[c] = (int16_t)bi;")
     L.append("}")
     L += ["", "torch::Tensor run(torch::Tensor X) {",

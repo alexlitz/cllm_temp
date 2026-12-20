@@ -126,6 +126,9 @@ class V7Runner(V6Runner):
         if self.poison:
             X.fill_(float("nan"))             # gate: a lane the chunk does not write shows up as NaN
         zl = self._zl7_safe if self._safe else self._zl7_fast
+        if os.environ.get("NS7_CTL_DROPZERO") and not self._safe:
+            k = int(os.environ["NS7_CTL_DROPZERO"])     # negative control: lane k of the fill list is not filled
+            zl = torch.cat([zl[:k], zl[k + 1:]])
         ext5().embed(X, zl, self.elanes, self.ETe, toks, pos,
                      -1 if self.pos_lane is None else int(self._xpos), int(self.pos_mod or 0))
         self._xbuf = X
@@ -197,6 +200,21 @@ class V7Runner(V6Runner):
                         self._xlog.append((hd["out4"]["logA"], rows))
                 else:
                     self._xlog.append((hd["out4"]["outlA"], None))
+
+    def _upload_tokens(self, toks):
+        """v6's upload; a uint16 chunk that lies in page-locked drafter slots (draft_proc.REGISTERED) is copied
+        to the device straight from there (no host copy into the pinned staging buffer).  The slot is
+        rewritten only after the host thread released it, i.e. after the chunk's predictions arrived."""
+        if isinstance(toks, np.ndarray) and toks.dtype == np.uint16 and toks.flags.c_contiguous and toks.shape[0]:
+            from .draft_proc import REGISTERED
+            a = toks.ctypes.data
+            if any(lo <= a and a + toks.nbytes <= hi for lo, hi in REGISTERED):
+                with torch.cuda.device(self.dev):
+                    t = torch.from_numpy(toks.view(np.int16)).to(self.dev, non_blocking=True)
+                self._tokbad = ((t < 0) | (t >= self.ETe.shape[1])).any()
+                self.stats["direct_uploads"] = self.stats.get("direct_uploads", 0) + 1
+                return t
+        return V6Runner._upload_tokens(self, toks)
 
     # ------------------------------------------------------------------ commit
     def commit_pending(self):
