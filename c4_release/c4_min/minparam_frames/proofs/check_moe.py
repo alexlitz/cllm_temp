@@ -248,7 +248,8 @@ def check_plan_zero(m, plan, fails):
     return n
 
 
-def check_finite(m, fails, plan=None, pstat=None, trace=None, lemmas=None, skip=None):
+def check_finite(m, fails, plan=None, pstat=None, trace=None, lemmas=None, skip=None, tokens=None, drop=None,
+                 heads_out=None, snap=None):
     """Abstract interpretation (interval + integrality) of every lane at every row, sound for the
     float evaluation.  Facts used: (i) every head selects exactly one cached row (weight exactly 1)
     or none (output exactly 0) -- the proven head one-hot property (fdoom-*-heads), so a head's
@@ -274,11 +275,22 @@ def check_finite(m, fails, plan=None, pstat=None, trace=None, lemmas=None, skip=
       lemmas: {lane: (lo, hi, integral, after_sublayer)}: a PROVEN fact about the lane's whole value
               on every row (and under every skip pattern), applied after `after_sublayer` (the last
               sublayer writing the lane; the caller asserts nothing reads it earlier).
+      tokens: the embedding hull is taken over these token ids only (a row class whose token set is
+              checked at run time; check_roles.py); ids without an embedding row are all-zero rows.
+      drop:   cell -> True if the cell is NOT evaluated on the rows analysed (contributes nothing; the
+              fast evaluator's step cells on a non-step row class).  Relational groups with a dropped
+              member are not used (their other members fall back to plain intervals).
+      heads_out: (head, v dim) -> (lo, hi, integral) or None: the bound of that head's output dim on
+              the rows analysed (e.g. a runtime-checked bound of the value at every support row, hulled
+              with 0); None: the default (the head's v read under the current state, hulled with 0).
+      snap:   a list that receives, for every sublayer s, the state (lane -> (lo, hi, integral))
+              BEFORE sublayer s, and finally the state after the last sublayer.
     pstat (when given) also receives lane_max (the largest |bound| of any residual lane after any
     sublayer: the plan casts the WHOLE residual to float32 for every fp32 pack) and read32 (per lane,
     the largest |bound| at which an fp32 cell reads it)."""
     skip = skip or (lambda u: None)
     lemmas = lemmas or {}
+    drop = drop or (lambda c: False)
     dt = m.dtype
     import numpy as _np
     eps = float(_np.finfo(dt).eps)
@@ -323,6 +335,8 @@ def check_finite(m, fails, plan=None, pstat=None, trace=None, lemmas=None, skip=
     # state: lane -> (lo, hi, int)
     st = {l: [0.0, 0.0, True] for l in m.lanes}
     for tok, wr in m.embed.items():
+        if tokens is not None and tok not in tokens:
+            continue
         for l, w in wr:
             st[l][0] = min(st[l][0], w); st[l][1] = max(st[l][1], w); st[l][2] &= _is_intw(w)
     if m.pos_lane:
@@ -390,6 +404,8 @@ def check_finite(m, fails, plan=None, pstat=None, trace=None, lemmas=None, skip=
     fdone = {id(u) for _, us, _ in fgroups.values() for u in us}
     last_of = {}
     for lane, (si, us, key) in fgroups.items():
+        if any(drop(u) for u in us):
+            continue
         last_of.setdefault(si, []).append(lane)
 
     def floor_lane(lane):
@@ -444,6 +460,9 @@ def check_finite(m, fails, plan=None, pstat=None, trace=None, lemmas=None, skip=
 
     worst = 0.0
     for s, L in enumerate(m.sub):
+        if snap is not None:
+            snap.append(dict(st))
+        L = [c for c in L if not drop(c)]
         add = {}                      # lane -> list of (lo, hi, int) contributions
         done = set()
         override = {}
@@ -508,7 +527,11 @@ def check_finite(m, fails, plan=None, pstat=None, trace=None, lemmas=None, skip=
                 continue
             if isinstance(c, Head):
                 for j, od in enumerate(c.o):
-                    lo, hi, it = aff(c.v[j], 0.0)
+                    ho = heads_out(c, j) if heads_out is not None else None
+                    if ho is not None:
+                        lo, hi, it = ho
+                    else:
+                        lo, hi, it = aff(c.v[j], 0.0)
                     lo, hi = min(0.0, lo), max(0.0, hi)
                     for l, w in od:
                         add.setdefault(l, []).append((min(w * lo, w * hi), max(w * lo, w * hi),
@@ -583,6 +606,8 @@ def check_finite(m, fails, plan=None, pstat=None, trace=None, lemmas=None, skip=
             big = max(st.items(), key=lambda kv: max(abs(kv[1][0]), abs(kv[1][1])))
             fails.append(f"F-bound: interval exceeds {LIM:.3g} at sublayer {s} (lane {big[0]})")
             break
+    if snap is not None:
+        snap.append(dict(st))
     if pstat is not None:
         pstat["fp32_bound"] = w32[0]
         pstat["fp32_worst_read"] = w32_at[0]

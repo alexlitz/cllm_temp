@@ -105,6 +105,7 @@ def _child(stream, cfg, slots_mm, nslot, cap, inq, outq):
             if not (0 <= pc < len(ops)) or ops[pc] != D.PRTF or add is None or len(add) > max_merge:
                 return None
             return bytes(add)
+        native = bool(cfg.get("native"))
         while True:
             if not service(False):
                 return
@@ -115,6 +116,70 @@ def _child(stream, cfg, slots_mm, nslot, cap, inq, outq):
             if ck <= 0:
                 outq.put(("end",))
                 break
+            if native:
+                # round 6 (opt-in NS_DRAFT_NATIVE=1): the native reference writes the chunk straight into the
+                # slot (no per-call copies, no concatenation, no whole-chunk stop-token scan).  The stop tokens
+                # are known from the reference itself: frref.c writes TOOL_CALL only in a request frame (an
+                # event of run()) and HALT only after the EXIT frame, and run() returns right after either.
+                # The draft stays untrusted: every prediction is compared with these tokens.
+                k = free.pop()
+                b = bufs[k]
+                b[0] = prev
+                have = len(carry)
+                b[1:1 + have] = carry
+                # stops already in the carry (generated for the previous chunk, past its end)
+                stops = sorted(kk - n for kk in events if n <= kk < n + have)
+                if have and done and int(carry[-1]) == C.L_HALT:
+                    stops.append(have - 1)
+                halted = False
+
+                def merge_ok(s_):
+                    return cross and int(b[1 + s_]) == C.L_TOOL and prtf_at(b[1:1 + have], s_) is not None
+                while not done and have < ck and not halted and all(merge_ok(s_) for s_ in stops):
+                    want = max(1, min(1 << 20, (ck - have + 34) // 35))
+                    o = b[1 + have:]
+                    toks, evs, halted = ref.run(want, o)
+                    assert toks.ctypes.data == o.ctypes.data, "native draft: the reference wrote outside the slot"
+                    for i, add in evs:
+                        events[n + have + i] = add
+                        stops.append(have + i)
+                    have += len(toks)
+                    if halted:
+                        done = True
+                        stops.append(have - 1)      # (a request the loop does not defer ends generation)
+                full = b[1:1 + have]
+                if os.environ.get("NS_DRAFT_NATIVE_SCAN") == "1":        # (diagnostics) the scan agrees
+                    m_ = min(len(full), ck - 1)
+                    assert sorted(s_ for s_ in stops if s_ < m_) == np.nonzero(stopn[full[:m_]])[0].tolist()
+                if td is not None and n <= td < n + len(full):
+                    full[td - n] = full[td - n] ^ 1
+                m = min(len(full), ck - 1)
+                t, dreqs = m, []
+                for s_ in sorted(s_ for s_ in stops if s_ < m):
+                    add = prtf_at(full, s_) if (cross and full[s_] == C.L_TOOL and len(dreqs) < max_cross) else None
+                    if add is None:
+                        t = s_
+                        break
+                    dreqs.append((s_, add))
+                ev = {kk: v for kk, v in events.items() if n <= kk <= n + t}
+                for kk in ev:
+                    del events[kk]
+                outst[k] = n
+                outst_t[k] = t
+                slot_ev[k] = ev
+                halted = len(full) <= t or full[t] == C.L_HALT
+                ptail = np.concatenate([ptail, full[max(0, t + 1 - 2 * F):t + 1]])[-2 * F:]
+                nxt_prev = int(full[t]) if len(full) > t else prev
+                carry = full[t + 1:].copy()
+                outq.put(("item", n, t, k, ev, dreqs))
+                if halted:
+                    outq.put(("end",))
+                    break
+                prev = nxt_prev
+                n += t + 1
+                for kk in [kk for kk in events if kk < n]:
+                    del events[kk]
+                continue
             fall = take(ck)
             full = fall[:ck]
             if td is not None and n <= td < n + len(full):
@@ -187,7 +252,10 @@ class DraftProc:
         import pickle
         from multiprocessing import shared_memory
         ctx = mp.get_context("spawn")
-        self.cap = cfg["chunk"] + 2
+        cfg = dict(cfg)
+        cfg["native"] = os.environ.get("NS_DRAFT_NATIVE") == "1"
+        # (native: the reference writes whole frames and request frames into the slot -> room for one more frame)
+        self.cap = cfg["chunk"] + 2 + (2 * 35 + 2 if cfg["native"] else 0)
         self.nslot = nslot
         self.shm = shared_memory.SharedMemory(create=True, size=nslot * self.cap * 2)
         self.mm = self.shm.buf
