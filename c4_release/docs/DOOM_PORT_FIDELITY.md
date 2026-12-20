@@ -289,7 +289,12 @@ With them unset, the committed image and its reference are used, as before. Ever
 is compared with `results/fidelity_script26_ref.json` (scripted input), or with the walk_7 reference
 `analysis/runtime_w8/results/walk7_ref121.json`. That file comes from `e1m1_faithful ref --keys walk_7
 --frames 121`; its frames 1–80 equal the fp32 frame network's walk_7 run. The first UB-only walk_7 frame
-is 1,049, so these frames equal native.
+is 1,049, so these frames equal native. The combat_7 reference is the frame-network agent's
+`reference_combat7_201.json` (`e1m1_faithful ref`, the refvm-equal reference). It equals native linuxdoom on frames 0–200
+except frame 74, which is UB-only: one pixel reads memory outside a cached lump (§5.2, `classify_combat_7.json`). On
+that frame the package equals the refvm reference, not native. The wave-8b runs are resumable (`--ckpt-dir`,
+quiescent verified checkpoints every 30 min, `analysis/runtime_w8/ckpt.py`). None needed a resume; the checkpoint
+drains show up as single slower frames.
 
 | package (lanes) | input | steps, all accepted | frames == reference | wall | accepted steps/s | s per frame after frame 0 | verified fps *(derived: 1 / mean s per frame)* | queue (TEST) |
 |---|---|---|---|---|---|---|---|---|
@@ -297,6 +302,9 @@ is 1,049, so these frames equal native.
 | llmvm-fp64 | walk_7 key trace | 1,946,675,200 | **121/121** (frames 0–120) | 9,899 s | 196,653 | 63.4–80.5 (mean 73.2) | 0.0137 | `w8rt-faithful-walk7-fp64` PASS |
 | llmvm-mixed `c4-vm-minflop-mixed` (`MixedFullISAVM`) | scripted | 602,521,600 | **26/26** | 14,164 s | 42,539 | 343.2–366.5 (mean 353.5) | 0.00283 | `w8rt-faithful-e1m1-mixed` PASS |
 | llmvm-fp32 `c4-vm-minflop-fp32` (`Fp32LimbFullISAVM`) | scripted | 602,521,600 | **26/26** | 23,260 s | 25,904 | 563.6–618.4 (mean 580.8) | 0.00172 | `w8rt-faithful-e1m1-fp32` PASS |
+| llmvm-fp64 | combat_7 key trace (wave 8b) | 2,934,988,800 | **201/201** (frames 0–200) == `analysis/frames_doom_faithful/reference_combat7_201.json` | 15,595 s | 188,198 | 63.5–88.9 (mean 72.0) | 0.0139 | `w8rt-faithful-combat7-fp64` PASS |
+| llmvm-mixed | walk_7 key trace (wave 8b) | 1,946,675,200 | **121/121** (frames 0–120) | 46,249 s | 42,091 | 286–418, one 697 s frame with a checkpoint drain (mean 339.8) | 0.00294 | `w8rt-faithful-walk7-mixed` PASS |
+| llmvm-fp32 | walk_7 key trace (wave 8b) | 1,946,675,200 | **121/121** (frames 0–120) | 75,439 s | 25,805 | 479–975, the slow ones with checkpoint drains (mean 554.3) | 0.00180 | `w8rt-faithful-walk7-fp32` PASS |
 
 Setup: 3 verifier workers + the draft process, CPU, B = 256, K = 200, on a shared box. Frame 0 is verified
 at 226,099,200 steps (translated stream).

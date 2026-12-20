@@ -41,6 +41,9 @@ def main():
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--max-steps", type=int, default=10 ** 12)
     ap.add_argument("--json", default=None)
+    ap.add_argument("--ckpt-dir", default=None, help="opt-in resume (analysis/runtime_w8/ckpt.py): checkpoint "
+                    "the VERIFIED state every --ck-every s at a quiescent point; a rerun with the same dir resumes")
+    ap.add_argument("--ck-every", type=float, default=1800.0)
     a, _rest = ap.parse_known_args()      # tolerate the --machine token added below
     a.kind = a.kind or ("fp64u" if a.outer == "fp64" else "fp32u")
     machine = "fp64" if a.outer == "fp64" else "fp32"
@@ -99,9 +102,23 @@ def main():
     print(f"C0: boot digest {dg_m[:16]} (machine == reference); package {pk}", flush=True)
 
     import multiprocessing as mp
+    import ckpt as CK
     DM = D.make_draft_class()
     dr = D.seed_draft(DM, tcode, data, ck)
     ext0 = ((), int(ck["next_fd"]))
+    ck_path = os.path.join(os.path.abspath(a.ckpt_dir), f"l5b_{a.outer}_{a.kind}_{a.target}.ckpt") if a.ckpt_dir else None
+    rc, rc_sha = CK.load(ck_path) if ck_path else (None, None)
+    r0, prev = 0, dict(acc=0, wall=0.0, draft_s=0.0, resumes=[], done=0)
+    start = tuple(int(x) for x in ck["regs"])
+    if ck_path:
+        os.makedirs(os.path.dirname(ck_path), exist_ok=True)
+    if rc is not None:
+        assert rc["args"] == [a.outer, a.kind, a.target, a.B, a.K, prog_sha, dg_m], "checkpoint of another run"
+        CK.restore_draft(dr, rc["draft"])
+        ck = dict(ck, pages=rc["pages"])
+        start, ext0, r0, prev = tuple(rc["start"]), rc["ext0"], rc["r"], rc["prev"]
+        prev["resumes"] = prev["resumes"] + [dict(at_steps=prev["done"], ckpt_sha256=rc_sha)]
+        print(f"RESUME from {ck_path} (sha {rc_sha[:16]}): {prev['done']:,} verified steps, round {r0}", flush=True)
     ctx = mp.get_context("fork")
     q_out = ctx.Queue()
     qs = [ctx.Queue(maxsize=16) for _ in range(a.workers)]
@@ -109,10 +126,10 @@ def main():
                                                  machine)) for w in range(a.workers)]
     for p in procs:
         p.start()
-    start = tuple(int(x) for x in ck["regs"])
     mpages = {k: bytearray(v) for k, v in ck["pages"].items()}
-    res, r, done, t_draft, halted = {}, 0, 0, 0.0, False
+    res, r, done, t_draft, halted = {}, r0, prev["done"], 0.0, False
     t_w0 = time.time()
+    t_last_ck = t_w0
     while done < a.max_steps and not halted:
         t0 = time.perf_counter()
         _s, states, segs, end_ext, _io = D.run_round(dr, tcode, None, a.B, a.K, a.max_steps - done)
@@ -142,6 +159,24 @@ def main():
             if bad:
                 print("EARLY STOP: a round failed", flush=True)
                 break
+        if ck_path and not halted and time.time() - t_last_ck > a.ck_every:
+            while any(i not in res for i in range(r0, r)):          # quiescent: every round verified
+                res_m = q_out.get()
+                res[res_m["round"]] = res_m
+            bad = [m["round"] for m in res.values() if m["why"] is not None or m["prefix"] < m["n"]]
+            if bad:
+                print("EARLY STOP: a round failed", flush=True)
+                break
+            acc_c = prev["acc"] + sum(res[i]["prefix"] for i in range(r0, r))
+            assert acc_c == done
+            sha_c = CK.save(ck_path, dict(args=[a.outer, a.kind, a.target, a.B, a.K, prog_sha, dg_m],
+                                          draft=CK.draft_state(dr), pages={k: bytes(v) for k, v in mpages.items()},
+                                          start=start, ext0=ext0, r=r,
+                                          prev=dict(acc=acc_c, done=done, resumes=prev["resumes"],
+                                                    wall=prev["wall"] + time.time() - t_w0,
+                                                    draft_s=prev["draft_s"] + t_draft)))
+            t_last_ck = time.time()
+            print(f"CHECKPOINT {ck_path} sha {sha_c[:16]}: {done:,} verified steps, round {r}", flush=True)
     for q in qs:
         q.put(None)
     wd = []
@@ -154,8 +189,8 @@ def main():
     for p in procs:
         p.join()
     wall = time.perf_counter() - t_all
-    acc, first_fail = 0, None
-    for i in range(r):
+    acc, first_fail = prev["acc"], None
+    for i in range(r0, r):
         m = res[i]
         acc += m["prefix"]
         if m["why"] is not None or m["prefix"] < m["n"]:
@@ -174,7 +209,7 @@ def main():
     n_out = int(start[1]) if halt_ok else 0
     emitted = [word(gen.OUT + 4 * i) for i in range(min(n_out, 1 << 16))]
     inner_ok = halt_ok and emitted == expected
-    wall_w = time.time() - t_w0
+    wall_w = time.time() - t_w0 + prev["wall"]
     rate = acc / max(wall_w, 1e-9)
     rep = dict(what="L5b, outer = runtime package under its sound verifier; inner = the L5b c4 program "
                     "(named sequential forward over the frame-form weights)",
@@ -187,7 +222,7 @@ def main():
                                                             if x != y), None),
                wall_s=wall, verify_loop_wall_s=wall_w, accepted_steps_per_s=rate, draft_s=t_draft,
                verify_cpu_s=[x["verify_s_total"] for x in wd],
-               worker_peak_rss_mib=[x["peak_rss_mib"] for x in wd], max_steps=a.max_steps,
+               worker_peak_rss_mib=[x["peak_rss_mib"] for x in wd], max_steps=a.max_steps, resumes=prev["resumes"],
                host=DV.host_state())
     js = a.json or os.path.join(HERE, "results", f"l5b_{a.outer}_{a.kind}_{a.target}"
                                 f"{'' if a.max_steps >= 10 ** 12 else '_rate'}.json")

@@ -1,0 +1,69 @@
+{
+ "what": "L5b, outer = runtime package under its sound verifier; inner = the L5b c4 program (named sequential forward over the frame-form weights)",
+ "outer": "fp64",
+ "machine": "fp64",
+ "lane_vm_class": null,
+ "package": {
+  "root": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-abb1fecb8c45e08f0/hf_release/c4-vm-minflop",
+  "runtime": "fp64",
+  "source_sha256_16": {
+   "vm_fullisa.py": "3c461d98a6047bb9",
+   "isa.py": "0e2f94554919d524",
+   "abi.py": "7a2f3b73d1ee298f",
+   "vm_runtime.py": "d95671f8dd721921"
+  }
+ },
+ "inner_kind": "fp64u",
+ "target": "imm2",
+ "program_instructions": 42766,
+ "program_sha256": "29bedd2ca54239e6d6d33ea8fd9a08fafdb80e5d70934a015f586d18d06731a0",
+ "source_sha256": "03efb900af099ded33133fc7d50310d6d183db9fc79971f726000f01a9ee12b4",
+ "B": 256,
+ "K": 200,
+ "workers": 3,
+ "rounds": 1762,
+ "steps_drafted": 90167075,
+ "accepted_steps": 90167075,
+ "all_accepted": true,
+ "first_failure": null,
+ "draft_halted": true,
+ "halt_verified": true,
+ "exit_count": 71,
+ "inner_expected": 71,
+ "inner_emitted": 71,
+ "inner_equal": true,
+ "inner_first_diff": null,
+ "wall_s": 340.89882246096386,
+ "verify_loop_wall_s": 471.34184885025024,
+ "accepted_steps_per_s": 191298.6831530992,
+ "draft_s": 140.67433486273512,
+ "verify_cpu_s": [
+  327.73777166655054,
+  327.9768063634983,
+  328.75619820400607
+ ],
+ "worker_peak_rss_mib": [
+  391.35546875,
+  391.33984375,
+  392.40234375
+ ],
+ "max_steps": 1000000000000,
+ "resumes": [
+  {
+   "at_steps": 19200000,
+   "ckpt_sha256": "91dd80f5302a8e90e596e16651031f1200e1083e59e9d7661dc8fa90579381e7"
+  }
+ ],
+ "host": {
+  "loadavg": [
+   14.74267578125,
+   11.755859375,
+   7.36572265625
+  ],
+  "time": "2026-12-19T11:35:00",
+  "nvidia_smi": [
+   "0, 58 MiB, 0 %",
+   "1, 13610 MiB, 80 %"
+  ]
+ }
+}
