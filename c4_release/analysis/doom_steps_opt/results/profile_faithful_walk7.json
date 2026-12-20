@@ -1,0 +1,401 @@
+{
+"profile": "/home/alexlitz/c4_runs/steps_opt/prof_faithful_walk7",
+"frames": 50,
+"steps": 514591968,
+"steps_per_frame": 10291839.36,
+"per_op": {
+"PSH": 2387787.5,
+"LEA": 1701321.08,
+"LI": 1578349.5,
+"IMM": 1366740.32,
+"ADD": 687933.34,
+"SI": 508338.58,
+"AND": 352613.44,
+"LC": 292684.06,
+"BZ": 227823.96,
+"SHR": 152975.24,
+"JMP": 148696.98,
+"ADJ": 140657.7,
+"SUB": 134146.86,
+"PUTC": 128001.0,
+"MUL": 121340.2,
+"LT": 98659.62,
+"SC": 56639.9,
+"BNZ": 48315.42,
+"GE": 31265.32,
+"SHL": 19742.06,
+"XOR": 19481.74,
+"EQ": 18699.86,
+"JSR": 13933.06,
+"ENT": 13933.06,
+"LEV": 13933.06,
+"LE": 8685.24,
+"OR": 8170.7,
+"GT": 7419.04,
+"NE": 2565.32,
+"DIV": 958.14,
+"MOD": 26.06,
+"READ": 2.0,
+"OPEN": 0.0,
+"CLOS": 0.0,
+"PRTF": 0.0,
+"EXIT": 0.0,
+"NOP": 0.0,
+"LSEEK": 0.0,
+"FSTAT": 0.0,
+"GETC": 0.0
+},
+"per_function": {
+"I_FinishUpdate": 3712049.0,
+"R_DrawSpan": 2528249.34,
+"R_DrawColumn": 1002791.86,
+"FixedDiv2": 635098.84,
+"R_RenderSegLoop": 463361.02,
+"c4_memcpy": 347328.98,
+"R_DrawPlanes": 220638.0,
+"FixedMul": 201674.88,
+"R_CheckPlane": 166849.92,
+"R_FindPlane": 166056.64,
+"R_MakeSpans": 94447.14,
+"V_DrawPatch": 75385.8,
+"R_GetColumn": 73629.82,
+"R_MapPlane": 63896.44,
+"R_DrawSprite": 55412.54,
+"memset": 48032.0,
+"__udiv32": 44785.84,
+"R_StoreWallRange": 33880.06,
+"W_CacheLumpNum": 28768.0,
+"Z_ChangeTag2": 28199.34,
+"R_AddLine": 27102.28,
+"R_DrawMaskedColumn": 25359.06,
+"__rd32": 17266.92,
+"R_CheckBBox": 17172.28,
+"call_draw0": 16534.98,
+"R_PointToAngle": 16136.0,
+"R_ClearPlanes": 13338.0,
+"P_RunThinkers": 12295.0,
+"R_DrawVisSprite": 12256.78,
+"__rd16s": 11867.3,
+"SlopeDiv": 11397.4,
+"P_MobjThinker": 10008.58,
+"R_ClipSolidWallSegment": 9445.58,
+"R_ScaleFromGlobalAngle": 7999.2,
+"R_Subsector": 7140.78,
+"V_CopyRect": 5886.88,
+"R_ProjectSprite": 5759.82,
+"Z_ChangeTag": 5173.8,
+"P_CrossSubsector": 5013.28,
+"R_RenderBSPNode": 4574.98,
+"c4_abs": 4305.56,
+"STlib_drawNum": 4004.0,
+"M_AddToBox": 3723.6,
+"FixedDiv": 3677.44,
+"P_DivlineSide": 3487.24,
+"R_PointToDist": 3107.66,
+"R_PointOnSide": 3059.98,
+"abs": 2906.12,
+"call_think": 2694.0,
+"R_SortVisSprites": 2524.76,
+"P_UpdateSpecials": 2274.0,
+"R_ClipPassWallSegment": 1927.1,
+"memcpy": 1474.46,
+"R_AddSprites": 1223.74,
+"V_MarkRect": 1219.8,
+"P_SetMobjState": 1204.2,
+"G_BuildTiccmd": 1102.02,
+"R_DrawMasked": 1101.98,
+"P_CrossBSPNode": 1051.24,
+"P_LookForPlayers": 929.96,
+"R_PointInSubsector": 861.92,
+"ST_drawWidgets": 624.0,
+"R_DrawPSprite": 560.0,
+"ST_updateWidgets": 559.0,
+"cht_CheckCheat": 558.88,
+"P_CheckPosition": 557.68,
+"G_Ticker": 537.0,
+"STlib_updateMultIcon": 401.92,
+"P_BlockLinesIterator": 388.44,
+"P_PlayerThink": 384.44,
+"P_CalcHeight": 358.0,
+"S_UpdateSounds": 344.0,
+"P_XYMovement": 338.66,
+"P_SetPsprite": 315.18,
+"P_CheckSight": 303.08,
+"P_MovePsprites": 283.0,
+"R_NewVisSprite": 251.2,
+"T_Glow": 250.48,
+"STlib_updateNum": 244.0,
+"P_SetThingPosition": 228.78,
+"P_TryMove": 223.04,
+"P_BlockThingsIterator": 210.76,
+"D_Display": 206.22,
+"P_UnsetThingPosition": 188.78,
+"R_DrawPlayerSprites": 181.0,
+"A_WeaponReady": 178.6,
+"<stubs>": 176.84,
+"R_PointOnSegSide": 170.0,
+"R_SetupFrame": 168.0,
+"P_Ticker": 166.0,
+"HUlib_eraseTextLine": 163.36,
+"P_MovePlayer": 159.66,
+"PIT_CheckLine": 155.92,
+"ST_updateFaceWidget": 149.68,
+"R_VideoErase": 140.7,
+"R_ClearClipSegs": 103.0,
+"R_DrawViewBorder": 99.74,
+"call_iter1": 96.46,
+"ST_doPaletteStuff": 95.0,
+"I_PumpInput": 94.48,
+"P_InterceptVector2": 91.8,
+"HUlib_eraseSText": 90.0,
+"D_DoomLoop": 88.0,
+"PIT_CheckThing": 79.54,
+"call_action": 73.8,
+"A_Look": 64.2,
+"P_Thrust": 39.1,
+"HUlib_eraseIText": 39.0,
+"STlib_updateBinIcon": 38.0,
+"HU_Ticker": 35.0,
+"ST_Ticker": 29.0,
+"STlib_updatePercent": 28.0,
+"call_action2": 27.6,
+"D_ProcessEvents": 25.08,
+"R_RenderPlayerView": 25.0,
+"ST_Drawer": 24.0,
+"M_Random": 23.0,
+"T_StrobeFlash": 19.94,
+"M_Ticker": 18.44,
+"HUlib_drawSText": 17.0,
+"HUlib_drawIText": 17.0,
+"HU_Erase": 17.0,
+"T_LightFlash": 17.0,
+"HU_Drawer": 15.0,
+"HU_dequeueChatChar": 15.0,
+"NetUpdate": 15.0,
+"A_Raise": 13.86,
+"HU_Responder": 12.4,
+"ST_Responder": 11.82,
+"M_Drawer": 9.0,
+"AM_Ticker": 8.0,
+"P_RespawnSpecials": 8.0,
+"R_ClearDrawSegs": 7.0,
+"R_ClearSprites": 7.0,
+"ST_diffDraw": 6.0,
+"G_Responder": 5.62,
+"malloc": 5.28,
+"D_PostEvent": 4.36,
+"I_BaseTiccmd": 4.0,
+"I_StartTic": 4.0,
+"I_UpdateSound": 3.0,
+"I_SubmitSound": 3.0,
+"I_StartFrame": 3.0,
+"I_UpdateNoBlit": 3.0,
+"I_PostKey": 3.0,
+"AM_Responder": 2.36,
+"ST_calcPainOffset": 2.16,
+"M_Responder": 1.76,
+"free": 0.12
+},
+"ngrams": {
+"2": [
+[
+"LI ; PSH",
+1172545.62
+],
+[
+"LEA - ; LI",
+1109536.14
+],
+[
+"PSH ; LEA -",
+767323.64
+],
+[
+"LEA - ; PSH",
+474966.76
+],
+[
+"PSH ; IMM big",
+403180.1
+],
+[
+"PSH ; IMM 1",
+293357.46
+],
+[
+"ADD ; LC",
+291284.54
+],
+[
+"SI ; LEA -",
+267042.36
+],
+[
+"ADD ; SI",
+253116.94
+],
+[
+"LC ; PSH",
+237644.32
+],
+[
+"IMM big ; LI",
+235096.56
+],
+[
+"AND ; ADD",
+215577.58
+]
+],
+"3": [
+[
+"LEA - ; LI ; PSH",
+828818.9
+],
+[
+"PSH ; LEA - ; LI",
+767321.82
+],
+[
+"LI ; PSH ; LEA -",
+387500.1
+],
+[
+"LEA - ; PSH ; LEA -",
+316272.82
+],
+[
+"ADD ; LC ; PSH",
+237644.0
+],
+[
+"PSH ; IMM big ; LI",
+210893.46
+],
+[
+"LI ; PSH ; IMM big",
+208120.4
+],
+[
+"LI ; PSH ; IMM 1",
+205930.22
+],
+[
+"AND ; ADD ; LC",
+185423.68
+],
+[
+"PSH ; IMM 1 ; ADD",
+171135.0
+],
+[
+"SI ; LEA - ; PSH",
+161734.52
+],
+[
+"IMM big ; LI ; PSH",
+155257.16
+]
+],
+"4": [
+[
+"PSH ; LEA - ; LI ; PSH",
+534162.86
+],
+[
+"LI ; PSH ; LEA - ; LI",
+387500.1
+],
+[
+"LEA - ; PSH ; LEA - ; LI",
+316271.0
+],
+[
+"LEA - ; LI ; PSH ; LEA -",
+304664.14
+],
+[
+"LI ; PSH ; IMM big ; LI",
+151114.28
+],
+[
+"AND ; ADD ; LC ; PSH",
+142932.42
+],
+[
+"PSH ; IMM big ; LI ; PSH",
+139579.74
+],
+[
+"PSH ; LEA - ; LI ; ADD",
+129725.56
+],
+[
+"PSH ; IMM 15 ; AND ; ADD",
+128000.0
+],
+[
+"IMM 15 ; AND ; ADD ; LC",
+128000.0
+],
+[
+"ADD ; LC ; PSH ; PUTC",
+128000.0
+],
+[
+"LC ; PSH ; PUTC ; ADJ",
+128000.0
+]
+],
+"6": [
+[
+"LEA - ; LI ; PSH ; LEA - ; LI ; PSH",
+136328.94
+],
+[
+"PSH ; IMM 15 ; AND ; ADD ; LC ; PSH",
+128000.0
+],
+[
+"IMM 15 ; AND ; ADD ; LC ; PSH ; PUTC",
+128000.0
+],
+[
+"AND ; ADD ; LC ; PSH ; PUTC ; ADJ",
+128000.0
+],
+[
+"ADD ; LC ; PSH ; PUTC ; ADJ ; LEA -",
+128000.0
+],
+[
+"SI ; LEA - ; PSH ; LEA - ; LI ; PSH",
+115177.74
+],
+[
+"LEA - ; PSH ; LEA - ; LI ; PSH ; IMM 1",
+111864.24
+],
+[
+"LI ; PSH ; LEA - ; LI ; ADD ; LC",
+102710.28
+],
+[
+"PSH ; LEA - ; LI ; PSH ; LEA - ; LI",
+94880.84
+],
+[
+"LI ; ADD ; LC ; PSH ; IMM 255 ; AND",
+92110.72
+],
+[
+"PSH ; LEA - ; LI ; ADD ; LC ; PSH",
+91561.0
+],
+[
+"LEA - ; LI ; ADD ; LC ; PSH ; IMM 255",
+91559.88
+]
+]
+}
+}

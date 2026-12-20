@@ -67,7 +67,8 @@ def one(args):
     opt = run_words(ow, data, isa, abi)
     same = (base["stdout"], base["exit"], base["err"]) == (opt["stdout"], opt["exit"], opt["err"])
     return dict(i=idx, listing=lst, n=len(words), n_opt=len(ow), base=base, opt=opt, same=same,
-                expected_ok=(base["exit"] == (expected & 0xFFFFFFFF)) if base["err"] is None else False)
+                expected_ok=(None if expected is None else
+                             (base["exit"] == (expected & 0xFFFFFFFF)) if base["err"] is None else False))
 
 
 def main():
@@ -76,14 +77,20 @@ def main():
     ap.add_argument("--disable", default="")
     ap.add_argument("--negctl", default="")
     ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--suite", choices=["1096", "torture"], default="1096")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     ARGS.update(level=a.level, disable=tuple(x for x in a.disable.split(",") if x), negctl=a.negctl)
-    from test_suite_1000 import generate_test_programs
-    progs = generate_test_programs()
-    assert len(progs) == 1096
-    jobs = [(i, s, e) for i, (s, e, _d) in enumerate(progs)]
+    if a.suite == "1096":
+        from test_suite_1000 import generate_test_programs
+        progs = generate_test_programs()
+        assert len(progs) == 1096
+        jobs = [(i, s, e) for i, (s, e, _d) in enumerate(progs)]
+    else:
+        sys.path.insert(0, str(HERE))
+        from c4opt_torture import PROGRAMS
+        jobs = [(name, s, None) for name, s in PROGRAMS]
     if a.limit:
         jobs = jobs[:a.limit]
     t0 = time.time()
@@ -94,10 +101,10 @@ def main():
     sb = sum(r["base"]["steps"] or 0 for r in ok if r["base"]["err"] is None)
     so = sum(r["opt"]["steps"] or 0 for r in ok if r["opt"]["err"] is None and r["base"]["err"] is None)
     listing_all = hashlib.sha256("".join(r.get("listing", "ERR") for r in res).encode()).hexdigest()
-    summ = dict(level=a.level, disable=a.disable, negctl=a.negctl, programs=len(res),
+    summ = dict(level=a.level, exits={r["i"]: r["base"]["exit"] for r in ok} if a.suite != "1096" else None, disable=a.disable, negctl=a.negctl, programs=len(res),
                 compiled=len(ok), identical=sum(r["same"] for r in ok), differ=len(diff), differ_ids=diff[:50],
                 base_errors=sum(r["base"]["err"] is not None for r in ok),
-                base_expected_ok=sum(r["expected_ok"] for r in ok),
+                base_expected_ok=sum(bool(r["expected_ok"]) for r in ok), suite=a.suite,
                 instr_base=sum(r["n"] for r in ok), instr_opt=sum(r["n_opt"] for r in ok),
                 steps_base=sb, steps_opt=so, default_listings_sha256=listing_all,
                 wall_s=round(time.time() - t0, 1))

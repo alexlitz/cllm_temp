@@ -43,7 +43,7 @@ def compile_src(src_text, stdlib_text):
     return bytecode, data, funcs, heap_base
 
 
-def build(src_path, patches, out_path, opt=0, opt_disable=(), hot=()):
+def build(src_path, patches, out_path, opt=0, opt_disable=(), hot=(), negctl=""):
     import build_interactive_image as B
     import build_lean as BL
     src = Path(src_path).read_text()
@@ -62,13 +62,13 @@ def build(src_path, patches, out_path, opt=0, opt_disable=(), hot=()):
     stats = None
     if opt:
         bytecode, fmap, stats = c4opt.optimize_words(bytecode, level=opt, disable=opt_disable,
-                                                    return_map=True)
+                                                    return_map=True, negctl=negctl)
         funcs = {k: fmap[v] for k, v in funcs.items()}
     code = B.decode(bytecode)
     argc_at = B.compute_argc(code)
     B.write_image(str(out_path), code, data, argc_at)
     sha = hashlib.sha256(Path(out_path).read_bytes()).hexdigest()
-    side = dict(patches=list(patches), hot=list(hot), opt=opt, opt_disable=list(opt_disable), image=str(out_path),
+    side = dict(patches=list(patches), hot=list(hot), opt=opt, negctl=negctl, opt_disable=list(opt_disable), image=str(out_path),
                 sha256=sha, n_code=len(code), n_data=len(data), heap_base=hex(heap_base),
                 source=str(src_path), source_sha256=hashlib.sha256(Path(src_path).read_bytes()).hexdigest(),
                 opt_stats=stats, funcs=funcs)
@@ -83,10 +83,11 @@ def main():
     ap.add_argument("--opt", type=int, default=0)
     ap.add_argument("--hot", default="", help="hot-loop source rewrites (hot_patches.py): span,col,fin,fdiv")
     ap.add_argument("--disable", default="", help="comma list of optimizer rules to switch off")
+    ap.add_argument("--negctl", default="", help="negative control only: a deliberately WRONG optimizer rule")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
     r = build(a.src, [p for p in a.patches.split(",") if p], a.out, a.opt,
-              tuple(x for x in a.disable.split(",") if x), tuple(x for x in a.hot.split(",") if x))
+              tuple(x for x in a.disable.split(",") if x), tuple(x for x in a.hot.split(",") if x), a.negctl)
     r = dict(r)
     r.pop("funcs")
     print(json.dumps(r, indent=1))
