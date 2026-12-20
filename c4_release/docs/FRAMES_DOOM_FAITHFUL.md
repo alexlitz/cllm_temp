@@ -548,6 +548,12 @@ GPU-only (no verify loop; `bench_chunks.py`, 6 × 2.1M-row chunks, fp32, both GP
 (2.5×). Mixed gains least because its FFN sublayers (two precision parts per sublayer) still run v2's code (v3's FFN
 changes are for single-precision-part builds; the attention, eviction, residual-buffer and loop changes apply).
 
+*Where the time goes now* (v3, fp32, quiet cuda:1, `bench_chunks.py --prof`, synchronising timers, per 2.1M-row
+chunk, 10.9M tokens/s with the timers; `results/profile_v3_fp32_6chunks.json`; v2's per-chunk figures from part 1 for
+comparison, ÷ 521 chunks): FFN sublayers 1–19 49.7 ms (v2 69), attention 56.6 ms (v2 227: L4 19.2, L20 13.8, L218 11.3,
+L0 4.7, L22 2.2, L6 2.2, L220 1.7, L8 1.5), step-only FFN 21–217 18.5 ms (v2 38), cache merge + eviction 18.0 ms (v2 52),
+unembedding 16.3 ms (v2 11), embedding + reset 14.0 ms (v2 57), FFN 219+ 7.0 ms (v2 11).
+
 *Two GPUs, segment-parallel* (`fast_segments.py --bounds 0,5,10`, faithful script frames 1–10, v3 + pipelined loop,
 segment 0 = frames 1–5 on cuda:1, segment 1 = frames 6–10 on cuda:0 seeded at frame 5; results
 `analysis/doom_netspeed/results/segments_*`):
@@ -556,7 +562,7 @@ segment 0 = frames 1–5 on cuda:1, segment 1 = frames 6–10 on cuda:0 seeded a
 |---|---|---|---|---|---|---|
 | fp32 | **10/10** | **equal** (all fields) | 5,258,513,750 | 239.7 s | **0.0417** | 0.0165–0.0211 |
 | fp64 (1.75M rows) | **10/10** | **equal** | 5,258,513,750 | 400.4 s | **0.0250** | 0.0160 |
-| mixed (1M rows) | @@MIXSEG@@ |
+| mixed (1M rows) | **10/10** | **equal** | 5,258,513,750 | 518.5 s | **0.0193** | 0.0127 |
 
 The fps is frames / the slower segment's decode wall (prefill and seeding excluded, as everywhere in this document;
 with them, fp32 0.0391). The cuda:0 segment is the slower one (the owner's GPU job). Each segment's first frame includes
