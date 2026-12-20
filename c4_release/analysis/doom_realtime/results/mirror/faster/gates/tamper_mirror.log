@@ -1,0 +1,14 @@
+title boot@0 -> C0_boot accepted 0 PASS
+title reg@1234567 -> C1_step_regs accepted 1234567 PASS
+title mem@1500000 -> C3_seam_mem accepted 1507328 PASS
+title memnew@1500000 -> C3_seam_mem accepted 1507328 PASS
+title out@100 -> C3_seam_io accepted 8192 PASS
+e1m1 inbyte@20000 -> C3_seam_io accepted 16384 PASS
+e1m1 reg@2500000 -> C1_step_regs accepted 2500000 PASS
+title ckreg@5 -> {'round': 5, 'acceptedSteps': 1310720, 'check': 'C1_step_regs', 'seg': 0, 'step': 0} accepted 1310720 PASS
+title ckmem@3 -> {'round': 4, 'acceptedSteps': 1048581, 'check': 'C1_step_regs', 'seg': 0, 'step': 5} accepted 1048581 PASS
+e1m1 ckreg@5 -> {'round': 5, 'acceptedSteps': 1310720, 'check': 'C1_step_regs', 'seg': 0, 'step': 0} accepted 1310720 PASS
+e1m1 ckmem@3 -> {'round': 4, 'acceptedSteps': 1048581, 'check': 'C1_step_regs', 'seg': 0, 'step': 5} accepted 1048581 PASS
+title honest 3M -> 3000000 PASS
+e1m1 honest 3M -> 3000000 PASS
+PROOF_RESULT: PROVEN all tampers rejected as predicted (TEST)

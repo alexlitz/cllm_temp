@@ -1281,3 +1281,259 @@ results/mirror/fidelity/build_mir.sh; results/mirror/fidelity/build_aot.sh   # w
 # series / latency / quiet window: results/mirror/fidelity/series.sh, lat.sh, fidelity_final/qw7.sh
 # peers / tampers / soak: results/mirror/fidelity_final/rest.sh
 ```
+
+## 20. A faster native pipeline, base ISA only (2026-12-20)
+
+*[draft -- AI-written, pending review]* Branch `perf/doom-native-faster` (off `minflop-canonical` `255501276`).
+**Label for every fps number in §20–21: a ported step function re-checks every step (equal to the package by
+battery), flat memory; not the network computation.** Rule C1′ is opt-in (§11); rule C0–C7 is the default.
+No macro-instructions: base ISA only. No package weight changed. Nothing uploaded or deployed. Files:
+`analysis/doom_realtime/results/mirror/faster/` (scripts and run configurations in `faster/scripts/`).
+
+### 20.1 Measured first: where the bound was
+
+The §19 headline metric (26 scripted frames) is too short a window at these rates. Frames 1–25 cover ~0.3 s,
+the in-order frontier releases them in bursts, and single runs gave 48–89 fps (old code) and up to 581 fps
+(new code). So the throughput numbers here use the **walk_7 key log, 600 frames** (`--events file:`, lead inf):
+frames 1–599 over their wall time. Every one of those runs also has **600/600 frames == refvm**. The 26
+scripted frames stay a gate (26/26 == the native reference in every run).
+
+Before: canonical code and the §14.4 configuration (faithful image, 2 GPUs + 24 CPU threads, K 4096 S 32, CPU
+rounds of 262,144 steps, cpu-queue 4, 64M-step GPU batches). walk_7, 600 frames, contended (load 14–31):
+
+| stage | busy / wall (`contended_walk7/tp1/base_c1p_r2`: 70.0 fps, wall 9.17 s) |
+|---|---|
+| fast pass (the mirror, one thread) | **8.91 s = 97 %** |
+| CPU verifier threads (24) | **8.30 s each = 90 %** |
+| orchestrator | 2.42 s = 26 % |
+| GPU kernels | 4.37 / 3.49 s = 48 / 38 %; the GPUs did 406M of 7.49G steps (5 %) |
+| GPU staging / host checks | 0.45 / 0.41 s; 0.16 / 0.18 s |
+
+Both halves were saturated, as the brief said: 817M accepted steps/s in total.
+- Alone, the old fast pass ran 1.16–1.19G steps/s (14.6–15.0 ms per scripted frame, pinned).
+- In the pipeline it ran ~0.84G steps/s. It loses ~30 % to the 24 busy cores (shared L3, all-core clocks).
+- One CPU verifier thread alone: 38.7M steps/s (25.9 ns/step, `vbench`, uncontended).
+
+The lean faithful image (`fid_out_mem_loop.c4img` `17efb14b`, FRAMES_DOOM_FAITHFUL.md §4) **did not run on
+this pipeline at all**:
+- it needs the compact translation;
+- its frame line is planar;
+- its one printf per frame passes two 64,000-char strings, beyond the I/O's 4,096-byte C-string limit.
+
+### 20.2 What changed
+
+| change | trusted? | effect (measured) |
+|---|---|---|
+| **Verifier integer fast path** (`src/verifier.rs` `int_step`, `fast_steps`) | yes (the same step) | See below. One thread: **25.9 → 11.9 ns/step** (faithful), 26.2 → 12.7 (lean): 2.2×. |
+| mirror `gen_mirror.py --opt` | no (draft) | One stack-range check per basic block instead of one per stack access; stack-top forwarding through registers; **PUTCHAR in C** (see below). Faithful fast pass alone **14.6–15.0 → 8.2 ms/frame**. With rounds of exactly K steps the boundary digest is unchanged (`1ba5a12d…`). |
+| mirror PGO (`faster/scripts/pgo.sh`: `-fprofile-generate`, 26 scripted frames, `-fprofile-use`) | no | 8.2 → 7.1 ms/frame (faithful), 5.6 → 5.0–5.1 (compact), 5.3–5.6 → 4.3 (lean). Trained on the scripted frames; the walk_7 / combat_7 runs below are other inputs. |
+| the fast pass reads C strings from its flat array (`IoMem::cstr`; the verifier keeps the byte loop) | no | lean 4.97 → 4.28 ms/frame |
+| **compact translation** `LLMVM_DOOM_COMPACT=1` (`program.rs`, as `doom_frames.translate(compact=True)`; syscall arguments 4 bytes apart in `io.rs`, in the CUDA kernel's PUTCHAR via `gv_set_slot`, and in `gen_mirror.py --slot 4`) | driver-side translation | faithful image 15.06M → **10.36M** steps per scripted frame (12.48M → 8.65M on walk_7); 26/26 == native |
+| lean image support: `LLMVM_DOOM_PLANAR=1` (the Scanner hashes the 64,000 framebuffer bytes of the planar line; refvm `REFVM_PLANAR=1`) and `LLMVM_DOOM_CSTR_MAX=65536` (the I/O's C-string limit; the default 4,096 is unchanged) | driver-side I/O and frame decode | lean image on the pipeline: **7.88M** steps per scripted frame (6.25M on walk_7); 26/26 == native |
+| scheduling: `--cpu-queue 32` (or 64); verifier threads on cores 0–23 and their SMT siblings 32–55; the fast pass pinned on core 28 | scheduling | see below |
+
+**The verifier fast path.**
+- While the lane's registers are canonical (u32), every step of ops 0–29 runs on u32 registers. It does the
+  same reads and writes through the same lane memory.
+- OR/XOR/AND, SHL/SHR, MUL and DIV/MOD call the same fp64 candidate functions.
+- Every C4/C6 check (and C1 under C0–C7) is decided BEFORE the step writes anything.
+- Any other step runs on the unchanged generic code, which reaches its own verdict: I/O, HALT, a step whose
+  check would fail, a non-canonical state.
+
+**PUTCHAR in C.** The old generator's `is_slow` also matched op 65. So every PUTCHAR (128,000 per faithful
+frame) went through the Rust interpreter, contrary to §2.
+
+**Scheduling.** With the faster CPU verifiers, the 64M-step GPU batches held up in-order acceptance:
+compact faithful ran 103–106 fps at cpu-queue 4–8 with no stage saturated. With deep CPU queues the draft
+makes only CPU rounds, and the GPUs get ~0 steps.
+
+**The verifier is the same function (batteries, not proofs).**
+- The port battery now also runs every canonical case through `int_step` (`port_battery.json`):
+  - step_all / step_sel 0 / 0 of 200,000 vs the package;
+  - **fast path: 136,419 cases taken, 0 mismatches**;
+  - DIV/MOD 0 of 2,016,640.
+- `LLMVM_VERIFY_DIFF=1` re-runs every fast-path step with the generic step and compares state and write:
+  **610,726,634 steps (boot + 26 frames, faithful image), no difference**
+  (`gates/lockstep_diff_c1p_faithful.json`).
+
+### 20.3 Rates
+
+**Rule C1′, 2 GPUs + 24 CPU verifier threads, walk_7 600 frames, fps over frames 1–599; every run 600/600 == refvm.**
+
+| image / translation | before (canonical code, §14.4 configuration) | after, contended (load 14–31) | after, quiet window |
+|---|---|---|---|
+| faithful `b0737433`, padded translation | contended 68.7 / 70.0 / 69.9 / 59.5; quiet 56.9 / 61.0 (16M GPU batches: GPU 0 had 4 GB free), 66.1 / 69.9 (one GPU) | **121.7 / 121.5** | **135.5 / 137.3** |
+| faithful `b0737433`, compact translation | — (new here) | **159.4 / 161.5** | **174.0 / 178.8** |
+| lean `17efb14b` (compact) | not runnable; with only the compact / planar / C-string support added: 58.3 / 55.7 (quiet) | **179.7 / 187.2** | **178.1 / 177.3** |
+
+Notes:
+- Quiet window = `quiet_window.sh stop` (13 campaign processes paused, 105 s); load ~16 from other users.
+- GPU 0 was at 74–86 % for another tenant, so the "after" rows of the quiet window used 8M-step GPU batches.
+  They get ~0 GPU steps either way. Contended, 8M vs 64M batches: 118.9 / 154.8 / 170.8 fps vs
+  110–112 / 146–148 / 155–163.
+- The quiet lean row ran before the fast pass's C-string change (binary of `2d251e633`). The contended rows
+  are `7d74fb44e`.
+
+**Rule C0–C7 (default), `doom_rt`, 26 scripted frames, 26/26 == native in every run** (3 runs contended, 2 quiet):
+
+| image | before | after | after, configuration |
+|---|---|---|---|
+| faithful, padded | contended 24.7 (22.0–30.2); quiet 30.5 (26.0–35.1) | contended **40.1 (39.8–42.3)**; quiet **46.7 (45.2–48.2)** | 20 verifiers + 8 expanders, PGO mirror |
+| lean, compact | not runnable; with compact support only: contended 40.1 (40.0–46.6), quiet 60.4 (59.4–61.4) | contended **79.2 (63.3–79.7)**; quiet **73.2 (68.3–78.1)** | the same; AOT expanders built for the lean program |
+
+**Alone** (`fastpass_alone/`):
+- Fast pass, 26 scripted frames, K 262,144, pinned: faithful padded 14.6–15.0 → 7.1–8.2 ms/frame; compact
+  5.0–5.1; lean 4.3.
+- One CPU verifier thread (`vbench`, 300 rounds after frame 0): faithful 25.9 → 11.9 ns/step; compact
+  27.3 → 12.9; lean 26.2 → 12.7.
+
+### 20.4 Where the bound is now
+
+walk_7 600 frames, contended, final binaries (`contended_walk7/tp9`):
+
+| configuration | fps | fast pass | CPU verifiers (24) | orchestrator | GPUs |
+|---|---|---|---|---|---|
+| faithful padded | 121.7 | 81 % | **95 %** | 49 % | 0 steps |
+| faithful compact | 161.5 | 74 % | **93 %** | 55 % | 0 steps |
+| lean | 187.2 | **87 %** | **82 %** | **82 %** | 0 steps |
+
+- **Faithful (both translations):** the CPU verifier threads, at ~58–63M steps/s each inside the pipeline
+  (1.4–1.5G accepted steps/s in total).
+- **Lean:** three stages near saturation.
+  - The fast pass: one thread, ~1.3G steps/s inside the pipeline vs ~2.0G alone.
+  - The verifiers.
+  - The orchestrator: it hashes 128 KB of stdout per frame and chains and dispatches ~14,800 rounds.
+- **GPUs:** idle in these configurations. A GPU lane runs ~100M steps/s per A5000. A 64M-step batch takes
+  ~0.6 s, longer than the CPU rounds around it, and held up in-order acceptance. A GPU kernel with the same
+  integer path is the next lever for the GPUs; not done.
+- **C0–C7:** the expanders, 84–88 % busy. They are the recording draft that writes 16 bytes of proposals per
+  step.
+
+### 20.5 Gates (final code unless stated)
+
+| gate | result | file |
+|---|---|---|
+| 26 scripted frames == native (`fid_ref26`) | 26/26 in every C1′ and C0–C7 run, all three image rows | `contended_26/`, `c0c7/` |
+| walk_7 / combat_7, 1,100 frames, lead 1, `--events file:`, vs refvm (faithful image, on the source logs; committed log == source log) | compact faithful **1100/1100, 1100/1100**; lean **1100/1100, 1100/1100** (binary `2d251e633`) | `det/` |
+| every walk_7 throughput run | 600/600 == refvm (padded, compact, lean; 40+ runs) | `contended_walk7/`, `quiet/` |
+| port battery (Rust) | 0 / 0 of 200,000; fast path 136,419 taken / 0 mismatches; DIV/MOD 0 of 2,016,640 | `port_battery.json` |
+| GPU battery (library rebuilt with the slot setter) | step_all / sel / conv 0 / 0 / 0 vs the package, 0 bit diffs vs Rust; DIV/MOD 0 | `gpu_battery.json` |
+| lockstep, fast path vs generic step | 610,726,634 steps, no difference | `gates/lockstep_diff_c1p_faithful.json` |
+| tampers, rule C1′, CPU (`tamper_c1p.py`) | **17/17** rejected in the tampered round with R·K accepted; 2/2 honest | `gates/tamper_c1p_v3.log`, `results/mirror/c1p/tamper_c1p_fastpath.json` |
+| tampers, rule C0–C7 (`tamper_mirror.py`, faithful image, PGO mirror, AOT expanders) | **11/11** as predicted; 2/2 honest | `gates/tamper_mirror_v3.log`, `results/mirror/tamper_mirror_fastpath.json` |
+| tampers, rule C1′, GPU fp64 kernel (`tamper_c1p_gpu.py`, 2 GPUs) | **17/17**; 2/2 honest | `gates/tamper_c1p_gpu_fp64.json` |
+| 10-minute closed-loop soak, reactive bot (seed 1), compact faithful, final scheduling (binary `2d251e633`) | **600 s, 60,769 frames == refvm**; no rejection, no guest exit, no hang; **101.3 fps**; latency internal p50 25.8 / p95 32.4 / p99 36.9 ms, peer side p50 27.7 / p95 34.3 ms; RSS ≤ 1.18 GB | `soak/` |
+
+**Latency** (lead 1, 200 frames, contended; fps, then p50 / p95 ms; 2 runs per row; `latency/`):
+
+| trace | before (canonical) | compact faithful | lean |
+|---|---|---|---|
+| walk:7 | 42.6 / 41.8 fps; 54 / 60, 50 / 59 | 87.8 / 81.7 fps; 33 / 33, 30 / 36 | 85.6 / 93.0 fps; 21 / 22, 40 / 40 |
+| combat:7 | 42.6 / 43.1 fps; 49 / 61, 48 / 70 | 93.2 / 86.1 fps; 27 / 31, 31 / 40 | 83.1 / 88.9 fps; 29 / 42, 27 / 35 |
+| turns:7 | 43.4 / 43.0 fps; 52 / 67, 57 / 70 | 94.6 / 93.4 fps; 27 / 30, 26 / 33 | 85.8 / 88.0 fps; 28 / 35, 24 / 35 |
+
+At lead 1 the pipeline drains every frame, so the lean image's smaller frames do not show. Each frame costs
+one fast-pass frame plus the check of its last round.
+
+### 20.6 What did not help (measured)
+
+- Smaller GPU batches with the default CPU queue (16M: lean 136 vs 152 fps).
+- More expanders under C0–C7: 18 + 12 gave 33 fps and 24 + 12 gave 27 fps, vs 20 + 8 at 40.
+- In the end, the GPUs. With deep CPU queues they receive no rounds, and every round shape that gave them work
+  was slower: their batch latency holds up in-order acceptance.
+- Finer checkpoints.
+  - On the GPU-path draft the C1′ claim is a word store set: 2.35 KB per 262,144-step round on the faithful
+    image here (`vbench --vprof`).
+  - On the committed image (§1–14): median 537 words, p90 1,469 words per round; dirty pages would be 9.06
+    pages (37 KB) per round, built in 8.7 µs.
+  - Neither is a significant term next to ~3 ms of checking per round, so no delta encoding was tried.
+- `-O3 -march=native` for the mirror (§13.2; unchanged).
+
+### 20.7 Rerun
+
+```
+cd c4_release/analysis/doom_realtime    # build: build_native.sh, gpu/build_gpu.sh (as §8)
+B=$CARGO_TARGET_DIR/release
+LLMVM_DOOM_COMPACT=1 $B/doom_rt --mode e1m1 --img IMG --dump-prog P/prog.bin
+python3 aot/gen_mirror.py P/prog.bin P/msrc --opt [--slot 4]                    # --slot 4 with the compact translation
+results/mirror/faster/scripts/pgo.sh P/msrc P/pgo IMG [LLMVM_DOOM_COMPACT=1 ...]  # -> P/pgo/libpgo.so
+# lean image: LLMVM_DOOM_COMPACT=1 LLMVM_DOOM_PLANAR=1 LLMVM_DOOM_CSTR_MAX=65536
+$B/doom_gpu --mode e1m1 --img IMG --lib LIBGPU --mirror P/pgo/libpgo.so --rule c1prime --block-aligned --K 4096 --S 32 \
+    --gpus 0,1 --verifier-cpus 0-23,32-55 --pin-draft 28 --cpu-workers 24 --cpu-queue 32 --cpu-K 262144 --cpu-S 1 \
+    --batch-steps 8388608 --events file:keys_walk_7.bin --frames 600 --json out.json
+# throughput / determinism / latency / soak / quiet window: results/mirror/faster/scripts/{tput,det,windowA,soak,windowC2}.sh
+# the verifier alone: $B/vbench --img IMG --mirror LIB [--vprof]; LLMVM_VERIFY_FAST=0 = the generic loop; LLMVM_VERIFY_DIFF=1 = the lockstep check
+```
+
+## 21. Native gcc Doom as the draft: scope (owner's request, 2026-12-20)
+
+*[draft -- AI-written, pending review]* Not prototyped, for the reasons below. Every fps figure here is from
+§20 or *derived* from it.
+
+**(a) Correspondence points.**
+- The C4 program is not linuxdoom-1.10 compiled to C4. It is a rewritten port
+  (`c4_doom/.../interactive_full/doom_interactive.c`, 1.49 MB) with "no structs and no initialised global
+  arrays" (its own comment, line 57954):
+  - a map object is an int array (`slidemo[3]` is x);
+  - WAD handling was rewritten;
+  - the heap is a bump allocator (`free` is a no-op, §16).
+- The faithful image patches this port (DOOM_PORT_FIDELITY.md). Native linuxdoom is the reference for frame
+  pixels only.
+- A frame boundary exists on both sides: the fd-0 READ in `I_StartTic` on C4, the end of a `D_DoomLoop`
+  iteration natively.
+- The C4 stack there is shallow (main → D_DoomMain → D_DoomLoop → I_StartTic → I_PumpInput → read). So the C4
+  *registers and live frames* could be rebuilt. Finer points (renderer entries) would need the same for deeper
+  C4 frames.
+
+**(b) Memory translation.** This is where it fails.
+- Globals: the two programs do not have the same globals with the same types. Each struct-typed native object
+  maps to one or more int arrays in the port, with different sizes and field order, and every pointer needs
+  rebasing to the port's object.
+- Heap: the port's addresses come from its own allocation sequence (its bump allocator, §16). A native draft
+  would have to reproduce every allocation the C4 program makes, in order — that is, the port's control flow.
+- Dead stack:
+  - Under C3 the claim must cover every byte the lane stores during the segment, including the stack slots
+    below SP that it leaves behind.
+  - C4 code can read such slots: an uninitialised local is a stale stack read (the committed port had one in
+    P_SpawnPlayer, DOOM_REALTIME_2.md §2.2). Nothing shows the faithful image has none.
+  - Native execution has no such bytes to offer.
+- The I/O seam state and stdout are easy (the frame line, the input batches).
+- A dirty-page claim from the diff of two translated checkpoints would be correct only if all of the above
+  were exact.
+
+**(c) What the verifier needs.**
+- C1′'s argument (Lemma A, Lemma B′) does not depend on who chose n. Consider a variant in which the lane runs
+  from the seed until its (PC, SP) first equals the claimed boundary, with a step cap. Every lane step is still
+  the serial step, so its end is a serial state, and C1′ and C3 compare as now.
+- Changes: the shape check (n unknown, bounded by the cap); accepted-step accounting taken from the lane; the
+  z3 control model re-run (`spec_control_c1prime_z3.py`). None of this was done.
+- Consequence: segments become frame-sized (6–15M steps).
+  - One CPU lane then needs ~0.08–0.2 s per frame (*derived*: 12–13 ns/step), so latency is at least that.
+  - Parallelism exists only across frames: 24 threads → 24 frames in flight.
+  - The GPUs would need thousands of frames in flight.
+
+**(d) Known divergence.**
+- Native linuxdoom differs from the reference VM on UB-only pixels (walk_7 2/1100, combat_7 24/1100 frames;
+  DOOM_PORT_FIDELITY.md §5.2), because those pixels depend on the heap layout.
+- A native draft would be rejected on those frames, and on any later frame whose state depends on them. A
+  fallback to the mirror fast pass is required.
+- The rejection rate is at least those frame counts. With the translation problem of (b) it would be every
+  frame.
+
+**What a free draft would buy (*derived* from §20.4).** With the draft at zero cost, fps is the checking
+throughput divided by the steps per frame. Measured CPU checking inside the pipeline:
+
+| image | checking throughput | fps with a free draft | today |
+|---|---|---|---|
+| faithful padded | 7.49G steps in 0.95 × 5.19 s × 24 threads → ~1.52G steps/s | **122** (+0 %) | 121.7 |
+| compact | 5.19G / (0.93 × 4.01 × 24) → ~1.39G/s | **161** (+0 %) | 161.5 |
+| lean | 3.75G / (0.82 × 3.39 × 24) → ~1.35G/s | **~216** (+15 %) | 187.2 |
+
+For lean, the orchestrator (82 % busy) would cap fps near ~230.
+
+To use a free draft at, say, 300 fps on the lean image:
+- checking must reach 300 × 6.25M ≈ **1.9G steps/s**, 1.4× today's 24 threads;
+- the orchestrator must get ~1.6× faster.
+
+So the next fps comes from the checking side, not from the draft: a cheaper ported step on CPU, GPU lanes with
+the integer path, a lighter orchestrator.

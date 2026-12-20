@@ -1,0 +1,245 @@
+{
+ "ngpu": 2,
+ "what": "native doom_gpu: untrusted draft + llmvm-fp64 step on CUDA lanes, verdicts decided in order on the host (sound rule C0-C7; NEED_HOST segments on the CPU verifier)",
+ "mode": "e1m1",
+ "K": 4096,
+ "S": 32,
+ "batchSteps": 8388608,
+ "cells": "conv",
+ "pinDraft": 28,
+ "verifierCpus": 48,
+ "device": [
+  {
+   "dev": 0,
+   "info": {
+    "device": 0,
+    "name": "NVIDIA RTX A5000",
+    "sms": 64,
+    "ccMajor": 8,
+    "ccMinor": 6,
+    "globalMemGB": 25.28
+   },
+   "calib": {
+    "fp64Gflops": 202.9,
+    "chaseNs": 428,
+    "randLoadsGps": 11.99
+   }
+  },
+  {
+   "dev": 1,
+   "info": {
+    "device": 1,
+    "name": "NVIDIA RTX A5000",
+    "sms": 64,
+    "ccMajor": 8,
+    "ccMinor": 6,
+    "globalMemGB": 25.28
+   },
+   "calib": {
+    "fp64Gflops": 137.8,
+    "chaseNs": 702,
+    "randLoadsGps": 6.31
+   }
+  }
+ ],
+ "tamper": null,
+ "translated": 581357,
+ "translatedSha256": "00c5c4fc445b19591e4ba25e6edbff0fcf0cfed3051118b6b2568a0ba85080c1",
+ "drafted": 584853565655,
+ "acceptedSteps": 584843521666,
+ "allAccepted": false,
+ "draftError": null,
+ "gpuError": null,
+ "rejected": null,
+ "haltVerified": false,
+ "ioSteps": 7778668409,
+ "stdoutBytes": 7778606880,
+ "stdoutSha256": "19bb81fdcbeb56e71f61c26900fd6af7930329a5586013f7584f5642ee71d22d",
+ "framesEqualCommitted": 0,
+ "framesWithCommitted": 26,
+ "verifiedFpsAfterFirst": 101.3326,
+ "titleGate": {
+  "lineSha_2e883404": false,
+  "stdoutSha_f2a03561": false,
+  "haltVerified": false,
+  "steps_97552051": false
+ },
+ "wallS": 600.0,
+ "setupS": 0.113,
+ "acceptedStepsPerS": 974738950,
+ "draftBusyS": 595.944,
+ "orchBusyS": 258.718,
+ "batchesSent": 63577,
+ "cpuWorkers": 24,
+ "cpuRounds": 2249112,
+ "cpuVerifyBusyS": 11896.208,
+ "rounds": 2249114,
+ "mirror": {
+  "rule": "C1prime (segment-granular; opt-in)",
+  "fastBusyS": 595.944,
+  "fastRunRoundS": 584.794,
+  "fastSteps": 584853565655,
+  "rounds": 2249114
+ },
+ "keys": {
+  "events": "peer:cmd:/home/alexlitz/.pyenv/versions/3.12.6/bin/python3 /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-aadd6df36ed3e694e/c4_release/analysis/doom_realtime/peers/doom_peer.py --connect stdio --policy bot:1 --out /tmp/dnf/soak/s0/bot_1_peer.json",
+  "lead": "1",
+  "keyEvents": 111647,
+  "eventsWithoutVerifiedFrame": 6,
+  "frames": 60769,
+  "verifiedFpsAfterFirst": 101.333,
+  "latencyImmediate": {
+   "n": 111641,
+   "p50Ms": 25.82,
+   "p90Ms": 30.58,
+   "p95Ms": 32.38,
+   "p99Ms": 36.94,
+   "maxMs": 79.97,
+   "meanMs": 26.28
+  },
+  "framePeriodImmediate": {
+   "n": 60768,
+   "p50Ms": 9.58,
+   "p90Ms": 13.96,
+   "p95Ms": 15.65,
+   "p99Ms": 18.88,
+   "maxMs": 57.21,
+   "meanMs": 9.87
+  },
+  "paced35Hz": [
+   {
+    "jitterBufferFrames": 0,
+    "latency": {
+     "n": 111641,
+     "p50Ms": 562649.14,
+     "p90Ms": 1023109.7,
+     "p95Ms": 1080102.54,
+     "p99Ms": 1125158.27,
+     "maxMs": 1136562.64,
+     "meanMs": 565323.5
+    },
+    "framePeriod": {
+     "n": 60768,
+     "p50Ms": 28.57,
+     "p90Ms": 28.57,
+     "p95Ms": 28.57,
+     "p99Ms": 28.57,
+     "maxMs": 28.57,
+     "meanMs": 28.57
+    },
+    "lateFrames": 0
+   },
+   {
+    "jitterBufferFrames": 1,
+    "latency": {
+     "n": 111641,
+     "p50Ms": 562677.71,
+     "p90Ms": 1023138.27,
+     "p95Ms": 1080131.11,
+     "p99Ms": 1125186.84,
+     "maxMs": 1136591.21,
+     "meanMs": 565352.07
+    },
+    "framePeriod": {
+     "n": 60768,
+     "p50Ms": 28.57,
+     "p90Ms": 28.57,
+     "p95Ms": 28.57,
+     "p99Ms": 28.57,
+     "maxMs": 28.57,
+     "meanMs": 28.57
+    },
+    "lateFrames": 0
+   },
+   {
+    "jitterBufferFrames": 2,
+    "latency": {
+     "n": 111641,
+     "p50Ms": 562706.29,
+     "p90Ms": 1023166.84,
+     "p95Ms": 1080159.68,
+     "p99Ms": 1125215.41,
+     "maxMs": 1136619.78,
+     "meanMs": 565380.64
+    },
+    "framePeriod": {
+     "n": 60768,
+     "p50Ms": 28.57,
+     "p90Ms": 28.57,
+     "p95Ms": 28.57,
+     "p99Ms": 28.57,
+     "maxMs": 28.57,
+     "meanMs": 28.57
+    },
+    "lateFrames": 0
+   }
+  ],
+  "commits": 60770,
+  "commitLeadFrames": {
+   "n": 60770,
+   "p50": 1.0,
+   "p90": 1.0,
+   "p95": 1.0,
+   "p99": 1.0,
+   "max": 1.0,
+   "mean": 1.0
+  },
+  "draftInputStallS": 290.391,
+  "peer": {
+   "connects": 1,
+   "keysReceived": 111651,
+   "framesDroppedForPeer": 1,
+   "scale": 1
+  }
+ },
+ "gpu": [
+  {
+   "batches": 63577,
+   "lanes": 2249114,
+   "gpuSteps": 5916,
+   "hostFallbackSegs": 0,
+   "hostFallbackSteps": 0,
+   "gpuKernelS": 151.11,
+   "stageS": 35.196,
+   "waitS": 289.959,
+   "hostCheckS": 9.668,
+   "laneStatus": {
+    "ok": 2,
+    "c1": 0,
+    "c4": 0,
+    "c6": 0,
+    "c3mem": 0,
+    "needHost": 0
+   },
+   "baseVsHostMismatchBytes": null
+  },
+  {
+   "batches": 63577,
+   "lanes": 2249114,
+   "gpuSteps": 0,
+   "hostFallbackSegs": 0,
+   "hostFallbackSteps": 0,
+   "gpuKernelS": 151.173,
+   "stageS": 35.094,
+   "waitS": 236.526,
+   "hostCheckS": 10.647,
+   "laneStatus": {
+    "ok": 0,
+    "c1": 0,
+    "c4": 0,
+    "c6": 0,
+    "c3mem": 0,
+    "needHost": 0
+   },
+   "baseVsHostMismatchBytes": null
+  }
+ ],
+ "host": {
+  "cpus": 48,
+  "loadavg": "34.94 34.74 28.16 12/4077 691684",
+  "smiStart": "[(0, 7909, 0), (1, 1686, 100)]",
+  "smiEnd": "[(0, 882, 91), (1, 2440, 100)]"
+ },
+ "framesCount": 60769,
+ "framesSha256OfHashList": "221640d004b90ac9c73b94e3d2d3b2f1b97feb5affde0868ad411410a7a5c04c"
+}
