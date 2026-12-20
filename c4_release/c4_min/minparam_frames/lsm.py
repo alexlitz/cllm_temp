@@ -30,6 +30,21 @@ def _sort_hp(pos, K, V, hk):
     return pos[o], K[o], V[o], hk[o]
 
 
+def mixed_flags(K, kref, gid, gst, gen):
+    """per group: 1 in every dim if some entry's key differs from the group's first key (bitwise
+    as numbers: != , so a NaN counts as differing), else 0 -- the lookup kernels of v5 only test
+    dmax != 0 (identical keys: the exact certificate; otherwise the query fails over to safe mode).
+    Counted with a cumulative sum over the sorted entries instead of an atomic scatter."""
+    G = gst.shape[0]
+    if G == 0:
+        return torch.zeros((0, K.shape[1]), dtype=K.dtype, device=K.device)
+    diff = (K != kref[gid]).any(dim=1).to(torch.int64)
+    cs = torch.cumsum(diff, 0)
+    before = torch.where(gst > 0, cs[(gst - 1).clamp(min=0)], torch.zeros_like(gst))
+    cnt = cs[gen - 1] - before
+    return (cnt > 0).to(K.dtype).unsqueeze(1).expand(G, K.shape[1]).contiguous()
+
+
 class Part:
     """entries sorted by (hash, position) + group table"""
     __slots__ = ("pos", "K", "V", "hk", "gh", "gst", "gen", "kref", "dmax", "dead", "gid", "n", "G")
@@ -55,9 +70,7 @@ class Part:
         self.gh = hk[self.gst].contiguous()
         self.gid = torch.cumsum(newg.to(torch.int64), 0) - 1
         self.kref = self.K[self.gst].contiguous()
-        dmax = torch.zeros((self.G, K.shape[1]), dtype=K.dtype, device=dev)
-        dmax.scatter_reduce_(0, self.gid.unsqueeze(1).expand(-1, K.shape[1]), (self.K - self.kref[self.gid]).abs(), "amax")
-        self.dmax = dmax
+        self.dmax = mixed_flags(self.K, self.kref, self.gid, self.gst, self.gen)
         self.dead = torch.zeros(self.G, dtype=torch.uint8, device=dev)
 
     def args(self):

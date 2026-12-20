@@ -283,7 +283,14 @@ class FusedRunner(CompactRunner):
         stt = np.cumsum([0] + lens)
         se = self._h2d(np.stack([stt[:-1], stt[1:]]))
         gid = torch.repeat_interleave(torch.arange(len(specs), device=dev), self._h2d(lens), output_size=int(stt[-1]))
-        kref, dmax = self._kdev(sK, gid, se[0].clamp(max=max(spos.shape[0] - 1, 0)), len(specs))
+        from .lsm import mixed_flags
+        if spos.shape[0]:
+            gst = se[0].clamp(max=spos.shape[0] - 1)
+            kref = sK[gst].contiguous()
+            dmax = mixed_flags(sK, kref, gid, se[0], se[1])
+            dmax = torch.where((se[1] > se[0]).unsqueeze(1), dmax, torch.zeros_like(dmax))   # (empty groups)
+        else:
+            kref = dmax = torch.zeros((len(specs), sK.shape[1]), dtype=sK.dtype, device=dev)
         qc = torch.stack([hd["odesc5"][1] for _, hd, _, _, _ in specs]).contiguous()
         od = self._h2d(np.stack([hd["odesc5"][0] for _, hd, _, _, _ in specs]))
         c0, hd0 = specs[0][0], specs[0][1]
