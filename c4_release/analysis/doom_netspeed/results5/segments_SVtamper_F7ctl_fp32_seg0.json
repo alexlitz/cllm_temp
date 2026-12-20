@@ -3,8 +3,8 @@
  "label": "e1m1-faithful-fp32",
  "tokens": 643763225,
  "steps": 18393235,
- "wall_s": 8.2,
- "seg_tok_s": 78164514,
+ "wall_s": 8.7,
+ "seg_tok_s": 74366674,
  "chunks": 79,
  "requests": 85,
  "input_rows": 350,
@@ -14,13 +14,13 @@
  "frames": 5,
  "bad": null,
  "gpu_s": 6.0,
- "ref_s": 0.5,
- "host_s": 3.3,
+ "ref_s": 0.7,
+ "host_s": 3.5,
  "ckpt_s": 0.0,
  "gpu_peak_gib": 11.68,
  "hchain": "85c5edeaf09e39af",
  "prof": null,
- "wait_s": 0.34,
+ "wait_s": 0.35,
  "req_feed_s": 0.0,
  "loop": "v3",
  "merge_input": true,
@@ -48,9 +48,9 @@
  },
  "final_ckpt_s": 0.0,
  "phase_s": {
-  "pre_seed": 2.86,
-  "seed": 0.62,
-  "run": 8.45
+  "pre_seed": 2.7,
+  "seed": 0.6,
+  "run": 8.88
  },
  "kind": "fp32",
  "fingerprint": "8b5d4fe1c21ba359",
@@ -66,40 +66,40 @@
   {
    "k": 1,
    "sha256": "e956fd0063db59a16fc17788e214fd8eca78f970e0de01220d2ec75b368fed66",
-   "wall_s": 2.99,
-   "seg_wall_s": 2.99,
+   "wall_s": 3.3,
+   "seg_wall_s": 3.3,
    "tokens": 141337315,
    "equal": true
   },
   {
    "k": 2,
    "sha256": "994cc60ba13dbb4dd853a1341e661ded1baaac1ff228d7647950e0bdf1be5151",
-   "wall_s": 4.26,
-   "seg_wall_s": 4.26,
+   "wall_s": 4.59,
+   "seg_wall_s": 4.59,
    "tokens": 270610550,
    "equal": true
   },
   {
    "k": 3,
    "sha256": "994cc60ba13dbb4dd853a1341e661ded1baaac1ff228d7647950e0bdf1be5151",
-   "wall_s": 5.48,
-   "seg_wall_s": 5.48,
+   "wall_s": 5.81,
+   "seg_wall_s": 5.81,
    "tokens": 396153695,
    "equal": true
   },
   {
    "k": 4,
    "sha256": "de481432ba9f3def9f3687311b7370b514471144c2b73c09fe0f68c5311d055b",
-   "wall_s": 6.69,
-   "seg_wall_s": 6.69,
+   "wall_s": 7.03,
+   "seg_wall_s": 7.03,
    "tokens": 519969730,
    "equal": true
   },
   {
    "k": 5,
    "sha256": "de481432ba9f3def9f3687311b7370b514471144c2b73c09fe0f68c5311d055b",
-   "wall_s": 7.88,
-   "seg_wall_s": 7.88,
+   "wall_s": 8.24,
+   "seg_wall_s": 8.24,
    "tokens": 643763190,
    "equal": true
   }
@@ -108,8 +108,8 @@
  "seed": {
   "memory_frames": 614634,
   "seed_tokens": 21512260,
-  "prefill_s": 0.4,
-  "seed_s": 0.5,
+  "prefill_s": 0.3,
+  "seed_s": 0.4,
   "start_step": 110430170,
   "cache": 2526706,
   "by_role": {
@@ -143,6 +143,6 @@
   1.2,
   1.2
  ],
- "total_s": 11.9,
- "verified_fps_frames_after_first": 0.817996
+ "total_s": 12.2,
+ "verified_fps_frames_after_first": 0.809717
 }
