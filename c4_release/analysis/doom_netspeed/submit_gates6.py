@@ -75,6 +75,27 @@ for dev in ("cuda:1", "cuda:0"):
                     + ("; mode: every chunk evaluated fast, discarded, and evaluated again in safe mode (v7)" if mode else ""),
                     f"{env}flock {LOCK} {PY} -m c4_min.minparam_frames.netspeed_gate8 --kind {kind} "
                     f"--what both --n-battery 2 --shard {i}/4 --dev {dev}{ctl} --out {out}")
+S = "/dev/shm/w8ns6"
+IMG = "/home/alexlitz/c4_runs/steps_opt/r2_e_o2.c4img"
+for kind in ("fp32", "fp64", "mixed-plan"):
+    base = (f"NS7_POISON=1 flock {LOCK} {PY} -m c4_min.minparam_frames.merge_gate --kind {kind} --seed {S}/seed_e_{kind} "
+            f"--img {IMG} --compact --wordhex --k 70000 --dev cuda:1 --ev v8")
+    add(f"w8ns6{tag}-merge-head-{kind}", f"v8 merged input rows (head of the next chunk), {kind}, Doom e8d9b910",
+        "TEST (6 tool requests of the Doom stream from the frame-0 seed): one chunk = a request's input rows + the next "
+        "stream rows == the serial feeds on every recorded residual lane of every row (dense rows: every lane; "
+        "role-specialised rows: the lanes their class needs), every prediction, the caches and next_pos",
+        f"{base} --requests 6 --out {out_dir}/merge_head_{kind}.json")
+    add(f"w8ns6{tag}-merge-cross-{kind}", f"v8 merged chunk ACROSS a request, {kind}, Doom e8d9b910",
+        "TEST (6 tool requests): one chunk = the input rows + the stream rows before the request + the rows after it "
+        "== the serial feeds on every recorded residual lane and prediction, next_pos, and one further chunk equal",
+        f"{base} --cross --requests 6 --out {out_dir}/merge_cross_{kind}.json"
+        + ("" if kind == "fp32" else " --k 30000 --pre 30000"))
+    add(f"w8ns6{tag}-merge-ctl-byte-{kind}", f"control: one input byte changed in a merged chunk, {kind}",
+        "TEST (negative control): a merged chunk with one input byte changed differs from the serial feeds (caught)",
+        f"{base} --requests 1 --tamper --out {out_dir}/merge_ctl_byte_{kind}.json")
+    add(f"w8ns6{tag}-merge-ctl-boundary-{kind}", f"control: request boundary moved past the rows that read the answer, {kind}",
+        "TEST (negative control): with the boundary declared at the chunk end, the device visibility check raises "
+        "MergeViolation", f"{base} --cross --tamper-boundary --requests 1 --out {out_dir}/merge_ctl_boundary_{kind}.json")
 only = sys.argv[4] if len(sys.argv) > 4 else None
 for job in jobs:
     if only and only not in job["id"]:

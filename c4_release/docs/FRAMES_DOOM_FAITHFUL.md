@@ -1311,6 +1311,114 @@ KINDS=fp32 $A/round5_runs.sh cuda:1 segSV walk2SV serve_stop
 bash $A/freeze5.sh COMMIT; $PY $A/submit_gates5.py ~/c4_runs/wave8_netspeed5/frozen_COMMIT COMMIT   # queue gates
 ```
 
+### 3.17 Round 6: role-specialised rows (static proof + evaluator v8), float32-exact lanes, native draft and host decode (2026-12-20)
+
+*[draft — AI-written, pending review]* Branch `wave8-doom-netspeed6` (off `minflop-canonical` `7fd2d013a`). New, all
+opt-in: `c4_min/minparam_frames/{gpu_frames8.py (--ev v8), gen8.py, cuda/ns8.cu, netspeed_gate8.py, hostdec.c,
+proofs/check_roles.py, proofs/check_f32lanes.py}`; `draft_proc` native slots (`NS_DRAFT_NATIVE=1`), `fast_verify3`
+native host decode + block hash (`NS_HOST_NATIVE=1`); `proofs/check_moe.check_finite` gained opt-in arguments
+(`tokens`, `drop`, `heads_out`, `snap`; every existing call unchanged); tools and results
+`analysis/doom_netspeed/{round6_runs.sh, round6_hash.sh, submit_gates6.py, draft_speed6.py, host_speed6.py, results6/}`.
+No build, weight or fingerprint changed; v2…v7 and the default loops are unchanged. Same computation as §3.11–§3.16
+(GPU batched teacher-forced evaluation of the frame networks, every emitted token compared with the draft, 35-token
+frames, base ISA, token input, causal attention, no macro-instructions, no host-computed value entering the network).
+
+**1. What is proven per role (`proofs/check_roles.py`, per build).** A *row class* is a frame role together with its
+token set: (t, 0) = the marker tokens of type t, (t, d > 0) = tokens whose embedding writes only `X` (bytes, and the
+all-zero rows). The class predicate — *every* role lane exactly the class's one-hot (the network's own `ROLE_t_d`
+lanes, written by sublayer 3) and the token in the set — is checked at run time on the network's values; a row that
+fails it is evaluated by v7 unchanged. Under the predicate, the interval/integrality analysis of `check_moe.check_finite`
+(sound for the float evaluation; relational groups, plan-aware for mixed) restricted to the class gives, for every cell,
+*not evaluated* (step cells on non-step classes, as the fast evaluator), *provably exactly ±0* (relu with
+pre-activation ≤ 0, lin / round / swiglu whose relevant read is exactly 0), or *evaluated*; every lane that is [0, 0]
+at every point is exactly 0 on the class. Readers: the backward closure from (i) the class's restricted unembedding,
+(ii) the K / V / flag reads of every head the class can be a support row of (its rows enter the head's cache and are
+read by later rows through keys and values), (iii) the role lanes (the check). A cell is *needed* iff it is evaluated,
+not provably zero, and writes a lane a needed cell or sink reads; flow-insensitive, hence conservative: every writer
+of a needed lane that can be non-zero is computed, so a needed lane has v2's value wherever it is read, and a lane
+nobody needs is never read on the class. ±0: no residual lane is ever −0 (lanes start at +0; x + y = −0 needs both
+−0), and no cell kind turns a signed zero into a non-zero value, so dropping a ±0 term never changes the residual.
+Premises: the head one-hot property (`check_heads`, the `fdoom-*-heads` records); the emission head's values at its
+support rows (next-frame bytes in [0, 255], flags in {0, 1}, integers) — the general analysis bounds them only
+loosely, so this is a **runtime-checked premise** (checked on every new cache entry of that head, chunk → safe retry
+otherwise). The mask (per class: needed cells, needed lanes, zero lanes, support heads, unembedding candidates) is
+re-checked by an independent verifier; negative controls (one needed lane removed from a class's mask; one needed cell
+removed) are refuted.
+
+| build | cells / lanes in the build | needed per non-step class (cells / lanes) | the 9 classes beyond byte rows | unembedding candidates |
+|---|---|---|---|---|
+| fp32 `8b5d4fe1` | 1,511 / 1,261 | **8–37 / 6–34** (byte rows 10 / 8) | (MEM, 5–8): 34–37 / 30–34 (memory keys) | 1–257 of 268 (role x,4 rows: **1**, a constant) |
+| fp64 `cc937c27` | 822 / 659 | **8–31 / 6–29** | | 1–257 |
+| mixed `1b63ba67` (plan) | 1,301 / 1,076 | **8–37 / 6–34** | | 1–257 |
+
+E.g. a byte row of role (PC, 1) needs the marker lookup, its dist detector, its role cell, **one** of the 32 emission
+values (`EB_PC_1`), one select relu and the quadratic unembedding (lanes `P, PM, LT_PC, D_1, ROLE_PC_1, X, EB_PC_1, XO`),
+where v7 computed 283 lanes. (STK, 4) rows: 4 candidates (MST / MNP / THEND / byte 0); (END, 0) (step rows) keep
+1,324 cells. The unembedding restriction (item 2) is the candidate set: a token is dropped when its logit's upper bound
+is below the largest lower bound (then it is never the argmax and never ties it; finite intervals, no NaN), so the
+restricted scan in index order returns the full scan's argmax; a sampled adversarial battery (20,000 rows per class
+inside the proven final intervals: end points, integers, random values; 700,000 rows per build) agrees.
+
+**2. Float32-exact lanes of the float64 builds (`proofs/check_f32lanes.py`, item 3).** A lane is float32-exact if at
+every point on every row its value is m·2^−g with |m| < 2^24 (bounds: the all-row, skip- and plan-aware
+`check_finite`; grids: a dyadic pass over the real weights — products add exponents, sums take the finest grid, heads
+output one cached row's value, round cells output integers). A cell is float32-exact if its weights are float32
+numbers, every read is float32-exact, every product and partial sum (any order) stays on the grid below 2^24 and the
+activation is exact (relu / lin; round below 2^22; swiglu / sink never claimed). **fp64: 437 of 659 lanes; 178 of 766
+FFN cells (124 of 158 every-row cells, 54 of 608 step cells). mixed under its plan: 530 of 1,076 lanes; 438 of 1,245
+cells; of the 138 every-row cells the plan designates float64, 112 are float32-exact** (sublayers 1 and 3 — the dist
+detectors and role cells — entirely; the rest are the I/O key cells at 5–19 and the select / gain cells at 219 / 221
+whose reads include the loosely bounded emission values). Negative controls (a cell's weights / 3; a lane bound pushed
+to 2^24) lose their claims. *Not used by an evaluator this round*: with role-specialised rows the every-row work of the
+float64 builds is a few registers per row, so storing lanes in float32 would only matter on the step rows (step cells:
+54 / 608 exact on fp64), and every step kernel would have to become dtype-aware per lane.
+
+**3. Evaluator v8 (`gpu_frames8.V8Runner`, `gen8.py`, `cuda/ns8.cu`; item 1).** Per chunk:
+* *pre-pass* (every row): the marker head's flag from the token (`pre8`), then its key / value for the flag rows only
+  (`pre8b`) — the head reads only the embedding and the position, so the chunk's marker entries of **every** row exist
+  before any row looks the head up;
+* *front* (`front8`, every row): sublayers 0–3 in registers (embedding, marker lookup, every non-step cell of those
+  sublayers: dist detectors, role cells), then the **class check**; per class its entries for the first boundary's
+  heads; one byte per row (class id, or 255 = dense);
+* *partition* (`ns8.partition`): a stable counting sort of the rows by class (index bookkeeping only);
+* *dense rows* (step rows, prompt / input rows, anything unclassified: 1/35 of a Doom chunk) through **v7 unchanged**,
+  as a compacted chunk with their own positions (`MergedPositions` input rows stay its first rows, as v6's visibility
+  checks need — checked, else safe retry);
+* *segments* (`seg8_k`): at every boundary (an attention sublayer where a class needs a head — L4's MEM gathers, the
+  BYTEF head at 8, the emission head at 218 — or is a support row of one — the step gathers at 4, the memory owner at
+  20, the HALT gather at 220) the head's chunk entries are the union of both paths' support rows **merged in position
+  order** before any row looks it up; then one kernel per segment runs, for the rows of the classes with work there
+  (class-sorted, so a warp is one class), the needed heads' lookups (hoisted out of the class switch; the latest entry
+  found as k_lookup_rows_add7 finds it for a warp — lane 0 searches for the warp's smallest position, every lane steps
+  forward), the needed FFN cells, the class's entries for the next boundary (a support flag that is not provably 1 on
+  the class — the memory keys' `MKFLAG` — selects the rows whose flag is 1; the kernel checks flag ∈ {0, 1}), and the
+  class's unembedding in the segment of its last write (the class's candidates in index order; the quadratic readout's
+  fast path when the class includes all 255 byte tokens);
+* every value is v2's operation on the same operands in the same order: gen5's unit / output expressions on the
+  runner's own maps (literal weights, `--fmad=false`, zero-weight padding terms included — a padding term that reads a
+  lane the class does not hold reads 0, which can change only a signed zero), k_lookup_rows_add7's lookup
+  (certificate, ALiBi distance, w·v, the output map), k_unembed_argmax's scan order and NaN rule;
+* runtime premises → `_fail` → the chunk again in safe mode (v7): the class check (else the row is dense), the marker
+  flag ∈ {0, 1}, every lookup certificate, the support flags ∈ {0, 1}, the emission head's chunk entries integral in
+  [0, 255] / {0, 1}, the input rows first among the dense rows.
+Storage: the classes need **no residual array** — registers within a segment, three carried lanes (`Y`, the MEM
+classes' gathered store flag and key halves) and the entry buffers between segments; peak GPU memory 3.1 GB (v7 11.6 GB)
+at 8.4M-row chunks.
+
+**4. The loop's other two bounds (item 4).** *Draft* (`NS_DRAFT_NATIVE=1`): the native reference writes each chunk
+straight into its shared-memory slot (no per-call copy, no concatenation, no whole-chunk stop-token scan — `frref.c`
+writes TOOL_CALL only in a request frame and HALT only after EXIT, and `run()` returns right after either; the drafter
+takes the stop points from the reference's events; `NS_DRAFT_NATIVE_SCAN=1` re-checks them against the scan). Drafter
+process alone (`draft_speed6.py`, 1.3G tokens from the frame-0 checkpoint): **361M → 893M tokens/s**, identical chunk
+inputs and boundaries (`inputs_sha256 c8b26f32…`, `bounds_sha256 16bcac28…` both ways). The draft stays untrusted.
+*Host decode* (`NS_HOST_NATIVE=1`): `hostdec.c` applies the network-emitted memory writes in stream order (the last
+write of an address wins, as the stable sort did); the stream hash is computed block by block straight from the token
+buffer (the same chained SHA-256 over the same 2·HBLOCK-byte blocks, without the bytearray memmoves). Host thread alone
+(`host_speed6.py`, 304M tokens): **240M → 535M tokens/s**, same stream hash and same host memory pages
+(`b0f7ac7a…`). (Hashing — 0.30 s of the 0.57 s — is now the host thread's largest item.)
+
+<!-- R6-REST -->
+
 ## 4. Lean faithful image
 
 `analysis/frames_e1m1/lean/build_lean.py` gained `--src`: the lean patches applied to the
