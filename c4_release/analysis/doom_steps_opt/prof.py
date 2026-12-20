@@ -49,11 +49,14 @@ def main():
     ap.add_argument("--img", required=True)
     ap.add_argument("--compact", action="store_true")
     ap.add_argument("--planar", action="store_true")
+    ap.add_argument("--wordhex", action="store_true")
     ap.add_argument("--keys", default="walk_7")
     ap.add_argument("--from", dest="f0", type=int, default=1)
     ap.add_argument("--to", dest="f1", type=int, default=51)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
+    if a.wordhex:
+        a.planar = "word"
     L = prof_lib()
     prog = EF.load_program(a.img, None, a.compact)
     tool = EF.make_tool(a.keys, a.planar)

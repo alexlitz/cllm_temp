@@ -205,3 +205,103 @@ def apply_hot(text, names):
     for n in names:
         text = HOT[n](text)
     return text
+
+# ---- round 2 (docs/DOOM_STEPS_OPT.md §8): word-hex frame line (opt-in; needs the host's word-hex
+# frame decoder, doom_e1m1.decode_frame_line(line, "word") / LLMVM_DOOM_WORDHEX=1 / REFVM_WORDHEX=1).
+# The framebuffer is printed as 16,000 little-endian words with printf "%08x" -- the existing printf
+# conversion of the tool I/O, no new instruction: FINX_K words per printf (the format string is
+# FINX_K * 4 = 4,000 chars, under the I/O's default 4,096-byte C-string limit), then putchar(10).
+# The line is still 128,000 lowercase hex chars + newline (the host's frame-detection rule is
+# unchanged); only the pixel order inside each 8-char group differs (pixels 4j+3 .. 4j).  The two
+# 64,008-byte hex-plane buffers stay allocated on the first call (same heap layout as lean).
+FINX_K = 1000
+_FIN_PRINTF = "\n    printf (\"%s%s\\n\", __fb_lo, __fb_hi);"
+FINX_NEW = ("""    b = (int) (scr + 64000);
+    while ((int) scr < b)
+    {
+\tprintf (\"""" + "%08x" * FINX_K + "\",\n" +
+            ",\n".join("\t\t*(int *) scr" if k == 0 else "\t\t*(int *) (scr + %d)" % (4 * k)
+                       for k in range(FINX_K)) +
+            """);
+\tscr = scr + """ + str(4 * FINX_K) + """;
+    }
+    putchar (10);""")
+HOT["finx"] = lambda t: _in_function(t, r"\nint  I_FinishUpdate \(\)\s*\n\{", FIN_OLD + _FIN_PRINTF, FINX_NEW)
+
+# ---- round 2: rotated colormap copy (needs finx: it reuses finx's unused 64,008-byte __fb_lo buffer,
+# so the heap layout is unchanged).  The texel load LC sign-extends, so the original pixel is
+# colormap[LC(src) & 255].  __cmr is a copy of the 34 colormap rows, each rotated by 128
+# (__cmr[r*256 + j] = colormaps[r*256 + ((j + 128) & 255)]), and __cmr points 128 bytes in; then
+# colormap[v & 255] == *(__cmr + (colormap - colormaps) + v) for every signed byte v when the
+# colormap pointer is a whole row of the COLORMAP lump (checked per call; otherwise the original
+# loop runs).  Filled once, on the first span/column after the first frame (colormaps are static).
+# Saves the `PSH ; IMM 255 ; AND` (3 steps) per pixel of R_DrawSpan and R_DrawColumn.
+CMR_INIT = """char *__cmr;
+int __cmo;
+int __cmr_init ()
+{
+int n;
+    if (__cmr == 0) {
+        n = 0;
+        while (n < 8704) {
+            __fb_lo[n] = colormaps[(n & (0 - 256)) + ((n + 128) & 255)];
+            n = n + 1;
+        }
+        __cmr = __fb_lo + 128;
+    }
+    return 0;
+}
+
+int R_DrawColumn () """
+_SPX3 = "*(char *) (spot + ds_source[((yfrac>>(16-6))&(63*64)) + ((xfrac>>16)&63)])"
+_CPX3 = "*(char *) (__cmo + dc_source[(frac>>(16))&127])"
+_SPAN_PRO = """    __do_once0 = (count + 1) & 1;
+    count = (int) dest + count + 1;
+"""
+_COL_PRO = """    __do_once0 = (count + 1) & 1;
+    count = (int) dest + (count + 1) * 320;
+"""
+SPAN3_NEW = (_SPAN_PRO + """    spot = (int) ds_colormap - (int) colormaps;
+    if (__cmr && spot >= 0 && spot < 8704 && (spot & 255) == 0) {
+    spot = (int) __cmr + spot;
+""" + SPAN2_NEW[len(_SPAN_PRO):].replace(_SPX, _SPX3) + """
+}
+    return;
+    }
+    if (__fb_lo) __cmr_init ();
+""" + SPAN2_NEW[len(_SPAN_PRO):])
+COL3_NEW = (_COL_PRO + """    __cmo = (int) dc_colormap - (int) colormaps;
+    if (__cmr && __cmo >= 0 && __cmo < 8704 && (__cmo & 255) == 0) {
+    __cmo = (int) __cmr + __cmo;
+""" + COL2_NEW[len(_COL_PRO):].replace(_CPX, _CPX3) + """
+}
+    return;
+    }
+    if (__fb_lo) __cmr_init ();
+""" + COL2_NEW[len(_COL_PRO):])
+assert SPAN2_NEW.startswith(_SPAN_PRO) and COL2_NEW.startswith(_COL_PRO)
+
+
+def _cmr(t):
+    assert t.count("\nint R_DrawColumn () ") == 1
+    t = t.replace("\nint R_DrawColumn () ", "\n" + CMR_INIT, 1)
+    t = _in_function(t, r"\nint R_DrawSpan \(\)\s*\n\{", SPAN_OLD, SPAN3_NEW)
+    return _in_function(t, r"\nint R_DrawColumn \(\)\s*\n\{", COL_OLD, COL3_NEW)
+
+
+HOT["cmr"] = _cmr      # use instead of span2,col2 (it contains them as the fallback)
+
+# ---- round 2: FixedMul with one product less and no stores of partial sums.  With b == bh*2^16 + bl
+# (mod 2^32, for any >>), ((ah*bh) << 16) + ah*bl == ah*b (mod 2^32), so
+#   r = ah*b + bh*al + (((al*bl) >> 16) & 65535)
+# is the original r in 32-bit wrap-around arithmetic.  Checks: fmul_check.c (exhaustive over
+# structured classes + random battery) and fmul_z3.py (Z3 equivalence over all 2^64 pairs).
+FMUL_OLD = """    ah = a >> 16; al = a & 65535;
+    bh = b >> 16; bl = b & 65535;
+    r = (ah * bh) << 16;
+    r = r + ah * bl + bh * al;
+    r = r + (((al * bl) >> 16) & 65535);
+    return r;"""
+FMUL_NEW = """    al = a & 65535;
+    return (a >> 16) * b + (b >> 16) * al + (((al * (b & 65535)) >> 16) & 65535);"""
+HOT["fmul"] = lambda t: _in_function(t, r"\nFixedMul \( int a, int b \)\s*\n\{", FMUL_OLD, FMUL_NEW)
