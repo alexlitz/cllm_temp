@@ -204,6 +204,20 @@ class GpuFrameRunner2:
 
     load_cpu_runner = None  # set below (shared with GpuFrameRunner)
 
+    def reset(self):
+        """empty every cache; positions from 0 (a fresh context, same weights)"""
+        seen = set()
+        for lc in self.caches:
+            for c in lc or ():
+                if id(c) in seen:
+                    continue
+                seen.add(id(c))
+                c.pos, c.K, c.V, c.hk = c.pos[:0], c.K[:0], c.V[:0], c.hk[:0]
+                c._grp = None
+        self._smax = {}
+        self.next_pos = 0
+        self.n = 0
+
     def cache_rows(self):
         seen, n = set(), 0
         for lc in self.caches:
@@ -231,10 +245,7 @@ class GpuFrameRunner2:
         else:
             pos = torch.as_tensor(np.asarray(positions, np.int64), device=dev)
         t0 = time.time()
-        X = self.ET[:, toks].contiguous()               # (D, N)
-        if self.pos_lane is not None:
-            pl = pos % self.pos_mod if self.pos_mod else pos
-            X[self.pos_lane] += pl.to(X.dtype)
+        X = self._embed(toks, pos)                      # (D, N)
         t0 = self._tick("embed", t0)
         pend = {}
         self._pend = pend
@@ -263,6 +274,13 @@ class GpuFrameRunner2:
         if record:
             self.last_X = X
         return preds
+
+    def _embed(self, toks, pos):
+        X = self.ET[:, toks].contiguous()               # (D, N)
+        if self.pos_lane is not None:
+            pl = pos % self.pos_mod if self.pos_mod else pos
+            X[self.pos_lane] += pl.to(X.dtype)
+        return X
 
     group_flag = True
     far_skip = True
@@ -295,8 +313,10 @@ class GpuFrameRunner2:
         stepm = None
         adds = []
         todo = {}
+        tp = time.time()
         for hd in L["heads"]:
             c = hd["cache"]
+            role = hd["h"].role
             if hd["own"]:
                 fl = hd["F"](X)[0]
                 sup = torch.nonzero(fl != 0).squeeze(1)
@@ -312,6 +332,7 @@ class GpuFrameRunner2:
                     ps, ks, vs = torch.cat([ap, ps]), torch.cat([aK, ks]), torch.cat([aV, vs])
                 pend[id(c)] = (c, ps, ks, vs)
                 c._chunk = (ps, ks, vs)
+                tp = self._tick(f"attn.kv.{role}", tp)
             else:
                 ps, ks, vs = c._chunk                       # shared cache (bit-identical projections)
                 if self.check and self.imp is None:
@@ -341,12 +362,14 @@ class GpuFrameRunner2:
                 qi = None
                 q = hd["Q"](X).T
                 r = pos
+            tp = self._tick(f"attn.q.{role}", tp)
             if not c.cam and hd["own"] and self.group_flag:
                 # flag heads of this layer with the same shape are looked up together (below)
                 gk = (c.K.shape[1], c.V.shape[1], hd["rho"], c.window, c.dcap, hd["step"])
                 todo.setdefault(gk, []).append((c, hd, q, r, ps, ks, vs, qi))
                 continue
             out, ok = self._lookup(c, hd, q, r, ps, ks, vs)
+            tp = self._tick(f"attn.lookup.{role}", tp)
             if out is None:
                 continue
             rows = (qi if qi is not None else torch.arange(X.shape[1], device=X.device))[ok]
@@ -354,6 +377,7 @@ class GpuFrameRunner2:
         for gk, specs in todo.items():
             for (hd, rows, out) in self._lookup_multi(specs, X.shape[1]):
                 adds.append((rows, hd, out))
+            tp = self._tick(f"attn.lookup.{specs[0][1]['h'].role}(grouped)", tp)
         for rows, hd, out in adds:
             contrib = hd["O"](out.T.contiguous())            # (len(outl), n)
             e = ext()
@@ -363,6 +387,7 @@ class GpuFrameRunner2:
                 X[hd["outl"]] += contrib
             else:
                 X.index_put_((hd["outl"].unsqueeze(1), rows.unsqueeze(0)), contrib, accumulate=True)
+        self._tick("attn.out", tp)
 
     def _lookup_multi(self, specs, N):
         """several flag heads of one layer with identical shape, rho, window, cap and scope: one

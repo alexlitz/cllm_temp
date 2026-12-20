@@ -1,0 +1,411 @@
+"""GPU teacher-forced frame evaluator, v3: winner-first attention with a per-query exactness
+certificate, incremental eviction merge.  *[draft — AI-written, pending review]*
+(docs/FRAMES_DOOM_FAITHFUL.md §3.11)
+
+Same network, same candidate sets and the same arithmetic on every value that reaches the residual
+as gpu_frames2.GpuFrameRunner2 (+ doom_gpu's unbounded rule for capped content heads).  What changes
+is how many cached rows a lookup touches:
+
+* v2 gathers, for every query, a window of up to W candidate rows (W = the widest window present in
+  the batch: up to 800/rho + 1 positions, every cached entry of the key for capped content heads past
+  the cap) and runs softmax1 over all of them.
+* v3 evaluates the query's LATEST candidate (the newest support row at or before it, with the query's
+  key for content heads) and certifies, per query, that every OTHER candidate's weight is exactly 0:
+  every other candidate is older, so its ALiBi distance is >= d1 (the distance of the second newest
+  candidate) and its content score is <= B(q) = sum_j |q_j| * max_i |K_ij| (max over the group's
+  entries); if  B(q) - rho*min(d1, cap) - m <= -(U + slack)  with m = max(0, l_latest), the
+  computed exp(l_i - m) of every other candidate is exactly 0 (U: the device's exp underflow point,
+  measured at start-up on a grid well past it; slack: a generous bound on the rounding of the
+  computed logits).  Then softmax1's output is e/(exp(-m)+e) * V_latest, which is what v2 computes
+  (its other terms are exact zeros: adding them changes no bit).  A query with no second candidate
+  needs no bound.  Every query whose certificate fails is evaluated by the v2 window code itself.
+  So the result is v2's for every query, by construction plus the certificate, not by assumption;
+  the head proofs (fdoom-*-heads: every head one-hot) are why the certificate almost always holds.
+* the eviction merge after a chunk inserts the chunk's support rows into the sorted base instead of
+  re-sorting the whole cache, and evicts only within the key groups the chunk touched (other groups'
+  entries cannot change status: (D) and (Z) depend only on entries with the same full key).
+"""
+from __future__ import annotations
+
+import numpy as np
+import torch
+
+from . import gpu_frames2 as G2
+from .doom_gpu import UnboundedRunner
+from .gpu_frames import _hash_cols, keyspace
+
+
+_EXT3 = None
+
+
+def ext3():
+    """helper kernels (cuda/ns3.cu), compiled once with the same toolchain as gpu_frames2.ext()"""
+    global _EXT3
+    if _EXT3 is None:
+        import os
+        G2.ext()                         # sets the toolchain environment
+        from torch.utils.cpp_extension import load
+        here = os.path.dirname(os.path.abspath(__file__))
+        _EXT3 = load(name="rv_ns3", sources=[os.path.join(here, "cuda", "ns3.cu")],
+                     extra_cuda_cflags=["--fmad=false", "-ccbin", "g++-15", "-O3"], extra_cflags=["-O2"])
+    return _EXT3
+
+
+def merge_sorted(base, new, maxrun=64):
+    """base and new: (pos, K, V, hk), each sorted by (hk, pos), no (hk, pos) pair in both.
+    Returns the union sorted by (hk, pos) -- the order Cache.combined produces by two stable
+    argsorts of the concatenation -- by inserting new into base.  None if some hash run of base
+    that a new entry falls into is longer than maxrun (the caller then sorts)."""
+    bpos, bK, bV, bhk = base
+    npos, nK, nV, nhk = new
+    n, m = bpos.shape[0], npos.shape[0]
+    if m == 0:
+        return base
+    lo = torch.searchsorted(bhk, nhk)
+    hi = torch.searchsorted(bhk, nhk, right=True)
+    run = hi - lo
+    W = int(run.max().item()) if n else 0
+    if W > maxrun:
+        return None
+    p = lo.clone()
+    for w in range(W):
+        j = (lo + w).clamp(max=max(n - 1, 0))
+        p += ((w < run) & (bpos[j] < npos)).to(torch.int64)
+    dev = bpos.device
+    nf = p + torch.arange(m, device=dev)
+    isn = torch.zeros(n + m, dtype=torch.bool, device=dev)
+    isn[nf] = True
+    bf = torch.nonzero(~isn).squeeze(1)
+
+    def put(b, x):
+        out = torch.empty((n + m,) + tuple(b.shape[1:]), dtype=b.dtype, device=dev)
+        out[bf] = b
+        out[nf] = x
+        return out
+    return put(bpos, npos), put(bK, nK), put(bV, nV), put(bhk, nhk)
+
+
+def sort_new(c, cpos, cK, cV):
+    """chunk entries with their cam hash, sorted by (hk, pos)"""
+    chk = c.key_hash(cK)
+    o = torch.argsort(cpos, stable=True)
+    o = o[torch.argsort(chk[o], stable=True)]
+    return cpos[o], cK[o], cV[o], chk[o]
+
+
+def combined_fast(c, cpos, cK, cV):
+    """Cache.combined without re-sorting the base"""
+    if cpos.shape[0] == 0:
+        return c.pos, c.K, c.V, c.hk
+    r = merge_sorted((c.pos, c.K, c.V, c.hk), sort_new(c, cpos, cK, cV))
+    return r if r is not None else c.combined(cpos, cK, cV)
+
+
+def evict_merge_fast(c, cpos, cK, cV):
+    """Cache.evict_merge for a content cache whose base is already fully evicted (every earlier
+    merge ran the rules over all entries): (D) and (Z) decide an entry from the entries with the
+    same full key only, so only the hash groups the chunk touches can change.  Those groups'
+    base entries and the chunk's entries go through Cache.evict_merge itself; the result is
+    inserted back into the untouched remainder (disjoint hashes)."""
+    import copy
+    if cpos.shape[0] == 0:
+        return
+    nw = sort_new(c, cpos, cK, cV)
+    uh = torch.unique(nw[3])
+    lo = torch.searchsorted(c.hk, uh)
+    hi = torch.searchsorted(c.hk, uh, right=True)
+    cnt = hi - lo
+    n = c.pos.shape[0]
+    aff = torch.zeros(n, dtype=torch.bool, device=c.pos.device)
+    tot = int(cnt.sum().item())
+    if tot:
+        start = torch.repeat_interleave(lo, cnt)
+        off = torch.arange(tot, device=c.pos.device) - torch.repeat_interleave(torch.cumsum(cnt, 0) - cnt, cnt)
+        aff[start + off] = True
+    t = copy.copy(c)
+    t.pos, t.K, t.V, t.hk = c.pos[aff], c.K[aff], c.V[aff], c.hk[aff]
+    Cache_evict_merge(t, nw[0], nw[1], nw[2])        # the v2 rules on the touched groups
+    keep = ~aff
+    r = merge_sorted((c.pos[keep], c.K[keep], c.V[keep], c.hk[keep]), (t.pos, t.K, t.V, t.hk), maxrun=0)
+    assert r is not None
+    c.pos, c.K, c.V, c.hk = r
+    c._grp = None
+
+
+def Cache_evict_merge(c, cpos, cK, cV):
+    from .gpu_frames import Cache
+    return Cache.evict_merge(c, cpos, cK, cV)
+
+
+class _RecordingExt:
+    """gpu_frames2.ext() stand-in during a v3 chunk: records which (lanes, rows) of the residual
+    were written, so the next chunk can reuse the buffer after zeroing exactly those entries"""
+
+    def __init__(self, real):
+        self.real = real
+        self.log = None
+
+    def splin(self, *a):
+        return self.real.splin(*a)
+
+    def addto(self, X, outl, rows, Y):
+        if self.log is not None and X is self.log[0]:
+            self.log[1].append((outl, rows))
+        return self.real.addto(X, outl, rows, Y)
+
+
+def device_underflow(dev, dtype) -> float:
+    """smallest x on a 1/64 grid such that torch.exp(-y) == 0 on this device for EVERY grid y in
+    [x, x + 4096] (so any computed exponent <= -x underflows to exactly 0 here)"""
+    ys = torch.arange(0, 4096 * 64 + 1, dtype=torch.float64, device=dev) / 64.0
+    for x0 in range(60, 1000):
+        y = (x0 + ys).to(dtype)
+        if bool((torch.exp(-y) == 0).all()):
+            # refine down to the 1/64 grid
+            x = float(x0)
+            while x > x0 - 1 and bool((torch.exp(-((x - 1 / 64) + ys).to(dtype)) == 0).all()):
+                x -= 1 / 64
+            return x
+    raise RuntimeError("no exp underflow point found")
+
+
+class FastRunner(UnboundedRunner):
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        dt = torch.float64 if self.net.spec.dtype == np.float64 else torch.float32
+        self.Udev = device_underflow(self.dev, dt)
+        self.eps = float(torch.finfo(dt).eps)    # rounding allowance per operation (see _cert)
+        self.stats.update(cert_fail=0)
+        sp = self.net.spec
+        emb = sorted({sp.lanes[l] for lin in sp.embed.values() for l, _ in lin} |
+                     ({self.pos_lane} if self.pos_lane is not None else set()))
+        self.elanes = torch.as_tensor(emb, dtype=torch.int64, device=self.dev)
+        self.ETe = self.ET[self.elanes].contiguous()
+        self._xbuf = None
+        self._xlog = None
+
+    # ------------------------------------------------------------------ persistent residual
+    def _embed(self, toks, pos):
+        """the same values as v2's  X = ET[:, toks]; X[pos] += pl,  written into a reused buffer:
+        every entry the previous chunk wrote is zeroed (recorded per write), then the embedding
+        lanes are overwritten.  Every other entry of the buffer is already 0 (it was 0 after the
+        previous reset and nothing wrote it), i.e. equal to ET's 0 there."""
+        N = toks.shape[0]
+        e = G2.ext()
+        X = self._xbuf
+        if e is None or X is None or X.shape[1] != N or self._xlog is None or not self._xdone:
+            X = torch.zeros((self.D, N), dtype=self.ET.dtype, device=self.dev)
+        else:
+            full, part = [], []
+            for outl, rows in self._xlog:
+                # a write to (nearly) every row: zero the whole lane
+                (full if rows is None or 4 * rows.shape[0] > N else part).append((outl, rows))
+            if full:
+                X.index_fill_(0, torch.unique(torch.cat([o for o, _ in full])), 0.0)
+            if part:
+                mask = torch.zeros(N, dtype=torch.bool, device=self.dev)
+                for _, rows in part:
+                    mask[rows] = True
+                ext3().zero_at(X, torch.unique(torch.cat([o for o, _ in part])), torch.nonzero(mask).squeeze(1))
+        X[self.elanes] = self.ETe[:, toks]
+        if self.pos_lane is not None:
+            pl = pos % self.pos_mod if self.pos_mod else pos
+            X[self.pos_lane] += pl.to(X.dtype)
+        self._xdone = False
+        if e is not None:
+            self._xbuf = X
+            self._xlog = []
+            if not isinstance(G2._EXT, _RecordingExt):
+                G2._EXT = _RecordingExt(e)
+            G2._EXT.log = (X, self._xlog)
+        return X
+
+    _xdone = False
+
+    def commit_pending(self):
+        """v2's merge, with the incremental eviction for content caches after their first full
+        merge (a cache loaded from a checkpoint or the CPU runner gets one full v2 merge first)"""
+        for cid, (c, cp, cK, cV) in self._pend.items():
+            if c.cam and (c.g is not None or c.zero) and getattr(c, "_clean", None) is c.pos:
+                evict_merge_fast(c, cp, cK, cV)
+            else:
+                c.evict_merge(cp, cK, cV)
+            c._clean = c.pos
+        N, adv = self._pend_n
+        if adv:
+            self.next_pos += N
+        self.n += N
+        self._pend = {}
+
+    def feed_chunk(self, *a, **kw):
+        r = super().feed_chunk(*a, **kw)
+        self._xdone = True              # the write log of this chunk is complete
+        return r
+
+    def reset(self):
+        super().reset()
+        self._xbuf = None
+        self._xlog = None
+
+    # ------------------------------------------------------------------ certificate
+    @staticmethod
+    def _kdev(sK, gid, first, ngroups):
+        """per group: the first entry's key and max_i |K_i - Kref| per dim"""
+        kref = sK[first]
+        dmax = torch.zeros((ngroups, sK.shape[1]), dtype=sK.dtype, device=sK.device)
+        dmax.scatter_reduce_(0, gid.unsqueeze(1).expand(-1, sK.shape[1]), (sK - kref[gid]).abs(), "amax")
+        return kref, dmax
+
+    # ------------------------------------------------------------------ flag heads (grouped)
+    def _lookup_multi(self, specs, N):
+        """several flag heads of one layer with identical shape, rho, window, cap and scope (as
+        gpu_frames2): every query's latest entry, value and certificate in one fused kernel
+        (cuda/ns3.cu lookup_win); certificate failures take v2's window arithmetic"""
+        dev = self.dev
+        sp, sK, sV, qs, rs, qg, qrows, lens = [], [], [], [], [], [], [], []
+        for j, (c, hd, q, r, ps, ks, vs, qi) in enumerate(specs):
+            pj = torch.cat([c.pos, ps]); Kj = torch.cat([c.K, ks]); Vj = torch.cat([c.V, vs])
+            sp.append(pj); sK.append(Kj); sV.append(Vj); lens.append(int(pj.shape[0]))
+            qs.append(q); rs.append(r)
+            qg.append(torch.full((r.shape[0],), j, dtype=torch.int64, device=dev))
+            qrows.append(qi if qi is not None else torch.arange(N, device=dev))
+        spos = torch.cat(sp); sK = torch.cat(sK).contiguous(); sV = torch.cat(sV).contiguous()
+        q = torch.cat(qs).contiguous(); r = torch.cat(rs); gq = torch.cat(qg); qrow = torch.cat(qrows)
+        st = np.cumsum([0] + lens)
+        starts = torch.as_tensor(st[:-1], dtype=torch.int64, device=dev)
+        ends = torch.as_tensor(st[1:], dtype=torch.int64, device=dev)
+        gid = torch.repeat_interleave(torch.arange(len(specs), device=dev), torch.as_tensor(lens, device=dev))
+        if self.check:
+            same = gid[1:] == gid[:-1]
+            if not bool((spos[1:][same] >= spos[:-1][same]).all()):
+                raise AssertionError("group entries not position-sorted")
+        c0, hd0 = specs[0][0], specs[0][1]
+        rho = hd0["rho"]
+        kref, dmax = self._kdev(sK, gid, starts.clamp(max=max(spos.shape[0] - 1, 0)), len(specs))
+        out, last, cert = ext3().lookup_win(spos, sK, sV, starts[gq], ends[gq], q, r, kref, dmax, gq,
+                                            float(rho), int(c0.dcap or 0), self.Udev, self.eps)
+        ok = last >= 0
+        bad = torch.nonzero(ok & (cert == 0)).squeeze(1)
+        nb = int(bad.numel())
+        self.stats["cert_fail"] += nb
+        if nb:
+            if self.prof is not None:
+                for j in torch.unique(gq[bad]).tolist():
+                    k = "fail." + specs[j][1]["h"].name
+                    self.stats[k] = self.stats.get(k, 0) + int((gq[bad] == j).sum())
+            base, sh = keyspace(spos, r[bad], len(specs), c0.window)
+            comp = (gid << sh) + (spos - base)
+            out[bad] = self._window_multi(c0, rho, comp, gid, spos, sK, sV, sh, base, last[bad], q[bad], r[bad])
+        res = []
+        for j, spec in enumerate(specs):
+            sel = torch.nonzero(ok & (gq == j)).squeeze(1)
+            if sel.numel():
+                res.append((spec[1], qrow[sel], out[sel]))
+        return res
+
+    @staticmethod
+    def _window_multi(c0, rho, comp, gid, spos, sK, sV, sh, base, last, q, r):
+        """gpu_frames2.GpuFrameRunner2._lookup_multi's window arithmetic for these queries"""
+        dev = q.device
+        if c0.window is not None:
+            lo = torch.searchsorted(comp, (gid[last] << sh) + (spos[last] - c0.window - base))
+            W = int((last - lo).max().item()) + 1
+        else:
+            W = 1
+        offs = torch.arange(W - 1, -1, -1, device=dev)
+        idx = last.unsqueeze(1) - offs.unsqueeze(0)
+        idc = idx.clamp(min=0)
+        valid = (idx >= 0) & (gid[idc] == gid[last].unsqueeze(1))
+        if c0.window is not None:
+            valid &= spos[idc] >= (spos[last] - c0.window).unsqueeze(1)
+        d = r.unsqueeze(1) - spos[idc]
+        if c0.dcap:
+            d = torch.clamp(d, max=c0.dcap)
+        logits = torch.einsum("nwd,nd->nw", sK[idc], q) - rho * d.to(q.dtype)
+        logits = torch.where(valid, logits, torch.full_like(logits, float("-inf")))
+        m = torch.clamp(logits.max(dim=1).values, min=0.0)
+        e = torch.exp(logits - m.unsqueeze(1))
+        den = torch.exp(-m) + e.sum(dim=1)
+        return torch.einsum("nw,nwd->nd", e / den.unsqueeze(1), sV[idc])
+
+    # ------------------------------------------------------------------ content heads
+    def _lookup(self, c, hd, q, r, cpos, cK, cV):
+        if not (c.cam and c.dcap and c.window is not None):
+            return super()._lookup(c, hd, q, r, cpos, cK, cV)     # (fetch: one candidate per key)
+        memo = self._memo.get(id(c))
+        if memo is None:
+            spos, sK, sV, shk = combined_fast(c, cpos, cK, cV)
+            grp = self._groups(c, spos, shk, cpos.shape[0] == 0) if spos.shape[0] else None
+            memo = self._memo[id(c)] = (spos, sK.contiguous(), sV.contiguous(), shk, grp)
+        spos, sK, sV, shk, grp = memo
+        if spos.shape[0] == 0:
+            return None, None
+        dev = q.device
+        gid, ghash, _ = grp
+        kk = ("kdev", id(c))
+        kd = self._memo.get(kk)
+        if kd is None:
+            n = gid.shape[0]
+            newg = torch.ones(n, dtype=torch.bool, device=dev)
+            newg[1:] = gid[1:] != gid[:-1]
+            gst = torch.nonzero(newg).squeeze(1)
+            gen = torch.cat([gst[1:], torch.tensor([n], dtype=torch.int64, device=dev)])
+            kd = self._memo[kk] = self._kdev(sK, gid, gst, ghash.shape[0]) + (gst, gen)
+        kref, dmax, gst, gen = kd
+        qa = q[:, hd["cam_q"]] * hd["qscale"]
+        qh = _hash_cols(qa)
+        gq = torch.searchsorted(ghash, qh)
+        gq_c = gq.clamp(max=ghash.shape[0] - 1)
+        hit = ghash[gq_c] == qh
+        lo = gst[gq_c]
+        hi = torch.where(hit, gen[gq_c], lo)
+        rho = hd["rho"]
+        out, last, cert = ext3().lookup_win(spos, sK, sV, lo, hi, q.contiguous(), r, kref, dmax, gq_c,
+                                            float(rho), int(c.dcap), self.Udev, self.eps)
+        ok = last >= 0
+        lc = last.clamp(min=0)
+        okk = ok & (sK[lc][:, c.cam_dims] == qa).all(dim=1)
+        if not bool(torch.equal(okk, ok)):
+            raise AssertionError("cam hash collision")
+        if not bool(ok.any()):
+            return None, ok
+        bad = torch.nonzero(ok & (cert == 0)).squeeze(1)
+        nb = int(bad.numel())
+        self.stats["cert_fail"] += nb
+        if nb:
+            if self.prof is not None:
+                k = "fail." + hd["h"].name
+                self.stats[k] = self.stats.get(k, 0) + nb
+            comp, base, sh = self._keys(grp, spos, r, c.window)
+            out[bad] = self._window_cam(c, rho, True, comp, gid, spos, sK, sV, sh, base, last[bad], q[bad], r[bad])
+        return out[ok], ok
+
+    @staticmethod
+    def _window_cam(c, rho, capped, comp, gid, spos, sK, sV, sh, base, last, q, r):
+        """the v2 arithmetic (gpu_frames.lookup_capped / GpuFrameRunner._lookup) for these queries"""
+        dev = q.device
+        if capped:
+            past = (r - spos[last]) > (c.dcap - c.window)
+            lo_w = torch.searchsorted(comp, (gid[last] << sh) + (spos[last] - c.window - base))
+            lo_g = torch.searchsorted(comp, gid[last] << sh)
+            lo = torch.where(past, lo_g, lo_w)
+        elif c.window is not None:
+            lo = torch.searchsorted(comp, (gid[last] << sh) + (spos[last] - c.window - base))
+        else:
+            lo = torch.searchsorted(comp, gid[last] << sh)       # every entry of the key (rho = 0)
+        W = int((last - lo).max().item()) + 1
+        offs = torch.arange(W - 1, -1, -1, device=dev)
+        idx = last.unsqueeze(1) - offs.unsqueeze(0)
+        idc = idx.clamp(min=0)
+        valid = (idx >= lo.unsqueeze(1)) & (idx >= 0) & (gid[idc] == gid[last].unsqueeze(1))
+        if not capped and c.window is not None:
+            valid &= spos[idc] >= (spos[last] - c.window).unsqueeze(1)
+        d = r.unsqueeze(1) - spos[idc]
+        if c.dcap:
+            d = torch.clamp(d, max=c.dcap)
+        logits = torch.einsum("nwd,nd->nw", sK[idc], q) - rho * d.to(q.dtype)
+        logits = torch.where(valid, logits, torch.full_like(logits, float("-inf")))
+        m = torch.clamp(logits.max(dim=1).values, min=0.0)
+        e = torch.exp(logits - m.unsqueeze(1))
+        den = torch.exp(-m) + e.sum(dim=1)
+        return torch.einsum("nw,nwd->nd", e / den.unsqueeze(1), sV[idc])
