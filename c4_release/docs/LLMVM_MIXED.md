@@ -402,7 +402,7 @@ is dead at its opcode, 25,285 (op, cell) pairs) as for fp64/fp32. New for the pl
 * **Bundlers** (Python and C4 C): whole test_suite_1000 **1,096/1,096** (`w8mx-bundlers-all-{0..7}of8`: listing == compiler32, C4-C bundler == Python bundler byte for byte, bundle tokens (2,819,436) and exit == reference); the C4-C bundler on the reference c4 VM == the Python bundler for program 100000.
 * **Quine** (`quine.c` 968,180 B, `d9e8e1ab…`, holding the mixed neural-I/O unbounded signed build `e9fdcdd8`):
   native and reference-VM output == source; printed by the frame network on GPU under the plan: **864,540,426
-  tokens == reference, output == source**, 1,696 s.
+  tokens == reference, output == source**, 1,696 s. Through the C4-C runtime (native), reduced data section only: mini-10 **PROVEN** `w8mx-quine-cmodel-reduced-mini10` (534,696 tokens == reference, 16,573 s); the mini-40 attempt `w8mx-quine-cmodel-reduced` stands as TIMEOUT at 14,400 s; the full size is not run (> 19 days, *derived*).
 * **Premise (H)** for these plan evaluations is proven for the builds above (§5.10). That includes the quine's network
   `e9fdcdd8` (`ph-mixed-neural-unb-signed-e9fdcdd8`) and the Doom variant `1b63ba67` (`ph-mixed-doom-1b63ba67`).
   These runs are still measured runs. (H) only removes the inf/NaN caveat on the evaluation they used.
