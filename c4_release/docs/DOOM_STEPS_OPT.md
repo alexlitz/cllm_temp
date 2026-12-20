@@ -440,7 +440,18 @@ Step progression on the same profile window: `dd7124e4` 5.60M → `finx` 4.41M �
 
 ### 8.5 Through the network, and on the native pipeline
 
-RESULT_GPU
+**Through the network (fp64 frame network `cc937c27`, evaluator v4 `--ev v4 --pipe`, cuda:1, one GPU).**
+Seeded once at `e8d9b910`'s own frame-0 reference checkpoint; the reference stream is the draft; every row's
+argmax == the next reference token; the 16 frame-line printfs and the keyboard reads go through the tool
+protocol, and the host decodes the frame with `--wordhex`. GPU lock (`flock ~/c4_runs/gpu_bench.lock`, the form
+the GPU-owning agent uses) held for the run. Result `results/e1m1_r2_e_o2_fp64_v4_gpu.json` (+ `_log.jsonl`):
+* scripted frames 1–10: **10/10 == native**, **1,269,673,545 tokens, all exact** (36,276,387 steps; 127M tokens
+  per frame);
+* **11.3–12.9 s per frame**; **0.0859 verified fps** (*derived*: 9 frames over the wall from frame 1 to frame 10,
+  104.8 s); 10.8M tokens/s; seeding 94 s (of which prefill 38 s); peak 9.7 GiB.
+* For comparison, `dd7124e4` through fp64 v4 (FRAMES_DOOM_FAITHFUL.md §3.12): 22.6–23.1 s per frame, 0.0439
+  verified fps, but on cuda:0 with a job of the owner's on the card; and fp32 v4: 0.0865. Tokens per frame fall
+  1.51× (192M → 127M); the wall-clock factor (1.96×) is not comparable run-to-run (different card and load).
 
 RESULT_NATIVE
 
