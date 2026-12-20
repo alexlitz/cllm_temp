@@ -19,6 +19,8 @@ import torch
 
 from .gpu_frames8 import V8Runner
 
+gen9_GENERIC = 255
+
 
 def _widths(c):
     from .lsm import LSMCache
@@ -27,10 +29,128 @@ def _widths(c):
     return int(c.K.shape[1]), int(c.V.shape[1])
 
 
+_SC = {}
+
+
+def step_classes(spec, plan):
+    """check_steps' opcode-family classes for this build (the same analysis as the proof; memoised per build)"""
+    key = (spec.fingerprint(), plan is not None)
+    got = _SC.get(key)
+    if got is not None:
+        return got
+    from .proofs import check_premise_h as PH
+    from .proofs import check_roles as CR
+    from .proofs import check_steps as CS
+    skip, _ = PH.skip_fn(spec)
+    fails = []
+    hb, _, _ = CR.head_bounds(spec, plan, skip, fails)
+    toks = CR.token_sets(spec)[("END", 0)]
+    ol = CS.opc_lanes(spec)
+    F = CS.fetch_sublayer(spec, ol)
+    per, snaps = {}, {}
+    for o in ol:
+        r, sn = CS.analyse_op(spec, plan, o, ol, F, toks, hb, fails)
+        per[o], snaps[o] = r, sn
+    forced = CS.forced_sublayers(spec, plan, F)
+    cm = [CS.class_mask(spec, F, c, per, forced) for c in CS.family_classes(ol)]
+    bad = [b for m in cm for b in CS.verify_class(spec, plan, F, m, per, snaps, forced)]
+    assert not fails and not bad, (fails[:2], bad[:2])
+    for k, m in enumerate(cm):
+        m["id"] = k
+    got = _SC[key] = (cm, F, forced)
+    return got
+
+
 class V9Runner(V8Runner):
+    _opc = None
+
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
         self._mark_lsm()
+        if os.environ.get("NS9_OPC", "1") == "1":
+            self._build_opc()
+
+    # ------------------------------------------------------------------ opcode-class step runs (gen9)
+    def _build_opc(self):
+        from . import gen9
+        spec = self.net.spec
+        plan = getattr(self.net, "plan", None)
+        cm, F, forced = step_classes(spec, plan)
+        # every step FFN sublayer after F is a generated step run or a forced (generic, every cell) sublayer
+        for li, L in enumerate(self.L):
+            if L is None or L["kind"] != "ffn" or li <= F:
+                continue
+            has_step = any(p[0]["all"] is not None and any(not isinstance(u, gen9.Head) and u.step for u in spec.sub[li])
+                           for p in L["parts"])
+            if has_step and not ((li in self._sfused) ^ (li in forced)):
+                self.stats.update(opc_classes=0, opc_off=f"sublayer {li}")
+                return
+        mod, table = gen9.build(self, cm, F)
+        self._opc = (mod, table, cm, F)
+        self._opc_rows_n = {}
+        self.stats.update(opc_classes=len(cm))
+
+    def regen(self):
+        super().regen()
+        if self._opc is not None:
+            self._build_opc()
+
+    def _feed_dense(self, toks, pos, record):
+        self._dtok = toks
+        self._opcm = None
+        try:
+            return V8Runner._feed_dense(self, toks, pos, record)
+        finally:
+            self._dtok = None
+
+    def _opc_rows(self, st):
+        """per class (id, ordinals of its step rows) -- the run-time class check on the network's own lanes"""
+        if self._opcm is None:
+            from .gpu_frames8 import ext8
+            mod = self._opc[0]
+            n = int(st.shape[0])
+            cls = torch.empty(n, dtype=torch.uint8, device=self.dev)
+            mod.classify(self._xbuf, self.Xs, st, self._dtok, cls)
+            order, _, tot, cstart = ext8().partition(cls)
+            cnt = tot.tolist()
+            offs = cstart.tolist()
+            ids = [c["id"] for c in self._opc[2]] + [gen9_GENERIC]
+            self._opcm = [(k, order[offs[k]:offs[k + 1]]) for k in ids if cnt[k]]
+            for k in ids:
+                if cnt[k]:
+                    nm = "opc_rows_" + (self._opc[2][k]["name"] if k != gen9_GENERIC else "generic")
+                    self.stats[nm] = self.stats.get(nm, 0) + int(cnt[k])
+            if self._record_cls:
+                self.last_opc = (st, cls)
+        return self._opcm
+
+    _record_cls = False
+    _dtok = None
+
+    def _ffn(self, L, X):
+        li = self._lid.get(id(L))
+        if (self._opc is None or self._safe or self._dtok is None or li is None or li <= self._opc[3]
+                or li not in self._sfused or X is not self._xbuf):
+            return V8Runner._ffn(self, L, X)
+        if li in self._fused:
+            run = self._run_first.get(li)
+            if run is not None:
+                desc, outl, lis = run
+                self._run_ns(li, X, desc)
+                if self._xlog is not None:
+                    self._xlog.append((outl, None))
+        srun = self._srun_first.get(li)
+        if srun is None:
+            return
+        stepm, st, nst = self._step_rows(X)
+        if not nst:
+            return
+        mod, table = self._opc[0], self._opc[1]
+        for k, rows in self._opc_rows(st):
+            mod.run(table[(li, k)][0], X, self.Xs, st, rows)
+        desc, logA = srun
+        if logA is not None and self._xlog is not None:
+            self._xlog.append((logA, st))
 
     def _mark_lsm(self):
         from .lsm import LSMCache
