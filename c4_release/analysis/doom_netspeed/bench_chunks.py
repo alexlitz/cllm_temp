@@ -116,8 +116,9 @@ def main():
                     G.commit_pending()
                     torch.cuda.synchronize(G.dev)
                 Path(a.seed / f"torchprof_{a.ev}.txt").write_text(
-                    pr.key_averages().table(sort_by="cuda_time_total", row_limit=40) + "\n" +
-                    pr.key_averages(group_by_stack_n=5).table(sort_by="self_cpu_time_total", row_limit=30))
+                    pr.key_averages().table(sort_by="cuda_time_total", row_limit=90) + "\n" +
+                    pr.key_averages(group_by_stack_n=5).table(sort_by="self_cpu_time_total", row_limit=30) + "\n" +
+                    pr.key_averages(group_by_stack_n=6).table(sort_by="self_cuda_time_total", row_limit=60))
             else:
                 p = G.feed_chunk(inp, commit=False).cpu().numpy()
                 try:

@@ -30,6 +30,49 @@ from .gpu_frames import Cache, _hash_cols, keyspace
 
 _EXT = None
 
+EXT_CUDA_FLAGS = ["--fmad=false", "-ccbin", "g++-15", "-O3"]
+EXT_C_FLAGS = ["-O2"]
+
+
+def load_ext(stem, src):
+    """a CUDA extension built once per (source text, flags, torch/python version), from a
+    content-addressed copy of the source: every worktree building the same text shares one build
+    directory with the same build.ninja, so torch never rebuilds it because another checkout built a
+    same-named extension from another path (round 2: ~97 s of every process start-up, §3.12.3).
+    A finished build is imported directly (no ninja / compiler check)."""
+    import hashlib
+    import importlib.util
+    import os
+    import sys
+    import torch
+    os.environ.setdefault("CUDA_HOME", "/opt/cuda")
+    os.environ.setdefault("TORCH_CUDA_ARCH_LIST", "8.6")
+    os.environ.setdefault("CXX", "g++-15")
+    os.environ.setdefault("CC", "gcc-15")
+    os.environ.setdefault("MAX_JOBS", "4")
+    text = open(src, "rb").read()
+    key = repr((EXT_CUDA_FLAGS, EXT_C_FLAGS, torch.__version__, torch.version.cuda, sys.version_info[:2],
+                os.environ["TORCH_CUDA_ARCH_LIST"])).encode()
+    tag = hashlib.sha256(text + b"\0" + key).hexdigest()[:12]
+    name = f"{stem}_{tag}"
+    root = os.path.join(os.path.expanduser(os.environ.get("RV_EXT_DIR", "~/.cache/torch_extensions/rv_ca")), name)
+    so = os.path.join(root, name + ".so")
+    if os.path.exists(so):
+        spec = importlib.util.spec_from_file_location(name, so)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+    os.makedirs(root, exist_ok=True)
+    csrc = os.path.join(root, os.path.basename(src))
+    if not os.path.exists(csrc):
+        tmp = csrc + f".{os.getpid()}.tmp"
+        with open(tmp, "wb") as fh:
+            fh.write(text)
+        os.replace(tmp, csrc)
+    from torch.utils.cpp_extension import load
+    return load(name=name, sources=[csrc], build_directory=root,
+                extra_cuda_cflags=EXT_CUDA_FLAGS, extra_cflags=EXT_C_FLAGS)
+
 
 def ext():
     """the fused CUDA kernels (cuda/splin.cu), compiled once; RV_NO_EXT=1 keeps the torch path"""
@@ -38,15 +81,8 @@ def ext():
     if os.environ.get("RV_NO_EXT") == "1":
         return None
     if _EXT is None:
-        os.environ.setdefault("CUDA_HOME", "/opt/cuda")
-        os.environ.setdefault("TORCH_CUDA_ARCH_LIST", "8.6")
-        os.environ.setdefault("CXX", "g++-15")
-        os.environ.setdefault("CC", "gcc-15")
-        os.environ.setdefault("MAX_JOBS", "4")
-        from torch.utils.cpp_extension import load
         here = os.path.dirname(os.path.abspath(__file__))
-        _EXT = load(name="rv_splin", sources=[os.path.join(here, "cuda", "splin.cu")],
-                    extra_cuda_cflags=["--fmad=false", "-ccbin", "g++-15", "-O3"], extra_cflags=["-O2"])
+        _EXT = load_ext("rv_splin", os.path.join(here, "cuda", "splin.cu"))
     return _EXT
 
 

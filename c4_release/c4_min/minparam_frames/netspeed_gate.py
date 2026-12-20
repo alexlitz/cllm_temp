@@ -111,6 +111,8 @@ def main():
         G3 = make_runner(net, a.dev, check=not a.nocheck, ev=a.ev)
     rep = dict(kind=a.kind, what=a.what, shard=a.shard,
                ev=a.ev + ("@" + a.devs if a.devs else "") + ("+graph" if os.environ.get("NS_GRAPH") == "1" else "")
+               + ("+retry" if os.environ.get("NS5_FORCE_RETRY") == "1" else "")
+               + ("+nogen" if os.environ.get("NS5_NOGEN") == "1" else "")
                + ("-nocheck" if a.nocheck else ""), fingerprint=spec.fingerprint()[:16], dev=a.dev,
                chunk=a.chunk, rows={})
     if a.out.exists():
@@ -179,13 +181,17 @@ def controls(G3, G2, todo, chunk, RR, C):
     p2, X2 = gpu_run(G2, seq, chunk)
     out = {}
 
+    regen = getattr(G3, "regen", lambda: None)      # v5: generated kernels hold the weights as literals
+
     def flip(tag, t, idx):
         old = t[idx].clone()
         t[idx] = old + 1.0 if bool(old == 0) else -old
         try:
+            regen()
             p, X = gpu_run(G3, seq, chunk)
         finally:
             t[idx] = old
+            regen()
         out[tag] = dict(program=name, caught=bool(not np.array_equal(p, p2) or not np.array_equal(X, X2)),
                         tokens_differ=bool(not np.array_equal(p, p2)))
     ffn = next(L for L in G3.L if L is not None and L["kind"] == "ffn" and L["parts"][0][0]["ns"] is not None)

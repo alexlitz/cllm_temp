@@ -139,13 +139,15 @@ def seam_state(words, tool_state, n_input, last_frame, step):
 def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=15.0, keys="script",
         img=FID_IMG, expect=FID_SHA, compact=False, planar=False, want=None, ckpt_every=1200.0,
         prefill_chunk=4096, max_tokens=None, evaluator=None, pipe=None, devs=None, stop_step=None,
-        prefix_cache=None):
+        prefix_cache=None, prebuilt=None):
     """evaluator: GPU evaluator ('v2' default, 'v3' = gpu_frames3); pipe: draft and host processing off the
     critical path (fast_verify.PipelinedVerifier); devs: two devices -> the two-GPU row split
     (fast_verify2); stop_step: stop exactly after the frame of this reference step and write the host's
     state there (seam_out.json: the network-derived memory words, I/O state, input rows, last frame) --
     a segment boundary of fast_segments.py; a seeded run writes the state it was seeded with
-    (seam_in.json); prefix_cache: CPU prefill of the program prefix saved / loaded (pickle)"""
+    (seam_in.json); prefix_cache: CPU prefill of the program prefix saved / loaded (pickle);
+    prebuilt: (spec, net, G) from an earlier call in the same process (a long-lived segment worker, see
+    gpu-seq): the build and the GPU runner are reused, the runner is reset before it is seeded"""
     import os
     import torch
     from .batch_u import EvictBatchRunner
@@ -156,7 +158,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
     out_dir.mkdir(parents=True, exist_ok=True)
     t_all = time.time()
     prog = load_program(img, expect, compact)
-    spec, net = build_net(kind)
+    spec, net = build_net(kind) if prebuilt is None else prebuilt[:2]
     fpr = spec.fingerprint()
     lay = D.prompt_layout(prog)
     pin = D.entry_len_rows(prog)
@@ -228,7 +230,10 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
         seed_info = dict(memory_frames=len(words), seed_tokens=len(toks) + F, prefill_s=prefill_s)
     wait_gpu(dev, need_gib, logf)
     pipe = pipe if pipe is not None else os.environ.get("DOOM_GPU_PIPE") == "1"
-    if devs:
+    if prebuilt is not None:
+        G = prebuilt[2]
+        G.reset()
+    elif devs:
         from .fast_verify2 import make_two_gpu
         G = make_two_gpu(net, kind, devs, ev=evaluator)
     else:
@@ -312,7 +317,8 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["ref", "gpu", "prefix"])
+    ap.add_argument("what", choices=["ref", "gpu", "prefix", "gpu-seq"])
+    ap.add_argument("--jobs", default=None, help="gpu-seq: JSON list of segments [{ckpt, out, frames|stop_step}]")
     ap.add_argument("--frames", type=int, default=26)
     ap.add_argument("--keys", default="script")
     ap.add_argument("--img", default=str(FID_IMG))
@@ -375,6 +381,25 @@ def main():
         Path(a.out).write_text(json.dumps(r, indent=1))
         print(json.dumps({k: v for k, v in r.items() if k not in ("frames", "per_frame")}))
         raise SystemExit(0 if r["all_equal"] in (True, None) else 1)
+    if a.what == "gpu-seq":
+        # a long-lived segment worker (fast_segments.py --long-lived): one process per device builds the
+        # network and the GPU runner once and runs its segments one after the other
+        from .doom_gpu import make_runner
+        from .doom_run import build_net
+        t0 = time.time()
+        spec, net = build_net(a.kind)
+        G = make_runner(net, a.dev, ev=a.ev)
+        setup_s = round(time.time() - t0, 1)
+        ok = True
+        for k, job in enumerate(json.loads(Path(a.jobs).read_text())):
+            t1 = time.time()
+            r = gpu(a.kind, job["ckpt"], job["out"], job.get("frames"), a.chunk, a.dev, 0.0, a.keys, a.img, expect,
+                    a.compact, a.planar, want, evaluator=a.ev, pipe=True, stop_step=job.get("stop_step"),
+                    prefix_cache=a.prefix_cache, prebuilt=(spec, net, G))
+            print(json.dumps(dict(event="seq_segment", k=k, out=job["out"], exact=r["exact"],
+                                  call_s=round(time.time() - t1, 1), setup_s=setup_s if k == 0 else 0.0)), flush=True)
+            ok = ok and r["exact"]
+        raise SystemExit(0 if ok else 1)
     r = gpu(a.kind, a.ckpt, a.out, a.frames, a.chunk, a.dev, a.need_gib, a.keys, a.img, expect, a.compact,
             a.planar, want, max_tokens=a.max_tokens, evaluator=a.ev, pipe=a.pipe or None,
             devs=a.devs.split(",") if a.devs else None, stop_step=a.stop_step, prefix_cache=a.prefix_cache)
