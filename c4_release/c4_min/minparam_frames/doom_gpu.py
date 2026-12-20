@@ -74,6 +74,9 @@ def make_runner(net, dev, check=False, ev=None):
     elif ev == "v8":                           # round 6 (opt-in), docs/FRAMES_DOOM_FAITHFUL.md §3.17
         from .gpu_frames8 import V8Runner
         G = V8Runner(net, dev=dev, evict=True, check=check)
+    elif ev == "v9":                           # round 7 (opt-in), docs/FRAMES_DOOM_FAITHFUL.md §3.20
+        from .gpu_frames9 import V9Runner
+        G = V9Runner(net, dev=dev, evict=True, check=check)
     else:
         assert ev == "v2", ev
         G = UnboundedRunner(net, dev=dev, evict=True, check=check)
@@ -180,6 +183,22 @@ class Verifier:
                 return
             self.S["H"] = hashlib.sha256(bytes.fromhex(self.S["H"]) + hashlib.sha256(self.hb).digest()).hexdigest()
             self.hb = bytearray()
+        nt = int(os.environ.get("NS_HASH_THREADS", "0"))
+        if nt > 1 and len(mv) - o >= 2 * B:
+            # (round 7, opt-in) the inner block digests are independent: computed by a pool of threads (hashlib
+            # releases the interpreter lock for large buffers); the chain is then folded in block order -- the same
+            # values as the loop below
+            nb = (len(mv) - o) // B
+            pool = getattr(self, "_hpool", None)
+            if pool is None:
+                from concurrent.futures import ThreadPoolExecutor
+                pool = self._hpool = ThreadPoolExecutor(nt)
+            ds = list(pool.map(lambda k: hashlib.sha256(mv[o + k * B:o + (k + 1) * B]).digest(), range(nb)))
+            H = bytes.fromhex(self.S["H"])
+            for d in ds:
+                H = hashlib.sha256(H + d).digest()
+            self.S["H"] = H.hex()
+            o += nb * B
         while len(mv) - o >= B:
             self.S["H"] = hashlib.sha256(bytes.fromhex(self.S["H"]) + hashlib.sha256(mv[o:o + B]).digest()).hexdigest()
             o += B

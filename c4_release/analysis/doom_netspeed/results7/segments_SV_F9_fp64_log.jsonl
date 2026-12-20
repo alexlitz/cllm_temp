@@ -1,0 +1,5 @@
+{"event": "job_sent", "dev": "cuda:1", "segments": [0, 2], "worker_pid": 2711138, "t": "2026-12-20 15:39:54"}
+{"event": "job_sent", "dev": "cuda:0", "segments": [1, 3], "worker_pid": 2711141, "t": "2026-12-20 15:39:54"}
+{"event": "job_done", "ok": true, "segments": [0, 2], "errors": [], "t": "2026-12-20 15:40:20"}
+{"event": "job_done", "ok": true, "segments": [1, 3], "errors": [], "t": "2026-12-20 15:40:24"}
+{"event": "end", "kind": "fp64", "bounds": [0, 5, 10, 15, 20], "devs": ["cuda:1", "cuda:0"], "evaluator": "v9", "long_lived": false, "served": true, "accepted": true, "seams": [{"between": [0, 1], "step": 128823405, "equal": true, "differing": [], "seam_out": true}, {"between": [1, 2], "step": 146706558, "equal": true, "differing": [], "seam_out": true}, {"between": [2, 3], "step": 164871825, "equal": true, "differing": [], "seam_out": true}], "frames_equal": 20, "frames": 20, "tokens": 2546853050, "wall_all_s": 30.4, "max_decode_wall_s": 22.9, "verified_fps_decode": 0.87336, "verified_fps_wall": 0.65727, "total_s": 30.4, "t": "2026-12-20 15:40:24"}

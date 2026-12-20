@@ -1,0 +1,12 @@
+span 49.2 ms; GPU 35.6 ms; idle 13.6 ms; 8400000 rows, 240000 step rows; per step = per 35 rows
+category                                   launches  GPU ms idle ms GPU ns/step
+attention lookups (step / dense rows)           226    8.89    3.00        37.0
+non-step (role) rows                             44    6.91    0.18        28.8
+entries: K/V maps + merge                       236    5.82    1.00        24.3
+copies (memcpy)                                  63    5.55    5.05        23.1
+step FFN                                         58    5.32    0.51        22.2
+embedding / unembedding (dense rows)             11    1.51    0.15         6.3
+cache commit / eviction                         229    1.46    3.70         6.1
+token upload                                      5    0.14    0.01         0.6
+other: gpu_frames6.py(453): _feed_chunk6          1    0.00    0.00         0.0
+all                                             873   35.61   13.60       148.4  (span 205.0 ns per step)

@@ -1,0 +1,20 @@
+{
+ "id": "w8ns7-steps-mixed-plan",
+ "target": "opcode-class step-row masks of the Doom mixed-plan frame build (commit 93e92d30c)",
+ "claim": "STATIC (abstract interpretation on the real built weights, check_moe.check_finite intervals + integrality): for every opcode o of the build, on step rows (role one-hot ROLE_END_0 exactly + token set) whose OPC lanes are exactly the one-hot e_o after the fetch sublayer (runtime-checked; else the row is evaluated with every cell), the step cells provably exactly +-0; for each opcode family class C (moe.FAMILIES + CTRL) the computed step cells after the fetch (forced sublayers, non-step cells, and every cell not provably 0 for all opcodes of C that writes a live lane) and the live lanes (sinks: every head's q / flag reads, the k / v reads of heads the row can be a support row of, every non-step cell's reads, every unembedding read, OPC and role lanes; closure); the mask verifier accepts every class; negative controls refuted",
+ "method": "other",
+ "domain": "every step row of every opcode class",
+ "cwd": "/home/alexlitz/c4_runs/wave8_netspeed7/frozen_93e92d30c/c4_release",
+ "cmd": "/home/alexlitz/.pyenv/versions/3.12.6/bin/python3 c4_min/minparam_frames/proofs/check_steps.py --kind mixed-plan --negative --out analysis/doom_netspeed/results7/gates/steps_mixed-plan.json",
+ "threads": 2,
+ "timeout_s": 3600,
+ "mem_gb": 4,
+ "gpu": false,
+ "author": "wave8-doom-netspeed7 agent",
+ "verdict": "PROVEN",
+ "detail": "opcode step classes on mixed-plan 1b63ba67: 44 opcodes (OPC one-hot after sublayer 6, runtime-checked), 35 distinct zero sets; per opcode 75-86 of 1073 step cells provably exactly +-0 (needed 313-529); mask verified; negative controls: N1 non-zero cell and#1511 claimed zero on OPC_0: refuted, N2 OPC premise removed on OPC_34: 78 zero claims lost, mask refuted, N3 computed cell wrap32_q#507 removed from class BIT: refuted, N4 live lane AXN_hi removed from class CTRL: refuted",
+ "exit": 0,
+ "wall_s": 5.1,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/w8ns7-steps-mixed-plan.log",
+ "finished": "2026-12-20 15:09:44"
+}

@@ -1,0 +1,20 @@
+{
+ "id": "w8ns7-merge-ctl-boundary-fp32",
+ "target": "control: request boundary moved past the rows that read the answer, fp32",
+ "claim": "TEST (negative control): with the boundary declared at the chunk end, the device visibility check raises MergeViolation",
+ "method": "TEST",
+ "domain": "sampled",
+ "cwd": "/home/alexlitz/c4_runs/wave8_netspeed7/frozen_93e92d30c/c4_release",
+ "cmd": "NS7_POISON=1 flock /home/alexlitz/c4_runs/gpu_bench.lock /home/alexlitz/.pyenv/versions/3.12.6/bin/python3 -m c4_min.minparam_frames.merge_gate --kind fp32 --seed /dev/shm/w8ns7/seed_e_fp32 --img /home/alexlitz/c4_runs/steps_opt/r2_e_o2.c4img --compact --wordhex --k 70000 --dev cuda:1 --ev v9 --cross --tamper-boundary --requests 1 --out analysis/doom_netspeed/results7/gates/merge_ctl_boundary_fp32.json",
+ "threads": 2,
+ "timeout_s": 7200,
+ "mem_gb": 6,
+ "gpu": true,
+ "author": "wave8-doom-netspeed7 agent",
+ "verdict": "PROVEN",
+ "detail": "negative control (boundary moved past the rows that read the answer): MergeViolation raised",
+ "exit": 0,
+ "wall_s": 45.1,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/w8ns7-merge-ctl-boundary-fp32.log",
+ "finished": "2026-12-20 16:00:03"
+}

@@ -12,7 +12,7 @@
 DEV=$1; shift
 R=$(cd "$(dirname "$0")/../.." && pwd)
 PY=/home/alexlitz/.pyenv/versions/3.12.6/bin/python3
-S=${S:-/dev/shm/w8ns6}; W=/home/alexlitz/c4_runs/wave8_netspeed6; O=$R/analysis/doom_netspeed/results6
+S=${S:-/dev/shm/w8ns6}; W=${W:-/home/alexlitz/c4_runs/wave8_netspeed6}; O=${O:-$R/analysis/doom_netspeed/results6}
 LOCK=/home/alexlitz/c4_runs/gpu_bench.lock
 IMG=/home/alexlitz/c4_runs/steps_opt/r2_e_o2.c4img
 WANT7=$R/analysis/doom_steps_opt/results/gate_faithful_walk7_1100.json

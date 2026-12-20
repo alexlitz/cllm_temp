@@ -24,6 +24,11 @@ import torch
 from .gpu_frames import Cache, _hash_cols
 
 
+def _os_env(k):
+    import os
+    return os.environ.get(k)
+
+
 def _sort_hp(pos, K, V, hk):
     o = torch.argsort(pos, stable=True)
     o = o[torch.argsort(hk[o], stable=True)]
@@ -85,6 +90,53 @@ def evict_merge_v2(self, cpos, cK, cV):
             first = torch.ones(n, dtype=torch.bool, device=pos.device)
             first[1:] = kh[1:] != kh[:-1]
             fi = torch.cummax(torch.where(first, idx, torch.zeros_like(idx)), 0).values
+            kept_before = torch.cumsum(keep.to(torch.int64), 0)
+            cnt = kept_before[li] - torch.where(fi > 0, kept_before[fi - 1], torch.zeros_like(fi))
+            alone = last & (cnt == 1)
+            zero_v = (V == 0).all(dim=1)
+            keep &= ~(alone & zero_v)                              # (Z)
+        ik = torch.nonzero(keep).squeeze(1)
+        pos, K, V, hk = pos[ik], K[ik], V[ik], hk[ik]
+        o = torch.argsort(pos, stable=True)
+        o = o[torch.argsort(hk[o], stable=True)]
+        pos, K, V, hk = pos[o], K[o], V[o], hk[o]
+    self.pos, self.K, self.V, self.hk = pos, K, V, hk
+
+
+def evict_merge_v9(self, cpos, cK, cV):
+    """evict_merge_v2 with the run ends / starts of the (key-hash) runs taken by a segmented max / min over the
+    run ids instead of flip + cummin / cummax over the whole array (round 7, evaluator v9).  The entries are
+    sorted by kh, so a run is a contiguous index range: li[i] (the smallest j >= i with last[j]) is the largest
+    index of i's run and fi[i] (the largest j <= i with first[j]) its smallest -- the same integers.  Everything
+    else is evict_merge_v2 operation for operation."""
+    assert self.cam
+    if cpos.shape[0] == 0:
+        return
+    self._grp = None
+    pos, K, V, hk = self.combined(cpos, cK, cV)
+    if pos.shape[0] and (self.g is not None or self.zero):
+        kh = _hash_cols(K) ^ hk
+        o = torch.argsort(pos, stable=True)
+        o = o[torch.argsort(kh[o], stable=True)]
+        pos, K, V, hk, kh = pos[o], K[o], V[o], hk[o], kh[o]
+        n = pos.shape[0]
+        last = torch.ones(n, dtype=torch.bool, device=pos.device)
+        last[:-1] = kh[1:] != kh[:-1]
+        first = torch.ones(n, dtype=torch.bool, device=pos.device)
+        first[1:] = kh[1:] != kh[:-1]
+        idx = torch.arange(n, device=pos.device)
+        gid = torch.cumsum(first.to(torch.int64), 0) - 1
+        gend = torch.zeros(n, dtype=torch.int64, device=pos.device).scatter_reduce_(0, gid, idx, "amax", include_self=False)
+        li = gend[gid]
+        same = (K == K[li]).all(dim=1)
+        if not bool(same.all()):
+            raise AssertionError("full-key hash collision")
+        keep = torch.ones(n, dtype=torch.bool, device=pos.device)
+        if self.g is not None:
+            keep &= (pos[li] - pos) < self.g                      # (D)
+        if self.zero:
+            gsta = torch.zeros(n, dtype=torch.int64, device=pos.device).scatter_reduce_(0, gid, idx, "amin", include_self=False)
+            fi = gsta[gid]
             kept_before = torch.cumsum(keep.to(torch.int64), 0)
             cnt = kept_before[li] - torch.where(fi > 0, kept_before[fi - 1], torch.zeros_like(fi))
             alone = last & (cnt == 1)
@@ -206,6 +258,135 @@ class LSMCache(Cache):
         cpos, cK, cV, chk = C
         if cpos.shape[0] == 0:
             return
+        if getattr(self, "_v9c", False) and self.clean:
+            import os as _os
+            if _os.environ.get("NS9_COMMIT_CHECK") == "1":
+                return self._commit9_checked(C)
+            if self._commit9(C):
+                return
+        self._commit_generic(C)
+
+    def _commit9_checked(self, C):
+        """(test) _commit9 and the generic commit from the same state; every field of the results compared"""
+        B, D, nB = self.B, self.D, self.nB
+        dead0 = B.dead.clone()
+        ok = self._commit9(C)
+        if not ok:
+            return self._commit_generic(C)
+        got = (self.D, self.nB, B.dead.clone(), self.B)
+        B.dead.copy_(dead0)
+        self.B, self.D, self.nB = B, D, nB
+        self._commit_generic(C)
+        d1, d2 = got[0], self.D
+        same = got[1] == self.nB and torch.equal(got[2], B.dead) and d1.n == d2.n
+        for a in ("pos", "K", "V", "hk", "dead"):
+            x, y = getattr(got[3], a), getattr(self.B, a)
+            same = same and x.shape == y.shape and bool(torch.equal(x, y))
+        for a in ("pos", "K", "V", "hk", "gh", "gst", "gen", "kref", "dmax", "gid"):
+            x, y = getattr(d1, a), getattr(d2, a)
+            same = same and x.shape == y.shape and bool(torch.equal(x, y))
+        if not same:
+            raise AssertionError("commit9 differs from the generic commit")
+        self.checked9 = getattr(self, "checked9", 0) + 1
+        if _os_env("NS9_COMMIT_CHECK_LOG"):
+            print("COMMIT9 CHECK equal", self.owner, self.checked9, d1.n, flush=True)
+
+    def _commit9(self, C):
+        """(round 7, evaluator v9) the same commit with the touched groups' eviction in two kernels (cuda/ns9.cu
+        commit_groups: count, write) and the new delta part merged by hash with index arithmetic instead of sorts.
+        Returns False (state untouched) when a group has more than RMAX distinct keys or a full-key hash collision
+        -- the generic commit then runs (and raises on a collision, as before)."""
+        from .gpu_frames9 import ext9
+        cpos, cK, cV, chk = C
+        B, D = self.B, self.D
+        dev = cpos.device
+        n = cpos.shape[0]
+        first = torch.ones(n, dtype=torch.bool, device=dev)
+        first[1:] = chk[1:] != chk[:-1]
+        cs = torch.nonzero(first).squeeze(1)
+        G = int(cs.shape[0])
+        ce = torch.cat([cs[1:], torch.full((1,), n, dtype=torch.int64, device=dev)])
+        uh = chk[cs].contiguous()
+        z = torch.zeros(G, dtype=torch.int64, device=dev)
+        hitD = torch.zeros(G, dtype=torch.bool, device=dev)
+        hitB = hitD
+        osD = oeD = osB = oeB = z
+        if D.G:
+            gd = torch.searchsorted(D.gh, uh).clamp(max=D.G - 1)
+            hitD = D.gh[gd] == uh
+            osD, oeD = D.gst[gd], D.gen[gd]
+        if B.G:
+            gb = torch.searchsorted(B.gh, uh).clamp(max=B.G - 1)
+            hitB = (B.gh[gb] == uh) & (B.dead[gb] == 0) & ~hitD
+            osB, oeB = B.gst[gb], B.gen[gb]
+        src = torch.where(hitD, 1, torch.where(hitB, 2, 0)).to(torch.int64)
+        os_ = torch.where(hitD, osD, torch.where(hitB, osB, z))
+        oe_ = torch.where(hitD, oeD, torch.where(hitB, oeB, z))
+        # the touched groups' committed entries (each group: its D group, or its live B group), with group index
+        lens = torch.where(src > 0, oe_ - os_, z)
+        lensB = torch.where(hitB, oeB - osB, z)
+        gidC = torch.cumsum(first.to(torch.int64), 0) - 1
+        no, totB, pmax = torch.stack([lens.sum(), lensB.sum(), cpos.max()]).tolist()
+        if pmax >= (1 << 40) or G >= (1 << 22):
+            return False
+        if no:
+            gi = torch.repeat_interleave(torch.arange(G, device=dev), lens, output_size=no)
+            ii = os_[gi] + torch.arange(no, device=dev) - (torch.cumsum(lens, 0) - lens)[gi]
+            fromD = hitD[gi]
+            iD, iB = ii.clamp(max=max(D.n - 1, 0)), ii.clamp(max=max(B.n - 1, 0))
+            if D.n and B.n:
+                op_ = torch.where(fromD, D.pos[iD], B.pos[iB])
+                oK = torch.where(fromD.unsqueeze(1), D.K[iD], B.K[iB])
+                oV = torch.where(fromD.unsqueeze(1), D.V[iD], B.V[iB])
+            elif D.n:
+                op_, oK, oV = D.pos[iD], D.K[iD], D.V[iD]
+            else:
+                op_, oK, oV = B.pos[iB], B.K[iB], B.V[iB]
+            Pa = torch.cat([op_, cpos]); Ka = torch.cat([oK, cK]); Va = torch.cat([oV, cV]); ga = torch.cat([gi, gidC])
+            o = torch.argsort((ga << 40) | Pa, stable=True)     # (group, position); ties: committed first
+            Pa, Ka, Va, ga = Pa[o], Ka[o].contiguous(), Va[o].contiguous(), ga[o]
+        else:
+            Pa, Ka, Va, ga = cpos, cK.contiguous(), cV.contiguous(), gidC
+        keep = torch.ones(Pa.shape[0], dtype=torch.uint8, device=dev)
+        flags = torch.zeros(1, dtype=torch.int32, device=dev)
+        gw = -1 if self.g is None else int(self.g)
+        if self.g is not None or self.zero:
+            ext9().evict_rows(Ka, Va, Pa, ga, G, gw, int(bool(self.zero)), keep, flags)
+        ik = torch.nonzero(keep).squeeze(1)
+        if int(flags[0]):
+            return False
+        Op, OK, OV, Oh = Pa[ik], Ka[ik], Va[ik], uh[ga[ik]]
+        tot_new = int(Op.shape[0])
+        if B.G:
+            B.dead.scatter_reduce_(0, gb, hitB.to(torch.uint8), "amax")
+        if D.G:
+            tD = torch.zeros(D.G, dtype=torch.uint8, device=dev)
+            tD.scatter_reduce_(0, gd, hitD.to(torch.uint8), "amax")
+            ik = torch.nonzero(tD[D.gid] == 0).squeeze(1)
+            rp, rK, rV, rh = D.pos[ik], D.K[ik], D.V[ik], D.hk[ik]
+            # merge by hash (the two parts' hashes are disjoint, each part sorted by (hash, position))
+            nr, nn = int(rp.shape[0]), tot_new
+            dr = torch.arange(nr, device=dev) + torch.searchsorted(Oh, rh)
+            dn = torch.arange(nn, device=dev) + torch.searchsorted(rh, Oh)
+            P = torch.empty(nr + nn, dtype=torch.int64, device=dev)
+            Kt = torch.empty((nr + nn, cK.shape[1]), dtype=cK.dtype, device=dev)
+            Vt = torch.empty((nr + nn, cV.shape[1]), dtype=cV.dtype, device=dev)
+            Ht = torch.empty(nr + nn, dtype=torch.int64, device=dev)
+            P[dr], Kt[dr], Vt[dr], Ht[dr] = rp, rK, rV, rh
+            P[dn], Kt[dn], Vt[dn], Ht[dn] = Op, OK, OV, Oh
+            nd = (P, Kt, Vt, Ht)
+        else:
+            nd = (Op, OK, OV, Oh)
+        self.nB -= totB
+        self.D = Part(*nd)
+        self._canon = None
+        self._grp = None
+        if self.D.n > max(1 << 16, self.nB // 8):
+            self._set_base(*self.materialize(), clean=True)
+        return True
+
+    def _commit_generic(self, C):
+        cpos, cK, cV, chk = C
         if not self.clean:
             # the first merge after a load: v2's full merge (as gpu_frames3.commit_pending)
             t = self._plain(*self.materialize())
@@ -247,7 +428,7 @@ class LSMCache(Cache):
         else:
             old = (cpos[:0], cK[:0], cV[:0], chk[:0])
         t = self._plain(*old)
-        evict_merge_v2(t, cpos, cK, cV)                  # v2's rules on the touched groups
+        (evict_merge_v9 if getattr(self, "_v9", False) else evict_merge_v2)(t, cpos, cK, cV)   # v2's rules on the touched groups
         if rest is not None:
             nd = _sort_hp(torch.cat([rest[0], t.pos]), torch.cat([rest[1], t.K]), torch.cat([rest[2], t.V]),
                           torch.cat([rest[3], t.hk]))
