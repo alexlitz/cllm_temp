@@ -75,7 +75,10 @@ add(f"w8ns4{tag}-host-u16", "loop v3 host decoding (uint16) == fast_verify.host_
 add(f"w8ns4{tag}-hash", "ns6 hash_cols == gpu_frames._hash_cols",
     "TEST (30M rows, float32/float64, k = 1..12, random bit patterns incl. +-0/inf/NaN/denormals, integer keys): equal",
     f"flock {LOCK} {PY} analysis/doom_netspeed/hash_check.py --dev cuda:1 --n 1000000", timeout=3600)
+only = sys.argv[4] if len(sys.argv) > 4 else None          # resubmit only the jobs whose id contains this
 for job in jobs:
+    if only and only not in job["id"]:
+        continue
     tmp = q / f".{job['id']}.tmp"
     tmp.write_text(json.dumps(job, indent=1))
     os.replace(tmp, q / f"{job['id']}.json")

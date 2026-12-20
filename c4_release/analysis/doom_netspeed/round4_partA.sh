@@ -42,6 +42,7 @@ for what in "$@"; do
       done ;;
     segPP) for k in $KINDS; do seg $k 0,5,10 PP_${TAG}_$k; done ;;
     segLL) for k in $KINDS; do seg $k 0,5,10,15,20 LL_${TAG}_$k --long-lived; done ;;
+    segLL_tamper) for k in $KINDS; do seg $k 0,5,10 LLtamper_${TAG}_$k --long-lived --tamper-seam 1; done ;;
     walk)
       k=${WALK_KIND:-fp32}; n=walk110_${TAG}_$k
       rm -rf $S/$n
