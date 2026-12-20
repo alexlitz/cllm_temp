@@ -114,6 +114,8 @@ stdin 6; tool build asm + tool 5 (relative deliveries). Result: **PROVEN** `w8-o
 rewrites listed in its docstring and in CHECKLIST §9.1); 10,642,269 B for `7621d7b1`.
 * In onnxruntime it decodes at about 300 tok/s (the stock graph: 31–36).
 * Full corpus in onnxruntime, queue `w8-onnx05b-c4form-ort-c1096-{0..3}of4`: **1,096/1,096 PROVEN** (`w8-onnx05b-c4form-ort-c1096-{0..3}of4`, 4 × 274, 2,819,436 tokens, nothing skipped; 2,018–2,518 s per shard at 2 threads). This is also the first ONNX corpus run of `7621d7b1` (the earlier 1,096 ran v5c `b64acf40`).
-* The C4-C runtime results are in CHECKLIST §9.
+* The C4-C runtime results are in CHECKLIST §9: native corpus 1,096/1,096; as bytecode on the reference c4 VM, program
+  100000 176/176 (`w8-c4onnx05b-refvm-c0-r2` PROVEN; the first run `w8-c4onnx05b-refvm-c0` REFUTED, VM unsigned division in
+  `f32_sqrt`, fixed 1c502e372).
 
 The float caveat of §2 applies to both forms.
