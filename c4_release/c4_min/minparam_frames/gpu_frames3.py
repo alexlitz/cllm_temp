@@ -190,6 +190,15 @@ class FastRunner(UnboundedRunner):
         self._step_ready = int(sp.ready.get(sp.step_lane, 10 ** 9)) if sp.step_lane else 10 ** 9
         self._sel = None
         self.mixed_plan = any(L is not None and L["kind"] == "ffn" and len(L["parts"]) > 1 for L in self.L)
+        import os
+        self._graph = None
+        self._graph_done = False
+        self._graph_tries = 0
+        self._graph_max_tries = int(os.environ.get("NS_GRAPH_TRIES", "3"))
+        if os.environ.get("NS_GRAPH") == "1" and not self.mixed_plan:
+            seg = self._graph_segment()
+            if len(seg) >= 8:
+                self._graph = dict(seg=seg, set=set(seg), cg=None, X=None, nst=None, st=None, log=None)
         # every own head's key-flag map of an attention sublayer stacked into one sparse map
         self._stackF = {}
         for L in self.L:
@@ -381,7 +390,75 @@ class FastRunner(UnboundedRunner):
     _xdone = False
 
     # ------------------------------------------------------------------ FFN sublayers
+    # ------------------------------------------------------------------ CUDA graph of the step-only FFN run
+    def _graph_segment(self):
+        """the longest run of consecutive FFN sublayers with no attention head between them whose
+        cells all act on step rows only (non-step part empty), after the step lane is final"""
+        best, cur = [], []
+        for li, L in enumerate(self.L):
+            if L is None:
+                continue
+            ok = (L["kind"] == "ffn" and li > self._step_ready and len(L["parts"]) == 1
+                  and L["parts"][0][0]["ns"] is None and L["parts"][0][0]["all"] is not None)
+            if ok:
+                cur.append(li)
+            else:
+                if len(cur) > len(best):
+                    best = cur
+                cur = []
+        if len(cur) > len(best):
+            best = cur
+        return best
+
     def _ffn(self, L, X):
+        """eager per sublayer, or (NS_GRAPH=1) one CUDA-graph replay for the whole step-only FFN run:
+        the same kernels with the same arguments in the same order (captured from the eager code),
+        replayed when the chunk has the captured shape (same residual buffer, same number of step
+        rows; the step-row indices are copied into the captured index tensor first)"""
+        g = self._graph
+        if g is None or self.prof is not None:
+            return self._ffn_eager(L, X)
+        li = self._lid.get(id(L))
+        if li not in g["set"]:
+            return self._ffn_eager(L, X)
+        if li != g["seg"][0]:
+            if self._graph_done:
+                return None                      # (replayed with the first sublayer of the run)
+            return self._ffn_eager(L, X)
+        self._graph_done = False
+        sel = self._sel
+        if sel is None or sel[0] is not X or X is not self._xbuf or self.check:
+            return self._ffn_eager(L, X)
+        _, stepm, st, nst = sel
+        if g["cg"] is not None and (g["X"] is not X or g["nst"] != nst):
+            g["cg"] = None                      # buffer or step-row count changed: capture again
+        if g["cg"] is None:
+            if self._graph_tries > self._graph_max_tries:
+                return self._ffn_eager(L, X)
+            self._graph_tries += 1
+            g["st"] = st.clone()
+            g["X"], g["nst"] = X, nst
+            self._sel = (X, stepm, g["st"], nst)
+            log0 = len(self._xlog)
+            torch.cuda.synchronize(self.dev)
+            cg = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(cg):
+                for lj in g["seg"]:
+                    self._ffn_eager(self.L[lj], X)
+            g["log"] = list(self._xlog[log0:])   # the writes the replay makes (for the next reset)
+            del self._xlog[log0:]
+            g["cg"] = cg
+            self.stats["graph_captures"] = self.stats.get("graph_captures", 0) + 1
+        else:
+            g["st"].copy_(st)
+            self._sel = (X, stepm, g["st"], nst)
+        g["cg"].replay()
+        self._xlog.extend(g["log"])
+        self._graph_done = True
+        self.stats["graph_replays"] = self.stats.get("graph_replays", 0) + 1
+        return None
+
+    def _ffn_eager(self, L, X):
         """gpu_frames2._ffn with (a) the step / non-step row sets computed once per chunk once the
         step lane is final (nothing writes it after sublayer spec.ready[step lane]; re-derived and
         compared per sublayer when check=True), and (b) a non-step part that covers most rows
@@ -467,6 +544,7 @@ class FastRunner(UnboundedRunner):
 
     def feed_chunk(self, *a, **kw):
         self._sel = None
+        self._graph_done = False
         r = super().feed_chunk(*a, **kw)
         self._xdone = True              # the write log of this chunk is complete
         return r

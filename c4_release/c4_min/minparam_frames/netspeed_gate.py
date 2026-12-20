@@ -92,6 +92,8 @@ def main():
     ap.add_argument("--devs", default=None, help="evaluate the two-GPU row split (fast_verify2) as the runner under test; "
                     "set NS_SPLIT_MIN=2 to split every chunk")
     ap.add_argument("--no-core", action="store_true")
+    ap.add_argument("--nocheck", action="store_true", help="runner under test without its internal checks "
+                    "(as in the Doom runs; with NS_GRAPH=1 its CUDA-graph path is then used)")
     ap.add_argument("--controls", action="store_true")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
@@ -106,8 +108,10 @@ def main():
         from c4_min.minparam_frames.fast_verify2 import TwoGpuProc
         G3 = TwoGpuProc(net, a.kind, a.devs.split(","), ev=a.ev)
     else:
-        G3 = make_runner(net, a.dev, check=True, ev=a.ev)
-    rep = dict(kind=a.kind, what=a.what, shard=a.shard, ev=a.ev + ("@" + a.devs if a.devs else ""), fingerprint=spec.fingerprint()[:16], dev=a.dev,
+        G3 = make_runner(net, a.dev, check=not a.nocheck, ev=a.ev)
+    rep = dict(kind=a.kind, what=a.what, shard=a.shard,
+               ev=a.ev + ("@" + a.devs if a.devs else "") + ("+graph" if os.environ.get("NS_GRAPH") == "1" else "")
+               + ("-nocheck" if a.nocheck else ""), fingerprint=spec.fingerprint()[:16], dev=a.dev,
                chunk=a.chunk, rows={})
     if a.out.exists():
         prev = json.loads(a.out.read_text())
@@ -146,7 +150,7 @@ def main():
         rep["controls"] = controls(G3, G2, todo, a.chunk, RR, C)
         print(json.dumps(rep["controls"]), flush=True)
     rep["seconds"] = round(time.time() - t0, 1)
-    rep["stats"] = {k: v for k, v in G3.stats.items() if isinstance(v, int)}
+    rep["stats"] = {k: v for k, v in G3.stats.items() if isinstance(v, (int, float))}
     _save(rep, a.out)
     rows = list(rep["rows"].values())
     n_ok = sum(r.get("verdict") == "pass" for r in rows)
