@@ -42,6 +42,7 @@ shared with another long run (L5b self-emulation) during every run below.
 | **faster network evaluation** (§3.11, 2026-12-20; GPU evaluator v3 + pipelined loop, no build change) | every residual lane == v2 on corpus88 + battery (3 builds, 12/12 queue gates); script 1–25 and lean 1–10 stream hashes == recorded on all three builds; same-session **1.84–2.2× per GPU** (fp32 46.6–48.4 s per faithful frame on a quiet GPU, 0.021 verified fps); **two GPUs by segments with checked VM-state seams: 0.042 verified fps** (fp32, frames 1–10); ~1,650× (one GPU) / ~830× (two) from 35 fps |
 | **faster network evaluation, round 3** (§3.14, 2026-12-20; evaluator v5: fused per-row kernels generated per build, exact certificate, two-level memory cache; no build change) | every residual lane == v2 on corpus88 + battery, 3 builds × cuda:0 and cuda:1 + forced safe retry (queue gates); script 1–25, lean 1–10 and steps-opt 1–10 stream hashes == recorded on all three builds; steps-opt image fp32 **0.208 verified fps on one GPU** (39.9M tok/s; v4 0.0865), fp64/mixed 0.116; **two GPUs by segments 0.345** (0.263 with start-up; v4 0.149 / 0.058); per-process start-up ~97 s → ~9 s (extension JIT 88 s → 0); ~170× (one GPU) / ~100× (two) from 35 fps |
 | **faster network evaluation, round 4** (§3.15, 2026-12-20; the fewer-steps image `e8d9b910` through v5, then evaluator v6 + verify loop v3: asynchronous prediction checks, request answers at the head of the next chunk, printf requests inside a chunk with a device visibility check, warp-split step kernels; no build change) | every residual lane == v2 on corpus88 + battery, 3 builds × cuda:0 and cuda:1 + forced safe retry (36/36 queue gates, controls caught); merged request chunks == serial feeds on the Doom stream (6/6 + 6/6 controls); script 1–25, lean 1–10 and steps-opt 1–10 stream hashes == recorded on all three builds; `e8d9b910` scripted 1–10 10/10 on all three builds (hash `e26b99eb…`); fp32 **0.563 verified fps on one GPU** (71.0M tok/s; v5 same session 0.283), **1.005 on two GPUs** (decode; 0.581 with start-up); walk_7 1–110 110/110 at 0.550 one GPU; fp64 0.227 / 0.413, mixed 0.229 / 0.351; ~62× (one GPU) / ~35× (two) from 35 fps (*derived*) |
+| **faster network evaluation, round 6** (§3.17, 2026-12-20; role-specialised rows: a static per-role proof on the real weights + evaluator v8 evaluating per class only the proven-needed cells; native-slot draft, native host decode; no build change) | per role class the needed cells / lanes / readers and the unembedding candidates **proven** on all three builds (queue `w8ns6-roles-*`, negative controls refuted); float32-exact lanes of fp64 / mixed proven (`w8ns6-f32lanes-*`); v8 gates `w8ns6-*` (see §3.17.8); stream hashes `e26b99eb`, `f24ee2ee`, `c86a3753`, `05749b3d`, `8c883187` reproduced on every build; fp32 **1.286 verified fps one GPU** (same session v7 0.790), walk_7 1–110 **1.327 one GPU, 2.489 two GPUs**; fp64 0.576 / 0.985, mixed 0.566 / 0.948; ~27× (one GPU) / ~14× (two) from 35 fps (*derived*) |
 | *(2026-12-19, `wave8-doom-steps-opt`)* **fewer steps per frame, base ISA** (§4.1, DOOM_STEPS_OPT.md): lean + hot-loop rewrites + bytecode optimizer `dd7124e4` | 26/26 scripted == native, walk_7 and combat_7 1,100/1,100 each == refvm; **5.52M steps per frame** scripted (compact; faithful 10.33M, lean 7.85M), 8.36M full translation (faithful 15.03M); through the network (fp64, GPU): **frames 1–10 10/10 == native**, 1,920,849,525 tokens exact, 42.4–51.7 s per frame, **0.0216 verified fps** (lean re-run, same session: 56.0–57.8 s, 0.0176) |
 
 ## 1. Native frame reference (`frref.c`, `frref.py`)
@@ -1429,6 +1430,50 @@ buffer (the same chained SHA-256 over the same 2·HBLOCK-byte blocks, without th
 
 The non-step rows (34 of 35) cost ~7 ms of a chunk instead of ~45; what is left is v7's step-row network and its cache
 bookkeeping, which scale with the chunk's step rows and cache entries, not with its rows.
+
+**6. Speed** (`round6_final.sh`; one GPU = cuda:1, `~/c4_runs/gpu_bench.lock` held per run, the round-5 configuration
+rerun in the same session; two GPUs = cuda:1 + cuda:0 through persistent workers (started once, ~6 s set-up each, kept
+across runs), the other tenant's `dice_dense.py` active on cuda:0 at times — two-GPU numbers are contended;
+`results6/{e10,segments,walk110}_F{7,8}_*.json`). Image `e8d9b910`, scripted frames from its frame-0 checkpoint; every
+run **10/10 (20/20, 110/110) == native**, stream hash `e26b99eb…` for every build (one stream) and `f24ee2ee…` for
+walk_7 1–110; every two-GPU run **accepted** (every seam equal on every field):
+
+| build | one GPU: v7 + round-5 loop, same session | **one GPU: v8 + native draft + native host decode** | speedup | **two GPUs, persistent workers (frames 1–20): decode / with start-up** |
+|---|---|---|---|---|
+| fp32 (8.4M rows) | 1.2–1.4 s per frame, 0.790 | **0.7–0.8 s per frame, 1.286 verified fps** (128.8M tokens/s incl. frame 1) | 1.63× | **1.835 / 1.287** |
+| fp64 (4.2M) | 2.6–2.7 s, 0.376 | **1.7–1.8 s, 0.576** (65.8M tokens/s) | 1.53× | **0.985 / 0.782** |
+| mixed, plan (4.2M) | 2.5–2.6 s, 0.388 | **1.7–1.8 s, 0.566** (65.5M tokens/s) | 1.46× | **0.948 / 0.761** |
+
+**Longer run, fp32: walk_7 frames 1–110 on `e8d9b910` — 110/110 == the faithful image's frames**, 13,903,774,045 tokens,
+stream hash `f24ee2ee…` (== rounds 4, 5): one GPU **1.327 verified fps** (163.7M tokens/s; round 5: 0.814); two GPUs
+(segments 1–55 / 56–110, seam equal) **2.489 decode, 2.266 with start-up** (round 5: 1.340 / 1.264).
+
+Doom-path controls (v8 + native drafter): a wrong draft token at stream index 50,000,000 (`NS_TAMPER_DRAFT`, injected
+in the drafter process's native slot) → **rejected** at that index (got 261, expected 260; 42,000,000 tokens accepted
+before the failing chunk); a tampered seam through the persistent v8 workers (`--tamper-seam 1`) → 10/10 frames still
+== native but `words_sha256` differs and the run is **rejected**.
+
+**The recorded stream hashes, through v8 + loop v3 + native draft / host decode** (`results6/e1m1_*v8l3_*.json`, one
+GPU, cuda:1):
+
+| run | fp32 | fp64 | mixed (plan) |
+|---|---|---|---|
+| steps-opt `dd7124e4` frames 1–10 (`c86a3753…`) | **10/10, equal**, 1.1 s per frame, 0.906 fps (round 5: 0.562) | **10/10, equal**, 2.7 s, 0.371 (0.244) | **10/10, equal**, 2.8 s, 0.359 (0.255) |
+| lean frames 1–10 (`05749b3d…`) | **10/10, equal**, 1.5–1.6 s, 0.653 (0.402) | **10/10, equal**, 3.8 s, 0.259 (0.171) | **10/10, equal**, 3.9 s, 0.253 (0.178) |
+| faithful script frames 1–25 (`8c883187…`) | **25/25, equal**, 2.9–3.0 s, 0.345 (0.208) | **25/25, equal**, 7.2–7.4 s, 0.135 (0.0869) | **25/25, equal**, 7.5–7.7 s, 0.132 (0.0911) |
+
+and `e8d9b910` frames 1–10 (`e26b99eb…`) on all three builds, walk_7 1–110 (`f24ee2ee…`) on fp32 (§3.17.6).
+
+**7. Gap to 35 fps and what bounds it now** (*derived* from the measured rates on `e8d9b910`, 127M tokens per scripted
+frame; 35 fps needs ~4.4G tokens/s verified): fp32 one GPU 1.286–1.327 fps → **~27×**; two GPUs 2.489 (walk_7, decode)
+→ **~14×**; fp64 / mixed one GPU ~61× / ~62×, two GPUs ~36× / ~37×. Round 5 → round 6 on this image: one GPU 1.63×
+(fp32), 1.53× (fp64), 1.46× (mixed); two GPUs walk_7 1.86×. Bounds now, in order: (a) v7's step-row network and its
+cache bookkeeping on the dense rows (~14 ms of GPU work per 8.4M-row chunk: the step runs, the memory lookups, and
+~15 ms of torch bookkeeping — the memory cache's two-level commit with its sorts and scans, cache concatenations) —
+the 34 non-step rows of a frame now cost ~7 ms per chunk together; (b) the loop's host side of the GPU: 28 host
+syncs and v7's Python dispatch, ~20 ms of a ~60 ms chunk in which the GPU is idle; (c) the host thread (~17 ms per
+chunk, half of it the stream hash) and the draft (now ~900M tokens/s, far from binding); (d) fp64 / mixed: the step
+network in float64 (role rows are cheap in either dtype); (e) on two GPUs, cuda:0's other tenant.
 
 <!-- R6-REST -->
 
