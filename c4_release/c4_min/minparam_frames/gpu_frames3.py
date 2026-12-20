@@ -441,10 +441,17 @@ class FastRunner(UnboundedRunner):
             self._sel = (X, stepm, g["st"], nst)
             log0 = len(self._xlog)
             torch.cuda.synchronize(self.dev)
-            cg = torch.cuda.CUDAGraph()
-            with torch.cuda.graph(cg):
-                for lj in g["seg"]:
-                    self._ffn_eager(self.L[lj], X)
+            # capture on THIS runner's device: torch.cuda.graph captures the current device's stream,
+            # so on a device other than the current one the kernels would run eagerly, uncaptured
+            # (the Doom failure on cuda:1, 2026-12-20; the corpus gate ran on the current device)
+            import contextlib
+            import os
+            dctx = contextlib.nullcontext() if os.environ.get("NS_GRAPH_NODEVICE") == "1" else torch.cuda.device(self.dev)
+            with dctx:                          # (NS_GRAPH_NODEVICE=1: the old, wrong behaviour, for the gate's control)
+                cg = torch.cuda.CUDAGraph()
+                with torch.cuda.graph(cg):
+                    for lj in g["seg"]:
+                        self._ffn_eager(self.L[lj], X)
             g["log"] = list(self._xlog[log0:])   # the writes the replay makes (for the next reset)
             del self._xlog[log0:]
             g["cg"] = cg
@@ -452,7 +459,8 @@ class FastRunner(UnboundedRunner):
         else:
             g["st"].copy_(st)
             self._sel = (X, stepm, g["st"], nst)
-        g["cg"].replay()
+        with torch.cuda.device(self.dev):
+            g["cg"].replay()
         self._xlog.extend(g["log"])
         self._graph_done = True
         self.stats["graph_replays"] = self.stats.get("graph_replays", 0) + 1
