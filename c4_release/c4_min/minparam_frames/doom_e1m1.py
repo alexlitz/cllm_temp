@@ -22,6 +22,7 @@ PUTCHAR bytes the network emitted and the printf text the tool formatted), lazil
 """
 from __future__ import annotations
 
+import array
 import hashlib
 import json
 import struct
@@ -154,10 +155,20 @@ class E1M1Tool(D.DoomTool):
         self.drained, self.hash_hex, self.fd0_reads = st["drained"], st["hash_hex"], st["fd0_reads"]
 
 
-def decode_frame_line(line: bytes, planar: bool) -> bytes:
+def decode_frame_line(line: bytes, planar) -> bytes:
     """The 64,000 framebuffer bytes of a frame line.  Original image: 128,000 hex chars, two per
     pixel (high nibble first).  Lean images (planar): the low-nibble plane (64,000 hex chars)
-    then the high-nibble plane: pixel i = hex(line[64000 + i]) * 16 + hex(line[i])."""
+    then the high-nibble plane: pixel i = hex(line[64000 + i]) * 16 + hex(line[i]).
+    planar == "word" (opt-in, word-hex images, docs/DOOM_STEPS_OPT.md §8): the line is the
+    framebuffer read as 16,000 little-endian 32-bit words, each printed by printf "%08x" (the
+    existing printf conversion of the tool I/O); 8 chars = pixels 4j+3, 4j+2, 4j+1, 4j."""
+    if planar == "word":
+        assert len(line) == 128000, len(line)
+        w = bytes.fromhex(line.decode("ascii"))
+        a = array.array("I", w)
+        assert a.itemsize == 4
+        a.byteswap()
+        return a.tobytes()
     if not planar:
         return bytes.fromhex(line.decode("ascii"))
     assert len(line) == 128000, len(line)

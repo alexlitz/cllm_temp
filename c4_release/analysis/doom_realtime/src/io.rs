@@ -287,6 +287,16 @@ pub fn format_printf<F: FnMut(f64) -> Vec<u8>>(fmt: &[u8], args: &[f64], mut rd_
         match conv {
             0x64 | 0x69 => out.extend(py_int(&spec, sx(a), b'd')?),
             0x75 => out.extend(py_int(&spec, a, b'd')?),
+            // "%08x" of a u32 (the word-hex frame line, docs/DOOM_STEPS_OPT.md §8): the same 8 bytes
+            // py_int writes (zero-padded, at most 8 digits below 2^32), without the temporary vectors
+            0x78 if spec.zero && spec.width == 8 && spec.prec.is_none() && !spec.minus && !spec.plus
+                && !spec.space && !spec.alt && a >= 0.0 && a < 4294967296.0 && a.fract() == 0.0 => {
+                let v = a as u32;
+                for k in (0..8).rev() {
+                    let d = ((v >> (4 * k)) & 15) as u8;
+                    out.push(if d < 10 { b'0' + d } else { b'a' + d - 10 });
+                }
+            }
             0x78 => out.extend(py_int(&spec, a, b'x')?),
             0x58 => out.extend(py_int(&spec, a, b'X')?),
             0x63 => out.push(((a as u32) & 0xff) as u8),

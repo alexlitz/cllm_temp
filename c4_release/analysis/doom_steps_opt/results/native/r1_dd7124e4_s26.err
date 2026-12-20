@@ -1,0 +1,1 @@
+device {"dev":1,"info":{"device":1,"name":"NVIDIA RTX A5000","sms":64,"ccMajor":8,"ccMinor":6,"globalMemGB":25.28},"calib":{"fp64Gflops":202.1,"chaseNs":388,"randLoadsGps":11.95}}

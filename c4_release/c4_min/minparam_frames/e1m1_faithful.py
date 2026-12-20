@@ -325,6 +325,8 @@ def main():
     ap.add_argument("--expect", default=FID_SHA, help="image sha256 ('' = any)")
     ap.add_argument("--compact", action="store_true")
     ap.add_argument("--planar", action="store_true")
+    ap.add_argument("--wordhex", action="store_true",
+                    help="opt-in word-hex frame line (printf %%08x per framebuffer word; DOOM_STEPS_OPT.md §8)")
     ap.add_argument("--want", default="script26", help="script26 | <frames json with k/sha256> | ''")
     ap.add_argument("--out", required=True)
     ap.add_argument("--ckpt-dir", default=None)
@@ -342,6 +344,8 @@ def main():
     ap.add_argument("--stop-step", type=int, default=None, help="segment end: stop after this reference step (seam_out.json)")
     ap.add_argument("--prefix-cache", default=None, help="CPU prefill of the program prefix (pickle; made if missing)")
     a = ap.parse_args()
+    if a.wordhex:
+        a.planar = "word"
     expect = a.expect or None
     if a.want == "script26":
         want = script_ref_frames()

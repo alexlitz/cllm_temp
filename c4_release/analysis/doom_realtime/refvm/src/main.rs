@@ -290,6 +290,15 @@ impl KeyHost {
     }
 }
 fn fromhex(line: &[u8]) -> Option<Vec<u8>> {
+    // REFVM_WORDHEX=1 (opt-in word-hex images, docs/DOOM_STEPS_OPT.md §8): 16,000 words printed
+    // with printf "%08x"; pixels 4j+3, 4j+2, 4j+1, 4j per 8 chars
+    if std::env::var("REFVM_WORDHEX").map(|v| v == "1").unwrap_or(false) && line.len() == 128000 {
+        let mut px = fromhex_raw(line)?;
+        for w in px.chunks_mut(4) {
+            w.reverse();
+        }
+        return Some(px);
+    }
     // REFVM_PLANAR=1 (lean images): the frame line is the low-nibble plane then the high-nibble
     // plane; the frame's bytes are pixel i = hex(line[64000 + i]) * 16 + hex(line[i])
     if std::env::var("REFVM_PLANAR").map(|v| v == "1").unwrap_or(false) && line.len() == 128000 {

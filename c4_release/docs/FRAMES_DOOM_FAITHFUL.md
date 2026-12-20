@@ -40,7 +40,7 @@ shared with another long run (L5b self-emulation) during every run below.
 | **one unseeded stream, boot → walk_7 frames 0–110** (§3.9, 2026-12-19; no seed, no host copy of memory) | fp64 and fp32: **111/111 == refvm**, **63,699,955,200 tokens exact from step 0**, stream hashes equal (`1a0a35fd…`); frames 1–110 == the seeded runs' at the same token positions; 0.0091 / 0.0097 verified fps |
 | **combat_7 frames 1–100 on all three frame networks** (§3.8, §3.10; seeded at frame 0) | fp64, fp32 and mixed (plan): **100/100 == refvm** each, 50,709,741,390 tokens, stream hashes equal (`a55c4961…`); 0.0097 / 0.0099 / 0.0072 verified fps |
 | **faster network evaluation** (§3.11, 2026-12-20; GPU evaluator v3 + pipelined loop, no build change) | every residual lane == v2 on corpus88 + battery (3 builds, 12/12 queue gates); script 1–25 and lean 1–10 stream hashes == recorded on all three builds; same-session **1.84–2.2× per GPU** (fp32 46.6–48.4 s per faithful frame on a quiet GPU, 0.021 verified fps); **two GPUs by segments with checked VM-state seams: 0.042 verified fps** (fp32, frames 1–10); ~1,650× (one GPU) / ~830× (two) from 35 fps |
-| **faster network evaluation, round 3** (§3.13, 2026-12-20; evaluator v5: fused per-row kernels generated per build, exact certificate, two-level memory cache; no build change) | every residual lane == v2 on corpus88 + battery, 3 builds × cuda:0 and cuda:1 + forced safe retry (queue gates); script 1–25, lean 1–10 and steps-opt 1–10 stream hashes == recorded on all three builds; steps-opt image fp32 **0.208 verified fps on one GPU** (39.9M tok/s; v4 0.0865), fp64/mixed 0.116; **two GPUs by segments 0.345** (0.263 with start-up; v4 0.149 / 0.058); per-process start-up ~97 s → ~9 s (extension JIT 88 s → 0); ~170× (one GPU) / ~100× (two) from 35 fps |
+| **faster network evaluation, round 3** (§3.14, 2026-12-20; evaluator v5: fused per-row kernels generated per build, exact certificate, two-level memory cache; no build change) | every residual lane == v2 on corpus88 + battery, 3 builds × cuda:0 and cuda:1 + forced safe retry (queue gates); script 1–25, lean 1–10 and steps-opt 1–10 stream hashes == recorded on all three builds; steps-opt image fp32 **0.208 verified fps on one GPU** (39.9M tok/s; v4 0.0865), fp64/mixed 0.116; **two GPUs by segments 0.345** (0.263 with start-up; v4 0.149 / 0.058); per-process start-up ~97 s → ~9 s (extension JIT 88 s → 0); ~170× (one GPU) / ~100× (two) from 35 fps |
 | *(2026-12-19, `wave8-doom-steps-opt`)* **fewer steps per frame, base ISA** (§4.1, DOOM_STEPS_OPT.md): lean + hot-loop rewrites + bytecode optimizer `dd7124e4` | 26/26 scripted == native, walk_7 and combat_7 1,100/1,100 each == refvm; **5.52M steps per frame** scripted (compact; faithful 10.33M, lean 7.85M), 8.36M full translation (faithful 15.03M); through the network (fp64, GPU): **frames 1–10 10/10 == native**, 1,920,849,525 tokens exact, 42.4–51.7 s per frame, **0.0216 verified fps** (lean re-run, same session: 56.0–57.8 s, 0.0176) |
 
 ## 1. Native frame reference (`frref.c`, `frref.py`)
@@ -713,7 +713,27 @@ real per-row work the network defines: role decoding, gather-head queries, emiss
 host-sync bubbles (109 syncs, mostly one per lookup group for the certificate fallback and one per content head), plus
 the per-process start-up for short segments.
 
-### 3.13 Round 3: evaluator v5 (fused per-row kernels, exact certificate, two-level memory cache), start-up fixed (2026-12-20)
+### 3.13 The round-2 fewer-steps image `e8d9b910` through fp64 v4 (2026-12-20)
+
+*[draft — AI-written, pending review]* Branch `wave8-doom-steps-opt2`, `DOOM_STEPS_OPT.md` §8. The image: 3.64M
+steps per scripted frame (round 1's `dd7124e4`: 5.52M), base ISA, same frames. Its frame line is printf `%08x` per
+framebuffer word, so the host decodes it with `--wordhex` (an opt-in frame-line *format*, not an instruction;
+no network or weight change). fp64 `cc937c27`, v4 + pipelined loop, cuda:1, seeded once at its own frame-0
+reference checkpoint:
+
+| | `dd7124e4` (§3.12, cuda:0, owner job on the card) | **`e8d9b910`** (cuda:1) |
+|---|---|---|
+| scripted frames == native | 1–10: 10/10 | 1–10: **10/10** |
+| tokens, all exact | 1,920,849,525 | **1,269,673,545** |
+| tokens per frame | 192M | **127M** |
+| s per frame | 22.6–23.1 | **11.3–12.9** |
+| verified fps (*derived*: frames after frame 1 / wall) | 0.0439 | **0.0859** |
+
+The token factor is 1.51×; the wall-clock factor (1.96×) mixes in a different card and load and is not a
+same-session comparison. fp32 and mixed runs of `e8d9b910` and walk_7 / combat_7 through the network were not
+run. Result: `analysis/doom_steps_opt/results/e1m1_r2_e_o2_fp64_v4_gpu.json`.
+
+### 3.14 Round 3: evaluator v5 (fused per-row kernels, exact certificate, two-level memory cache), start-up fixed (2026-12-20)
 
 *[draft — AI-written, pending review]* Branch `wave8-doom-netspeed3` (off `minflop-canonical` `813e823d6`). New:
 `c4_min/minparam_frames/gpu_frames5.py` (evaluator **v5**, `--ev v5`, opt-in), `cuda/ns5.cu`, `gen5.py` (generated
@@ -852,7 +872,7 @@ Best measured network rates on the steps-opt image: fp32 **0.208 verified fps on
 GPUs** (decode; 0.263 with start-up). 35 fps needs ~6.7G tokens/s verified: **~170× the one-GPU rate, ~100× the two-GPU
 rate** (*derived*). Round 2 → round 3: 2.4× one GPU, 2.3× two GPUs (decode), 4.5× two GPUs with start-up.
 
-What bounds it now, in order: (a) the per-row GPU work of the all-row sublayers (~16 ns per row: head lookups over every
+(All rates here are on the `dd7124e4` image; the newer `e8d9b910` image of §3.13, 127M tokens per frame, was merged after these runs and has not been run through v5 — at the measured token rates it would give *derived* ~1.5× the frames per second, not measured.) What bounds it now, in order: (a) the per-row GPU work of the all-row sublayers (~16 ns per row: head lookups over every
 row, the embedding/reset of ~200 lanes, role decoding, unembedding) — the network does this work for every token;
 (b) ~26 ms per chunk of host-side dispatch; (c) on two GPUs, two concurrent verify processes slow each other (each at
 ~60–90% of its solo rate; the GPU-only benchmarks two at a time run at ~90%), so the host side of the verify loop
