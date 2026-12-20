@@ -334,12 +334,15 @@ None of these images is canonical. Frame gates on the frame reference, results i
 | faithful `b0737433` | 10.33M / 15.03M |
 | faithful + optimizer `0ec030bd` (no source change) | 9.40M / 13.82M |
 | lean + rewrites + optimizer `dd7124e4` (round 1) | 5.52M / 8.36M |
-| **round 2 `e8d9b910`** (word-hex frame line, rotated colormap, FixedMul, visplanes, seg loop; branch `wave8-doom-steps-opt2`, DOOM_STEPS_OPT.md §8) | **3.64M / 5.38M** |
+| round 2 `e8d9b910` (word-hex frame line, rotated colormap, FixedMul, visplanes, seg loop; branch `wave8-doom-steps-opt2`, DOOM_STEPS_OPT.md §8) | 3.64M / 5.38M |
+| **round 3 `ff751b71`** (×8 spans with rotated flat copies, column / seg-loop / visplane / memcpy / R_GetColumn rewrites, constant-address frame-line arguments, c4opt level 3; branch `wave8-doom-steps-opt3`, DOOM_STEPS_OPT.md §9) | **3.26M / 4.81M** (walk_7 2.34M, combat_7 2.52M) |
 
 Round 2's frame line is a different *format* (printf `%08x` per framebuffer word instead of hex planes): the line is
 still 128,000 hex chars, but the host decodes it with an opt-in word-hex decoder (`--wordhex`,
 `LLMVM_DOOM_WORDHEX=1`, `REFVM_WORDHEX=1`, `C4_DOOM_FRAME_FMT=word`). The frame bytes and their hashes are the
 same; the same gates pass (26/26 scripted == native in both translations, walk_7 / combat_7 1,100/1,100).
+Round 3 keeps that frame line and passes the same gates; it also writes into finx's unused hex-plane buffers
+(rotated flat copies) without changing the heap layout. *[draft — AI-written, pending review]*
 
 ## 6. What remains, and why
 

@@ -1,0 +1,17 @@
+{
+ "total": 3311377.42,
+ "cats": {
+  "span drawer": 1235171.22,
+  "column drawer": 650260.34,
+  "wall seg loop (+ R_GetColumn, __udiv32)": 514717.46,
+  "visplanes (find/check/draw/map/make)": 308936.44,
+  "frame output": 48140.0,
+  "fixed-point helpers": 134139.58000000002,
+  "BSP traversal + seg setup": 109225.04,
+  "sprites + masked": 81989.58,
+  "status bar / patches / memcpy": 138934.46,
+  "zone / WAD access": 38935.04,
+  "per-tic game logic (P_*, thinkers)": 32905.9,
+  "other": 18022.36
+ }
+}
