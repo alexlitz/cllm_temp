@@ -418,6 +418,14 @@ class FusedRunner(CompactRunner):
         for o4, out in upd:
             self._add(X, o4, st, self._ordall, out)
 
+    def regen(self):
+        """rebuild the generated kernels from the CURRENT weight tensors (they hold the weights as
+        literals; a test that changes a weight in place must call this for the change to take effect)"""
+        if self._gen is not None:
+            from . import gen5
+            mod, table = gen5.build(self)
+            self._gen = (mod, {(k, li0): i for i, (k, li0, _) in enumerate(table)})
+
     def _run_ns(self, li, X, desc):
         if self._gen is not None:
             self._gen[0].run(self._gen[1][("ns", li)], X, X[:0], self._ordall_e, self._viol)
@@ -489,7 +497,7 @@ class FusedRunner(CompactRunner):
         self._fail = torch.zeros(1, dtype=torch.int32, device=self.dev)
         if not self._safe:
             preds = self._feed(toks, positions, record)
-            if not int(self._fail[0]):
+            if not int(self._fail[0]) and not self.force_retry:
                 return self._finish(preds, commit)
             self.stats["safe_retries"] = self.stats.get("safe_retries", 0) + 1
             self._safe = True
@@ -580,6 +588,7 @@ class FusedRunner(CompactRunner):
             raise
 
     # ------------------------------------------------------------------ lookups (exact certificate)
+    force_retry = os.environ.get("NS5_FORCE_RETRY") == "1"   # gate: every chunk evaluated again in safe mode
     _safe = False       # True: certificate failures are evaluated by v2's window code at once (v4)
 
     def _lookup_multi_m5(self, specs, N):
