@@ -1,0 +1,26 @@
+{
+ "image": "e8d9b910",
+ "frames": 24,
+ "steps_per_frame": 3622419.9583333335,
+ "steps_per_fb_pixel": 56.600311848958334,
+ "R_DrawSpan": {
+  "pixels": 30987.208333333332,
+  "steps": 1514671.5416666667,
+  "steps_per_pixel": 48.88054210541178
+ },
+ "R_DrawColumn": {
+  "pixels": 11291.916666666666,
+  "steps": 532108.4583333334,
+  "steps_per_pixel": 47.122952997350616
+ },
+ "V_DrawPatch": {
+  "pixels": 1373.0,
+  "steps": 68723.0,
+  "steps_per_pixel": 50.05316824471959
+ },
+ "R_DrawMaskedColumn": {
+  "pixels": 0.0,
+  "steps": 21691.833333333332,
+  "steps_per_pixel": null
+ }
+}

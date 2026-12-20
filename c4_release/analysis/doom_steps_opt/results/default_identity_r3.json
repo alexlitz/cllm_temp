@@ -1,0 +1,21 @@
+{
+ "compiler.py": {
+  "programs": 1096,
+  "identical_default": 1096,
+  "differ_with_optimize2": 742,
+  "all_sha256_base": "aaff5896d3ab67426a67f08b44ad90e7e935f8a6d237eabe3233feb7d367229e",
+  "all_sha256_head_default": "aaff5896d3ab67426a67f08b44ad90e7e935f8a6d237eabe3233feb7d367229e"
+ },
+ "compiler32.py": {
+  "programs": 1096,
+  "identical_default": 1096,
+  "differ_with_optimize2": 742,
+  "all_sha256_base": "59de3de2bd1d2bdb09519d33e123e3cc021d93b7eb2a52ab287c80bb90546917",
+  "all_sha256_head_default": "59de3de2bd1d2bdb09519d33e123e3cc021d93b7eb2a52ab287c80bb90546917"
+ },
+ "package compiler32 (unmodified)": {
+  "all_sha256": "59de3de2bd1d2bdb09519d33e123e3cc021d93b7eb2a52ab287c80bb90546917"
+ },
+ "package compiler32 git diff vs base": "none",
+ "base": "8a03d4faa"
+}

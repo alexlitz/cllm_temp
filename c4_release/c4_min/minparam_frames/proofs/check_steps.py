@@ -1,6 +1,6 @@
 """Opcode-class step rows: per opcode o, which step-row cells are provably exactly +-0 and which are needed --
 derived statically from the REAL built weights.  *[draft -- AI-written, pending review]*
-docs/FRAMES_DOOM_FAITHFUL.md §3.19.
+docs/FRAMES_DOOM_FAITHFUL.md §3.20.
 
 A step row is a row of the frame class (END, 0) (check_roles: role lanes exactly the one-hot ROLE_END_0, the token
 in the class's set).  Its opcode is decoded by the network itself: the fetch head (sublayer F, the only writer of the

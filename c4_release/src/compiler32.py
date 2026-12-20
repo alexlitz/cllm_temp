@@ -1307,7 +1307,7 @@ def compile_c(source: str, link_stdlib: bool = True, optimize: int = 0) -> Tuple
         spec = importlib.util.spec_from_file_location("c4opt", Path(__file__).with_name("c4opt.py"))
         c4opt = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(c4opt)
-        code = c4opt.optimize_words(code, level=int(optimize))
+        code = c4opt.optimize_words(code, level=int(optimize), adj_unit=WORD)
     return code, data
 
 

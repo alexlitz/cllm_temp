@@ -8,6 +8,11 @@ Branch `wave8-doom-steps-opt` (off `minflop-canonical` `255501276`). Code: `src/
 
 ## 0. Short answer
 
+**Round 3 (§9, branch `wave8-doom-steps-opt3`):** image `ff751b71`, **3.26M steps/frame** scripted compact (4.81M
+full, 2.34M walk_7, 2.52M combat_7): 1.08–1.12× fewer than round 2's `e8d9b910`, 3.1–3.4× fewer than the faithful
+image, same frames. An increment: what remains is close to the one-register stack machine's per-pixel floor, and §9.5
+estimates at most ~1.2× more from this lever (*derived*). Rounds 2 and 1 follow.
+
 **Round 2 (§8, branch `wave8-doom-steps-opt2`):** image `e8d9b910`, **3.64M steps/frame** scripted compact (5.38M
 full translation, 2.54M walk_7, 2.73M combat_7): 1.52–1.65× fewer than round 1's `dd7124e4` below, 2.8–3.2×
 fewer than the faithful image, same frames (26/26 scripted == native, walk_7 / combat_7 1,100/1,100 each). The
@@ -500,4 +505,214 @@ $PY analysis/doom_steps_opt/prof.py --img $S/r2_e_o2.c4img --compact --wordhex -
 $PY -m c4_min.minparam_frames.e1m1_faithful ref --frames 1 --img $S/r2_e_o2.c4img --expect "" --compact --wordhex --ckpt-dir D --ckpt-frames 0 --out x.json
 $PY -m c4_min.minparam_frames.e1m1_faithful gpu --kind fp64 --ckpt D/frame00_read.pkl --img $S/r2_e_o2.c4img --expect "" --wordhex --compact --frames 10 --dev cuda:1 --ev v4 --pipe --out DIR
 # native pipeline: DOOM_MIRROR_DRAFT.md §20.7 with LLMVM_DOOM_COMPACT=1 LLMVM_DOOM_WORDHEX=1 (no CSTR_MAX needed)
+```
+
+## 9. Round 3 (2026-12-20): what is left of this lever
+
+*[draft — AI-written, pending review]* Branch `wave8-doom-steps-opt3` (off `minflop-canonical` `8a03d4faa`). Same
+rules: plain base-ISA bytecode from the same compiler, no new opcode, no macro-instruction, no model or package
+weight touched; every image runs unchanged on every machine that runs the faithful image; everything is opt-in
+(new hot patches, c4opt level 3). Code: `hot_patches.py` (round-3 block at the end), `src/c4opt.py` (`kconst`),
+`build.py` (`--opt 3`, `finc=auto`), `categorize.py`, `callers.py`, `pixels.py`, `r3_check.c`, `r3_z3.py`.
+
+### 9.0 Short answer
+
+**Image `ff751b71`: 3.26M steps per scripted frame (compact), 4.81M full translation, 2.34M walk_7, 2.52M combat_7 —
+1.08–1.12× fewer than round 2's `e8d9b910`, 3.13–3.43× fewer than the faithful image, same frames.** This is an
+increment, not a step change, and the profile says why: what is left is mostly the stack machine's per-pixel floor
+(§9.5). The remaining factor this lever can give is about **1.2× at most** (*derived*, §9.5); the ~14× gap to
+realtime through the network has to come from elsewhere (tokens per step, evaluator speed).
+
+| image | what changed | scripted 1–25, compact | full translation | walk_7 1–1099 | combat_7 1–1099 | tokens/frame, scripted compact (*derived*: 35 × steps) |
+|---|---|---|---|---|---|---|
+| faithful `b0737433` | — | 10.33M | 15.03M | 8.03M | 8.41M | 362M |
+| round 1 `dd7124e4` | §0 | 5.52M | 8.36M | 4.20M | 4.42M | 193M |
+| round 2 `e8d9b910` | §8 | 3.64M | 5.38M | 2.54M | 2.73M | 127M |
+| **round 3 `ff751b71`** | **§9.1 + c4opt level 3** | **3.26M** (1.12×) | **4.81M** (1.12×) | **2.34M** (1.08×) | **2.52M** (1.08×) | **114M** |
+
+(Factors against `e8d9b910`; against the faithful image 3.17× / 3.13× / 3.43× / 3.34×.) Requests per frame unchanged
+(16 printf + reads; 2,175 over the scripted 26 frames); input rows +4,088 (the data segment holds one more
+4,000-char format string).
+
+Gates, all PASS (§9.4): scripted frames 0–25 **26/26 == native** in both translations; walk_7 and combat_7 frames
+0–1099 **1,100/1,100 each == the faithful image's frames**; corpus 1,096 at c4opt level 3 **1,096/1,096** identical
+stdout / exit on the reference VM; torture suite **38/38** (12 new programs), both new negative controls caught;
+default compiler listings **1,096/1,096** identical for `src/compiler.py` and `src/compiler32.py` against
+`8a03d4faa` (combined sha256 `aaff5896…` / `59de3de2…`); round 2's image `e8d9b910` and the lean image `17efb14b`
+rebuild byte-identically with the new code; every arithmetic rewrite: exhaustive or large battery, 0 mismatches,
+and Z3 PROVEN, negative controls refuted.
+
+### 9.1 Profile (step 1) and what changed
+
+Fresh profile of `e8d9b910` against the new image (`prof.py`, walk_7 frames 2–51 and scripted frames 2–25;
+`categorize.py`, `pixels.py`; `results/cats_*`, `results/pixels_*`, `results/profile_r3_o3_*`):
+
+| term (steps/frame, walk_7 2–51) | `e8d9b910` | **`ff751b71`** | scripted 2–25: before → after |
+|---|---|---|---|
+| span drawer (R_DrawSpan) | 1.357M (36.7%) | **1.235M** | 1.515 → 1.374M |
+| column drawer (R_DrawColumn + call_draw0) | 0.708M | **0.650M** | 0.546 → 0.499M |
+| wall seg loop (R_RenderSegLoop + R_GetColumn + __udiv32) | 0.517M | **0.515M** | 0.441 → 0.440M |
+| visplanes (find / check / draw / map / make spans) | 0.342M | **0.309M** | 0.318 → 0.289M |
+| frame output (I_FinishUpdate) | 0.112M | **0.048M** | 0.112 → 0.048M |
+| fixed-point helpers (FixedMul, FixedDiv2, SlopeDiv, abs) | 0.164M | **0.134M** | 0.170 → 0.143M |
+| BSP traversal + seg setup | 0.113M | 0.109M | 0.134 → 0.130M |
+| sprites + masked | 0.090M | 0.082M | 0.100 → 0.090M |
+| status bar / patches / memcpy | 0.165M | **0.139M** | 0.159 → 0.135M |
+| zone / WAD access (Z_ChangeTag2, W_CacheLumpNum, …) | 0.077M | **0.039M** | 0.068 → 0.039M |
+| per-tic game logic (P_*, thinkers) | 0.034M | 0.033M | 0.036 → 0.034M |
+| other | 0.021M | 0.018M | |
+| **total** | **3.701M** | **3.311M** | 3.622 → 3.243M |
+
+Steps per pixel (pixels = executed SC per drawer; the drawer's steps include its per-call work):
+
+| | `e8d9b910` walk_7 / scripted | **`ff751b71`** walk_7 / scripted |
+|---|---|---|
+| whole frame per framebuffer pixel (÷ 64,000) | 57.8 / 56.6 | **51.7 / 50.7** |
+| R_DrawSpan (27,559 / 30,987 px per frame) | 49.3 / 48.9 | **44.8 / 44.3** (inner loop **42.1**: 337 steps per 8 px) |
+| R_DrawColumn (14,932 / 11,292 px) | 46.3 / 47.1 | **43.0 / 43.5** (inner loop 32.3: 129 per 4 px; 139 steps per call) |
+| V_DrawPatch (1,396 / 1,373 px) | 49.9 / 50.1 | 49.9 / 50.0 (not touched) |
+
+The frame-output question of the brief: in `e8d9b910` the 16 printf calls cost 7 steps per framebuffer word
+(`LEA scr ; LI ; PSH ; IMM 4k ; ADD ; LI ; PSH`), i.e. 112K steps per frame of argument marshalling for 16,000
+words, plus ~10 per call for the 16 calls. Now 3 per word (`IMM a ; LI ; PSH`): 48K.
+
+**Source rewrites** (`hot_patches.py`, on top of round 2's `cmr4,finx,fdiv,fmul,planes,segclip`; build list
+`cmr4,cmcache,span8,frot,col5,finx,finc=auto,fdiv,fmul,planes,planes2,segclip,seg3,mcpy4,gcol`):
+
+| patch | what | walk_7 2–51, cumulative (measured) |
+|---|---|---|
+| `cmcache` + `span8` + `col5` | the per-call colormap-row test of cmr becomes a one-compare cache (the last passing pointer and its translated base; −1 = empty, no VM address); R_DrawSpan unrolled ×8, the n mod 8 leading pixels as straight-line 1/2/4-pixel blocks selected by the bits of n mod 8 (no one-pixel loop); R_DrawColumn the same with 1/2 blocks, cf2..cf4 only when a group of 4 follows | 3.701 → 3.621M |
+| `seg3` | R_RenderSegLoop: one byte offset `o = 8·rw_x` for every array access (int stride 8) instead of `rw_x * 8` per access; rw_x / rw_scale / topfrac / bottomfrac in locals, written back after the loop (nothing called in the loop reads them); `FixedMul(finetangent[angle], rw_distance)` inlined as round 2's fmul expression with rw_distance's halves hoisted; `__udiv32(0xffffffff, rw_scale)` inlined for rw_scale ≥ 0 as __udiv32's own branch with a = −1 substituted (rw_scale < 0 still calls it); `call_draw0(colfunc)` → `R_DrawColumn()` when colfunc == 120 | → 3.542M (with the col5 prologue fix) |
+| `frot` | **rotated flat copies for the span x term.** With X = x << 10, `(X + k·(xstep << 10)) >> 26` is the signed 6-bit value s with s & 63 == ((x + k·xstep) >> 16) & 63, so the x term is one shift (3 steps) instead of shift + mask (6). A copy C of each flat with every 64-byte row rotated by 32 makes the signed index right: (C + 32)[v·64 + s] = F[v·64 + u]. Copies are keyed by flat lump number (lump contents never change; the cached lump is purgeable, so its address is not a key), made once with aligned word moves into finx's unused hex-plane buffers (heap layout unchanged; 26 slots; a flat that does not fit, or an unaligned lump, keeps the old path). R_DrawPlanes records the lump number it is about to cache (`__flump`, the same expression evaluated once) and `__flsel()` selects / fills the copy; R_DrawSpan uses it only if ds_source is the pointer it was selected for | → 3.467M |
+| `planes2` | 0xff visplane fills as one chained assignment per 8 ints (8 addresses, one IMM, 8 SI); R_DrawPlanes' column loop walks the pointer only (x recomputed for the rare call) and tests the bottom pair only when the top pair is equal | → 3.435M |
+| `finc=A` | the 16 frame-line printfs take their 16,000 arguments from constant addresses when `screens[0] == A` (A = this image's framebuffer address; `build.py` reads it after frame 0 of a first build without finc — heap base fixed at 0x100000, the same allocations before V_Init); any other screens[0] runs finx's loop. The format literal is stored once in a global (`__ffmt`) and passed as the pointer argument, as before | → 3.371M |
+| `mcpy4` | c4_memcpy's word loop ×4 (same words in the same order, so the overlapping forward case is unchanged) | → 3.345M |
+| `gcol` | R_GetColumn with W_CacheLumpNum → Z_ChangeTag → Z_ChangeTag2 inlined for the case that occurs on every call after a lump's first use (lump < numlumps, lumpcache[lump] ≠ 0, id 0x1d4a11, user ≥ 0x100): the same tag store and the same pointer; every other case calls W_CacheLumpNum as before. The function moves to the end of the source (numlumps / lumpcache are declared later; only code addresses change) | → 3.325M |
+| c4opt level 3 (`kconst`, §9.2) | constants of non-escaping stack slots across blocks and calls | → **3.311M** |
+
+Measured and dropped: a memo of R_GetColumn on (tex, col) in the seg loop (858 of 858 calls missed on walk_7: the
+texture column changes every screen column at these distances).
+
+### 9.2 Compiler: `kconst` (c4opt level 3)
+
+The round-1 `ax` / `constload` rules forget every fact at a branch target and at every call. `kconst` is a
+per-function forward abstract interpretation (state: slot → constant, AX, operand stack; meet = keep a slot's
+constant only if all incoming paths agree) that carries the constants of the function's own stack slots across
+blocks and calls, and rewrites `LEA k ; LI` / `LC` of a slot holding c on every path into `IMM c`; the existing fold
+and branch rules then fold the tests on it (the lean port's `__brk == 0 && __cont == 0` flags are the main target).
+
+Soundness argument and its guard: a function takes part only if **no slot address escapes** — a LEA value may only be
+the address of an LI / LC / SI / SC or be pushed as such an operand. Arithmetic on it, storing it, passing it to a call
+or syscall (the top `ADJ / unit` stack entries at a JSR), branching on it, two different addresses meeting at a join,
+unequal stack depths at a join, or a branch out of the function excludes the whole function. In such a function no
+pointer can name its frame, so stores through unknown pointers and calls (which run in frames below it) cannot change
+its slots. The ADJ unit (bytes per argument: `src/compiler.py` 8, `compiler32` 4) is passed explicitly (`adj_unit=`);
+without it the rule is off. Level 2's output is unchanged (round 2's image rebuilds byte-identically).
+
+| gate | result |
+|---|---|
+| 1,096 corpus, level 3, reference VM | **1,096/1,096** identical stdout / exit / error; 19,838 → 17,676 instructions (`results/corpus_gate_l3_r3.json`) |
+| torture suite (`c4opt_torture.py`, 26 + **12 new** `kc_*` programs: flag loops, escapes through calls / pointers / neighbouring slots, loop and two-way joins, ternaries with a LEA across branches, char stores into a slot, recursion, argument slots) | level 3 **38/38**, level 2 38/38 |
+| negative control `kconst_escape` (ignore escapes: WRONG) | torture **7 differ** (`alias_local`, `alias_local_reload`, `alias_char_into_int`, `alias_through_call`, `kc_escape_call`, `kc_escape_ptr`, `kc_neighbor_ptr`); corpus 0 differ (**not caught by the corpus**, like round 1's alias control) |
+| negative control `kconst_meet` (keep the first path's facts: WRONG) | torture **13 differ**; corpus **97 differ** |
+| Doom | 1,186 rewrites, 112 functions excluded; walk_7 3.325 → 3.311M (0.4%) |
+
+The other compiler items of the brief, measured on this image as in round 2: dead stores 0 executions per frame;
+JMP 0.1% and BZ/BNZ 1.6% of steps (branch threading / loop inversion can only remove part of that); loop-invariant
+hoisting gains nothing in this ISA when the invariant is one load (2 steps either way); stack-slot caching within a
+block is what `ax` already does. None was added.
+
+### 9.3 Arithmetic rewrites: batteries and Z3
+
+| rewrite | battery (`r3_check.c`, c4vm32 semantics; `results/r3_check.json`) | Z3 (`r3_z3.py`; `results/r3_z3.txt`, negative controls `r3_z3_negctl.txt`) |
+|---|---|---|
+| seg3 `dc_iscale` = `__udiv32(0xffffffff, b)` for b ≥ 0 | **exhaustive, all 2^31 b: 0 mismatches**; negative control (no +1 correction) 829,560,496 mismatches | PROVEN (negctl REFUTED) |
+| frot x term and rotated read | 468,435,456 cases (x mod 2^22 exhaustive × 64 values of d, random high bits, + 2·10^8 random): 0 mismatches; negctl (>> 25) 264,241,152 | `frot_x`, `frot_rng` (s ∈ [−32, 31]), `frot_read`, `frot_step` (k·(sx << 10) == (k·sx) << 10, k = 1..8): all PROVEN over all 2^64 (x, d); negctls REFUTED |
+| seg3 inlined FixedMul (b's halves hoisted) | 208,388,672 cases, 0 mismatches against the original FixedMul | `fmseg` == round 2's fmul expression: PROVEN (round 2 proved fmul == FixedMul) |
+| planes2 x recomputation | — | PROVEN (8-aligned base < 2^28, 0 ≤ x < 2^20); negctl REFUTED |
+
+The rotated copy's content (`C[r·64 + j] = F[r·64 + ((j + 32) & 63)]` by eight word moves per half row) and the
+control-flow rewrites (caches, if-chains, inlined call chains, constant addresses) are checked by the frame gates.
+
+### 9.4 Gates
+
+| gate | `ff751b71` |
+|---|---|
+| scripted frames 0–25 == native, compact | **26/26** (`results/gate_r3_o3_script26_compact.json`) |
+| same, full translation | **26/26** |
+| walk_7 frames 0–1099 == the faithful image's frames | **1,100/1,100** |
+| combat_7 frames 0–1099 | **1,100/1,100** |
+| corpus / torture / negative controls / default listings | §9.0, §9.2 (`results/default_identity_r3.json`, base `8a03d4faa`) |
+
+### 9.5 The floor: what each remaining term needs at minimum in this ISA
+
+*Derived* from the profile and from counting instructions; not measured as images. One register, operands through
+the stack: a variable read is 2 steps (`LEA k ; LI` or `IMM g ; LI`), an operand push 1, a binary op with a variable
+operand 4, and a store needs its address pushed before the value is computed.
+
+| term (walk_7 2–51) | now | per-unit cost now | minimum I believe, and why | room |
+|---|---|---|---|---|
+| span drawer | 1.235M | 42.1 steps/px inner (×8); ~460 per span (R_DrawSpan + R_MapPlane + R_MakeSpans, 240 spans) | per pixel: destination address 3–6, colormap base 3, flat base 3, y term 12 (coordinate + step 6, shift + mask 5, push 1), x term 9 (6 + one shift, frot), two adds + two loads + store 5 → **~38–40**. Packing x and y into one word would need 44 bits (22 bits of each decide the carries); table forms of the y term still need its ×64. Packing 4 texels into one SI saves ~0.75/px but needs unaligned word stores | ~0.1–0.15M |
+| column drawer | 0.650M | 32.3/px inner, 139 per call | ~29/px (dest 6, colormap 3, source 3, frac 6, shift + mask 6, loads + store 5); the `& 127` stays (a rotated copy of every column would also have to copy the UB bytes past the column end); ~100 per call if merged into the seg loop | ~0.07M |
+| wall seg loop | 0.515M | ~455 per screen column incl. R_GetColumn (1,130 columns, 503 of them untextured plane marks) | clip, plane marks, texture column (FixedMul), light, 1/scale and the column pointer are Doom's work; unswitching the 7 loop-invariant flags saves ~25 per column | ~0.05M |
+| visplanes | 0.309M | 0xff fills ~7 per int (640 ints per new plane), ~41 per plane column | fills ≥ 7 per int (address + SI; memory must stay byte-identical, so no lazy fill); ~30 per column | ~0.05M |
+| frame output | 0.048M | 3 per framebuffer word | 3 per word is the floor of the printf-argument path (`IMM a ; LI ; PSH`); fewer needs a pointer / array printf form, a write syscall or a binary frame record — none exists in the hosts | 0 |
+| fixed-point helpers | 0.134M | FixedMul 47 per call; FixedDiv2 | the FixedMul expression itself is ~40; call overhead 4 | ~0.02M |
+| BSP, sprites, status bar, zone, game logic | 0.40M | — | general code; perhaps 20% with many more hand rewrites | ~0.08M |
+| **total** | **3.31M** | | **≈ 2.8–2.9M** | **≈ 1.15–1.2×** |
+
+So the steps-per-frame lever is nearly used up: about 1.2× more at most, with much more hand work, after 3.2–3.4×
+so far. A larger factor needs a change outside "same program, same ISA": fewer tokens per step or a faster
+evaluator.
+
+### 9.6 Native realtime pipeline (DOOM_MIRROR_DRAFT.md §20), CPU only
+
+**Label: a ported step function re-checks every step (equal to the package by battery), flat memory; not the network
+computation.** Binaries built from this branch (`CARGO_TARGET_DIR=/tmp/so3_target`); mirror `gen_mirror.py --opt
+--slot 4` + PGO (§20's pgo.sh with this branch's paths, ≤ 4 parallel gcc). **CPU-only configuration:** `doom_gpu
+--gpus none` (new, opt-in: no GPU is opened; every round goes to the CPU verifier threads), rule C1′, `--K 262144 --S 1
+--cpu-workers 2` (this wave's ≤ 4-thread limit: draft + orchestrator + 2 verifiers), `LLMVM_DOOM_COMPACT=1
+LLMVM_DOOM_WORDHEX=1`, no pinning, load 7–8 from other users. Both images in the same session
+(`results/native/{r3_ff751b71,r2_e8d9b910}_cpu_*`):
+
+| image | scripted 0–25 == native | walk_7 0–599 == the faithful refvm frames | walk_7 fps, frames 1–599 | accepted steps | CPU verify busy / wall s |
+|---|---|---|---|---|---|
+| round 2 `e8d9b910` | 26/26 | **600/600** (committed key log == source prefix) | 67.5 | 1,753,369,167 | 18.6 / 9.37 |
+| **`ff751b71`** | **26/26** | **600/600** (same) | **78.6** | 1,613,668,166 | 16.1 / 8.10 |
+
+Bound: the two CPU verifier threads (~100M steps/s each, ~99% busy). The fast pass alone runs 5.5 ms per scripted
+frame (PGO training run). The 26-frame runs last ~1 s (60.9 vs 48.3 fps reported; too short for an fps figure).
+
+### 9.7 Host-side changes
+
+None for the frames: the frame line, its format, the requests and their arguments are those of round 2 (`--wordhex`
+decoders). `finc` passes the format string through a pointer variable instead of a literal; every host already reads
+the format through the pointer argument. New and opt-in, on the native driver only: `doom_gpu --gpus none`.
+
+### 9.8 Not done
+
+* Hand rewrites of R_MapPlane / R_DrawSprite / V_DrawPatch and the seg loop's flag unswitching (each ≤ 1%, §9.5).
+* Merging the column drawer into the seg loop (~0.07M, *derived*).
+* 4-texel word stores (need unaligned SI on every machine; not checked).
+* Through-the-network runs of `ff751b71` (the GPUs were in use by other agents); the runtime packages on it.
+* None of these images is canonical.
+
+### 9.9 Rerun
+
+```
+cd c4_release; PY=~/.pyenv/versions/3.12.6/bin/python3; S=~/c4_runs/steps_opt
+$PY analysis/doom_steps_opt/build.py --src $S/doom_fidelity.c --patches out,mem,loop \
+    --hot cmr4,cmcache,span8,frot,col5,finx,finc=auto,fdiv,fmul,planes,planes2,segclip,seg3,mcpy4,gcol --opt 3 --out $S/r3_o3.c4img   # ff751b71
+analysis/doom_steps_opt/run_gates.sh $S/r3_o3.c4img r3_o3 --wordhex
+$PY analysis/doom_steps_opt/corpus_gate.py --level 3 --out analysis/doom_steps_opt/results/corpus_gate_l3_r3.json
+$PY analysis/doom_steps_opt/corpus_gate.py --suite torture --level 3 [--negctl kconst_escape|kconst_meet] --out ...
+$PY analysis/doom_steps_opt/default_identity.py --base 8a03d4faa --out analysis/doom_steps_opt/results/default_identity_r3.json
+gcc -O2 -fwrapv -static-libgcc -o /tmp/r3_check analysis/doom_steps_opt/r3_check.c && /tmp/r3_check 64 200000000
+$PY analysis/doom_steps_opt/r3_z3.py 1800 ; $PY analysis/doom_steps_opt/r3_z3.py 120 --negctl
+$PY analysis/doom_steps_opt/prof.py --img $S/r3_o3.c4img --compact --wordhex --keys walk_7 --from 1 --to 51 --out P
+$PY analysis/doom_steps_opt/analyze.py --prof P --img $S/r3_o3.c4img --compact --json A.json
+$PY analysis/doom_steps_opt/categorize.py --an A.json ; $PY analysis/doom_steps_opt/pixels.py --img $S/r3_o3.c4img --prof P
+# native, CPU only (LLMVM_DOOM_COMPACT=1 LLMVM_DOOM_WORDHEX=1):
+# doom_gpu --mode e1m1 --rule c1prime --block-aligned --gpus none --K 262144 --S 1 --cpu-workers 2 --cpu-queue 64 \
+#   --cpu-K 262144 --cpu-S 1 --img IMG --mirror PGO.so --events file:keys_walk_7.bin --frames 600 --json out.json
 ```

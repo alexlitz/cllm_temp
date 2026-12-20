@@ -63,6 +63,7 @@ def one(args):
     lst = hashlib.sha256(repr([int(w) for w in words]).encode() + bytes(int(b) & 255 for b in data)).hexdigest()
     base = run_words(words, data, isa, abi)
     ow, _m, st = O.optimize_words(words, level=ARGS["level"], disable=ARGS["disable"], return_map=True,
+                                  adj_unit=getattr(C, "WORD", 4),
                                   **({"negctl": ARGS["negctl"]} if ARGS["negctl"] else {}))
     opt = run_words(ow, data, isa, abi)
     same = (base["stdout"], base["exit"], base["err"]) == (opt["stdout"], opt["exit"], opt["err"])

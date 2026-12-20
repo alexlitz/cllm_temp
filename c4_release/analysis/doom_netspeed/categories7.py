@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """GPU time and the idle before each launch of one profiled chunk (bench_chunks --torchprof trace), by CATEGORY of
 the evaluator code that launched it (the whole Python stack of the launching runtime call), and per step row / per
-non-step row.  *[draft -- AI-written, pending review]*  (docs/FRAMES_DOOM_FAITHFUL.md §3.19)
+non-step row.  *[draft -- AI-written, pending review]*  (docs/FRAMES_DOOM_FAITHFUL.md §3.20)
     categories7.py TRACE.json ROWS STEP_ROWS"""
 import bisect
 import collections
