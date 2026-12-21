@@ -62,6 +62,135 @@ class V12Runner(V11Runner):
         self._ht_pend = None             # (a discarded fast pass: nothing of it is committed)
         return super()._feed(toks, positions, record)
 
+    # ------------------------------------------------------------------ chunks spanning requests
+    @torch.no_grad()
+    def feed_chunk(self, toks, positions=None, commit=True, record=False):
+        """a merged chunk (input rows of requests + stream rows; requests possibly INSIDE the chunk) is evaluated as
+        the serial feeds it stands for -- the reference semantics (merge_gate: merged == serial): the input rows that
+        answer requests before the chunk, the stream rows up to each request's boundary row, that request's input
+        rows at their reserved positions, ..., the remaining stream rows.  The stream parts run v12's kernels; the
+        input rows the other paths (dense rows), with the store as their memory.  No visibility question arises: each
+        row is evaluated after exactly the rows before it in the serial order.  Predictions are returned in the merged
+        chunk's row order."""
+        from .gpu_frames6 import MergedPositions
+        if (isinstance(positions, MergedPositions) and self._v12on and not self._safe
+                and os.environ.get("NS12_SERIAL", "1") == "1" and len(positions.pre)
+                and int(positions.pre.max()) < positions.start and positions.start == self.next_pos):
+            if positions.reqs and os.environ.get("NS12_MERGED", "1") == "1" and not record:
+                return self._feed_merged12(toks, positions, commit, record)
+            return self._feed_serial(toks, positions, commit, record)
+        return super().feed_chunk(toks, positions, commit, record)
+
+    def _feed_merged12(self, toks, positions, commit, record):
+        """a merged chunk with requests inside it, as ONE v12 stream chunk (v6's merged semantics, gpu_frames6): the
+        input rows answering requests before the chunk (n_ready) are fed and committed first (serial order); the input
+        rows of the requests inside the chunk are evaluated by the other paths WITHOUT a commit (they lie below every
+        stream position: no stream row is among their candidates, so this is their serial value), their memory entries
+        go into the stream chunk's overlay, and every stream row before a request's boundary row must have none of that
+        request's input rows among its memory candidates (ht12's visibility check).  Any input-row entry of another
+        cache, a visibility violation or a failed premise -> nothing of the merged evaluation is kept and the rest of
+        the chunk is fed serially (_feed_serial), as the loop's own fallback does."""
+        P = self._p11
+        if self._ctx is None:
+            return self._feed_serial(toks, positions, commit, record)
+        mc = P.memcache
+        pre, k, nr, n = positions.pre, len(positions.pre), positions.n_ready, positions.n
+        out = torch.full((n,), -1, dtype=torch.int16, device=self.dev)
+        if nr:
+            out[:nr] = V11Runner.feed_chunk(self, toks[:nr], [int(x) for x in pre[:nr]], commit=True).to(torch.int16)
+        # the requests' input rows: evaluated, not committed
+        pin = V11Runner.feed_chunk(self, toks[nr:k], [int(x) for x in pre[nr:k]], commit=False)
+        out[nr:k] = pin.to(torch.int16)
+        pend, self._pend, self._lsmC = self._pend, {}, {}
+        defer, self._deferred = self._deferred, []
+        self._flag11 = None
+        if defer and bool(torch.stack(defer).any()):
+            raise AssertionError("cam hash collision")
+        ent = None
+        other = False
+        for cid, (c, cp, cK, cV) in pend.items():
+            if c is mc:
+                ent = (cp, cK, cV)
+            elif cp.shape[0]:
+                other = True
+        if other or ent is None or ent[0].shape[0] == 0 or not mc.ensure_table(extra=int(ent[0].shape[0])):
+            self.stats["v12_merge_refused"] = self.stats.get("v12_merge_refused", 0) + 1
+            return self._feed_serial(toks, positions, commit, record, ready_done=out)
+        o = torch.argsort(ent[0], stable=True)
+        tab = self._h2d(np.asarray(positions.reqs, np.int64).T.copy())
+        viol = torch.zeros(1, dtype=torch.int32, device=self.dev)
+        self._ov_in = dict(pos=ent[0][o].contiguous(), K=ent[1][o].contiguous(), V=ent[2][o].contiguous(), tab=tab,
+                           start=positions.start, nskip=k, viol=viol)
+        self._adv = 0
+        self._fail = torch.zeros(1, dtype=torch.int32, device=self.dev)
+        try:
+            ps = self._feed(toks[k:], None, record)
+        finally:
+            self._ov_in = None
+        fl, mv = torch.stack([self._fail[0], viol[0]]).tolist()
+        if fl or mv or self._ht_pend is None:
+            self._pend, self._lsmC, self._deferred, self._ht_pend, self._flag11 = {}, {}, [], None, None
+            self.stats["v12_merge_violations" if mv else "v12_merge_fallbacks"] = self.stats.get(
+                "v12_merge_violations" if mv else "v12_merge_fallbacks", 0) + 1
+            return self._feed_serial(toks, positions, commit, record, ready_done=out)
+        out[k:] = ps.to(torch.int16)
+        self.stats["v12_merged_chunks"] = self.stats.get("v12_merged_chunks", 0) + 1
+        self._after_chunk(toks[k:], None)
+        if commit:
+            self.commit_pending()
+        return out
+
+    def _feed_serial(self, toks, positions, commit, record, ready_done=None):
+        """ready_done: the ready rows were already fed and committed (their predictions in it)"""
+        pre = positions.pre
+        k = len(pre)
+        nr = positions.n_ready
+        n = positions.n
+        out = torch.full((n,), -1, dtype=torch.int16, device=self.dev) if ready_done is None else ready_done
+        parts = []                       # (lo, hi, positions or None) in merged-row indices, serial order
+        if nr and ready_done is None:
+            parts.append((0, nr, [int(x) for x in pre[:nr]]))
+        cur, a = k, nr
+        for plo, phi, b in sorted(positions.reqs, key=lambda q: q[2]):
+            m = phi - plo
+            assert b >= cur and [int(x) for x in pre[a:a + m]] == list(range(plo, phi)), "request rows out of order"
+            if b > cur:
+                parts.append((cur, b, None))
+            parts.append((a, a + m, [int(x) for x in pre[a:a + m]]))
+            a += m
+            cur = b
+        assert a == k, "input rows not covered by the requests"
+        if n > cur:
+            parts.append((cur, n, None))
+        Xs = []
+        for i, (lo, hi, ps) in enumerate(parts):
+            last = i == len(parts) - 1
+            p = V11Runner.feed_chunk(self, toks[lo:hi], ps, commit=(commit if last else True), record=record)
+            out[lo:hi] = p.to(torch.int16)
+            if record:
+                Xs.append((lo, hi, self.last_X))
+        self.stats["v12_serial_merges"] = self.stats.get("v12_serial_merges", 0) + 1
+        self.stats["v12_serial_parts"] = self.stats.get("v12_serial_parts", 0) + len(parts)
+        if record:
+            X = torch.empty((self.D, n), dtype=Xs[0][2].dtype, device=self.dev)
+            for lo, hi, x in Xs:
+                X[:, lo:hi] = x
+            self.last_X = X
+            self.last_v11 = None
+        return out
+
+    def feed_records(self, rd, prc, nrec, halted, commit=False):
+        r = super().feed_records(rd, prc, nrec, halted, commit=commit)
+        if self._v12on and nrec >= 1 and not halted:
+            # the next chunk's context (token mode): the 35 inputs before next_pos = token 34 of the record before the
+            # last and tokens 0..33 of the last (expanded on the device by cuda/fdx.cu, the kernels' own function)
+            from .fast_verify4 import fdx, ids
+            two = torch.cat([prc.view(1, 8), rd.view(-1, 8)])[-2:].contiguous()
+            D = torch.empty(70, dtype=torch.int16, device=self.dev)
+            fdx().expand(two, D, 0, ids())
+            self._ctx = D[34:69].clone()
+        return r
+
     # ------------------------------------------------------------------ buffers
     def _bufs(self, NT):
         P = self._p11
@@ -88,11 +217,16 @@ class V12Runner(V11Runner):
 
     # ------------------------------------------------------------------ chunk
     def _run11(self, mod, N, c0, src, record, expv):
+        if getattr(self, "_ov_in", None) is not None and (not self._v12on or self._safe or
+                                                          os.environ.get("NS12_LSMONLY") == "1"):
+            raise AssertionError("a merged chunk's input overlay outside the store path")
         if not self._v12on or self._safe or os.environ.get("NS12_LSMONLY") == "1":
             return V11Runner._run11(self, self._v11mod(record), N, c0, src, record, expv)
         NT = (N - c0 + F35 - 1) // F35
         mc = self._p11.memcache
         if not mc.ensure_table(extra=4 * max(NT, 1)):
+            if getattr(self, "_ov_in", None) is not None:
+                raise AssertionError("a merged chunk's input overlay outside the store path")
             self.stats["v12_lsm_chunks"] = self.stats.get("v12_lsm_chunks", 0) + 1
             return V11Runner._run11(self, self._v11mod(record), N, c0, src, record, expv)
         return self._run12(self._mod12(record), N, c0, src, record, expv)
@@ -176,10 +310,21 @@ class V12Runner(V11Runner):
         WT = torch.empty(P.nwt, dtype=dt, device=dev)
         mod.wt(SC, SCc, WT, self._fail)
         WB = torch.empty(len(P.sheads) * self._wbw, dtype=dt, device=dev)
-        b = self._bufs(NT)
-        NE = NT * 4
+        ovin, self._ov_in = getattr(self, "_ov_in", None), None
+        m = 0 if ovin is None else int(ovin["pos"].shape[0])
+        b = self._bufs(NT + (m + 3) // 4 + 1)
+        NE = m + NT * 4
         CLS = torch.empty(max(NT, 1), dtype=torch.uint8, device=dev)
         OVP, OVK, OVV, OVF = b["OVP"], b["OVK"], b["OVV"], b["OVF"]
+        dk_, dv_ = P.mem_dk, P.mem_dv
+        if m:
+            # (a merged chunk) the input rows of requests inside the chunk: their memory entries (evaluated by the other
+            # paths, below every stream position) first in the overlay, then the stream's; a stream row before a
+            # request's boundary row must have none of that request's input rows among its candidates (ht12: viol)
+            OVP[:m] = ovin["pos"]
+            OVK[:m * dk_] = ovin["K"].reshape(-1)
+            OVV[:m * dv_] = ovin["V"].reshape(-1)
+            OVF[:m] = 1
         RECP = RECM = None
         if record:
             RECP = torch.full((self.D, N), float("nan"), dtype=dt, device=dev)
@@ -188,12 +333,12 @@ class V12Runner(V11Runner):
             for t_ in (OVK, OVV, WB):
                 t_.fill_(float("nan"))
         cc = 1
-        while cc < 2 * max(NT * 4, 1):
+        while cc < 2 * max(NE, 1):
             cc <<= 1
-        LSP, kp = self._ls12(b, cc)
+        LSP, kp = self._ls12(b, cc, ovin)
         tick("scores_alloc")
         mod.pre(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSP, LR, WB, self._wbw, WT, self._fail, self._coll,
-                CLS, OVP, OVK, OVV, OVF, RECP)
+                CLS, OVP[m:], OVK[m * dk_:], OVV[m * dv_:], OVF[m:], RECP)
         tick("P")
         from .gpu_frames8 import ext8
         ORD = ext8().partition(CLS[:NT])[0]
@@ -285,7 +430,7 @@ class V12Runner(V11Runner):
             self.last_dense_opc = None
         return PRED
 
-    def _ls12(self, b, cc):
+    def _ls12(self, b, cc, ovin=None):
         """LS table: block 0 the fetch cache (lsm10: empty chunk part, D, B); block 1 the memory store (gen12.ht12)"""
         P = self._p11
         fc = P.heads[P.fetch][1]["cache"]
@@ -300,15 +445,20 @@ class V12Runner(V11Runner):
         r1 = [ht["Hh"].data_ptr(), ht["Hn"].data_ptr(), ht["Hp"].data_ptr(), ht["HK"].data_ptr(), ht["HV"].data_ptr(),
               ht["cap"] - 1, b["Ch"].data_ptr(), b["Cst"].data_ptr(), b["Cen"].data_ptr(), b["Cmx"].data_ptr(),
               b["ord"].data_ptr(), b["OVP"].data_ptr(), b["OVK"].data_ptr(), b["OVV"].data_ptr(), cc - 1]
+        if ovin is not None:          # [15] visibility table (plo, phi, b: int64 x nreq each), nreq, stream start, nskip, viol
+            r1 += [ovin["tab"].data_ptr(), int(ovin["tab"].shape[1]), int(ovin["start"]), int(ovin["nskip"]),
+                   ovin["viol"].data_ptr()]
+        else:
+            r1 += [0, 0, 0, 0, 0]
         r1 += [0] * (NHT - len(r1))
         key = tuple(r0 + r1)            # (the descriptor's own values: re-uploaded only when a pointer or count changed)
         got = getattr(self, "_lsd12", None)
         if got is not None and got[0] == key:
-            return got[1], keep
+            return got[1], keep + ([ovin["tab"], ovin["viol"]] if ovin is not None else [])
         assert len(r0) == NHT
         LS = self._h2d(np.asarray(r0 + r1, np.int64))
         self._lsd12 = (key, LS, keep)
-        return LS, keep
+        return LS, keep + ([ovin["tab"], ovin["viol"]] if ovin is not None else [])
 
     def _lookup_lsm(self, c, hd, q, r, cpos, cK, cV):
         """(the other paths' dense / safe rows: v7..v10's per-head lookup) the memory store's table as the committed

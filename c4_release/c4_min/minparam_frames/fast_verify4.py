@@ -478,7 +478,10 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 else:
                     feed_pending()
                     preds = G.feed_chunk(inp, commit=False)
-                tpl = lp("feed", tpl)
+                tpl = lp("feed_rec" if mm11 is not None else ("feed_merged" if nskip else "feed_tok"), tpl)
+                if LP is not None:
+                    LP["n_" + ("rec" if mm11 is not None else ("merged" if nskip else "tok"))] = LP.get(
+                        "n_" + ("rec" if mm11 is not None else ("merged" if nskip else "tok")), 0) + 1
                 if rec11 and len(recs):
                     prc11[0] = rd[-1].clone()
                 slots.acquire()
