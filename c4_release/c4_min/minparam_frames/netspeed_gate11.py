@@ -192,10 +192,10 @@ def controls(G, G2, spec, net, todo, chunk, RR, C, dev):
                     and "OPC_1" in CR.reads(cells[n]))
     li = next(m for m in P.classes10 if m["name"] == "LI")
     mem_head = next(n for n in sorted(P.MT_step[li["id"]]["incM"]) if n.startswith("memory"))
-    sel = next(n for n in sorted(P.M_rows[2]["inc"]) if n.startswith("emit_select"))
+    sel = next(n for n in sorted(P.M_rows[6]["inc"]) if n.startswith("emit_select"))   # (AX marker row: AX byte 0 varies; PC byte 1 is 0 in every gate program)
     # a P cell of a memory-key row (MEM_5: local 31) -- the overlay entries of store frames go wrong
     front = next(n for n in sorted(P.P_rows[31]["inc"]) if n in cells and not n.startswith(("role#", "distdet")))
-    ctls = [("byte_row_cell_removed_M", dict(ctl=dict(dropcell=("M:2", sel)))),
+    ctls = [("byte_row_cell_removed_M", dict(ctl=dict(dropcell=("M:6", sel)))),
             ("memory_key_cell_removed_P", dict(ctl=dict(dropcell=("P:31", front)))),
             ("imm_class_cell_removed", dict(ctl=dict(dropcell=("step:IMM", imm_cell)))),
             ("li_memory_head_pruned", dict(ctl=dict(drophead=("M:LI", 0, mem_head)))),

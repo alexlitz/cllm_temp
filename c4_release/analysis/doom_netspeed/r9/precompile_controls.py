@@ -23,9 +23,9 @@ imm_cell = next(n for n in sorted(P.MT_step[imm["id"]]["incM"]) if n in cells an
                 and "OPC_1" in CR.reads(cells[n]))
 li = next(m for m in P.classes10 if m["name"] == "LI")
 mem_head = next(n for n in sorted(P.MT_step[li["id"]]["incM"]) if n.startswith("memory"))
-sel = next(n for n in sorted(P.M_rows[2]["inc"]) if n.startswith("emit_select"))
+sel = next(n for n in sorted(P.M_rows[6]["inc"]) if n.startswith("emit_select"))   # (AX marker row: AX byte 0 varies; PC byte 1 is 0 in every gate program)
 front = next(n for n in sorted(P.P_rows[31]["inc"]) if n in cells and not n.startswith(("role#", "distdet")))
-for ctl in (dict(dropcell=("M:2", sel)), dict(dropcell=("P:31", front)), dict(dropcell=("step:IMM", imm_cell)),
+for ctl in (dict(dropcell=("M:6", sel)), dict(dropcell=("P:31", front)), dict(dropcell=("step:IMM", imm_cell)),
             dict(drophead=("M:LI", 0, mem_head))):
     G.ctl11 = ctl
     G._mod11(True)
