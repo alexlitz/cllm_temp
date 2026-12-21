@@ -95,7 +95,10 @@ class HTCache(LSMCache):
     @property
     def n(self):
         if self.__dict__.get("_mode") == "ht":
-            return int(self._ht["Hn"].to(torch.int64).sum())
+            ht = self._ht
+            if ht.get("n_memo") is None:      # (one reduction per table state: commits reset it)
+                ht["n_memo"] = int(ht["Hn"].sum(dtype=torch.int64))
+            return ht["n_memo"]
         return LSMCache.n.fget(self)
 
     def materialize(self):
@@ -231,6 +234,7 @@ class HTCache(LSMCache):
                 self._ht = None
                 return False
         ht["occ_host"] = G
+        ht["n_memo"] = None
         ht["add_since"] = 0
         ht["ev_add"] = 0
         ht["occ_ev"] = None
@@ -241,6 +245,10 @@ class HTCache(LSMCache):
         return True
 
     def _ht_materialize(self):
+        self.stats_ht["materialize"] = self.stats_ht.get("materialize", 0) + 1
+        if os.environ.get("NS12_TRACE_MAT") == "1" and self.stats_ht["materialize"] <= 3:
+            import traceback
+            print("NS12_TRACE_MAT", "".join(traceback.format_stack(limit=9)), flush=True)
         ht = self._ht
         Hn = ht["Hn"]
         i1 = torch.nonzero(Hn >= 1).squeeze(1)
@@ -261,6 +269,7 @@ class HTCache(LSMCache):
         self._canon = None
         self._grp = None
         self.stats_ht["commits"] += 1
+        ht["n_memo"] = None
         if ht["occ_ev"] is None:
             ht["add_since"] += int(nent)
             ht["occ_pin"].copy_(ht["occ"], non_blocking=True)

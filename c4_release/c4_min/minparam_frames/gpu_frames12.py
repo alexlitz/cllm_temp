@@ -80,7 +80,7 @@ class V12Runner(V11Runner):
         if (isinstance(positions, MergedPositions) and self._v12on and not self._safe
                 and os.environ.get("NS12_SERIAL", "1") == "1" and len(positions.pre)
                 and int(positions.pre.max()) < positions.start and positions.start == self.next_pos):
-            if positions.reqs and os.environ.get("NS12_MERGED", "1") == "1":
+            if (positions.reqs or os.environ.get("NS12_ONE_DENSE", "1") == "1") and os.environ.get("NS12_MERGED", "1") == "1":
                 return self._feed_merged12(toks, positions, commit, record)
             return self._feed_serial(toks, positions, commit, record)
         return super().feed_chunk(toks, positions, commit, record)
@@ -102,16 +102,47 @@ class V12Runner(V11Runner):
         from .gpu_frames6 import MergeViolation
         out = torch.full((n,), -1, dtype=torch.int16, device=self.dev)
         Xs = []
-        if nr:
+        one = os.environ.get("NS12_ONE_DENSE", "1") == "1"
+        if nr and not one:
             out[:nr] = V11Runner.feed_chunk(self, toks[:nr], [int(x) for x in pre[:nr]], commit=True,
                                             record=record).to(torch.int16)
             if record:
                 Xs.append((0, nr, self.last_X))
-        # the requests' input rows: evaluated, not committed
-        pin = V11Runner.feed_chunk(self, toks[nr:k], [int(x) for x in pre[nr:k]], commit=False, record=record)
-        out[nr:k] = pin.to(torch.int16)
+        # the input rows (all of them, or the requests' when the ready rows were committed above): evaluated by the other
+        # paths in ONE feed, not committed (the ready rows are visible to every stream row -- v6's merged semantics --
+        # the requests' rows only from their boundary rows on)
+        lo = 0 if one else nr
+        if one:
+            nr_c = 0                          # (nothing committed before the stream chunk: every failure -> the caller)
+        else:
+            nr_c = nr
+        MP = os.environ.get("NS12_MPROF") == "1"
+        if MP:
+            import time as _t
+            torch.cuda.synchronize(self.dev)
+            _t0 = _t.time()
+        if os.environ.get("NS12_DPROF") and self.stats.get("v12_merged_chunks", 0) == 5:
+            from torch.profiler import profile, ProfilerActivity
+            import cProfile
+            import pstats
+            with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA]) as pr_:
+                cp_ = cProfile.Profile()
+                cp_.enable()
+                pin = V11Runner.feed_chunk(self, toks[lo:k], [int(x) for x in pre[lo:k]], commit=False, record=record)
+                torch.cuda.synchronize(self.dev)
+                cp_.disable()
+            with open(os.environ["NS12_DPROF"], "w") as fh_:
+                fh_.write(pr_.key_averages().table(sort_by="self_cpu_time_total", row_limit=30))
+                pstats.Stats(cp_, stream=fh_).sort_stats("cumulative").print_stats(40)
+        else:
+            pin = V11Runner.feed_chunk(self, toks[lo:k], [int(x) for x in pre[lo:k]], commit=False, record=record)
+        if MP:
+            torch.cuda.synchronize(self.dev)
+            self.stats["mprof_dense"] = round(self.stats.get("mprof_dense", 0) + _t.time() - _t0, 4)
+            _t0 = _t.time()
+        out[lo:k] = pin.to(torch.int16)
         if record:
-            Xs.append((nr, k, self.last_X))
+            Xs.append((lo, k, self.last_X))
         pend, self._pend, self._lsmC = self._pend, {}, {}
         defer, self._deferred = self._deferred, []
         self._flag11 = None
@@ -126,11 +157,13 @@ class V12Runner(V11Runner):
                 other = True
         if other or ent is None or ent[0].shape[0] == 0 or not mc.ensure_table(extra=int(ent[0].shape[0])):
             self.stats["v12_merge_refused"] = self.stats.get("v12_merge_refused", 0) + 1
-            if not nr:                        # (nothing committed yet: the caller's own fallback, as v6)
+            if not nr_c and not positions.reqs:   # (nothing committed, no request inside: the serial feeds here)
+                return self._feed_serial(toks, positions, commit, record)
+            if not nr_c:                      # (nothing committed yet: the caller's own fallback, as v6)
                 raise MergeViolation("input rows with other cache entries")
             return self._feed_serial(toks, positions, commit, record, ready_done=out)
         o = torch.argsort(ent[0], stable=True)
-        tab = self._h2d(np.asarray(positions.reqs, np.int64).T.copy())
+        tab = self._h2d(np.asarray(positions.reqs, np.int64).reshape(-1, 3).T.copy())
         viol = torch.zeros(1, dtype=torch.int32, device=self.dev)
         self._ov_in = dict(pos=ent[0][o].contiguous(), K=ent[1][o].contiguous(), V=ent[2][o].contiguous(), tab=tab,
                            start=positions.start, nskip=k, viol=viol)
@@ -141,11 +174,17 @@ class V12Runner(V11Runner):
         finally:
             self._ov_in = None
         fl, mv = torch.stack([self._fail[0], viol[0]]).tolist()
+        if MP:
+            self.stats["mprof_stream"] = round(self.stats.get("mprof_stream", 0) + _t.time() - _t0, 4)
+            self.stats["mprof_stream_rows"] = self.stats.get("mprof_stream_rows", 0) + n - k
+            self.stats["mprof_dense_rows"] = self.stats.get("mprof_dense_rows", 0) + k - lo
         if fl or mv or self._ht_pend is None:
             self._pend, self._lsmC, self._deferred, self._ht_pend, self._flag11 = {}, {}, [], None, None
             self.stats["v12_merge_violations" if mv else "v12_merge_fallbacks"] = self.stats.get(
                 "v12_merge_violations" if mv else "v12_merge_fallbacks", 0) + 1
-            if not nr:                        # (nothing committed yet: the caller's own fallback, as v6)
+            if not nr_c and not positions.reqs:
+                return self._feed_serial(toks, positions, commit, record)
+            if not nr_c:                      # (nothing committed yet: the caller's own fallback, as v6)
                 raise MergeViolation("visibility" if mv else "certificate")
             return self._feed_serial(toks, positions, commit, record, ready_done=out)
         out[k:] = ps.to(torch.int16)
