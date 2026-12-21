@@ -93,7 +93,7 @@ def memory_words(ref, prog):
     return out
 
 
-def memory_words_np(ref, prog):
+def memory_words_np(ref, prog, arrays=False):
     """memory_words with numpy (round 5, seeding start-up): the same [(address, word)] list in the same order
     (pages ascending, words ascending; the consumed-input skip; in the data range a word counts if any of its
     bytes differs from the prefix's byte there, elsewhere if it is non-zero).  seed_check.py compares the two
@@ -119,8 +119,10 @@ def memory_words_np(ref, prog):
         outa.append(a[sel])
         outw.append(w[sel])
     if not outa:
-        return []
+        return [] if not arrays else (np.zeros(0, np.int64), np.zeros(0, np.int64))
     A, W = np.concatenate(outa), np.concatenate(outw)
+    if arrays:                       # (round 10, start-up) the same words as two arrays, no Python tuples
+        return A, W
     return list(zip(A.tolist(), W.tolist()))
 
 
@@ -129,14 +131,37 @@ def seed_tokens_np(words, regs):
     concatenated -- the template frame with the address and value bytes filled in (positions 26-33)"""
     import numpy as np
     t0 = np.asarray(frame_ids(0, mrow=(0, 0), **regs), np.int64)
-    n = len(words)
+    if isinstance(words, tuple):     # (round 10) (addresses, words) arrays
+        n = len(words[0])
+        aw = np.stack([np.asarray(words[0], np.int64), np.asarray(words[1], np.int64)], axis=1) & 0xFFFFFFFF
+    else:
+        n = len(words)
+        aw = np.asarray(words, np.int64).reshape(n, 2) & 0xFFFFFFFF if n else None
     out = np.tile(t0, (n, 1))
     if n:
-        aw = np.asarray(words, np.int64).reshape(n, 2) & 0xFFFFFFFF
         for j in range(4):
             out[:, 26 + j] = (aw[:, 0] >> (8 * j)) & 255
             out[:, 30 + j] = (aw[:, 1] >> (8 * j)) & 255
     return out.reshape(-1)
+
+
+def seed_tokens_dev(words, regs, tail, dev):
+    """(round 10, start-up) seed_tokens_np(words, regs) ++ tail as an int16 tensor built on the device: the template
+    frame repeated, the address / value bytes (positions 26-33) written from the words (the same token ids)"""
+    import numpy as np
+    import torch
+    t0 = torch.as_tensor(np.asarray(frame_ids(0, mrow=(0, 0), **regs), np.int64)).to(torch.int16).to(dev)
+    A = torch.as_tensor(np.asarray(words[0], np.int64) & 0xFFFFFFFF).to(dev)
+    W = torch.as_tensor(np.asarray(words[1], np.int64) & 0xFFFFFFFF).to(dev)
+    n = int(A.shape[0])
+    out = torch.empty(n * 35 + len(tail), dtype=torch.int16, device=dev)
+    fr = out[:n * 35].view(n, 35)
+    fr.copy_(t0.view(1, 35).expand(n, 35))
+    for j in range(4):
+        fr[:, 26 + j] = ((A >> (8 * j)) & 255).to(torch.int16)
+        fr[:, 30 + j] = ((W >> (8 * j)) & 255).to(torch.int16)
+    out[n * 35:] = torch.as_tensor(np.asarray(tail, np.int64)).to(torch.int16).to(dev)
+    return out
 
 
 def make_runner(net, prog, lay, prefix_cache=None, log=print):

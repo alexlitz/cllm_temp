@@ -220,6 +220,38 @@ def hash_records(V, recs, ntok):
 class PipelinedVerifier3(PipelinedVerifier2):
     """loop v4: records from the fast draft, tokens expanded and compared on the device"""
 
+    def prestart_draft(self, chunk, prev, stop_at=None):
+        """(round 10, start-up) start the drafter process in a thread NOW, from the stream's current state, with the
+        configuration run() will use (S["n_em"] == 0, no tail, prev = the token run() will start from); run() checks the
+        configuration and uses it (else starts its own).  The drafter only drafts: nothing it produces is used before
+        run() compares it on the device."""
+        from .fastdraft import FastDraftProc
+        from .gpu_frames6 import V6Runner
+        S, G, stream = self.S, self.G, self.stream
+        merge = self.merge_input and isinstance(G, V6Runner)
+        cross = merge and self.defer_prtf and self.cross
+        ops = np.asarray([c.op for c in self.host.code], np.int64)
+        cfg = dict(n=S["n_em"], prev=prev, ptail=list(S.get("tail", []))[-2 * F:], chunk=chunk, stop_at=stop_at,
+                   cross=cross, ops=ops, max_merge=self.max_merge, max_cross=self.max_cross, tamper=self.tamper_draft)
+        box = {}
+        st = stream.state()
+
+        def go():
+            try:
+                class _St:                       # (the state captured now: the stream object is not touched later)
+                    ref = stream.ref
+                    block = stream.block
+
+                    @staticmethod
+                    def state():
+                        return st
+                box["dp"] = FastDraftProc(_St, cfg, self.depth + self.ring + 3, self.tool_args, dev=G.dev, mode="records")
+            except BaseException as e:            # noqa: BLE001
+                box["err"] = e
+        th = threading.Thread(target=go, daemon=True)
+        th.start()
+        self._dp_pre = (th, box, cfg)
+
     def run(self, chunk, max_tokens=None, frames=None, ckpt_every=1200.0, log_every=60.0, stop_at=None):
         from .fastdraft import FastDraftProc, expand_host
         from .gpu_frames6 import MergedPositions, MergeViolation, V6Runner
@@ -353,10 +385,27 @@ class PipelinedVerifier3(PipelinedVerifier2):
             if herr and S["bad"] is None:
                 raise herr[0]
 
-        dp = FastDraftProc(stream, dict(n=S["n_em"], prev=S["last"], ptail=list(S.get("tail", []))[-2 * F:], chunk=chunk,
-                                        stop_at=stop_at, cross=cross, ops=ops, max_merge=self.max_merge,
-                                        max_cross=self.max_cross, tamper=self.tamper_draft),
-                           self.depth + self.ring + 3, self.tool_args, dev=dev, mode="records")
+        cfg = dict(n=S["n_em"], prev=S["last"], ptail=list(S.get("tail", []))[-2 * F:], chunk=chunk,
+                   stop_at=stop_at, cross=cross, ops=ops, max_merge=self.max_merge,
+                   max_cross=self.max_cross, tamper=self.tamper_draft)
+        pre = getattr(self, "_dp_pre", None)
+        self._dp_pre = None
+        dp = None
+        if pre is not None:
+            # (round 10) the drafter process started while the network was being seeded (prestart_draft): used only if
+            # it was started from exactly this stream state and configuration
+            th, box, cfg0 = pre
+            th.join()
+            dp = box.get("dp")
+            same = dp is not None and all((np.array_equal(cfg0[k], cfg[k]) if isinstance(cfg[k], np.ndarray)
+                                           else cfg0[k] == cfg[k]) for k in cfg) and set(cfg0) == set(cfg)
+            if not same:
+                if dp is not None:
+                    dp.close()
+                dp = None
+            self.S["draft_prestarted"] = dp is not None
+        if dp is None:
+            dp = FastDraftProc(stream, cfg, self.depth + self.ring + 3, self.tool_args, dev=dev, mode="records")
         self._dp = dp
         self.log(dict(event="fastdraft", build=dp.build_log, mode="records", hostdec=hostdec, ready_s=round(time.time() - t_seg, 3),
                       env={k: v for k, v in os.environ.items() if k.startswith("NS_FD")}))

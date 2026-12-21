@@ -39,6 +39,7 @@ FID_SHA = "b0737433e832fcfd469412374dfcc4fb2c6e27d6105cd75b2e941fc85560b43a"
 F = C.FRAME
 _PREFIX_MEMO = {}
 _PROG_MEMO = {}
+_GPU_PREFIX = {}            # (round 10, persistent workers) the runner's caches right after the prefix load, on the device
 
 
 def load_keys(name):
@@ -130,9 +131,16 @@ def seam_state(words, tool_state, n_input, last_frame, step):
     from the prefix (e1m1_lanes.memory_words), the I/O tool state, the input-row count, the last
     frame's 35 tokens (registers and the step's output), and the reference step"""
     h = hashlib.sha256()
-    for a, w in words:
-        h.update(struct.pack("<II", a & 0xFFFFFFFF, w & 0xFFFFFFFF))
-    return dict(step=int(step), n_words=len(words), words_sha256=h.hexdigest(),
+    if isinstance(words, tuple):      # (round 10) (addresses, words) arrays: the same bytes in one update
+        import numpy as np
+        h.update(np.stack([np.asarray(words[0], np.int64) & 0xFFFFFFFF, np.asarray(words[1], np.int64) & 0xFFFFFFFF],
+                          axis=1).astype("<u4").tobytes())
+        nw = len(words[0])
+    else:
+        for a, w in words:
+            h.update(struct.pack("<II", a & 0xFFFFFFFF, w & 0xFFFFFFFF))
+        nw = len(words)
+    return dict(step=int(step), n_words=nw, words_sha256=h.hexdigest(),
                 tool_sha256=hashlib.sha256(pickle.dumps(tool_state, protocol=4)).hexdigest(),
                 n_input=int(n_input), last_frame=[int(t) for t in last_frame])
 
@@ -239,24 +247,35 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
         fast_seed = os.environ.get("NS_FAST_SEED") == "1"     # round 5 (opt-in): numpy seeding, seed_check.py
         if fast_seed:
             from .e1m1_lanes import memory_words_np, seed_tokens_np
-            words = memory_words_np(type("S", (), {"mem": snap})(), prog)
+            words = memory_words_np(type("S", (), {"mem": snap})(), prog,
+                                    arrays=os.environ.get("NS12_WORDS_ARR", "1") == "1")
         else:
             words = memory_words(type("S", (), {"mem": snap})(), prog)
         regs = dict(ax=fr.ax, sp=fr.sp, bp=fr.bp, stk=fr.mem.rw(fr.sp))
         last_pos = lay["seed_pos"] + 36 + F * (S0 - 1)
         if os.environ.get("NS_TAMPER_SEED"):           # negative control: one wrong seeded memory word
-            a0, w0 = words[len(words) // 2]
-            words = list(words)
-            words[len(words) // 2] = (a0, w0 ^ 1)
+            if isinstance(words, tuple):
+                Wt = words[1].copy()
+                Wt[len(Wt) // 2] ^= 1
+                words = (words[0], Wt)
+            else:
+                a0, w0 = words[len(words) // 2]
+                words = list(words)
+                words[len(words) // 2] = (a0, w0 ^ 1)
         seam_in = seam_state(words, fr.tool.state(), fr.n_input, list(f), S0)
-        if fast_seed:
+        if fast_seed and isinstance(words, tuple) and os.environ.get("NS12_SEED_DEV", "1") == "1" and \
+                evaluator == "v12":
+            from .e1m1_lanes import seed_tokens_dev     # (round 10) the same tokens, built on the device
+            toks = seed_tokens_dev(words, regs, frame_ids(pc_prev, **regs), dev)
+        elif fast_seed:
             toks = np.concatenate([seed_tokens_np(words, regs), np.asarray(frame_ids(pc_prev, **regs), np.int64)])
         else:
             toks = []
             for a, wv in words:
                 toks += frame_ids(0, mrow=(a, wv), **regs)
             toks += frame_ids(pc_prev, **regs)
-        seed_info = dict(memory_frames=len(words), seed_tokens=len(toks) + F, prefill_s=prefill_s)
+        seed_info = dict(memory_frames=len(words[0]) if isinstance(words, tuple) else len(words),
+                         seed_tokens=len(toks) + F, prefill_s=prefill_s)
         mark("seed_tokens")
     t_pre = time.time()
     wait_gpu(dev, need_gib, logf)
@@ -295,18 +314,51 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
         V.log(dict(event="prefill_done", **seed_info))
     else:
         mark("verifier")
-        G.load_cpu_runner(R)
+        if (pipe and os.environ.get("NS_LOOP") == "4" and hasattr(V, "prestart_draft")
+                and os.environ.get("NS12_DRAFT_EARLY", "1") == "1" and getattr(G, "_v12on", False)):
+            # (round 10) the drafter's start-up overlaps the seeding (its state: the stream at the segment start)
+            V.prestart_draft(chunk, int(f[-1]), None if stop_step is None else F * (stop_step - S0))
+        gk = (pc_key, str(prefix_cache), id(G)) if prefix_cache else None
+        snap = _GPU_PREFIX.get(gk) if (gk is not None and os.environ.get("NS_PREFIX_MEMO") == "1") else None
+        if snap is not None:
+            # (round 10) a persistent worker: the prefix caches as the first load left them (device copies; the same
+            # entries load_cpu_runner writes)
+            from .doom_gpu import unique_caches
+            for c, (p_, K_, V_, h_) in zip(unique_caches(G), snap[0], strict=True):
+                c.pos, c.K, c.V, c.hk = p_.clone(), K_.clone(), V_.clone(), h_.clone()
+                c._grp = None
+            G.next_pos, G.n = snap[1], snap[2]
+        else:
+            G.load_cpu_runner(R)
+            if gk is not None and os.environ.get("NS_PREFIX_MEMO") == "1":
+                from .doom_gpu import unique_caches
+                _GPU_PREFIX.clear()
+                _GPU_PREFIX[gk] = ([(c.pos.clone(), c.K.clone(), c.V.clone(), c.hk.clone()) for c in unique_caches(G)],
+                                   G.next_pos, G.n)
         del R
         torch.cuda.synchronize(G.dev)
         mark("load_cpu_runner")
         t0 = time.time()
         G.next_pos = last_pos - len(toks)
-        for i in range(0, len(toks), chunk):
+        # (round 10, v12) the first two seed frames as their own chunk: the evaluator then has the frame context and the
+        # remaining seed frames run its step kernels instead of the dense path (the same rows, the same values)
+        st0 = {k: v for k, v in getattr(G, "stats", {}).items() if isinstance(v, (int, float))}
+        tz = []
+        head = 70 if (getattr(G, "_v12on", False) and len(toks) > 70) else 0
+        if head:
+            G.feed_chunk(toks[:head])
+        for i in range(head, len(toks), chunk):
             G.feed_chunk(toks[i:i + chunk])
+            if os.environ.get("NS12_SEEDPROF") == "1":
+                torch.cuda.synchronize(G.dev)
+                tz.append(round(time.time() - t0, 3))
         assert G.next_pos == last_pos
         G.feed_chunk(f[:-1])
         torch.cuda.synchronize(G.dev)
         mark("seed_feed")
+        PH["seed_stats"] = {k: v - st0.get(k, 0) for k, v in getattr(G, "stats", {}).items()
+                            if isinstance(v, (int, float)) and not isinstance(v, bool) and v != st0.get(k, 0)}
+        PH["seed_chunk_t"] = tz
         V.S["last"] = f[-1]
         host.mem.pages = {k: bytearray(p) for k, p in fr.mem.pages.items()}
         host.n_input = fr.n_input
@@ -335,7 +387,8 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
             snap.pages = host.mem.pages
             if os.environ.get("NS_FAST_SEED") == "1":
                 from .e1m1_lanes import memory_words_np
-                hw = memory_words_np(type("S", (), {"mem": snap})(), prog)
+                hw = memory_words_np(type("S", (), {"mem": snap})(), prog,
+                                     arrays=os.environ.get("NS12_WORDS_ARR", "1") == "1")
             else:
                 hw = memory_words(type("S", (), {"mem": snap})(), prog)
             so = seam_state(hw, host.tool.state(), host.n_input, list(V.S.get("tail", [])),
@@ -439,10 +492,46 @@ def main():
         t0 = time.time()
         spec, net = build_net(a.kind)
         G = make_runner(net, a.dev, ev=a.ev)
+        warm = {}
+        if os.environ.get("NS_PREFIX_MEMO") == "1" and a.prefix_cache and Path(a.prefix_cache).exists():
+            # (round 10) worker warm-up, once per worker: the program and the prefix prefill read into the memos the
+            # segments use (read only), so a segment's start-up is only its own seed
+            t1 = time.time()
+            prog = load_program(a.img, expect, a.compact)
+            _PROG_MEMO.clear()
+            _PROG_MEMO[(str(a.img), expect, a.compact, id(spec))] = (prog, spec.fingerprint(), D.prompt_layout(prog),
+                                                                     D.entry_len_rows(prog))
+            pk = (str(a.prefix_cache), os.path.getmtime(a.prefix_cache))
+            _PREFIX_MEMO.clear()
+            _PREFIX_MEMO[pk] = pst = pickle.load(open(a.prefix_cache, "rb"))
+            E.read_wad()
+            if pst["key"] == (spec.fingerprint(), prog["translation_sha256"]):
+                # the prefix caches loaded on the device once (segments restore them by device copies)
+                from .batch_u import EvictBatchRunner
+                from .doom_gpu import unique_caches
+                R = EvictBatchRunner(net)
+                R.load(pst["runner"])
+                G.reset()
+                G.load_cpu_runner(R)
+                del R
+                _GPU_PREFIX.clear()
+                _GPU_PREFIX[(pst["key"], str(a.prefix_cache), id(G))] = (
+                    [(c.pos.clone(), c.K.clone(), c.V.clone(), c.hk.clone()) for c in unique_caches(G)], G.next_pos, G.n)
+                # the other evaluator paths' kernels loaded too (a segment's first rows run them): two frames of the
+                # boot seed through the runner, then the runner reset (segments restore the prefix from the copy)
+                lay_ = D.prompt_layout(prog)
+                G.next_pos = lay_["seed_pos"]
+                try:
+                    G.feed_chunk(np.asarray(lay_["seed"][:70], np.int64))
+                    G.feed_chunk(np.asarray(lay_["seed"][70:140], np.int64))
+                except Exception as e:                           # noqa: BLE001
+                    warm["warm_feed_error"] = repr(e)[:200]
+                G.reset()
+            warm["warm_s"] = round(time.time() - t1, 1)
         jd = Path(a.jobs)
         jd.mkdir(parents=True, exist_ok=True)
         (jd / "ready.json").write_text(json.dumps(dict(pid=os.getpid(), dev=a.dev, kind=a.kind, ev=a.ev,
-                                                       setup_s=round(time.time() - t0, 1))))
+                                                       setup_s=round(time.time() - t0, 1), **warm)))
         while not (jd / "stop").exists():
             js = sorted(jd.glob("*.job.json"))
             if not js:

@@ -279,6 +279,8 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq):
         except Exception:                                              # noqa: BLE001
             pass
         prog, (keys, planar), st, block, cfg = pickle.loads(payload)
+        if isinstance(prog, bytes):
+            prog = pickle.loads(prog)
         from . import e1m1_faithful as EF
         tool = EF.make_tool(keys, planar, EF.E.read_wad())
         fr = FastRef(prog, tool)
@@ -418,6 +420,9 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq):
             pass
 
 
+_PROG_PICKLES = {}
+
+
 class FastDraftProc:
     """draft_proc.DraftProc's parent interface: get() -> (n, t, exp, inp, ev, dreqs, slot) | None; release; state;
     close.  In records mode get() returns (n, t, recs (nrec, 8) uint32 view of the page-locked slot, info, ev, dreqs,
@@ -458,7 +463,14 @@ class FastDraftProc:
                 self.reg = (addr, addr + size)
                 REGISTERED.append(self.reg)
         self.inq, self.outq = ctx.Queue(), ctx.Queue()
-        payload = pickle.dumps((stream.ref.prog, tool_args, stream.state(), stream.block, cfg),
+        prog = stream.ref.prog
+        pb = _PROG_PICKLES.get(id(prog))
+        if pb is None or pb[0] is not prog:
+            # (round 10, start-up) the program pickled once per process (a persistent worker's segments share it)
+            pb = (prog, pickle.dumps(prog, protocol=pickle.HIGHEST_PROTOCOL))
+            _PROG_PICKLES.clear()
+            _PROG_PICKLES[id(prog)] = pb
+        payload = pickle.dumps((pb[1], tool_args, stream.state(), stream.block, cfg),
                                protocol=pickle.HIGHEST_PROTOCOL)
         self.p = ctx.Process(target=_child_fast, args=(payload, self.shm.name, nslot,
                                                        self.cap if self.mode == "tokens" else 0, self.rcap,

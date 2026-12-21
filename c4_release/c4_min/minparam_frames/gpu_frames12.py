@@ -42,6 +42,10 @@ class V12Runner(V11Runner):
             P = self._p11
             self._camd12 = torch.as_tensor(np.asarray(mc.cam_dims, np.int32), device=self.dev)
             self.stats.update(v12=True)
+            if os.environ.get("NS12_PRELOAD", "1") == "1":     # (start-up: the production kernels loaded with the runner)
+                from .htstore import ext12
+                ext12()
+                self._mod12(False)
 
     def regen(self):
         super().regen()
@@ -76,7 +80,7 @@ class V12Runner(V11Runner):
         if (isinstance(positions, MergedPositions) and self._v12on and not self._safe
                 and os.environ.get("NS12_SERIAL", "1") == "1" and len(positions.pre)
                 and int(positions.pre.max()) < positions.start and positions.start == self.next_pos):
-            if positions.reqs and os.environ.get("NS12_MERGED", "1") == "1" and not record:
+            if positions.reqs and os.environ.get("NS12_MERGED", "1") == "1":
                 return self._feed_merged12(toks, positions, commit, record)
             return self._feed_serial(toks, positions, commit, record)
         return super().feed_chunk(toks, positions, commit, record)
@@ -95,12 +99,19 @@ class V12Runner(V11Runner):
             return self._feed_serial(toks, positions, commit, record)
         mc = P.memcache
         pre, k, nr, n = positions.pre, len(positions.pre), positions.n_ready, positions.n
+        from .gpu_frames6 import MergeViolation
         out = torch.full((n,), -1, dtype=torch.int16, device=self.dev)
+        Xs = []
         if nr:
-            out[:nr] = V11Runner.feed_chunk(self, toks[:nr], [int(x) for x in pre[:nr]], commit=True).to(torch.int16)
+            out[:nr] = V11Runner.feed_chunk(self, toks[:nr], [int(x) for x in pre[:nr]], commit=True,
+                                            record=record).to(torch.int16)
+            if record:
+                Xs.append((0, nr, self.last_X))
         # the requests' input rows: evaluated, not committed
-        pin = V11Runner.feed_chunk(self, toks[nr:k], [int(x) for x in pre[nr:k]], commit=False)
+        pin = V11Runner.feed_chunk(self, toks[nr:k], [int(x) for x in pre[nr:k]], commit=False, record=record)
         out[nr:k] = pin.to(torch.int16)
+        if record:
+            Xs.append((nr, k, self.last_X))
         pend, self._pend, self._lsmC = self._pend, {}, {}
         defer, self._deferred = self._deferred, []
         self._flag11 = None
@@ -115,6 +126,8 @@ class V12Runner(V11Runner):
                 other = True
         if other or ent is None or ent[0].shape[0] == 0 or not mc.ensure_table(extra=int(ent[0].shape[0])):
             self.stats["v12_merge_refused"] = self.stats.get("v12_merge_refused", 0) + 1
+            if not nr:                        # (nothing committed yet: the caller's own fallback, as v6)
+                raise MergeViolation("input rows with other cache entries")
             return self._feed_serial(toks, positions, commit, record, ready_done=out)
         o = torch.argsort(ent[0], stable=True)
         tab = self._h2d(np.asarray(positions.reqs, np.int64).T.copy())
@@ -132,8 +145,17 @@ class V12Runner(V11Runner):
             self._pend, self._lsmC, self._deferred, self._ht_pend, self._flag11 = {}, {}, [], None, None
             self.stats["v12_merge_violations" if mv else "v12_merge_fallbacks"] = self.stats.get(
                 "v12_merge_violations" if mv else "v12_merge_fallbacks", 0) + 1
+            if not nr:                        # (nothing committed yet: the caller's own fallback, as v6)
+                raise MergeViolation("visibility" if mv else "certificate")
             return self._feed_serial(toks, positions, commit, record, ready_done=out)
         out[k:] = ps.to(torch.int16)
+        if record:
+            Xs.append((k, n, self.last_X))
+            X = torch.empty((self.D, n), dtype=Xs[-1][2].dtype, device=self.dev)
+            for lo, hi, x in Xs:
+                X[:, lo:hi] = x
+            self.last_X = X
+            self.last_v11 = None
         self.stats["v12_merged_chunks"] = self.stats.get("v12_merged_chunks", 0) + 1
         self._after_chunk(toks[k:], None)
         if commit:
@@ -330,7 +352,7 @@ class V12Runner(V11Runner):
             RECP = torch.full((self.D, N), float("nan"), dtype=dt, device=dev)
             RECM = torch.full((self.D, N), float("nan"), dtype=dt, device=dev)
         if getattr(self, "poison", False):
-            for t_ in (OVK, OVV, WB):
+            for t_ in (OVK[m * dk_:], OVV[m * dv_:], WB):
                 t_.fill_(float("nan"))
         cc = 1
         while cc < 2 * max(NE, 1):
