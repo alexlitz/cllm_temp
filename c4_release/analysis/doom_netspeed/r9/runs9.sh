@@ -39,7 +39,7 @@ two() {   # NAME REFCK PREFIX ARGS...
   done
   for d in cuda1 cuda0; do while [ ! -f $S/serve_$d/ready.json ]; do sleep 0.5; done; done
   rm -rf $S/seg_$n
-  NS_PREFIX_MEMO=1 NS_NO_FINAL_CKPT=1 flock $LOCK $PY -m c4_min.minparam_frames.fast_segments --kind fp32 --bounds 0,10,20 \
+  NS_PREFIX_MEMO=1 NS_NO_FINAL_CKPT=1 flock $LOCK $PY -m c4_min.minparam_frames.fast_segments --kind fp32 --bounds ${BOUNDS:-0,10,20} \
       --devs cuda:1,cuda:0 --ev $EV --chunk 8400000 "$@" --refck $rc --prefix-cache $px --out $S/seg_$n \
       --serve $S/serve_cuda1,$S/serve_cuda0 > $W/seg_$n.out 2>&1
   cp $S/seg_$n/result.json $O/segments_$n.json
