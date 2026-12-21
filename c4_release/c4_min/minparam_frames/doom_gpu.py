@@ -80,6 +80,9 @@ def make_runner(net, dev, check=False, ev=None):
     elif ev == "v10":                          # round 8 (opt-in), docs/FRAMES_DOOM_FAITHFUL.md §3.22
         from .gpu_frames10 import V10Runner
         G = V10Runner(net, dev=dev, evict=True, check=check)
+    elif ev == "v11":                          # round 9 (opt-in), docs/FRAMES_DOOM_FAITHFUL.md §3.23
+        from .gpu_frames11 import V11Runner
+        G = V11Runner(net, dev=dev, evict=True, check=check)
     else:
         assert ev == "v2", ev
         G = UnboundedRunner(net, dev=dev, evict=True, check=check)
