@@ -79,10 +79,13 @@ class HTCache(LSMCache):
     nB = property(_getnB, lambda s, v: s.__dict__.__setitem__("_nB", v))
 
     def _set_base(self, pos, K, V, hk, clean):
+        self.__dict__["_mode"] = "lsm"            # (first: LSMCache._set_base reads self.B, which must not sync)
         LSMCache._set_base(self, pos, K, V, hk, clean)
-        self.__dict__["_mode"] = "lsm"
 
     def _sync_lsm(self):
+        if os.environ.get("NS12_TRACE_SYNC") == "1" and self.stats_ht["lsm_syncs"] < 3:
+            import traceback
+            print("NS12_TRACE_SYNC", "".join(traceback.format_stack(limit=14)), flush=True)
         canon = self._ht_materialize()
         self.__dict__["_mode"] = "lsm"            # (so _set_base's property reads do not recurse)
         LSMCache._set_base(self, *canon, clean=True)
@@ -103,10 +106,50 @@ class HTCache(LSMCache):
     def commit(self, C):
         if C[0].shape[0] == 0:
             return
+        if (self.__dict__.get("_mode") in ("ht", "both") and self._ht is not None
+                and os.environ.get("NS12_COMMIT_HT", "1") == "1" and self._commit_table(C)):
+            return
         self._getB()                              # (sync the LSM parts)
         LSMCache.commit(self, C)
         self.__dict__["_mode"] = "lsm"
         self._canon = None
+
+    def _commit_table(self, C):
+        """(the other paths' commit: v7..v10 chunks, entries sorted by (hash, position)) v2's rules on the table with
+        ht12's kernels: the representability check first (one host sync: this path is not the stream's), then the
+        write.  False: refused, nothing written (the caller commits through the LSM parts)"""
+        cpos, cK, cV, chk = C
+        n = int(cpos.shape[0])
+        if cK.dtype != torch.float32 or not self.ensure_table(extra=n) or self._mode not in ("ht", "both"):
+            return False
+        ht = self._ht
+        dev = cpos.device
+        cc = _pow2(2 * n)
+        i32 = dict(dtype=torch.int32, device=dev)
+        Ch = torch.full((cc,), -1, dtype=torch.int64, device=dev)
+        Cmx = torch.zeros(max(cc, 4), dtype=torch.uint8, device=dev)
+        sid, idx, sk, od = (torch.empty(n, **i32) for _ in range(4))
+        Cst, Cen = torch.empty(cc, **i32), torch.empty(cc, **i32)
+        fl = torch.zeros(1, **i32)
+        camd = getattr(self, "_camd32", None)
+        if camd is None:
+            camd = self._camd32 = torch.as_tensor(np.asarray(self.cam_dims, np.int32), device=dev)
+        K = cK.contiguous()
+        V = cV.contiguous()
+        P = cpos.contiguous()
+        ext12().overlay(K.view(-1), torch.ones(n, dtype=torch.uint8, device=dev), n, camd, Ch, sid, idx, sk, od, Cst,
+                        Cen, Cmx, fl)
+        g = -1 if self.g is None else int(self.g)
+        args = (sk, od, n, Ch, Cen, Cmx, P, K.view(-1), V.view(-1), int(K.shape[1]), int(V.shape[1]), ht["Hh"], ht["Hn"],
+                ht["Hp"], ht["HK"], ht["HV"], g, int(bool(self.zero)), ht["occ"])
+        ext12().commit(1, *args, fl, None)
+        if int(fl[0]):
+            self.stats_ht["refused_commits"] = self.stats_ht.get("refused_commits", 0) + 1
+            return False
+        ext12().commit(0, *args, ht["fail"], None)
+        self.table_committed(n)
+        self.stats_ht["side_commits"] = self.stats_ht.get("side_commits", 0) + 1
+        return True
 
     # ---- the table
     def _alloc(self, cap, dk, dv, dt):
@@ -171,7 +214,7 @@ class HTCache(LSMCache):
             G = 0
         cap = _pow2(max(2 * (G + extra) + 1, 1 << 16))
         old = self._ht
-        if old is not None and old["cap"] == cap and old["dk"] == dk and old["dv"] == dv:
+        if old is not None and old["cap"] == cap and old["dk"] == dk and old["dv"] == dv and os.environ.get("NS12_NOREUSE") != "1":
             ht = old
             ht["Hh"].fill_(-1)
             ht["Hn"].zero_()

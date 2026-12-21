@@ -159,7 +159,10 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     t_all = time.time()
+    PH = {}                                     # (round 10) start-up phases, seconds since t_all
+    mark = lambda k: PH.__setitem__(k, round(time.time() - t_all, 3))
     spec, net = build_net(kind) if prebuilt is None else prebuilt[:2]
+    mark("build_net")
     mk = (str(img), expect, compact, id(spec))
     if os.environ.get("NS_PREFIX_MEMO") == "1" and mk in _PROG_MEMO:     # (persistent workers: read-only reuse)
         prog, fpr, lay, pin = _PROG_MEMO[mk]
@@ -171,6 +174,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
         if os.environ.get("NS_PREFIX_MEMO") == "1":
             _PROG_MEMO.clear()
             _PROG_MEMO[mk] = (prog, fpr, lay, pin)
+    mark("program")
     wad = E.read_wad()
     fr = FastRef(prog, make_tool(keys, planar, wad))
     host = Host(prog, make_tool(keys, planar, wad))
@@ -203,6 +207,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
             if ev is None:
                 break
         S0 = fr.steps
+        mark("ref_ckpt")
     if not boot and not ck.exists():
         t0 = time.time()
         R = EvictBatchRunner(net)
@@ -228,6 +233,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
                     pickle.dump(dict(key=pc_key, runner=R.state()), fh, protocol=pickle.HIGHEST_PROTOCOL)
                 os.replace(tmp, prefix_cache)
         prefill_s = round(time.time() - t0, 1)
+        mark("prefix")
         snap = D.Mem()
         snap.pages = fr.mem.pages                      # one copy (FlatMem.pages builds a dict per access)
         fast_seed = os.environ.get("NS_FAST_SEED") == "1"     # round 5 (opt-in): numpy seeding, seed_check.py
@@ -251,6 +257,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
                 toks += frame_ids(0, mrow=(a, wv), **regs)
             toks += frame_ids(pc_prev, **regs)
         seed_info = dict(memory_frames=len(words), seed_tokens=len(toks) + F, prefill_s=prefill_s)
+        mark("seed_tokens")
     t_pre = time.time()
     wait_gpu(dev, need_gib, logf)
     pipe = pipe if pipe is not None else os.environ.get("DOOM_GPU_PIPE") == "1"
@@ -287,8 +294,11 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
         V.S["seed"] = seed_info
         V.log(dict(event="prefill_done", **seed_info))
     else:
+        mark("verifier")
         G.load_cpu_runner(R)
         del R
+        torch.cuda.synchronize(G.dev)
+        mark("load_cpu_runner")
         t0 = time.time()
         G.next_pos = last_pos - len(toks)
         for i in range(0, len(toks), chunk):
@@ -296,6 +306,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
         assert G.next_pos == last_pos
         G.feed_chunk(f[:-1])
         torch.cuda.synchronize(G.dev)
+        mark("seed_feed")
         V.S["last"] = f[-1]
         host.mem.pages = {k: bytearray(p) for k, p in fr.mem.pages.items()}
         host.n_input = fr.n_input
@@ -309,6 +320,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
         V.log(dict(event="seeded", **seed_info))
     V.S.setdefault("start_step", S0)
     t_run = time.time()
+    mark("run_start")
     want = want or {}
 
     def on_frame(r):
@@ -335,6 +347,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
     gaps = [b["wall_s"] - a["wall_s"] for a, b in zip(frs, frs[1:])]   # cumulative wall: valid across resumes
     tok_gaps = [b["tokens"] - a["tokens"] for a, b in zip(frs, frs[1:])]
     res["phase_s"] = dict(pre_seed=round(t_pre - t_all, 2), seed=round(t_run - t_pre, 2), run=round(time.time() - t_run, 2))
+    res["phase_marks"] = PH
     res.update(event="end", kind=kind, fingerprint=fpr[:16], translation_sha256=prog["translation_sha256"],
                image_sha256=prog["image"]["sha256"], compact=compact, planar=planar, keys=str(keys),
                exact=V.S["bad"] is None, first_bad=V.S["bad"], start_step=V.S["start_step"],

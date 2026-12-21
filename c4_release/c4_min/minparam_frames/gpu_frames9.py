@@ -34,6 +34,8 @@ def ext9():
 
 def _widths(c):
     from .lsm import LSMCache
+    if getattr(c, "_ht", None) is not None and c.__dict__.get("_mode") == "ht":     # (v12's store: no sync of its parts)
+        return int(c._ht["dk"]), int(c._ht["dv"])
     if isinstance(c, LSMCache):
         return int(c.B.K.shape[1]), int(c.B.V.shape[1])
     return int(c.K.shape[1]), int(c.V.shape[1])

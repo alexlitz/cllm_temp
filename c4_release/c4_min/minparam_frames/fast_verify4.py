@@ -248,6 +248,17 @@ class PipelinedVerifier3(PipelinedVerifier2):
         acc = [S["n_em"]]
         hbuf = [np.empty(0, np.uint16)]
         stats = dict(expand_s=0.0, dec_s=0.0, hash_s=0.0, check_s=0.0, upload_bytes=0)
+        LP = {} if os.environ.get("NS12_LOOPPROF") == "1" else None       # (round 10) main-loop sections, seconds
+        SY = os.environ.get("NS12_LOOPPROF_SYNC") == "1"
+
+        def lp(name, t0):
+            if LP is None:
+                return t0
+            if SY:
+                torch.cuda.synchronize(dev)
+            t1 = time.time()
+            LP[name] = LP.get(name, 0.0) + t1 - t0
+            return t1
 
         def fail(b):
             if S["bad"] is None or b["index"] < S["bad"]["index"]:
@@ -347,7 +358,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
                                         max_cross=self.max_cross, tamper=self.tamper_draft),
                            self.depth + self.ring + 3, self.tool_args, dev=dev, mode="records")
         self._dp = dp
-        self.log(dict(event="fastdraft", build=dp.build_log, mode="records", hostdec=hostdec,
+        self.log(dict(event="fastdraft", build=dp.build_log, mode="records", hostdec=hostdec, ready_s=round(time.time() - t_seg, 3),
                       env={k: v for k, v in os.environ.items() if k.startswith("NS_FD")}))
         hp = HostPrintf(host) if os.environ.get("NS_FD_HOST_PRINTF", "1") == "1" else None
         rec11 = os.environ.get("NS11_REC") == "1" and hasattr(G, "feed_records") and getattr(G, "_v11on", False)
@@ -384,6 +395,8 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 assert info["prev"] == S["last"], (info["prev"], S["last"])
                 S["ref_s"] += time.time() - tr
                 tg = time.time()
+                lp("get", tr)
+                tpl = tg
                 # v11 records mode (opt-in NS11_REC=1): a plain chunk (no deferred request inputs, nothing pending) is fed
                 # to the evaluator as its records -- no token tensor; the comparison is the kernels' own (mm11)
                 use_rec = (rec11 and prc11[0] is not None and not dreqs and pend_in is None
@@ -399,6 +412,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
                         if info["halted"]:
                             Dd[t + 1:t + 2].fill_(C.L_HALT)
                 stats["upload_bytes"] += recs.nbytes
+                tpl = lp("upload", tpl)
                 inp = Dd[:t + 1] if Dd is not None else None
                 exp_d = Dd[1:t + 2] if Dd is not None else None
                 nskip = 0
@@ -464,9 +478,11 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 else:
                     feed_pending()
                     preds = G.feed_chunk(inp, commit=False)
+                tpl = lp("feed", tpl)
                 if rec11 and len(recs):
                     prc11[0] = rd[-1].clone()
                 slots.acquire()
+                tpl = lp("slot_wait", tpl)
                 pin = free_pins.pop()
                 with torch.cuda.device(dev):
                     mm = torch.full((1,), t + 1, dtype=torch.int64, device=dev)
@@ -480,8 +496,15 @@ class PipelinedVerifier3(PipelinedVerifier2):
                     mmpin[pin].copy_(mm, non_blocking=True)
                     ev_done = torch.cuda.Event()
                     ev_done.record(torch.cuda.current_stream(dev))
+                tpl = lp("mm", tpl)
                 G.commit_pending()
+                tpl = lp("commit", tpl)
                 S["gpu_s"] += time.time() - tg
+                if S["chunks"] < 4 + S.get("chunks0", 0):         # (round 10: the first chunks' host-side times)
+                    fc = S.setdefault("first_chunks", [])
+                    if len(fc) < 4:
+                        fc.append(dict(at_s=round(tg - t_seg, 3), gpu_s=round(time.time() - tg, 3), rec=bool(use_rec),
+                                       wait_s=round(tg - tr, 3)))
                 S["n_em"] += t + 1
                 S["chunks"] += 1
                 tl = info["tail"]
@@ -541,6 +564,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
                             self.on_frame(fr)
                         S["frames"].append(fr)
                         self.log(dict(event="frame", **fr))
+                lp("after", tpl)
                 now = time.time()
                 S["wall"] = wall0 + (now - t_seg)
                 if now - last_log >= log_every:
@@ -580,6 +604,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
         res.update(wait_s=round(S.get("wait_s", 0.0), 2), req_feed_s=round(S.get("req_feed_s", 0.0), 2),
                    loop="v4", draft="fast/records", hostdec=hostdec, merge_input=merge, defer_prtf=self.defer_prtf,
                    cross=cross, merge_fallbacks=S.get("merge_fallbacks", 0), host_stats={k: round(v, 3) for k, v in stats.items()},
+                   first_chunks=S.get("first_chunks"), loop_prof=None if LP is None else {k: round(v, 3) for k, v in LP.items()},
                    draft_stats=dstats, xcheck=xcheck,
                    ev_stats={k: v for k, v in getattr(G, "stats", {}).items() if isinstance(v, (int, float))})
         ts = time.time()

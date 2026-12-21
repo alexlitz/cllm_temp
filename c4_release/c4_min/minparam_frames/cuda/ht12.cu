@@ -233,6 +233,120 @@ __global__ void k_build(const int64_t* __restrict__ pos, const T* __restrict__ K
     Hn[s] = (int8_t)n;
 }
 
+
+// ---------------------------------------------------------------- lookups of the other evaluator paths
+// ns5.cu k_lookup_lsm (gpu_frames5._lookup_lsm: the dense / safe rows of v7..v10) with the committed source O read from
+// the table instead of the LSM parts; C (this chunk's entries, an lsm.Part) unchanged.  The same selection, value and
+// certificate arithmetic operation for operation; the committed group's dmax is 0 by the table's invariant (one key).
+template <typename T>
+__device__ __forceinline__ int64_t gfind12(const int64_t* __restrict__ gh, int64_t G, int64_t h) {
+    int64_t L = 0, R = G;
+    while (L < R) { int64_t mid = L + (R - L) / 2; if (gh[mid] < h) L = mid + 1; else R = mid; }
+    return (L < G && gh[L] == h) ? L : -1;
+}
+__device__ __forceinline__ int64_t latest_le12(const int64_t* __restrict__ pos, int64_t a, int64_t b, int64_t r) {
+    int64_t L = a, R = b;
+    while (L < R) { int64_t mid = L + (R - L) / 2; if (pos[mid] <= r) L = mid + 1; else R = mid; }
+    return L - 1;
+}
+__device__ __forceinline__ int lsb12(float x) { int e; float m = frexpf(fabsf(x), &e);
+    unsigned int mi = (unsigned int)ldexpf(m, 24); return e - 24 + (__ffs((int)mi) - 1); }
+__device__ __forceinline__ bool exact_dot12f(const float* k, const float* q, int dk, float& s) {
+    bool ok = true; int emin = 1 << 20; double sabs = 0.0;
+    s = k[0] * q[0];
+    for (int j = 0; j < dk; j++) {
+        float p = k[j] * q[j];
+        if (j > 0) s = s + p;
+        if (!isfinite((double)p)) ok = false;
+        else if (p != 0.0f) {
+            if (__fmaf_rn(k[j], q[j], -p) != 0.0f) ok = false;
+            int e = lsb12(p); emin = e < emin ? e : emin; sabs += fabs((double)p);
+        }
+    }
+    if (!ok) return false;
+    if (emin == (1 << 20)) return true;
+    return sabs * (1.0 + 1e-9) < ldexp(1.0, emin + 24);
+}
+
+__global__ void k_lookup_ht(const int64_t* __restrict__ Cpos, const float* __restrict__ CK, const float* __restrict__ CV,
+                            const int64_t* __restrict__ Cgh, const int64_t* __restrict__ Cgst, const int64_t* __restrict__ Cgen,
+                            const float* __restrict__ Ckr, const float* __restrict__ Cdm, int64_t CG,
+                            const int64_t* __restrict__ Hh, const int8_t* __restrict__ Hn, const int64_t* __restrict__ Hp,
+                            const float* __restrict__ HK, const float* __restrict__ HV, int64_t hmask,
+                            const int64_t* __restrict__ qh, const float* __restrict__ q, const int64_t* __restrict__ r,
+                            const float* __restrict__ qa, const int64_t* __restrict__ camd, int ncam, int dk, int dv,
+                            float rho, int64_t cap, float U, int64_t nq, float* __restrict__ out, uint8_t* __restrict__ okv,
+                            int32_t* __restrict__ fail, int32_t* __restrict__ coll) {
+    int64_t i = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;
+    if (i >= nq) return;
+    int64_t h = qh[i], ri = r[i];
+    float* o = out + i * dv;
+    int64_t gc = CG ? gfind12<float>(Cgh, CG, h) : -1;
+    int64_t go = probe12(Hh, hmask, h);
+    const int no = go >= 0 ? (int)Hn[go] : 0;
+    if (no == 0) go = -1;
+    int64_t ca = 0, cb = 0;
+    if (gc >= 0) { ca = Cgst[gc]; cb = Cgen[gc]; }
+    int64_t ec = gc >= 0 ? latest_le12(Cpos, ca, cb, ri) : -1;
+    int eo = -1;
+    for (int k_ = 0; k_ < no; k_++) if (Hp[2 * go + (no - 1 - k_)] <= ri) eo = k_;
+    bool hc = gc >= 0 && ec >= ca, ho = go >= 0 && eo >= 0;
+    if (!hc && !ho) {
+        okv[i] = 0;
+        for (int j = 0; j < dv; j++) o[j] = 0.0f;
+        return;
+    }
+    okv[i] = 1;
+    const int64_t po = ho ? Hp[2 * go + (no - 1 - eo)] : 0;
+    bool fromC = hc && (!ho || Cpos[ec] > po);
+    const float* ke; const float* ve; int64_t pe; int64_t p2 = -1; bool has2 = false;
+    if (fromC) {
+        ke = CK + ec * dk; ve = CV + ec * dv; pe = Cpos[ec];
+        if (ec - 1 >= ca) { p2 = Cpos[ec - 1]; has2 = true; }
+        if (ho && (!has2 || po > p2)) { p2 = po; has2 = true; }
+    } else {
+        ke = HK + go * dk; ve = HV + (2 * go + (no - 1 - eo)) * dv; pe = po;
+        if (eo - 1 >= 0) { p2 = Hp[2 * go + (no - eo)]; has2 = true; }
+        if (hc && (!has2 || Cpos[ec] > p2)) { p2 = Cpos[ec]; has2 = true; }
+    }
+    for (int j = 0; j < ncam; j++)
+        if (ke[camd[j]] != qa[i * ncam + j]) { atomicOr(coll, 1); break; }
+    const float* qi = q + i * dk;
+    float s;
+    bool c = exact_dot12f(ke, qi, dk, s);
+    int64_t d0 = ri - pe;
+    if (cap > 0 && d0 > cap) d0 = cap;
+    float l0 = s - rho * (float)d0;
+    float m = l0 > 0.0f ? l0 : 0.0f;
+    float ee = exp(l0 - m);
+    float den = exp(-m) + ee;
+    float w = ee / den;
+    for (int j = 0; j < dv; j++) o[j] = w * ve[j];
+    if (c && has2) {
+        bool mixed = false;
+        const float* kr = nullptr;
+        if (gc >= 0) {
+            const float* dm = Cdm + gc * dk;
+            for (int j = 0; j < dk; j++) mixed = mixed || (dm[j] != 0.0f);
+            kr = Ckr + gc * dk;
+        }
+        if (go >= 0) {
+            const float* ko = HK + go * dk;
+            for (int j = 0; j < dk; j++) mixed = mixed || (kr && kr[j] != ko[j]);
+        }
+        if (!mixed) {
+            int64_t d1 = ri - p2;
+            if (cap > 0 && d1 > cap) d1 = cap;
+            float l1 = s - rho * (float)d1;
+            float tt = l1 - m;
+            c = tt <= -U;
+        } else {
+            c = false;
+        }
+    }
+    if (!c) atomicOr(fail, 1);
+}
+
 // ---------------------------------------------------------------- host entry points
 #define G1(n) (unsigned)(((n) + 255) / 256), 256, 0, at::cuda::getCurrentCUDAStream()
 
@@ -287,8 +401,33 @@ void build(torch::Tensor pos, torch::Tensor K, torch::Tensor V, torch::Tensor hk
                               fail.data_ptr<int32_t>());
 }
 
+// C: [pos, K, V, ghash, gst, gen, kref, dmax, dead] (an lsm.Part's args)
+std::vector<torch::Tensor> lookup_ht(std::vector<torch::Tensor> C, torch::Tensor Hh, torch::Tensor Hn, torch::Tensor Hp,
+                                     torch::Tensor HK, torch::Tensor HV, torch::Tensor qh, torch::Tensor q, torch::Tensor r,
+                                     torch::Tensor qa, torch::Tensor camd, double rho, int64_t cap, double U,
+                                     torch::Tensor fail, torch::Tensor coll) {
+    const c10::cuda::CUDAGuard guard(q.device());
+    int64_t nq = q.size(0);
+    int dk = (int)C[1].size(1), dv = (int)C[2].size(1);
+    auto out = torch::empty({nq, dv}, q.options());
+    auto okv = torch::empty({nq}, q.options().dtype(torch::kUInt8));
+    if (nq == 0) return {out, okv};
+    TORCH_CHECK(q.scalar_type() == torch::kFloat32 && C.size() == 9);
+    for (auto& t : C) TORCH_CHECK(t.is_contiguous());
+    TORCH_CHECK(q.is_contiguous() && qa.is_contiguous() && q.size(1) == dk && qa.size(1) == camd.size(0));
+    TORCH_CHECK(HK.numel() == Hh.numel() * dk && HV.numel() == 2 * Hh.numel() * dv);
+    k_lookup_ht<<<G1(nq)>>>(C[0].data_ptr<int64_t>(), C[1].data_ptr<float>(), C[2].data_ptr<float>(), C[3].data_ptr<int64_t>(),
+        C[4].data_ptr<int64_t>(), C[5].data_ptr<int64_t>(), C[6].data_ptr<float>(), C[7].data_ptr<float>(), C[3].size(0),
+        Hh.data_ptr<int64_t>(), Hn.data_ptr<int8_t>(), Hp.data_ptr<int64_t>(), HK.data_ptr<float>(), HV.data_ptr<float>(),
+        Hh.size(0) - 1, qh.data_ptr<int64_t>(), q.data_ptr<float>(), r.data_ptr<int64_t>(), qa.data_ptr<float>(),
+        camd.data_ptr<int64_t>(), (int)camd.size(0), dk, dv, (float)rho, cap, (float)U, nq, out.data_ptr<float>(),
+        okv.data_ptr<uint8_t>(), fail.data_ptr<int32_t>(), coll.data_ptr<int32_t>());
+    return {out, okv};
+}
+
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
     m.def("overlay", &overlay);
     m.def("commit", &commit);
     m.def("build", &build);
+    m.def("lookup_ht", &lookup_ht);
 }

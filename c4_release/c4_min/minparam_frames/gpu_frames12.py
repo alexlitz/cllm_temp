@@ -88,8 +88,8 @@ class V12Runner(V11Runner):
 
     # ------------------------------------------------------------------ chunk
     def _run11(self, mod, N, c0, src, record, expv):
-        if not self._v12on or self._safe:
-            return V11Runner._run11(self, mod, N, c0, src, record, expv)
+        if not self._v12on or self._safe or os.environ.get("NS12_LSMONLY") == "1":
+            return V11Runner._run11(self, self._v11mod(record), N, c0, src, record, expv)
         NT = (N - c0 + F35 - 1) // F35
         mc = self._p11.memcache
         if not mc.ensure_table(extra=4 * max(NT, 1)):
@@ -122,6 +122,7 @@ class V12Runner(V11Runner):
                           flush=True)
                 now = _t.time()
                 prof[name] = prof.get(name, 0.0) + now - _s[0]
+                self.stats["prof12_" + name] = round(self.stats.get("prof12_" + name, 0.0) + now - _s[0], 4)
                 _s[0] = now
             tick("pre12")
         else:
@@ -266,6 +267,8 @@ class V12Runner(V11Runner):
         self._xdone = True
         self._memo = {}
         self.stats["v12_chunks"] = self.stats.get("v12_chunks", 0) + 1
+        for k_, v_ in P.memcache.stats_ht.items():
+            self.stats["store_" + k_] = v_
         self.stats["v11_chunks"] = self.stats.get("v11_chunks", 0) + 1
         self.stats["v11_steps"] = self.stats.get("v11_steps", 0) + NT
         self.stats["v11_rows"] = self.stats.get("v11_rows", 0) + N
@@ -306,6 +309,34 @@ class V12Runner(V11Runner):
         LS = self._h2d(np.asarray(r0 + r1, np.int64))
         self._lsd12 = (key, LS, keep)
         return LS, keep
+
+    def _lookup_lsm(self, c, hd, q, r, cpos, cK, cV):
+        """(the other paths' dense / safe rows: v7..v10's per-head lookup) the memory store's table as the committed
+        source when it is current (no sync of the LSM parts); else the LSM lookup"""
+        from .htstore import HTCache, ext12
+        if not (isinstance(c, HTCache) and c._mode == "ht" and os.environ.get("NS12_DENSE_HT", "1") == "1"):
+            return super()._lookup_lsm(c, hd, q, r, cpos, cK, cV)
+        from .gpu_frames import _hash_cols
+        from .gpu_frames3 import sort_new
+        from .lsm import Part
+        Cp = self._memo.get(("lsmC", id(c)))
+        if Cp is None:
+            C = sort_new(c, cpos, cK, cV) if cpos.shape[0] else (cpos, cK, cV, cpos[:0])
+            self._lsmC[id(c)] = C
+            Cp = self._memo[("lsmC", id(c))] = Part(*C)
+        ht = c._ht
+        if Cp.n == 0 and not bool((ht["Hn"] != 0).any()):      # (as v5: an empty cache and no chunk entries -> None)
+            return None
+        dev = q.device
+        if "cam_q_t" not in hd:
+            hd["cam_q_t"] = torch.as_tensor(hd["cam_q"], dtype=torch.int64, device=dev)
+            hd["cam_d_t"] = torch.as_tensor(list(c.cam_dims), dtype=torch.int64, device=dev)
+        qa = (q.index_select(1, hd["cam_q_t"]) * hd["qscale"]).contiguous()
+        qh = _hash_cols(qa)
+        out, okv = ext12().lookup_ht(Cp.args(), ht["Hh"], ht["Hn"], ht["Hp"], ht["HK"], ht["HV"], qh, q.contiguous(), r,
+                                     qa, hd["cam_d_t"], float(hd["rho"]), int(c.dcap), self.Udev, self._fail, self._coll)
+        self.stats["v12_dense_ht_lookups"] = self.stats.get("v12_dense_ht_lookups", 0) + 1
+        return out, okv.bool()
 
     def commit_pending(self):
         hp, self._ht_pend = self._ht_pend, None
