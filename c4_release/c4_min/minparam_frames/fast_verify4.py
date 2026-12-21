@@ -220,7 +220,7 @@ def hash_records(V, recs, ntok):
 class PipelinedVerifier3(PipelinedVerifier2):
     """loop v4: records from the fast draft, tokens expanded and compared on the device"""
 
-    def prestart_draft(self, chunk, prev, stop_at=None):
+    def prestart_draft(self, chunk, prev, stop_at=None, frames=None):
         """(round 10, start-up) start the drafter process in a thread NOW, from the stream's current state, with the
         configuration run() will use (S["n_em"] == 0, no tail, prev = the token run() will start from); run() checks the
         configuration and uses it (else starts its own).  The drafter only drafts: nothing it produces is used before
@@ -233,6 +233,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
         ops = np.asarray([c.op for c in self.host.code], np.int64)
         cfg = dict(n=S["n_em"], prev=prev, ptail=list(S.get("tail", []))[-2 * F:], chunk=chunk, stop_at=stop_at,
                    cross=cross, ops=ops, max_merge=self.max_merge, max_cross=self.max_cross, tamper=self.tamper_draft)
+        cfg.update(self._cfg13(G, frames))
         box = {}
         st = stream.state()
 
@@ -251,6 +252,15 @@ class PipelinedVerifier3(PipelinedVerifier2):
         th = threading.Thread(target=go, daemon=True)
         th.start()
         self._dp_pre = (th, box, cfg)
+
+    def _cfg13(self, G, frames):
+        """(v13) the drafter crosses every small tool request (not only PRTF) except the one completing the run's last
+        frame (absolute draft-tool frame count fstop)"""
+        if not (getattr(G, "_v13", False) and os.environ.get("NS13_DEFER_ALL", "1") == "1" and self.defer_prtf
+                and os.environ.get("NS13_CROSSALL", "1") == "1"):
+            return {}
+        # (relative to the drafter's own tool at its start: the drafter may be started before the host's tool state is)
+        return dict(crossall=True, fstop_rel=None if frames is None else frames - len(self.S["frames"]))
 
     def run(self, chunk, max_tokens=None, frames=None, ckpt_every=1200.0, log_every=60.0, stop_at=None):
         from .fastdraft import FastDraftProc, expand_host
@@ -407,6 +417,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
         cfg = dict(n=S["n_em"], prev=S["last"], ptail=list(S.get("tail", []))[-2 * F:], chunk=chunk,
                    stop_at=stop_at, cross=cross, ops=ops, max_merge=self.max_merge,
                    max_cross=self.max_cross, tamper=self.tamper_draft)
+        cfg.update(self._cfg13(G, frames))
         pre = getattr(self, "_dp_pre", None)
         self._dp_pre = None
         dp = None
@@ -419,6 +430,10 @@ class PipelinedVerifier3(PipelinedVerifier2):
             same = dp is not None and all((np.array_equal(cfg0[k], cfg[k]) if isinstance(cfg[k], np.ndarray)
                                            else cfg0[k] == cfg[k]) for k in cfg) and set(cfg0) == set(cfg)
             if not same:
+                self.log(dict(event="draft_prestart_unused", differing=sorted(
+                    k for k in set(cfg0) | set(cfg) if not (k in cfg0 and k in cfg and (
+                        np.array_equal(cfg0[k], cfg[k]) if isinstance(cfg[k], np.ndarray) else cfg0[k] == cfg[k]))),
+                    vals={k: (str(cfg0.get(k))[:40], str(cfg.get(k))[:40]) for k in ("fstop", "crossall", "n", "prev")}))
                 if dp is not None:
                     dp.close()
                 dp = None
@@ -475,6 +490,10 @@ class PipelinedVerifier3(PipelinedVerifier2):
                     lazyq.pop(0)
                     put_item(it)
                     continue
+                self.log(dict(event="lazy_rollback", chunk_index=tok["i"], n=it[0], t=it[1], queued=len(lazyq),
+                              stats={k: v for k, v in G.stats.items() if "merge" in k or "safe" in k or "lsm" in k}))
+                if os.environ.get("NS13_DEBUG") == "1":
+                    print("NS13 lazy rollback", tok["i"], it[0], it[1], len(lazyq), flush=True)
                 G.rollback13(tok)
                 redo = list(lazyq)
                 lazyq.clear()

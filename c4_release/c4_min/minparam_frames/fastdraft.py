@@ -232,7 +232,7 @@ class FastDraft:
         self.n_req += 1
         return op, bytes(add)
 
-    def run_chunk(self, dest, mode, ck, n, cross, max_merge, max_cross):
+    def run_chunk(self, dest, mode, ck, n, cross, max_merge, max_cross, crossall=False, fstop=None):
         """one chunk of ck tokens (ck % 35 == 0) from stream index n: the fast pass publishes its rounds (output at
         dest).  -> (t, events {index: bytes}, dreqs [(s_, bytes)], halted, (r0, r1))"""
         fr = self.fr
@@ -262,7 +262,10 @@ class FastDraft:
             op, add = self.request()
             s_ = F * (got + 1) - 1
             events[n + s_] = add
-            if s_ < ck - 1 and cross and op == D.PRTF and len(add) <= max_merge and len(dreqs) < max_cross:
+            # (round 11, crossall) any small tool answer rides inside the chunk, except the request at which the draft
+            # tool reaches frame count fstop (the run's last frame: the chunk ends there, the loop stops exactly there)
+            xo = op == D.PRTF or (crossall and (fstop is None or len(getattr(fr.tool, "frames", ())) < fstop))
+            if s_ < ck - 1 and cross and xo and len(add) <= max_merge and len(dreqs) < max_cross:
                 dreqs.append((s_, add))
                 if got + 1 >= cap:
                     t = ck - 1
@@ -344,6 +347,7 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
         n, prev = cfg["n"], cfg["prev"]
         chunk, stop_at, cross = cfg["chunk"], cfg["stop_at"], cfg["cross"]
         max_merge, max_cross, td = cfg["max_merge"], cfg["max_cross"], cfg["tamper"]
+        fstop = None if cfg.get("fstop_rel") is None else len(getattr(fr.tool, "frames", ())) + cfg["fstop_rel"]
         pend = []                                  # chunks whose rounds are being expanded, in order
         outst = {}                                 # slot -> (n, t, prev, nrec, ev) for state()
         ended = False
@@ -443,7 +447,8 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
                 dest = base + k * cap * 2 + 2
             else:
                 dest = base + recoff + k * rcap * REC
-            t, ev, dreqs, halted, rr = fd.run_chunk(dest, mode, ck, n, cross, max_merge, max_cross)
+            t, ev, dreqs, halted, rr = fd.run_chunk(dest, mode, ck, n, cross, max_merge, max_cross,
+                                                    cfg.get("crossall", False), fstop)
             # nfr: the draft tool's frame count after this chunk's requests (round 11: the loop keeps the request that
             # completes its last frame on the host's drain path, so a run stops exactly where it did)
             pend.append((k, n, t, ev, dreqs, halted, rr, prev, len(getattr(fr.tool, "frames", ()))))

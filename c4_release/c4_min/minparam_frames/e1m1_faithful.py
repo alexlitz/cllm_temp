@@ -317,7 +317,8 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
         if (pipe and os.environ.get("NS_LOOP") == "4" and hasattr(V, "prestart_draft")
                 and os.environ.get("NS12_DRAFT_EARLY", "1") == "1" and getattr(G, "_v12on", False)):
             # (round 10) the drafter's start-up overlaps the seeding (its state: the stream at the segment start)
-            V.prestart_draft(chunk, int(f[-1]), None if stop_step is None else F * (stop_step - S0))
+            V.prestart_draft(chunk, int(f[-1]), None if stop_step is None else F * (stop_step - S0),
+                             frames=None if stop_step is not None else frames)
         gk = (pc_key, str(prefix_cache), id(G)) if prefix_cache else None
         snap = _GPU_PREFIX.get(gk) if (gk is not None and os.environ.get("NS_PREFIX_MEMO") == "1") else None
         if snap is not None:
@@ -400,6 +401,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
     gaps = [b["wall_s"] - a["wall_s"] for a, b in zip(frs, frs[1:])]   # cumulative wall: valid across resumes
     tok_gaps = [b["tokens"] - a["tokens"] for a, b in zip(frs, frs[1:])]
     res["phase_s"] = dict(pre_seed=round(t_pre - t_all, 2), seed=round(t_run - t_pre, 2), run=round(time.time() - t_run, 2))
+    res["run_t_abs"] = [t_run, time.time()]       # (round 11) absolute: decode spans of concurrent workers on one GPU
     res["phase_marks"] = PH
     res.update(event="end", kind=kind, fingerprint=fpr[:16], translation_sha256=prog["translation_sha256"],
                image_sha256=prog["image"]["sha256"], compact=compact, planar=planar, keys=str(keys),

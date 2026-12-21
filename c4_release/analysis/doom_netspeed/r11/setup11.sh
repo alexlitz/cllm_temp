@@ -15,8 +15,8 @@ ref() {  # IMG DIR FRAMES CKF ARGS
 }
 ref $EI refck_e 25 0,5,10,12,20,24 --want ""
 ref $FI refck_r3 25 0,5,10,12,20,24 --want ""
-ref $EI refck_e_walk7 111 0,55 --keys walk_7 --want $WANT7
-ref $FI refck_r3_walk7 111 0,55 --keys walk_7 --want $WANT7
+ref $EI refck_e_walk7 111 0,28,55,83 --keys walk_7 --want $WANT7
+ref $FI refck_r3_walk7 111 0,28,55,83 --keys walk_7 --want $WANT7
 if [ ! -f $S/seed_e_fp32/ckpt.pkl ]; then
   flock $LOCK $PY -m c4_min.minparam_frames.e1m1_faithful gpu --kind fp32 --dev cuda:1 --ckpt $S/refck_e/frame00_read.pkl \
       --img $EI --expect "" --compact --wordhex --frames 0 --ev v6 --out $S/seed_e_fp32 > $W/seed_e.out 2>&1

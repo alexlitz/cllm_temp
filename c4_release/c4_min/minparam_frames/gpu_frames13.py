@@ -80,6 +80,54 @@ class V13Runner(V12Runner):
             # same entries; v12's own sizing is headroom 1)
             self._p11.memcache.__dict__["_ht_headroom"] = int(os.environ.get("NS13_HT_HEADROOM", "4"))
 
+    def _feed(self, toks, positions=None, record=False):
+        """a records chunk in safe mode (its fast evaluation's premise failed).  v12 evaluates its tokens through the
+        dense path in ONE piece (~1.1 KB of device memory per row: a 16.8M-row chunk does not fit).  Here the chunk is
+        evaluated as consecutive pieces of at most NS13_SAFE_PIECE rows (records [a, b) with the record before a as the
+        context), each committed before the next -- the serial feeds of smaller chunks (the loop's chunking is free:
+        every chunk size reproduces the same stream) -- each piece first by v12's fast path and, only if ITS premise
+        fails, by v12's safe path (exactly _feed_chunk6's rule, per piece)."""
+        B = int(os.environ.get("NS13_SAFE_PIECE", "2100000"))
+        if self._safe and self._rec_args is not None and positions is None and not record:
+            rd, prc, nrec, mode = self._rec_args
+            N = 35 * nrec + (1 if mode == 2 else 0)
+            if N > B:
+                assert B % 35 == 0
+                R = B // 35
+                ra = self._rec_args
+                parts, nsafe = [], 0
+                try:
+                    for a in range(0, nrec, R):
+                        b = min(nrec, a + R)
+                        last = b == nrec
+                        pr = prc if a == 0 else rd[a - 1]
+                        self._rec_args = (rd[a:b].contiguous(), pr.contiguous(), b - a, mode if last else 1)
+                        self._anchor = self.next_pos
+                        self._safe = False
+                        self._fail = torch.zeros(1, dtype=torch.int32, device=self.dev)
+                        p = V12Runner._feed(self, None, None, False)
+                        if int(self._fail[0]) or self.force_retry:
+                            self._pend, self._lsmC, self._deferred, self._ht_pend, self._flag11 = {}, {}, [], None, None
+                            self._safe = True
+                            p = V12Runner._feed(self, None, None, False)
+                            self._safe = False
+                            nsafe += 1
+                        parts.append(p)
+                        if not last:
+                            self.commit_pending()       # (_safe False: the commit as _feed_chunk6 runs it)
+                        if os.environ.get("NS13_DEBUG") == "1":
+                            import time as _t
+                            torch.cuda.synchronize(self.dev)
+                            print("NS13 piece", a, b, round(_t.time() % 1000, 3), nsafe, flush=True)
+                finally:
+                    self._rec_args = ra
+                    self._safe = True
+                    self._mm11 = None        # (the pieces' own comparisons are piece-relative: the caller compares preds)
+                self.stats["v13_safe_pieces"] = self.stats.get("v13_safe_pieces", 0) + len(parts)
+                self.stats["v13_safe_pieces_safe"] = self.stats.get("v13_safe_pieces_safe", 0) + nsafe
+                return torch.cat([p.to(torch.int16) for p in parts])
+        return V12Runner._feed(self, toks, positions, record)
+
     def lazy_ok(self):
         return (self._v12on and not self._safe and not self.force_retry and self._lazy_tok is None
                 and os.environ.get("NS13_LAZY", "1") == "1")
@@ -187,6 +235,9 @@ class V13Runner(V12Runner):
         return f == 0
 
     def rollback13(self, tok):
+        if os.environ.get("NS13_DEBUG") == "1":
+            import time as _t
+            print("NS13 rollback at", round(_t.time() % 1000, 3), flush=True)
         """the state before the lazy chunk `tok` (every later lazy chunk wrote nothing to the store: abort was set)"""
         torch.cuda.current_stream(self.dev).synchronize()
         self._restore13(tok["snap"])
