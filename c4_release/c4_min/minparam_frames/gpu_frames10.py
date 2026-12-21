@@ -1,5 +1,5 @@
 """GPU teacher-forced frame evaluator, v10 (round 8, opt-in `--ev v10`).  *[draft -- AI-written, pending review]*
-(docs/FRAMES_DOOM_FAITHFUL.md §3.21)
+(docs/FRAMES_DOOM_FAITHFUL.md §3.22)
 
 v9 with the step rows (the dense rows of a plain chunk) evaluated by gen10's four generated kernels instead of v7's
 per-sublayer torch pipeline.  Per chunk (positions None, i.e. not a chunk with merged request rows -- those go to v9):

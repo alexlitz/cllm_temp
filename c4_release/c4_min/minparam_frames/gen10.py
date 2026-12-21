@@ -1,4 +1,4 @@
-"""Step-row kernels for evaluator v10 (docs/FRAMES_DOOM_FAITHFUL.md §3.21).  *[draft -- AI-written, pending review]*
+"""Step-row kernels for evaluator v10 (docs/FRAMES_DOOM_FAITHFUL.md §3.22).  *[draft -- AI-written, pending review]*
 
 v7..v9 evaluate a chunk's step rows (the (END, 0) row of every frame) as a compacted "dense" chunk, one torch-driven
 pass per sublayer: ~220 sublayers, each a separate launch (or several) over the residual in global memory, plus the

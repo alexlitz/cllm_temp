@@ -1,0 +1,20 @@
+{
+ "tokens": {
+  "ms_per_chunk": 0.884,
+  "ns_per_step": 3.683,
+  "bytes_per_step": 70,
+  "GBps": 19.01
+ },
+ "records": {
+  "ms_per_chunk": 0.337,
+  "ns_per_step": 1.404,
+  "bytes_per_step": 32,
+  "GBps": 22.8
+ },
+ "records+expand": {
+  "ms_per_chunk": 0.596,
+  "ns_per_step": 2.484,
+  "bytes_per_step": 32,
+  "GBps": 12.88
+ }
+}

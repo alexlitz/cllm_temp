@@ -1,6 +1,6 @@
 """Evaluator v10's step-row masks: the (END, 0) role class (check_roles) intersected with v10's opcode classes
 (check_steps, gpu_frames10.classes10) -- an independent verifier over the REAL built weights.  *[draft -- AI-written,
-pending review]*  docs/FRAMES_DOOM_FAITHFUL.md §3.21.
+pending review]*  docs/FRAMES_DOOM_FAITHFUL.md §3.22.
 
 On a step row of opcode class C (C = one of v10's classes, or GENERIC = the row failed the opcode check) v10 evaluates
 

@@ -1,5 +1,5 @@
 """Gate for evaluator v10 (v9 + gen10's step-row kernels) against v2.  *[draft -- AI-written, pending review]*
-docs/FRAMES_DOOM_FAITHFUL.md §3.21
+docs/FRAMES_DOOM_FAITHFUL.md §3.22
 
 netspeed_gate9's gate with v10: per program (corpus88 / battery, Doom variant build), the prompt and the reference
 stream teacher-forced in chunks through v2 and through v10, every residual lane of every row recorded.  Pass =

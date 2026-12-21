@@ -1,0 +1,149 @@
+{
+ "kind": "fp32",
+ "bounds": [
+  0,
+  5,
+  10
+ ],
+ "devs": [
+  "cuda:1"
+ ],
+ "evaluator": "v9",
+ "long_lived": true,
+ "served": false,
+ "accepted": false,
+ "segments": [
+  {
+   "i": 0,
+   "dev": "cuda:1",
+   "rc": 0,
+   "exact": true,
+   "first_bad": null,
+   "tokens": 643763225,
+   "stream_sha256": "0852b75eb14001b8e755bc68ab324004c65edc701244ebe84cb7a7b0751104f9",
+   "decode_wall_s": 4.6,
+   "gpu_s": 2.9,
+   "frames": [
+    [
+     1,
+     true
+    ],
+    [
+     2,
+     true
+    ],
+    [
+     3,
+     true
+    ],
+    [
+     4,
+     true
+    ],
+    [
+     5,
+     true
+    ]
+   ],
+   "seed": {
+    "memory_frames": 614634,
+    "seed_tokens": 21512260,
+    "prefill_s": 0.4,
+    "seed_s": 0.5,
+    "start_step": 110430170,
+    "cache": 2526706,
+    "by_role": {
+     "marker": 1,
+     "gather_byte": 24,
+     "gather_flag": 3,
+     "prog_byte": 7,
+     "prog_op": 1,
+     "instart": 1,
+     "fetch": 383915,
+     "emit": 2,
+     "memory": 2142752
+    },
+    "frames_before": 1,
+    "n_input": 1906013
+   },
+   "process_wall_s": 41.4
+  },
+  {
+   "i": 1,
+   "dev": "cuda:1",
+   "rc": 0,
+   "exact": true,
+   "first_bad": null,
+   "tokens": 625910320,
+   "stream_sha256": "bea7bccff260f13b0512588d2428129c1a08a969afe508008fef09e70646629c",
+   "decode_wall_s": 8.4,
+   "gpu_s": 3.0,
+   "frames": [
+    [
+     6,
+     true
+    ],
+    [
+     7,
+     true
+    ],
+    [
+     8,
+     true
+    ],
+    [
+     9,
+     true
+    ],
+    [
+     10,
+     true
+    ]
+   ],
+   "seed": {
+    "memory_frames": 616743,
+    "seed_tokens": 21586075,
+    "prefill_s": 0.4,
+    "seed_s": 0.2,
+    "start_step": 128823405,
+    "cache": 2534862,
+    "by_role": {
+     "marker": 1,
+     "gather_byte": 24,
+     "gather_flag": 3,
+     "prog_byte": 7,
+     "prog_op": 1,
+     "instart": 1,
+     "fetch": 383915,
+     "emit": 2,
+     "memory": 2150908
+    },
+    "frames_before": 6,
+    "n_input": 1906363
+   },
+   "process_wall_s": 41.4
+  }
+ ],
+ "seams": [
+  {
+   "between": [
+    0,
+    1
+   ],
+   "step": 128823405,
+   "equal": false,
+   "differing": [
+    "words_sha256"
+   ],
+   "seam_out": true
+  }
+ ],
+ "frames_equal": 10,
+ "frames": 10,
+ "tokens": 1269673545,
+ "wall_all_s": 41.4,
+ "max_decode_wall_s": 13.0,
+ "verified_fps_decode": 0.76923,
+ "verified_fps_wall": 0.24132,
+ "total_s": 41.4
+}
