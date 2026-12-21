@@ -19,6 +19,7 @@ input byte of B changed at the first request -> must differ.
 from __future__ import annotations
 
 import argparse
+import os
 import hashlib
 import json
 import pickle
@@ -35,6 +36,22 @@ def cache_digest(G):
         for t in (c.pos, c.K, c.V, c.hk):
             h.update(t.detach().cpu().numpy().tobytes())
     return h.hexdigest()
+
+
+def v10_lanes(XA, XB, r):
+    """(round 8, MERGE_V10_LANES=1, evaluator v10) A = the serial feeds, whose plain chunks ran v10's step kernels: on step
+    rows they record only the lanes v10 holds (NaN elsewhere, by design); B = the merged chunk, which runs v9's path
+    and records every lane.  Pass = every position bit-identical, or NaN in A only (a lane v10 does not hold); NaN in B
+    only fails.  Counts recorded."""
+    if os.environ.get("MERGE_V10_LANES") != "1":
+        return
+    na, nb_ = np.isnan(XA), np.isnan(XB)
+    both = ~na & ~nb_
+    same = bool(np.array_equal(XA[both].view(np.uint8), XB[both].view(np.uint8)))
+    r["v10_a_only_nan"] = int((na & ~nb_).sum())
+    r["v10_b_only_nan"] = int((~na & nb_).sum())
+    r["v10_common_equal"] = same
+    r["residual_equal"] = bool(same and r["v10_b_only_nan"] == 0)
 
 
 def cross_case(a, GA, GB, inp, d, s, n, pin, n_input, C, MergedPositions, rep):
@@ -79,6 +96,8 @@ def cross_case(a, GA, GB, inp, d, s, n, pin, n_input, C, MergedPositions, rep):
              stream_preds_ref=bool(np.array_equal(pb[nb:nb + len(inp)], d) and np.array_equal(pb[nb + len(inp):], nxt)),
              next_pos_equal=GA.next_pos == GB.next_pos, caches_equal_info=cache_digest(GA) == cache_digest(GB))
     if XA.shape == XB.shape and not r["residual_equal"]:
+        v10_lanes(XA, XB, r)
+    if XA.shape == XB.shape and not r["residual_equal"]:
         diff = np.nonzero(np.any(XA != XB, axis=0))[0]
         r["first_diff_row"], r["n_diff_rows"] = int(diff[0]), int(len(diff))
     m2 = np.asarray(s(n + len(d) + len(sin), a.k), np.int64)      # one more chunk on both after the commits
@@ -89,7 +108,10 @@ def cross_case(a, GA, GB, inp, d, s, n, pin, n_input, C, MergedPositions, rep):
     Xa = GA.last_X.cpu().numpy()
     qb = GB.feed_chunk(i2, record=True).cpu().numpy()
     Xb = GB.last_X.cpu().numpy()
-    r["after_equal"] = bool(np.array_equal(qa, qb) and np.array_equal(Xa.view(np.uint8), Xb.view(np.uint8)))
+    ra = dict(residual_equal=bool(np.array_equal(Xa.view(np.uint8), Xb.view(np.uint8))))
+    if not ra["residual_equal"]:
+        v10_lanes(Xa, Xb, ra)
+    r["after_equal"] = bool(np.array_equal(qa, qb) and ra["residual_equal"])
     r["stream_rows_after"] += len(i2)
     r["last"] = int(m2[-1])
     r["pass"] = all(r[k] for k in ("residual_equal", "preds_equal", "stream_preds_ref", "next_pos_equal", "after_equal"))
@@ -200,7 +222,10 @@ def main():
         r = dict(index=n - 1, input_rows=nb, stream_rows=len(sin), shape_equal=XA.shape == XB.shape)
         r["residual_equal"] = bool(r["shape_equal"] and np.array_equal(XA.view(np.uint8), XB.view(np.uint8)))
         if r["shape_equal"] and not r["residual_equal"]:
-            diff = np.nonzero(np.any(XA != XB, axis=0))[0]
+            v10_lanes(XA, XB, r)
+        if r["shape_equal"] and not r["residual_equal"]:
+            diff = np.nonzero(np.any(XA.view(np.uint8).reshape(XA.shape[0], XA.shape[1], -1) !=
+                                     XB.view(np.uint8).reshape(XB.shape[0], XB.shape[1], -1), axis=(0, 2)))[0]
             r["first_diff_row"] = int(diff[0]) if len(diff) else None
             r["n_diff_rows"] = int(len(diff))
         r["preds_equal"] = bool(np.array_equal(np.concatenate([pa1, pa2]), pbm))

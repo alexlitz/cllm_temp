@@ -2034,6 +2034,202 @@ $PY $A/host_tool_check.py --ckpt $S/refck_e/frame00_read.pkl --img ~/c4_runs/ste
 $PY $A/fdx_check.py --dev cuda:1; $PY $A/upload_bench.py --dev cuda:1
 W=4 TAG=x $A/round8_runs.sh cuda:1 e10:base e10:rec e10:tok e10:recT e10:recX seg:rec segX:rec s25:rec
 # loop v4 by hand: NS_DRAFT_PROC=1 NS_FAST_SEED=1 NS_HASH_THREADS=4 NS_LOOP=4 NS_FD_WORKERS=4 e1m1_faithful gpu ... --ev v9 --pipe
+
+### 3.22 Round 8: evaluator v10 — the step rows as four generated kernels in registers (END-role × opcode-class masks, per-class head pruning), windowed lookups (2026-12-20)
+
+*[draft — AI-written, pending review]* Branch `wave8-doom-netspeed8` (off `minflop-canonical` `bf0fe6b9a`). New, all opt-in
+(`--ev v10`): `c4_min/minparam_frames/{gen10.py, gpu_frames10.py, netspeed_gate10.py, proofs/check_v10.py}`; `gen8.py`
+gained an opt-in windowed search (`Plan8.window`, set only by a v10 runner; v8 / v9 generate the same source as
+before); `doom_gpu.make_runner` knows `v10`; tools and results `analysis/doom_netspeed/r8/` (`ab10.py`,
+`categories8.py`, `floor_bench.py`, `runs.sh`, `freeze8.sh`, `submit_gates8.py`, exploration scripts) and
+`analysis/doom_netspeed/results8/`. No build, weight or fingerprint changed; v2…v9 and the default loops are unchanged.
+Same computation as §3.11–§3.20: GPU batched teacher-forced evaluation of the frame networks, every emitted token of
+the 35-token frames compared with the draft, base ISA, token input, causal attention, no macro-instructions, no
+host-computed value entering the network. Image `e8d9b910` unless stated. Machine: 2× RTX A5000; one-GPU numbers on
+cuda:1 with `~/c4_runs/gpu_bench.lock` held; the owner's video jobs ran on cuda:0 and on the CPU throughout.
+
+**1. Which heads need same-chunk entries, at what depth (measured on the build, `r8/support.py`, `r8/dump_struct.py`).**
+The fp32 network has attention at sublayers 0 (marker), 4 (35 gathers: register bytes, program entry, MEM bytes), 6
+(fetch), 8 (BYTEF), 20 / 22 (16 memory heads, one shared content cache), 218 (emission), 220 (HALT gather); everything
+else (sublayers 1–3, 5, 7, 9–19, 21, 23–217, 219, 221) is FFN. check_roles' per-class records say which class is a
+support row of which head and which heads each class needs:
+
+| head (sublayer) | support rows (K / V depth) | read by | same-chunk dependency |
+|---|---|---|---|
+| marker (0) | marker tokens (embedding only) | every row | none: a pre-pass over the tokens (v8) |
+| 21 register gathers (4) | byte rows (role, depth ≤ 3) | the step row | byte rows of the SAME frame: front only |
+| program / MEM gathers (4) | prompt / MEM_0–4 rows | byte rows | prompt (cache) / same frame |
+| fetch (6) | prompt rows | the step row | prompt only (cache) |
+| BYTEF (8) | the step row (depth ≤ 7) | MEM_6–8 rows | the previous step row's K1/K2 |
+| 16 memory heads (20, 22) | MEM_5–8 rows (depth ≤ 19: own tokens + gathers + BYTEF) | the step row | MEM rows of earlier frames ← the BYTEF entry of the step before them (depth 7) — **not** the previous step's result |
+| emission (218) | the step row (depth ≤ 217) | every byte row of the next frame | the previous step row, full depth |
+| HALT gather (220) | MEM_8 rows (depth 218) | the step row | the MEM_8 row of the same frame ← the emission of the previous step |
+
+So within a chunk the only full-depth chain is emission → next frame's byte rows → (MEM_8 → HALT gather of the next
+step, at its last attention sublayer). A step row's sublayers 0–217 depend on other rows only through depth-≤ 19 entries.
+Schedule: **K1** step rows 0–6 → **K2** 7–19 (emits the BYTEF entries) → v8's byte-row segments to boundary 20 (memory
+store entries) → **K3** 20–217 (memory lookups; emits the emission entries) → v8's segments to 220 → **K4** 218–221 +
+unembedding → v8's last segment. One thread = one step row; lanes are scalar variables (registers by liveness;
+spilled lanes go to local memory), carried between the four kernels through global memory (141 / 201 / 1 lanes at the three boundaries).
+
+**2. What was built and what each part gave** (fp32, GPU-only, 8.4M-row chunks of `e8d9b910` from the frame-0 seed,
+`r8/ab10.py` / `bench_chunks.py`, cuda:1, lock held; same session):
+
+| change | GPU ms per chunk (step kernels K1 / K2 / K3 / K4) | chunk wall (feed + commit + sync) |
+|---|---|---|
+| v9 (round 7) | (v7's dense pipeline: ~20 ms of the 35.6 ms GPU) | 37–40 ms |
+| **A** v10, first version: four generated kernels, v9's family classes | 3.8 / 1.2 / 4.1 / 0.1 | 30–36 ms |
+| + **B(2)/(3)** a head with no output lane held on the row's class is not looked up; v9's CTRL family (83% of steps) split into LEA, IMM, LEV, LI, LC, SI, PSH, CTRL_O (13 classes): an LI step looks up 8 of the 16 memory heads, PSH / IMM / LEA 4 | 3.9 / 1.2 / **2.1** / 0.15 | 30.6–31.3 ms |
+| + **B(1)** windowed search for constant-query heads (the warp's 64-entry window counted by shuffles instead of up to 64 dependent loads per lane; v10's K1/K4 and v10's copy of gen8) + K1 `__launch_bounds__(128, 4)` (239 registers → occupancy) | **2.3** / 1.2 / 2.1 / 0.15 | **28.1–28.3 ms** |
+
+Per VM step (fp32, torch profile of one chunk, `r8/categories8.py`; 240,000 steps; v9 row from §3.20.5):
+
+| category | v9 GPU ns / step | **v10 GPU ns / step** |
+|---|---|---|
+| step rows: v10 kernels K1–K4 (embedding, every lookup, every FFN cell, unembedding of the step row) | (lookups 37.0 + step FFN 22.2 + K/V entries & merge 24.3 + embed/unembed 6.3, partly) | **23.9** |
+| the 34 non-step rows (v8 role kernels, entry gathers) | 28.8 | 28.3 |
+| lookup descriptors (cache + chunk concatenation, entry_dot) for both paths | (in the above) | 10.3 |
+| boundary bookkeeping (merges of the classes' entries, v8 `_attn` with an empty dense chunk) | — | 4.7 + 4.5 |
+| partitions (row classes; step rows by opcode class) | — | 3.4 |
+| cache commit / eviction | 6.1 | 6.1 |
+| copies (of which ~12.5 ns the bench's own pageable prediction copy) | 23.1 | 18.7 |
+| **all (GPU kernel time)** | **148.4** | **100.4** (88 without the bench's copy) |
+| launches / host syncs per chunk | ~1,100 / 26 | **654** / 17 |
+
+**3. What a step row evaluates, and why it is v2's value (`proofs/check_v10.py`, queue `w8ns8-v10mask-fp32`).** On a step
+row of v10 opcode class C (C = v9's families with CTRL split as above; GENERIC = the run-time opcode check failed) v10
+evaluates every front cell (sublayers 0–3: the role check reads the network's own role lanes, as v9's `cls9`), and
+after the front the cells and heads in the intersection of two proven masks: check_roles' (END, 0) class (END-needed
+cells and heads: on a step row the BYTEF, emission and program-entry heads are needed by nothing and are not looked up)
+and check_steps' class C (a step cell after the fetch that is provably ±0 on every opcode of C, or writes no C-live
+lane, is not evaluated). A head is looked up only if one of its output lanes is held on C. An output is added only to a
+held lane (END-live, and C-live after the fetch; OPC lanes, whose only writer is the fetch head, always). The verifier
+re-checks per class, independently of the closures that produced the masks: (R) every lane read with a non-zero weight
+by an evaluated cell, a looked-up head's query, the END unembedding candidates, the K / V / flag maps of the heads the
+row is a support row of, or the role / opcode checks is held; (W) every writer of such a lane is evaluated or provably
+±0 on the row (END status zero, or in Z_C); a head not looked up writes no such lane. Then every held lane has v2's
+value at every point (induction over sublayers; ±0 terms cannot change a residual lane, no lane is ever −0), so the
+step row's entries and prediction are v2's. fp32: 13 classes + GENERIC, 498–870 evaluated cells (GENERIC 1,376 of
+1,511), 28–36 heads looked up (GENERIC 40 of 56). Negative controls refuted: an evaluated cell removed from LI, a needed
+memory head pruned on LI, a held lane dropped. The generator asserts (R) while it writes the code; the gate checks the
+held lanes bit for bit.
+
+**Arithmetic and run-time premises.** Every expression is the generic kernels' term for term: gen5 / gen8 / gen9's
+unit and output sums (same literals, same order including zero-weight padding terms, `--fmad=false`; a padding term on a
+lane the thread never touched reads the literal 0, as gen8), k_lookup_rows_add7's lookup and certificate for the
+constant-query heads (the latest entry found by counting a 64-entry window — the same index as the binary search —
+then the same score, distance, certificate, weight and output map), k_lookup_lsm's two-level content lookup and
+certificate for fetch and memory (query by the Q map's splin rows, address hash = `_hash_cols`, the latest and second
+latest candidate over chunk ∪ delta ∪ base, the same exact certificate, the masked add), k_unembed_argmax's scan
+restricted to the END class's proven candidates with gen7's quadratic readout. Premises checked on the device, any
+failure → the whole chunk again in v7's safe mode: the role check (role lanes exactly ROLE_END_0, token in the step
+set) on every dense row — so a chunk with a prompt / unclassified dense row is a safe retry; every certificate; the
+constant-query heads' q lanes finite; every step-row entry's support flag exactly 1; v8's premises (marker flag, class
+check, emission entry values) unchanged. A chunk with merged request rows (MergedPositions) runs v9's path.
+
+**Exactness statement (round 8).** Compared bit for bit against v2 by the gate (`netspeed_gate10`): every prediction;
+on role rows the needed lanes and the proven-zero lanes (round 6); on v10 step rows every lane v10 holds on the row's
+class (END-live ∩ C-live, GENERIC: END-live) — fp32 1,990,853 (row, lane) values on 5,134 v10 step rows per device (368 programs, 220,054 rows, `--split-prompt`); every other row (v9 / safe path)
+every lane; the caches' canonical entries after every chunk. Covered by static proof instead: that the lanes v10 does
+not hold are read by nothing on the row (check_v10 R/W, check_roles, check_steps). Run-time premises with fallback: as
+listed above.
+
+**4. Speed, through the verify loop** (one GPU = cuda:1, lock held, round 7's loop configuration — drafter process with
+native slots, native host decode, loop v3, 4-thread hash; `r8/runs.sh`; results `results8/`). Every run **10/10 ==
+native** (20/20 for two GPUs):
+
+| run | verified fps | s per frame | stream hash |
+|---|---|---|---|
+| `e8d9b910` frames 1–10, fp32, **v9** (round 7's evaluator, this session) | 1.523 | 0.6–0.8 | `e26b99eb…` |
+| `e8d9b910` frames 1–10, fp32, **v10** first version (family classes) | 1.741 | 0.5–0.8 | `e26b99eb…` |
+| `e8d9b910` frames 1–10, fp32, **v10** final | **1.754** (1.15× v9) | 0.5–0.8 | `e26b99eb…` |
+| **`ff751b71` frames 1–10, fp32, v10** — first run of this image through the network (item G) | **1.940** | 0.5 (0.8 at a request-heavy frame) | **`beb521b2…`** (new; 111–114M tokens per frame) |
+| `e8d9b910` frames 1–10, fp64, v10 runner (v10's kernels do not cover fp64: v9's path) | 0.672 | | `e26b99eb…` |
+| two GPUs, fp32 v10, persistent workers, frames 1–20 as **two 10-frame segments** (`r8/two8.sh`; cuda:1 + cuda:0, the owner's GPU job on cuda:0) | **2.174 decode** / 1.308 with start-up; per segment cuda:1 **1.786**, cuda:0 1.406 | 0.5–0.9 | seam equal on every field, accepted |
+| two GPUs, the same, four 5-frame segments (round 7's configuration; more per-segment warm-up) | 1.653 decode / 0.814 with start-up; per segment cuda:1 1.72–1.74, cuda:0 1.29–1.48 | | seams equal, accepted |
+| fp32 v10, recorded streams: steps-opt `dd7124e4` 1–10 / lean 1–10 / faithful script 1–25 | **1.324 / 0.950 / 0.541** (round 7: 1.090 / 0.758 / 0.425) | | `c86a3753…` / `05749b3d…` / `8c883187…` **equal** (10/10, 10/10, 25/25) |
+| fp64 / mixed (plan), `e8d9b910` 1–10, v10 runner = v9's path | 0.672 / 0.644 | | `e26b99eb…` equal |
+| fp64 / mixed (plan), v10 runner = v9's path: steps-opt 1–10 / lean 1–10 / faithful 1–25 | fp64 0.452 / 0.324 / 0.165; mixed 0.426 / 0.298 / 0.158 (round 7: 0.463 / 0.329 / 0.166; 0.419 / 0.308 / 0.158) | | `c86a3753…` / `05749b3d…` / `8c883187…` **equal** on both builds |
+
+Doom-path control (v10 + native drafter): a wrong draft token at stream index 50,000,000 (`NS_TAMPER_DRAFT`) →
+**rejected** at that index (got 261, expected 260).
+
+All-in per VM step in the loop (fp32, `e8d9b910`, 3.63M steps per frame): v9 181 ns → **v10 157 ns**; GPU kernel time
+148 → 88 ns (without the bench's copy). 12% of the steps (the chunks that carry a request's input rows) still run v9's
+path (MergedPositions; v10 routes them there): 32.7M of 37.1M step rows went through v10's kernels.
+
+**5. A–G: what each gave.**
+
+| item | built? | factor (measured) |
+|---|---|---|
+| **A** per-step kernels with the residual in registers, driven in 4 launches per chunk | **yes** (K1–K4; the byte rows keep v8's kernels) | v9's lookup + step FFN + entries/merge + embed/unembed categories (89.8 ns per step) → v10 kernels 23.9 + descriptors 10.3 + boundary bookkeeping 9.2; chunk GPU time 35.6 → 21 ms; launches ~1,100 → 654, syncs 26 → 17; loop 1.52 → 1.74 fps |
+| **A** native driver (one call, device-side sizes, one sync) | **no** | after A the chunk is GPU-bound (cProfile: ~3,500 Python calls, the wall is waiting in 17 syncs); a native driver would remove the ~4–6 ms of sync bubbles per 28 ms chunk (≤ ~1.2×), not the GPU work |
+| **B(1)** constant-query heads as a running scan | **partly**: the latest entry found by counting a 64-entry warp window (same index as the binary search) | K1 3.9 → 2.3 ms with the launch-bound change; the byte rows' kernels: no measurable change |
+| **B(2)/(3)** heads pruned per class (memory heads only on opcodes that read memory) | **yes**, statically proven (check_v10) | K3 4.1 → 2.1 ms (CTRL split into 8 classes: LI looks up 8 memory heads, PSH / IMM / LEA 4, every class skips BYTEF, emission and the program-entry heads) |
+| **C** entries in final layout (no merge) | **partly**: the step rows' entries are written by K2/K3 in row-major cache layout and enter v8's merge as one sorted part; the byte rows' entries and the lookup descriptors (cache + chunk concatenation, entry_dot) are unchanged | — (descriptors + merges are still ~15 ns per step) |
+| **D** the 34 non-step rows in the step's thread | **no** | v8's role kernels unchanged: 28.3 ns per step, now the largest GPU item |
+| **E** device-side compare | **not in v10** (the parallel `wave8-fastdraft` round, §3.21, built it: records expanded and compared on the GPU, loop v4; not combined with v10 in this round) | in round 7's loop the prediction copy is async into pinned memory (~1.4 ms per chunk on the copy engine) and the compare runs on the host thread off the critical path |
+| **F** two GPUs | measured with persistent workers (draft and host decode already run in their own process / thread per worker) | 2.174 verified fps decode with two 10-frame segments (1.653 with four 5-frame ones); cuda:1 worker 1.786 = its solo rate, cuda:0 1.406 (owner job) |
+| **G** `ff751b71` through the network | **yes** | 10/10 == native, 1.940 verified fps (1.11× `e8d9b910`'s, = its step ratio) |
+
+**6. The gap to 35 fps and the floor** (*derived* from measured rates). 35 fps = 127M steps/s on `e8d9b910` (114M on
+`ff751b71`): 7.9 ns per step on one GPU, ~15.7 per GPU on two (17.5 on `ff751b71`). Reached: one GPU 1.754 fps
+(`e8d9b910`) / 1.940 (`ff751b71`) → **20× / 18× short**; two GPUs 2.174 decode (cuda:0 contended) → 16× short. Measured
+primitive costs on this GPU (`r8/floor_bench.py`, cuda:1): a random 8-byte gather from a 2.1M-entry table **0.10 ns**
+(64M in flight), a sorted-array search into 2.1M entries **0.48 ns**, streaming **684 GB/s**. A step needs at most ~5
+content lookups (memory / fetch: ~2.5 ns as sorted searches), ~22 gathers that are same-frame (registers in a frame
+kernel), ~35 rows × ~16 bytes of tokens and entries (~1 ns) and ~500 cells of arithmetic (≪ 1 ns): **~4–5 ns per step on
+one A5000 by primitives — realtime is not ruled out by the hardware.** What this evaluator's architecture costs instead
+(measured, fp32): the step rows' kernels 24 ns per step (latency-bound threads at 255 registers with spills: K1 9.7,
+K2 4.8, K3 8.7), the byte rows 28 ns (0.83 ns per row in per-class row kernels), the attention bookkeeping between them
+(descriptors, merges, partitions, commit) ~30 ns, sync bubbles ~25 ns: **even with the bookkeeping and bubbles at zero
+the two kernel families alone are ~52 ns per step ≈ 5.3 fps per GPU, ~10.6 on two at perfect scaling — 3.3× short.**
+Realtime needs the frame-level restructuring that A/D describe — one thread or warp per FRAME (34 byte rows + the step
+row), the in-frame gathers and the marker / emission lookups as registers, the memory lookups as the only random
+accesses — not more per-row kernels. At the rate reached, realtime by segment-parallelism would take **~20 A5000s**
+(35 / 1.79, the uncontended per-GPU segment rate measured in the two-GPU run: cuda:1's worker ran at 1.786 while
+cuda:0 ran concurrently, i.e. ~1.0 per-GPU efficiency for two GPUs; more than two GPUs not measured), and that is
+throughput with per-segment seeding, not interactive latency.
+
+**What was tried and did not help / not kept.**
+* `__launch_bounds__(128, 2)` on K3: no change (2.1 ms); on K1 (128, 4): 3.9 → 2.3 ms (kept).
+* The windowed search in gen8's byte-row kernels: no measurable change (their cost is not the forward scan).
+* v9's family classes in v10 (CTRL = 83% of steps looks up all 16 memory heads): K3 4.1 ms; split classes 2.1 ms.
+* A first role check read only END-needed role lanes (the other role lanes' writers were not evaluated, so the check was
+  vacuous for them); found by check_v10 (42 unverified writers per class) and fixed: every front cell is evaluated.
+
+**7. Gates and records** (queue; `r8/submit_gates8.py`; frozen copies `~/c4_runs/wave8_netspeed8/frozen_*`; records
+`results8/gates/` in the frozen copy; verdicts `~/c4_runs/proof_queue/done/w8ns8*`). Every record is kept, including the
+refuted ones, with its cause (the per-job JSON outputs of the first and `c` submissions were deleted with their frozen copies for disk space; their queue verdicts and full logs are kept in `~/c4_runs/proof_queue/{done,logs}`; the `d`/`e`/`f` outputs are in `results8/gates/`):
+
+| job(s) | verdict | what it showed / why |
+|---|---|---|
+| `w8ns8-v10mask-fp32`, `w8ns8c-v10mask-fp32` | **PROVEN** | §3.22.3 (R, W) for 14 classes; 3 negative controls refuted |
+| `w8ns8c-gate-{fp64,mixed-plan}-{cuda0,cuda1,cuda1-retry}-s{0..3}of4` (24) | **24/24 PASS** | the v10 runner on fp64 / mixed = v9's path; gate9's controls caught on shard 0 |
+| `w8ns8c-gate-fp32-*` except cuda0-s0 (10 of 11; cuda1-s0 withdrawn before it ran) | **PASS** | 92/92 programs per shard, every prediction == reference == v2; v10 step rows' held lanes bit-identical (e.g. shard 0: 467,757 (row, lane) values); caches == v2 after every chunk |
+| `w8ns8-gate-fp32-cuda0-s0of4`, `w8ns8c-gate-fp32-cuda0-s0of4`, `w8ns8d-gate-fp32-cuda{0,1}-s0of4` | **REFUTED** (the comparison passed 92/92; a negative control was not caught) | the v10 control "one IMM-class cell removed from the generated kernels" (`bytes_id#1971`, then the IMM dispatch cell `dispatch#1723`) was **never executed**: the gate fed 280-row chunks from the start of each program, so every chunk holding a prompt row failed v10's role check and ran in safe mode, and the corpus / battery programs are short — v10's kernels saw only ~1,375 step rows per shard, almost none of them IMM steps with a non-zero immediate. **A gate blind spot (b), not an unread lane:** fixed by `--split-prompt` (the prompt its own chunk, so every stream chunk runs v10); with it both v10 controls are caught by the comparison (`/dev/shm` smoke: IMM cell and LI memory head, `c88:1046`). The LI-head control was caught in every run where the program reached v10. (A first Doom-chunk check of the IMM control reported "exact": the environment variable was not set — a shell quoting slip — so it measured nothing; the earlier `bytes_id#1971` Doom check was set correctly and was rejected by a run-time premise: an emission value outside [0, 255] → safe retry.) |
+| `w8ns8c-merge-{head,cross}-fp32` | **REFUTED** | predictions, caches and next_pos equal on all 6 requests; the residual comparison failed because the serial reference A now runs v10's kernels, which record only the lanes v10 holds on step rows (NaN elsewhere, by design), while the merged chunk B runs v9's path and records every lane — a bitwise all-lane comparison cannot pass. (Its "n_diff_rows = all rows" was an artefact of `NaN != NaN` in the diagnostic, now byte-wise.) **(a) by design**: `MERGE_V10_LANES=1` compares every position bit for bit except lanes NaN in A only (counted); NaN in B only fails |
+| `w8ns8c-merge-ctl-{byte,boundary}-fp32` | **caught** | |
+| `w8ns8e-gate-fp32-*` (12, `--split-prompt`), `w8ns8e-merge-*` (4, `MERGE_V10_LANES=1`) | merges **4/4 PASS** (predictions, caches, next_pos and every lane both paths hold equal; the controls caught); gates 10/12 PASS, the two control shards REFUTED: the IMM control now caught, the LI-head control not — the control loop stopped after 24 programs, all battery programs without an LI memory read | the re-run with the fixes |
+| `w8ns8f-gate-fp32-cuda{0,1}-s0of4` (controls over every program until caught) | **2/2 PASS** | every v10 control caught by the gate comparison: IMM dispatch cell (`bat:ADD(0x1f,0x21)`), LI memory head (`bat:si_li`); gate9's controls caught |
+
+Speed numbers in this section were measured on the evaluator these gates cover (`gen10` / `gpu_frames10` unchanged
+since `c25dcc55a`; the later commits change only the gate harnesses, controls and diagnostics); with the e / f re-runs the fp32 gate set is green (12/12: e s1–s3 × 3 modes + f s0 × 2 + e retry s0), fp64 / mixed 24/24, merges 4/4, static proof PROVEN.
+
+**Rerun** (`S=/dev/shm/w8ns8`; reference checkpoints `e1m1_faithful ref --img IMG --expect "" --compact --wordhex --want ""
+--frames 21 --ckpt-dir $S/refck_e --ckpt-frames 0,5,10,15,20`; seed `e1m1_faithful gpu … --frames 0 --ev v6 --out
+$S/seed_e_fp32`):
+
+```
+PY=~/.pyenv/versions/3.12.6/bin/python3; A=analysis/doom_netspeed
+$PY c4_min/minparam_frames/proofs/check_v10.py --kind fp32 --negative --out x.json
+EV=v10 TAG=x KINDS=fp32 $A/r8/runs.sh cuda:1 one                     # one GPU, 10 frames (IMG=… REFCK=… PFX=… for ff751b71)
+$A/r8/two8.sh                                                            # two GPUs, 2 x 10-frame segments
+$A/r8/hashes8.sh fp32 fp64 mixed-plan                                    # recorded stream hashes
+NS10_EVENTS=1 $PY $A/r8/ab10.py --seed $S/seed_e_fp32 --chunks 4 --time  # per-kernel times; without --time: v10 vs v9
+$PY $A/bench_chunks.py … --ev v10 --torchprof && $PY $A/r8/categories8.py $S/seed_e_fp32/trace_v10.json 8400000 240000
+$PY $A/r8/floor_bench.py --dev cuda:1
+bash $A/r8/freeze8.sh COMMIT; $PY $A/r8/submit_gates8.py ~/c4_runs/wave8_netspeed8/frozen_COMMIT COMMIT TAG
 ```
 
 ## 4. Lean faithful image

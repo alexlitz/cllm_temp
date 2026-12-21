@@ -286,6 +286,22 @@ def generate(P: Plan8, record=False):
     R, spec, T, dt = P.R, P.spec, P.T, P.dt
     lit = lambda v, d=dt: _lit(v, d)
     out = _hdr(T)
+    if getattr(P, "window", False):
+        # (round 8, evaluator v10 only) the latest entry <= ri found by counting the warp's 64-entry window instead of
+        # a forward scan of up to 64 dependent loads per lane: the same index (gen10.lk10)
+        i = out.index("    int64_t e = e0; int steps = 0;")
+        assert out[i - 1] == "    if (!need) return 0;" and out[i + 2].startswith("    if (steps == 64)")
+        out[i - 1:i + 3] = [
+            "    const int ln = threadIdx.x & 31;",
+            "    const int64_t a0 = e0 + ln, a1 = e0 + 32 + ln;",
+            "    const int64_t q0 = a0 < 0 ? (int64_t)(-0x7fffffffffffffffLL - 1) : (a0 < n ? spos[a0] : (int64_t)0x7fffffffffffffffLL);",
+            "    const int64_t q1 = a1 < 0 ? (int64_t)(-0x7fffffffffffffffLL - 1) : (a1 < n ? spos[a1] : (int64_t)0x7fffffffffffffffLL);",
+            "    int cnt = 0;",
+            "    for (int k = 0; k < 32; k++) cnt += (__shfl_sync(0xffffffffu, q0, k) <= ri);",
+            "    for (int k = 0; k < 32; k++) cnt += (__shfl_sync(0xffffffffu, q1, k) <= ri);",
+            "    if (!need) return 0;",
+            "    int64_t e = e0 + cnt - 1;",
+            "    if (cnt == 64) e = latest_le8(spos, e, n, ri);"]
     V = int(R.ETe.shape[1])
     el = [int(x) for x in _np(R.elanes)]
     ekey = {a: k for k, a in enumerate(el)}
