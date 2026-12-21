@@ -2349,6 +2349,10 @@ expanders), records mode; every run's frames == native and its stream hash == th
 | two GPUs (cuda:1 + cuda:0, persistent workers), `e8d9b910` frames 1–20 as two 10-frame segments | 2.857 decode / 1.190 with start-up; per segment (frames 2–10) 3.78 / 3.77 | | seam equal, accepted |
 | **two GPUs, `e8d9b910` frames 1–24 as two 12-frame segments** | **4.068 decode** / 1.907 with start-up; per segment (frames 2–12) 5.09 / 5.12 | | seam equal, accepted |
 | **two GPUs, `ff751b71` frames 1–24 as two 12-frame segments** | **3.871 decode** / 1.834 with start-up; per segment 5.39 / 5.73 | | seam equal, accepted |
+| recorded streams, v11 through loop v3 (native drafter, token mode): steps-opt `dd7124e4` 1–10 / lean 1–10 / faithful script 1–25 | **3.103 / 2.426 / 1.538** (round 8 v10: 1.324 / 0.950 / 0.541) | 0.3 / 0.4–0.5 / 0.6–0.7 | `c86a3753…` / `05749b3d…` / `8c883187…` **equal** (10/10, 10/10, 25/25) |
+
+(A first run of the three recorded streams measured 0.28 / 0.94 / 0.16 fps: in token mode v11 copied each whole 8.4M-token
+host chunk to the device as int64 to keep its last 35 tokens; fixed (`5dd31e50b`), same hashes.)
 
 **6. The gap to 35 fps, what bounds it, the floor** (*derived* from measured rates). 35 fps on `e8d9b910` = 127M steps/s =
 7.9 ns per step on one GPU, ~15.7 per GPU on two. One GPU at 5.17 fps is **6.8× short**; two GPUs at 4.07 decode are **8.6× short** — slower than one GPU's steady rate because each segment's first frame costs ~2–3 s (the drafter's start, the first chunk on v10's path); at the measured per-segment steady rates (5.1 each) two GPUs would deliver ~10.2 fps (*derived*, perfect overlap), 3.4× short. What bounds it now,
@@ -2364,7 +2368,17 @@ and a native chunk driver. Those were not built this round.
 **7. Gates** (queue; `r9/submit9.py`; frozen copies `~/c4_runs/wave9_netspeed11/frozen_{68cfa74d0,4b4cc9084}`; records
 `results9/gates/`):
 
-@@GATES@@
+| job(s) | verdict | what it showed |
+|---|---|---|
+| `w9ns11-v11static-fp32` (`check_v11.py`), `w9ns11-front11-fp32` (`check_front11.py`) | **PROVEN** | items 2, 3; 6 + 4 negative controls refuted |
+| `w9ns11{,c,d}-gate-fp32-{cuda0,cuda1}-s{0..3}of4` (`netspeed_gate11`, NaN-poisoned buffers; commits `68cfa74d0` / `1fdabdc7b`, identical generated kernels) | **8/8 shards PROVEN on each GPU** | per shard 95 programs (corpus88 + battery + micro + three byte-op micro programs whose reference is v2's own greedy decode with the final AX checked — the 0.5B reference VM has no LC / SC): every prediction == reference == v2; per GPU over the 4 shards 225,602 rows, **183,750 through v11's kernels, 5,250 steps**, 3,249,067 recorded (row, lane) values bit-identical to v2, 201.0M proven-zero values exactly +0 in v2, every non-v11 row (the prompt chunks) bit-identical on every lane, 1,179 cache states == v2's |
+| per-class coverage (in every record; zero coverage fails a shard) | **every shard: 35/35 layout classes, 13/13 opcode classes** | over the 4 shards: PSH 1,015, CTRL_O 898, IMM 747, LEA 702, LI 513, CMP 257, ADDSUB 251, SI 204, BIT 85, LEV 72, MUL 62, DIVMOD 50, **LC 20** (only the byte-op micro programs execute LC — without them LC had zero coverage, found before submission), GENERIC 374 (the opcode check not a one-hot: evaluated with every END-needed cell) |
+| `w9ns11-gate-fp32-cuda1-retry-s{0..3}of4` | **4/4 PROVEN** | every chunk evaluated by v11, discarded, re-run in safe mode; the fallback == v2 |
+| `w9ns11e-controls-fp32-{cuda1,cuda0}` (commit `8bfd9cab2`) | **2/2 PROVEN: all 8 controls caught, on both GPUs, by the gate comparison** | byte-row select cell removed (AX marker row; 2 programs), memory-key cell removed in P (1), IMM-class cell removed (2), memory head pruned on LI (71 programs: the first with an LI read), overlay entry dropped (2), stale committed-cache descriptor (2; it pointed at the previous program's cache at the same positions, so only the comparison could see it), wrong draft token (1), emission value weight ×3 (1) |
+| `w9ns11{,b}-merge-{head,cross}-fp32`, `…-merge-ctl-{byte,boundary}-fp32` | **8/8 PROVEN** | merged request chunks == serial feeds (before and after v11 split head-merged chunks), controls caught |
+| Doom-path controls (item 5) | rejected | a wrong record (byte 0 of BP in step 1,428,571's record) → rejected at stream index 50,000,001 by the kernels' own comparison; a tampered seam → `words_sha256` differs, run rejected |
+
+Records that did not count, kept with their cause: `w9ns11-gate-fp32-cuda0-s0of4` KILLED_MEMORY (the control variants were compiled inside the job; nvcc exceeded the 6 GB job limit — the variants are now precompiled, `r9/precompile_controls.py`); the controls of `w9ns11c-*` and `w9ns11d-*` **did not count**: `c` counted the prompt chunk's by-design safe retry as a run-time catch (every control "caught" — the harness defect round 8 warned about, found by reading the records), `d` (fixed criterion) left the PC-byte-1 select control uncaught over all 92 programs because PC < 256 in every gate program (the mutant computes the true value) — the control was moved to the AX marker row (`e`). The comparison passes of `c` / `d` are valid and counted above.
 
 **8. The round-8 blind spot and the round-6/7 gates.** Round 8 found that v10 ran every chunk containing a prompt row in
 safe mode, so its gate exercised v10's kernels on almost no rows. That mechanism does not exist in v8 or v9: their class
@@ -2378,7 +2392,7 @@ evaluated (`results9/coverage_v{8,9}_fp32.json`):
 * v8 role classes: **every one of the 34 classes 5,502 rows** (63,988 + 54,060 + 32,810 + 36,210 = 187,068 role-specialised
   rows, the number gate8 reported);
 * v9 opcode families on step rows: CTRL 4,807, CMP 257, ADDSUB 247, BIT 85, MUL 62, DIVMOD 50 — **5,508, every family
-  covered**, the number gate9 reported; the remaining 27,478 dense rows are prompt rows (every cell, as reported).
+  covered**, the number gate9 reported; the remaining 27,478 dense rows are prompt rows and step rows outside the six families (every cell, as reported).
 So **neither round's coverage or control claims were weaker than reported**; their controls (a CTRL cell removed in v9,
 the front / select / value weight flips in v8) were caught on executed paths. No re-run was needed. What the records did
 not show is the per-class breakdown; v11's gate records it in every record.
