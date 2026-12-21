@@ -527,6 +527,9 @@ def main():
                 except Exception as e:                           # noqa: BLE001
                     warm["warm_feed_error"] = repr(e)[:200]
                 G.reset()
+            if os.environ.get("NS_FD_SPARE_NEXT") == "1":      # the first segment's drafter process, started now
+                from .fastdraft import prespawn
+                prespawn(prog, (a.keys, a.planar))
             warm["warm_s"] = round(time.time() - t1, 1)
         jd = Path(a.jobs)
         jd.mkdir(parents=True, exist_ok=True)

@@ -407,7 +407,10 @@ class PipelinedVerifier3(PipelinedVerifier2):
         if dp is None:
             dp = FastDraftProc(stream, cfg, self.depth + self.ring + 3, self.tool_args, dev=dev, mode="records")
         self._dp = dp
-        self.log(dict(event="fastdraft", build=dp.build_log, mode="records", hostdec=hostdec, ready_s=round(time.time() - t_seg, 3),
+        if os.environ.get("NS_FD_SPARE_NEXT") == "1":       # (round 10, persistent workers) the next segment's drafter
+            from .fastdraft import prespawn
+            prespawn(stream.ref.prog, tuple(self.tool_args))
+        self.log(dict(event="fastdraft", spare=getattr(dp, "spare", None), build=dp.build_log, mode="records", hostdec=hostdec, ready_s=round(time.time() - t_seg, 3),
                       env={k: v for k, v in os.environ.items() if k.startswith("NS_FD")}))
         hp = HostPrintf(host) if os.environ.get("NS_FD_HOST_PRINTF", "1") == "1" else None
         rec11 = os.environ.get("NS11_REC") == "1" and hasattr(G, "feed_records") and getattr(G, "_v11on", False)

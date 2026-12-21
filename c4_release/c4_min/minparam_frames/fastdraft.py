@@ -145,6 +145,21 @@ class NativePrintf:
 
 
 # ------------------------------------------------------------------ the fast pass + expanders over a FastRef
+_MIR = {}
+
+
+def _mirror_so(prog, log=None):
+    """gen_fastpass.build(prog), memoised per program object (round 10: a spare drafter process resolves it early)"""
+    got = _MIR.get(id(prog))
+    if got is not None and got[0] is prog:
+        return got[1]
+    from .gen_fastpass import build
+    so = build(prog, log=log)
+    _MIR.clear()
+    _MIR[id(prog)] = (prog, so)
+    return so
+
+
 class FastDraft:
     def __init__(self, fr, nw=None, round_steps=None, mirror=None, log=None):
         from .frref import St
@@ -156,8 +171,7 @@ class FastDraft:
         self.mir_so = None
         mp_ = None
         if mirror:
-            from .gen_fastpass import build
-            self.mir_so = build(fr.prog, log=log)
+            self.mir_so = _mirror_so(fr.prog, log=log)
             self._mlib = ct.CDLL(self.mir_so)
             mp_ = ct.cast(self._mlib.fd_mir_run, ct.c_void_p).value
         pin = int(os.environ.get("NS_FD_PIN", "-1"))
@@ -268,7 +282,35 @@ class FastDraft:
 
 
 # ------------------------------------------------------------------ the drafter process (DraftProc's interface)
-def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq):
+def _child_spare(prog_bytes, tool_args, inq, outq):
+    """(round 10, start-up) a drafter process started BEFORE its segment is known: the program, the tool and the
+    reference stepper built and the mirror library loaded; then it waits for its segment ("go": the stream state and
+    configuration) and continues exactly as _child_fast (fr.load(state) on the stepper built here)"""
+    import pickle
+    import traceback
+    try:
+        import ctypes
+        from .frref import FastRef
+        from . import e1m1_faithful as EF
+        prog = pickle.loads(prog_bytes)
+        keys, planar = tool_args
+        tool = EF.make_tool(keys, planar, EF.E.read_wad())
+        fr = FastRef(prog, tool)
+        if os.environ.get("NS_FD_MIRROR", "1") == "1":
+            ctypes.CDLL(_mirror_so(prog))
+        lib()
+        outq.put(("spare",))
+        m = inq.get()
+        if m[0] != "go":
+            return
+        _, payload, shm_name, nslot, cap, rcap = m
+    except BaseException:                                              # noqa: BLE001
+        outq.put(("err", traceback.format_exc()))
+        return
+    _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=(prog, tool, fr))
+
+
+def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
     import pickle
     from multiprocessing import resource_tracker, shared_memory
     try:
@@ -279,11 +321,14 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq):
         except Exception:                                              # noqa: BLE001
             pass
         prog, (keys, planar), st, block, cfg = pickle.loads(payload)
-        if isinstance(prog, bytes):
-            prog = pickle.loads(prog)
-        from . import e1m1_faithful as EF
-        tool = EF.make_tool(keys, planar, EF.E.read_wad())
-        fr = FastRef(prog, tool)
+        if pre is not None:
+            prog, tool, fr = pre
+        else:
+            if isinstance(prog, bytes):
+                prog = pickle.loads(prog)
+            from . import e1m1_faithful as EF
+            tool = EF.make_tool(keys, planar, EF.E.read_wad())
+            fr = FastRef(prog, tool)
         fr.load(st["ref"])
         assert len(st["buf"]) - (cfg["n"] - st["base"]) == 0, "fast draft: a stream with pre-generated tokens"
         mode = 1 if cfg["mode"] == "records" else 0
@@ -421,6 +466,42 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq):
 
 
 _PROG_PICKLES = {}
+_SPARE = []                 # (round 10) [(prog, tool_args, process, inq, outq)]: one pre-started drafter process
+
+
+def _prog_bytes(prog):
+    import pickle
+    pb = _PROG_PICKLES.get(id(prog))
+    if pb is None or pb[0] is not prog:
+        # (round 10, start-up) the program pickled once per process (a persistent worker's segments share it)
+        pb = (prog, pickle.dumps(prog, protocol=pickle.HIGHEST_PROTOCOL))
+        _PROG_PICKLES.clear()
+        _PROG_PICKLES[id(prog)] = pb
+    return pb[1]
+
+
+def prespawn(prog, tool_args):
+    """start a spare drafter process for the next segment of this program (no state yet; see _child_spare)"""
+    if os.environ.get("NS_FD_SPARE", "1") != "1":
+        return
+    for x in _SPARE:
+        if x[0] is prog and x[1] == tool_args and x[2].is_alive():
+            return
+    ctx = mp.get_context("spawn")
+    inq, outq = ctx.Queue(), ctx.Queue()
+    p = ctx.Process(target=_child_spare, args=(_prog_bytes(prog), tool_args, inq, outq), daemon=True)
+    p.start()
+    _SPARE.append((prog, tool_args, p, inq, outq))
+
+
+def _take_spare(prog, tool_args):
+    for i, x in enumerate(_SPARE):
+        if x[0] is prog and x[1] == tool_args:
+            del _SPARE[i]
+            if x[2].is_alive():
+                return x
+            return None
+    return None
 
 
 class FastDraftProc:
@@ -462,20 +543,25 @@ class FastDraftProc:
             if rc == 0:
                 self.reg = (addr, addr + size)
                 REGISTERED.append(self.reg)
-        self.inq, self.outq = ctx.Queue(), ctx.Queue()
         prog = stream.ref.prog
-        pb = _PROG_PICKLES.get(id(prog))
-        if pb is None or pb[0] is not prog:
-            # (round 10, start-up) the program pickled once per process (a persistent worker's segments share it)
-            pb = (prog, pickle.dumps(prog, protocol=pickle.HIGHEST_PROTOCOL))
-            _PROG_PICKLES.clear()
-            _PROG_PICKLES[id(prog)] = pb
-        payload = pickle.dumps((pb[1], tool_args, stream.state(), stream.block, cfg),
-                               protocol=pickle.HIGHEST_PROTOCOL)
-        self.p = ctx.Process(target=_child_fast, args=(payload, self.shm.name, nslot,
-                                                       self.cap if self.mode == "tokens" else 0, self.rcap,
-                                                       self.inq, self.outq), daemon=True)
-        self.p.start()
+        sp = _take_spare(prog, tuple(tool_args))
+        self.spare = sp is not None
+        if sp is not None:
+            # (round 10) a pre-started process: the same state and configuration sent to it, it continues as below
+            _, _, self.p, self.inq, self.outq = sp
+            m0 = self.outq.get()
+            if m0[0] == "err":
+                raise RuntimeError("fast drafter process (spare): " + m0[1])
+            payload = pickle.dumps((None, tool_args, stream.state(), stream.block, cfg), protocol=pickle.HIGHEST_PROTOCOL)
+            self.inq.put(("go", payload, self.shm.name, nslot, self.cap if self.mode == "tokens" else 0, self.rcap))
+        else:
+            self.inq, self.outq = ctx.Queue(), ctx.Queue()
+            payload = pickle.dumps((_prog_bytes(prog), tool_args, stream.state(), stream.block, cfg),
+                                   protocol=pickle.HIGHEST_PROTOCOL)
+            self.p = ctx.Process(target=_child_fast, args=(payload, self.shm.name, nslot,
+                                                           self.cap if self.mode == "tokens" else 0, self.rcap,
+                                                           self.inq, self.outq), daemon=True)
+            self.p.start()
         self._pending_state = []
         self._stash = []
         m = self.outq.get()

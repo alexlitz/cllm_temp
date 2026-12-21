@@ -34,7 +34,7 @@ two() {   # NAME REFCK PREFIX ARGS...
   n=$1; rc=$2; px=$3; shift 3
   for d in cuda:1 cuda:0; do
     sd=$S/serve_${d/:/}; rm -rf $sd; mkdir -p $sd
-    NS_PREFIX_MEMO=1 NS_NO_FINAL_CKPT=1 nohup $PY -m c4_min.minparam_frames.e1m1_faithful gpu-serve --kind fp32 --dev $d --ev $EV --jobs $sd --out $S/x \
+    NS_FD_SPARE_NEXT=1 NS_PREFIX_MEMO=1 NS_NO_FINAL_CKPT=1 nohup $PY -m c4_min.minparam_frames.e1m1_faithful gpu-serve --kind fp32 --dev $d --ev $EV --jobs $sd --out $S/x \
         "${WA[@]}" --prefix-cache $px \
         > $W/serve_${n}_${d/:/}.out 2>&1 &
   done
@@ -54,6 +54,10 @@ for what in "$@"; do
     e10) one e10_${TAG} $S/refck_e $S/prefix_e_fp32.pkl 10 "${E[@]}" ;;
     f10) one f10_${TAG} $S/refck_r3 $S/prefix_r3_fp32.pkl 10 "${F[@]}" ;;
     tamper_e) NS_TAMPER_DRAFT=50000001 one e10tamper_${TAG} $S/refck_e $S/prefix_e_fp32.pkl 3 "${E[@]}" ;;
+    walk) WANT7=$R/analysis/doom_steps_opt/results/gate_faithful_walk7_1100.json
+      one walk110_${TAG} $S/refck_e_walk7 $S/prefix_e_fp32.pkl 110 "${E[@]}" --keys walk_7 --want $WANT7 ;;
+    walk2) WANT7=$R/analysis/doom_steps_opt/results/gate_faithful_walk7_1100.json; WA=("${E[@]}" --keys walk_7)
+      BOUNDS=${BOUNDS:-0,55,110} two walk2_${TAG} $S/refck_e_walk7 $S/prefix_e_fp32.pkl "${E[@]}" --keys walk_7 --want $WANT7 ;;
     two_e) WA=("${E[@]}"); two two_e_${TAG} $S/refck_e $S/prefix_e_fp32.pkl "${E[@]}" ;;
     two_f) WA=("${F[@]}"); two two_f_${TAG} $S/refck_r3 $S/prefix_r3_fp32.pkl "${F[@]}" ;;
     tamperseam_e) WA=("${E[@]}"); two tamperseam_e_${TAG} $S/refck_e $S/prefix_e_fp32.pkl "${E[@]}" --tamper-seam 1 ;;
