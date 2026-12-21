@@ -59,7 +59,7 @@ def main():
             toks = toks[:stop[0]]
         np.save(tokf, toks.astype(np.int16))
     toks = np.load(tokf).astype(np.int64)
-    if a.ev in ("v6", "v7", "v8", "v9", "v10"):
+    if a.ev in ("v6", "v7", "v8", "v9", "v10", "v11"):
         toks = toks.astype(np.uint16)        # (the round-4 loop's draft dtype: no int64 copies on the host)
     spec, net = build_net(a.kind)
     if a.devs:

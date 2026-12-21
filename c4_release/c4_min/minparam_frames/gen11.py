@@ -76,21 +76,29 @@ def _unit_rw(u):
 class Plan11:
     """the static structure of v11 (from a V11Runner: v8's role classes, v10's opcode classes, the runner's maps)"""
 
-    def __init__(self, R):
-        spec = R.net.spec
+    def __init__(self, R=None, spec_info=None):
+        """R: a V11Runner (code generation); spec_info: (spec, v8 role classes, v10 opcode classes, F) -- the same plan
+        from the spec alone (proofs/check_v11.py, CPU: no runner maps)"""
+        if R is not None:
+            spec = R.net.spec
+            assert getattr(R.net, "plan", None) is None
+            v8cls, cls10, F = R._v8cls, R._cls10, int(R._opc[3])
+            self.Ag = np.nonzero(R._isA)[0]
+            self.Bg = np.nonzero(~R._isA)[0]
+        else:
+            spec, v8cls, cls10, F = spec_info
         self.R, self.spec = R, spec
-        assert getattr(R.net, "plan", None) is None
         self.dt = np.float64 if spec.dtype == np.float64 else np.float32
         assert self.dt == np.float32, "v11: fp32 builds only"
         self.T = "float"
         self.name = {i: n for n, i in spec.lanes.items()}
-        self.Ag = np.nonzero(R._isA)[0]
-        self.Bg = np.nonzero(~R._isA)[0]
         self.nsub = len(spec.sub)
-        self.F = int(R._opc[3])
-        self.step_ready = int(R._step_ready)
-        self.classes10 = [dict(c) for c in R._cls10]
-        bycls = {c["role_lane"]: c for c in R._v8cls}
+        self.F = int(F)
+        self.step_ready = int(spec.ready.get(spec.step_lane, 10 ** 9))
+        if R is not None:
+            assert self.step_ready == int(R._step_ready)
+        self.classes10 = [dict(c) for c in cls10]
+        bycls = {c["role_lane"]: c for c in v8cls}
         self.lay = layout_roles()
         self.lcls = [bycls[r] for r in self.lay]                 # class record per local index
         self.end = bycls[spec.step_lane]
@@ -99,10 +107,16 @@ class Plan11:
         self.e_zero = set(self.end["zero_lanes"])
         self.role_lanes = sorted(l for l in spec.lanes if l.startswith("ROLE_"))
         heads = {}
-        for li, L in enumerate(R.L):
-            if L is not None and L["kind"] == "attn":
-                for hd in L["heads"]:
-                    heads[hd["h"].name] = (li, hd)
+        if R is not None:
+            for li, L in enumerate(R.L):
+                if L is not None and L["kind"] == "attn":
+                    for hd in L["heads"]:
+                        heads[hd["h"].name] = (li, hd)
+        else:                       # spec mode: the heads' spec objects only (no maps, no caches)
+            for li, L in enumerate(spec.sub):
+                for x in L:
+                    if isinstance(x, Head):
+                        heads[x.name] = (li, dict(h=x, own=True))
         self.heads = heads
         mem = sorted(li for n, (li, hd) in heads.items() if hd["h"].role == "memory")
         emit = sorted(li for n, (li, hd) in heads.items() if hd["h"].role == "emit")
@@ -130,7 +144,10 @@ class Plan11:
         self.support = [set(c["support"]) for c in self.lcls]
         self.sheads = []                                         # names, fixed order (descriptor slots)
         for n, (li, hd) in sorted(heads.items(), key=lambda kv: (kv[1][0], kv[0])):
-            if "odesc5" not in hd or hd["h"].support != "flag":
+            qconst = all(float(w) == 0.0 for rd, _ in hd["h"].q for _, w in rd)
+            if R is not None:
+                assert qconst == ("odesc5" in hd) or hd["h"].support != "flag", (n, qconst)
+            if not qconst or hd["h"].support != "flag":
                 continue
             used = any(n in s for s in self.support) or any(n in set(c["needed"]) for c in self.lcls)
             if used:
@@ -141,20 +158,27 @@ class Plan11:
                 if n in self.support[L]:
                     assert self._flag1(c, n), f"{n}: support flag not provably 1 on {c['role_lane']}"
         # content heads
-        from .lsm import LSMCache
         self.fetch = [n for n, (li, hd) in heads.items() if hd["h"].role == "fetch"]
         assert len(self.fetch) == 1
         self.fetch = self.fetch[0]
         self.memheads = sorted((n for n, (li, hd) in heads.items() if hd["h"].role == "memory"),
                                key=lambda n: (heads[n][0], n))
-        self.memcache = heads[self.memheads[0]][1]["cache"]
-        assert all(heads[n][1]["cache"] is self.memcache for n in self.memheads)
-        assert isinstance(self.memcache, LSMCache) and isinstance(heads[self.fetch][1]["cache"], LSMCache)
-        own = [n for n in self.memheads if heads[n][1]["own"]]
-        assert len(own) == 1
-        self.memown = own[0]
-        self.ls_blocks = {id(heads[self.fetch][1]["cache"]): 0, id(self.memcache): 1}
+        if R is not None:
+            from .lsm import LSMCache
+            self.memcache = heads[self.memheads[0]][1]["cache"]
+            assert all(heads[n][1]["cache"] is self.memcache for n in self.memheads)
+            assert isinstance(self.memcache, LSMCache) and isinstance(heads[self.fetch][1]["cache"], LSMCache)
+            own = [n for n in self.memheads if heads[n][1]["own"]]
+            assert len(own) == 1
+            self.memown = own[0]
+            self.ls_blocks = {id(heads[self.fetch][1]["cache"]): 0, id(self.memcache): 1}
+        else:                       # the shared memory cache's owner: the first memory head in spec order (gpu_frames2)
+            self.memown = next(x.name for L in spec.sub for x in L if isinstance(x, Head) and x.role == "memory")
         self._closures()
+        if R is not None:           # the spec-level reads equal the runner's maps' (the generated code reads those)
+            for n in self.sheads + [self.memown]:
+                for which in ("K4", "V4"):
+                    assert self.kv_reads(n, which) == self._kv_reads_maps(n, which), (n, which)
 
     # ------------------------------------------------------------------ helpers
     def gA(self, a):
@@ -177,9 +201,33 @@ class Plan11:
             vals.add(v)
         return vals.pop() if len(vals) == 1 else None
 
+    def flag_value(self, c, n):
+        """the value of head n's support flag on every row of class c, if the spec proves it constant (its flag row
+        reads the class's role lane = 1, other role / proven-zero lanes = 0, or embedding lanes constant over the
+        class's tokens and written by no needed cell before the head), else None"""
+        li, hd = self.heads[n]
+        h = hd["h"]
+        rd, b = h.k[h.flag_dim]
+        val = float(b)
+        zero = set(c["zero_lanes"])
+        for nme, w in rd:
+            if float(w) == 0.0:
+                continue
+            if nme == c["role_lane"]:
+                val += float(w)
+            elif nme in zero or nme.startswith("ROLE_"):
+                pass
+            else:
+                k = self._emb_const(c, nme, li)
+                if k is None:
+                    return None
+                val += float(w) * k
+        return val
+
     def _flag1(self, c, n):
-        """the flag of head n is provably exactly 1 on class c: its K4 flag row reads the class's role lane (1),
-        proven-zero lanes, or embedding lanes constant over the class's tokens"""
+        return self.flag_value(c, n) == 1.0
+
+    def _flag1_maps(self, c, n):
         li, hd = self.heads[n]
         m = _Map(hd["K4"])
         fd = hd["h"].flag_dim
@@ -213,7 +261,13 @@ class Plan11:
         raise AssertionError(f"{n}: no support row within three frames of local {L}")
 
     def kv_reads(self, n, which):
-        """lanes (names) the K4 / V4 map of head n reads with a non-zero weight"""
+        """lanes (names) the K / V map of head n reads with a non-zero weight (spec level)"""
+        h = self.heads[n][1]["h"]
+        rows = [rd for rd, _ in h.k] if which == "K4" else list(h.v)
+        return {l for rd in rows for l, w in rd if float(w) != 0.0}
+
+    def _kv_reads_maps(self, n, which):
+        """the same from the runner's K4 / V4 maps"""
         hd = self.heads[n][1]
         m = _Map(hd[which])
         out = set()
@@ -274,17 +328,13 @@ class Plan11:
     def _closures(self):
         spec = self.spec
         F, Be, nsub, sr = self.F, self.Be, self.nsub, self.step_ready
-        lane_u, w_u, _ = (_np(x) for x in self.R._U5)
-        oid = _np(self.R.out_ids).astype(np.int64)
         self.unemb_reads = {}
         for c in self.lcls:
-            cand = set(c["unembed_candidates"])
             rd = set()
-            for j in range(len(oid)):
-                if int(oid[j]) in cand:
-                    for l, w in zip(lane_u[j], w_u[j]):
-                        if float(w) != 0.0:
-                            rd.add(self.name[self.gA(int(l))])
+            for t in c["unembed_candidates"]:
+                for l, w in spec.unembed[int(t)][0]:
+                    if float(w) != 0.0:
+                        rd.add(l)
             self.unemb_reads[c["role_lane"]] = rd
         front = {x["name"] for li in range(sr + 1) for x in self.cells[li] if not x["step"]}
         self.front = front
