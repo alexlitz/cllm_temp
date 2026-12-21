@@ -1,0 +1,20 @@
+{
+ "id": "w10ns12-merge-cross-fp32",
+ "target": "v12 merged chunk ACROSS a request (one store chunk with the input overlay), fp32",
+ "claim": "TEST (6 tool requests): one chunk = the input rows + the stream rows before the request + the rows after it == the serial feeds on every lane both record and every prediction, next_pos, and one further chunk equal",
+ "method": "TEST",
+ "domain": "sampled",
+ "cwd": "/home/alexlitz/c4_runs/wave10_netspeed12/frozen_46dbc2c22/c4_release",
+ "cmd": "NS7_POISON=1 MERGE_V10_LANES=1 flock /home/alexlitz/c4_runs/gpu_bench.lock /home/alexlitz/.pyenv/versions/3.12.6/bin/python3 -m c4_min.minparam_frames.merge_gate --kind fp32 --seed /dev/shm/w10/seed_e_fp32 --img /home/alexlitz/c4_runs/steps_opt/r2_e_o2.c4img --compact --wordhex --k 70000 --dev cuda:1 --ev v12 --cross --requests 6 --out analysis/doom_netspeed/results10/gates/merge_cross_fp32.json",
+ "threads": 2,
+ "timeout_s": 7200,
+ "mem_gb": 6,
+ "gpu": true,
+ "author": "wave10-doom-netspeed12 agent",
+ "verdict": "PROVEN",
+ "detail": "merged request chunks == serial feeds on 6 Doom requests (fp32, v12): every residual lane, predictions, caches",
+ "exit": 0,
+ "wall_s": 135.4,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/w10ns12-merge-cross-fp32.log",
+ "finished": "2026-12-21 17:13:16"
+}

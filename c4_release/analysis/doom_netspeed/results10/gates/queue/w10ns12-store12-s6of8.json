@@ -1,0 +1,20 @@
+{
+ "id": "w10ns12-store12-s6of8",
+ "target": "evaluator v12's memory store algorithm vs v2's cache rules (commit 46dbc2c22)",
+ "claim": "EXHAUSTIVE on the bounded domain of the shard (one hash group; two chunks of 30 positions, 0..3 entries each at offsets {0,7,14,15,29}, keys A / B (same cam dims, different full key), values zero / non-zero; every query row), shard 6/8 of the first chunk's choices: C1 after every accepted chunk the store's canonical state == v2's Cache.evict_merge (the REAL code on CPU, the REAL memory head's g and (Z)) bit for bit; C2 a refused chunk writes nothing; C3 every lookup's selection (entry, second-latest position, mixed flag) == lsm10's (on lsm.Part, real code).  The store side is a line-by-line model of ht12.cu / gen12.ht12 (the CUDA itself: the GPU gate)",
+ "method": "EXH",
+ "domain": "shard 6/8 of the bounded store domain",
+ "cwd": "/home/alexlitz/c4_runs/wave10_netspeed12/frozen_46dbc2c22/c4_release",
+ "cmd": "PYTHONHASHSEED=0 LLMVM_SIGNED_DIVMOD=1 /home/alexlitz/.pyenv/versions/3.12.6/bin/python3 c4_min/minparam_frames/proofs/check_store12.py --shard 6/8 --out analysis/doom_netspeed/results10/gates/store12_s6of8.json",
+ "threads": 2,
+ "timeout_s": 5400,
+ "mem_gb": 4,
+ "gpu": false,
+ "author": "wave10-doom-netspeed12 agent",
+ "verdict": "PROVEN",
+ "detail": "memory store model (ht12 commit / lookup) == v2's Cache.evict_merge (real code, real memory head g=15, (Z)=True) and lsm10's selection: shard 6/8, 83742 cases, 26144 accepted chunks (state == v2 bit for bit), 80586 refused (safe mode), 3201900 lookups equal, 14944 two-entry slots, 668 (Z) drops",
+ "exit": 0,
+ "wall_s": 331.1,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/w10ns12-store12-s6of8.log",
+ "finished": "2026-12-21 17:11:06"
+}

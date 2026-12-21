@@ -1,0 +1,21 @@
+{
+ "shard": "3/8",
+ "g": 15,
+ "zero": true,
+ "cam_dims": [
+  0,
+  2,
+  4,
+  6
+ ],
+ "stats": {
+  "cases": 84563,
+  "chunks_ok": 28598,
+  "refused": 79774,
+  "lookups": 3251160,
+  "kept2": 15840,
+  "zero_drops": 386
+ },
+ "counterexample": null,
+ "seconds": 330.6
+}
