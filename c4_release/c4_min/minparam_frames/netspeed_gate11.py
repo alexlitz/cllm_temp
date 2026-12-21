@@ -170,6 +170,9 @@ def run_one(G, G2, spec, P, seq, first, chunk, cov, tamper=None):
     info["cache_states"] = len(c11)
     info["v11_chunks"] = sum(1 for x in r11 if x[4] is not None)
     info["safe_chunks"] = sum(1 for x in r11 if x[5])
+    # (the prompt chunk -- chunk 0 -- is always re-run in safe mode: v10's role check rejects prompt rows by design;
+    #  a control is caught by a run-time premise only if a STREAM chunk was re-run)
+    info["safe_stream_chunks"] = sum(1 for x in r11[1:] if x[5])
     if not csame:
         info["diff"].append("cache states differ from v2's")
         ok = False
@@ -240,8 +243,8 @@ def controls(G, G2, spec, net, todo, chunk, RR, C, dev):
                 if not ok or not np.array_equal(p[len(prompt) - 1:], np.array(want)):
                     caught, by = True, "gate comparison: " + (info["diff"][0] if info["diff"] else "tokens")
                     break
-                if info["safe_chunks"] > 0:
-                    caught, by = True, f"run-time premise ({info['safe_chunks']} chunks re-run in safe mode)"
+                if info["safe_stream_chunks"] > 0:
+                    caught, by = True, f"run-time premise ({info['safe_stream_chunks']} stream chunks re-run in safe mode)"
                     break
         finally:
             for k in how.get("env", {}):
@@ -264,6 +267,7 @@ def main():
     ap.add_argument("--chunk", type=int, default=280)
     ap.add_argument("--dev", default="cuda:1")
     ap.add_argument("--controls", action="store_true")
+    ap.add_argument("--controls-only", action="store_true", help="skip the comparison pass (the controls only)")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--only", default=None, help="(development) programs whose name contains this")
     ap.add_argument("--out", type=Path, required=True)
@@ -293,7 +297,7 @@ def main():
         todo = [x for x in todo if a.only in x[0]]
     if a.limit:
         todo = todo[:a.limit]
-    for name, code in todo:
+    for name, code in ([] if a.controls_only else todo):
         if name in rep["rows"]:
             continue
         prompt = [t - C.VBASE for t in C.build_prompt(code, fetch24=True)]
@@ -341,7 +345,7 @@ def main():
     n_ok = sum(r.get("verdict") == "pass" for r in rows)
     bad = [k for k, r in rep["rows"].items() if r.get("verdict") != "pass"]
     ctl_ok = all(v.get("caught") for v in rep.get("controls", {}).values())
-    cov_ok = retry or (not zero_layout and not zero_opc)
+    cov_ok = retry or a.controls_only or (not zero_layout and not zero_opc)
     line = (f"v11 evaluator, {a.kind} {spec.fingerprint()[:8]} ({a.what} shard {a.shard}, {a.dev}{', every chunk re-run in safe mode' if retry else ''}): "
             f"{n_ok}/{len(rows)} programs, {tot['rows']} rows ({tot['v11_rows']} through v11's kernels, {tot['v11_steps']} steps, "
             f"{tot['v11_chunks']} v11 chunks, {tot['safe_chunks']} re-run in safe mode): every prediction == reference == v2; "
