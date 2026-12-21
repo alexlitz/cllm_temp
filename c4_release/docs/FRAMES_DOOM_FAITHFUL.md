@@ -2335,7 +2335,7 @@ row is that section's own time; ns per VM step = ms × 4.17):
 | v10, same bench, same session (round 8) | 24.5 | 102 |
 
 The network's own work — every lookup and every cell of all 35 rows — is P + M + T = **13.9 ns per step**. In the verify
-loop (item 5) a step costs ~@@LOOPNS@@ ns all-in: the chunk wall above plus ~16 chunk cuts per frame at the ~17 tool
+loop (item 5) a step costs ~53 ns all-in (5.17 fps × 3.63M steps per frame): the chunk wall above plus ~16 chunk cuts per frame at the ~17 tool
 requests (each chunk pays the fixed per-chunk host / sync cost, ~3–4 ms) and frame-level host work.
 
 **5. Speed** (`r9/runs9.sh`; one GPU = cuda:1 with `~/c4_runs/gpu_bench.lock` held; loop v4 with the fast draft (4
@@ -2345,15 +2345,16 @@ expanders), records mode; every run's frames == native and its stream hash == th
 |---|---|---|---|
 | `e8d9b910` frames 1–10, one GPU, v11 (head-merged request chunks through v9) | 4.918 | 0.2 (0.4 at a request-heavy frame) | `e26b99eb…` |
 | `e8d9b910` frames 1–10, one GPU, **v11 final** (156/156 chunks through v11) | **5.172** (round 8 v10: 1.754 → **2.95×**) | 0.2 | `e26b99eb…` |
-| `ff751b71` frames 1–10, one GPU, v11 | **@@F10@@** (round 8: 1.940) | | `beb521b2…` @@F10H@@ |
+| `ff751b71` frames 1–10, one GPU, v11 | **5.590** (round 8: 1.940 → 2.88×) | 0.1–0.2 (0.4 at a request-heavy frame) | `beb521b2…` equal |
 | two GPUs (cuda:1 + cuda:0, persistent workers), `e8d9b910` frames 1–20 as two 10-frame segments | 2.857 decode / 1.190 with start-up; per segment (frames 2–10) 3.78 / 3.77 | | seam equal, accepted |
-| @@TWO@@ | | | |
+| **two GPUs, `e8d9b910` frames 1–24 as two 12-frame segments** | **4.068 decode** / 1.907 with start-up; per segment (frames 2–12) 5.09 / 5.12 | | seam equal, accepted |
+| **two GPUs, `ff751b71` frames 1–24 as two 12-frame segments** | **3.871 decode** / 1.834 with start-up; per segment 5.39 / 5.73 | | seam equal, accepted |
 
 **6. The gap to 35 fps, what bounds it, the floor** (*derived* from measured rates). 35 fps on `e8d9b910` = 127M steps/s =
-7.9 ns per step on one GPU, ~15.7 per GPU on two. One GPU at 5.17 fps is **6.8× short**; @@GAP2@@. What bounds it now,
+7.9 ns per step on one GPU, ~15.7 per GPU on two. One GPU at 5.17 fps is **6.8× short**; two GPUs at 4.07 decode are **8.6× short** — slower than one GPU's steady rate because each segment's first frame costs ~2–3 s (the drafter's start, the first chunk on v10's path); at the measured per-segment steady rates (5.1 each) two GPUs would deliver ~10.2 fps (*derived*, perfect overlap), 3.4× short. What bounds it now,
 in order: (a) the memory cache's bookkeeping — overlay sort + `Part` + the two-level commit, ~16 ns per step with 4 host
 syncs per chunk; (b) the fixed per-chunk cost × ~16 chunks per frame, the chunks being cut at every tool request; (c) M's
-step rows (latency-bound: 168 registers, ~1.5 KB of local memory per thread for the content lookups). **The measured
+step rows (latency-bound: 168 registers and a 3.1 KB stack per thread (cuobjdump: local arrays of the content lookups)). **The measured
 floor of this design** is its kernels: P + M + T = 13.9 ns per step on one A5000 — 4.8× from the network's arithmetic
 floor of ~4–5 ns estimated in round 8, but *under* the two-GPU budget of 15.7 ns. So realtime on two GPUs is not ruled
 out by the network's evaluation any more; it needs the bookkeeping around it brought from ~20 to a few ns per step:

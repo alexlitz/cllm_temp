@@ -120,7 +120,8 @@ class V11Runner(V10Runner):
             toks = toks[len(positions.pre):]
         elif positions is not None:
             return                        # input rows at their reserved positions: not stream rows
-        t = toks if isinstance(toks, torch.Tensor) else torch.as_tensor(np.asarray(toks).astype(np.int64))
+        t = toks[-F35:] if len(toks) > F35 else toks          # (only the last 35 are kept: no whole-chunk copy)
+        t = t if isinstance(t, torch.Tensor) else torch.as_tensor(np.asarray(t).astype(np.int64))
         t = t.to(self.dev, non_blocking=True)
         if t.dtype != torch.int16:
             t = t.to(torch.int16)
