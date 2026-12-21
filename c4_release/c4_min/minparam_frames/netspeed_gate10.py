@@ -203,7 +203,7 @@ def controls(G10, G2, spec, net, todo, chunk, RR, C, dev):
         os.environ[key] = val
         try:
             Gx = V10Runner(net, dev=dev, evict=True, check=False)
-            for name, code in prog[:24]:      # (battery programs first: IMM with non-zero immediates)
+            for name, code in prog:          # battery first (IMM immediates), then corpus (LI memory reads)
                 ref, want = RR.reference_tokens(code)
                 if ref["status"] != "halted":
                     continue

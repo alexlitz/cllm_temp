@@ -2016,7 +2016,38 @@ throughput with per-segment seeding, not interactive latency.
 * A first role check read only END-needed role lanes (the other role lanes' writers were not evaluated, so the check was
   vacuous for them); found by check_v10 (42 unverified writers per class) and fixed: every front cell is evaluated.
 
-{{R8_GATES}}
+**7. Gates and records** (queue; `r8/submit_gates8.py`; frozen copies `~/c4_runs/wave8_netspeed8/frozen_*`; records
+`results8/gates/` in the frozen copy; verdicts `~/c4_runs/proof_queue/done/w8ns8*`). Every record is kept, including the
+refuted ones, with its cause:
+
+| job(s) | verdict | what it showed / why |
+|---|---|---|
+| `w8ns8-v10mask-fp32`, `w8ns8c-v10mask-fp32` | **PROVEN** | §3.21.3 (R, W) for 14 classes; 3 negative controls refuted |
+| `w8ns8c-gate-{fp64,mixed-plan}-{cuda0,cuda1,cuda1-retry}-s{0..3}of4` (24) | **24/24 PASS** | the v10 runner on fp64 / mixed = v9's path; gate9's controls caught on shard 0 |
+| `w8ns8c-gate-fp32-*` except cuda0-s0 (10 of 11; cuda1-s0 withdrawn before it ran) | **PASS** | 92/92 programs per shard, every prediction == reference == v2; v10 step rows' held lanes bit-identical (e.g. shard 0: 467,757 (row, lane) values); caches == v2 after every chunk |
+| `w8ns8-gate-fp32-cuda0-s0of4`, `w8ns8c-gate-fp32-cuda0-s0of4`, `w8ns8d-gate-fp32-cuda{0,1}-s0of4` | **REFUTED** (the comparison passed 92/92; a negative control was not caught) | the v10 control "one IMM-class cell removed from the generated kernels" (`bytes_id#1971`, then the IMM dispatch cell `dispatch#1723`) was **never executed**: the gate fed 280-row chunks from the start of each program, so every chunk holding a prompt row failed v10's role check and ran in safe mode, and the corpus / battery programs are short — v10's kernels saw only ~1,375 step rows per shard, almost none of them IMM steps with a non-zero immediate. **A gate blind spot (b), not an unread lane:** fixed by `--split-prompt` (the prompt its own chunk, so every stream chunk runs v10); with it both v10 controls are caught by the comparison (`/dev/shm` smoke: IMM cell and LI memory head, `c88:1046`). The LI-head control was caught in every run where the program reached v10. (A first Doom-chunk check of the IMM control reported "exact": the environment variable was not set — a shell quoting slip — so it measured nothing; the earlier `bytes_id#1971` Doom check was set correctly and was rejected by a run-time premise: an emission value outside [0, 255] → safe retry.) |
+| `w8ns8c-merge-{head,cross}-fp32` | **REFUTED** | predictions, caches and next_pos equal on all 6 requests; the residual comparison failed because the serial reference A now runs v10's kernels, which record only the lanes v10 holds on step rows (NaN elsewhere, by design), while the merged chunk B runs v9's path and records every lane — a bitwise all-lane comparison cannot pass. (Its "n_diff_rows = all rows" was an artefact of `NaN != NaN` in the diagnostic, now byte-wise.) **(a) by design**: `MERGE_V10_LANES=1` compares every position bit for bit except lanes NaN in A only (counted); NaN in B only fails |
+| `w8ns8c-merge-ctl-{byte,boundary}-fp32` | **caught** | |
+| `w8ns8e-gate-fp32-*` (12, `--split-prompt`), `w8ns8e-merge-*` (4, `MERGE_V10_LANES=1`) | {{E_GATES}} | the re-run with the fixes |
+
+Speed numbers in this section were measured on the evaluator these gates cover (`gen10` / `gpu_frames10` unchanged
+since `c25dcc55a`; the later commits change only the gate harnesses, controls and diagnostics); {{E_GREEN}}
+
+**Rerun** (`S=/dev/shm/w8ns8`; reference checkpoints `e1m1_faithful ref --img IMG --expect "" --compact --wordhex --want ""
+--frames 21 --ckpt-dir $S/refck_e --ckpt-frames 0,5,10,15,20`; seed `e1m1_faithful gpu … --frames 0 --ev v6 --out
+$S/seed_e_fp32`):
+
+```
+PY=~/.pyenv/versions/3.12.6/bin/python3; A=analysis/doom_netspeed
+$PY c4_min/minparam_frames/proofs/check_v10.py --kind fp32 --negative --out x.json
+EV=v10 TAG=x KINDS=fp32 $A/r8/runs.sh cuda:1 one                     # one GPU, 10 frames (IMG=… REFCK=… PFX=… for ff751b71)
+$A/r8/two8.sh                                                            # two GPUs, 2 x 10-frame segments
+$A/r8/hashes8.sh fp32 fp64 mixed-plan                                    # recorded stream hashes
+NS10_EVENTS=1 $PY $A/r8/ab10.py --seed $S/seed_e_fp32 --chunks 4 --time  # per-kernel times; without --time: v10 vs v9
+$PY $A/bench_chunks.py … --ev v10 --torchprof && $PY $A/r8/categories8.py $S/seed_e_fp32/trace_v10.json 8400000 240000
+$PY $A/r8/floor_bench.py --dev cuda:1
+bash $A/r8/freeze8.sh COMMIT; $PY $A/r8/submit_gates8.py ~/c4_runs/wave8_netspeed8/frozen_COMMIT COMMIT TAG
+```
 
 ## 4. Lean faithful image
 
