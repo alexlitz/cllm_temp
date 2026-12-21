@@ -1,0 +1,20 @@
+{
+ "id": "w9ns11b-merge-ctl-byte-fp32",
+ "target": "control: one input byte changed in a merged chunk, fp32",
+ "claim": "TEST (negative control): a merged chunk with one input byte changed differs from the serial feeds (caught)",
+ "method": "TEST",
+ "domain": "sampled",
+ "cwd": "/home/alexlitz/c4_runs/wave9_netspeed11/frozen_4b4cc9084/c4_release",
+ "cmd": "NS7_POISON=1 MERGE_V10_LANES=1 flock /home/alexlitz/c4_runs/gpu_bench.lock /home/alexlitz/.pyenv/versions/3.12.6/bin/python3 -m c4_min.minparam_frames.merge_gate --kind fp32 --seed /dev/shm/w9ns11/seed_e_fp32 --img /home/alexlitz/c4_runs/steps_opt/r2_e_o2.c4img --compact --wordhex --k 70000 --dev cuda:1 --ev v11 --requests 1 --tamper --out analysis/doom_netspeed/results9/gates/merge_ctl_byte_fp32.json",
+ "threads": 2,
+ "timeout_s": 7200,
+ "mem_gb": 6,
+ "gpu": true,
+ "author": "wave9-doom-netspeed11 agent",
+ "verdict": "PROVEN",
+ "detail": "negative control (one input byte changed): caught",
+ "exit": 0,
+ "wall_s": 75.2,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/w9ns11b-merge-ctl-byte-fp32.log",
+ "finished": "2026-12-21 14:51:54"
+}

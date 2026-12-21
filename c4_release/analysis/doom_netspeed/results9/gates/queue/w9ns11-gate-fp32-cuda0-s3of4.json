@@ -1,0 +1,20 @@
+{
+ "id": "w9ns11-gate-fp32-cuda0-s3of4",
+ "target": "frames GPU evaluator v11 (gen11 P / M / T kernels, commit 68cfa74d0) on the Doom fp32 frame build, cuda:0",
+ "claim": "TEST (shard 3/4 of corpus88 + operand battery (2 random pairs per op) + micro programs, on cuda:0; the prompt its own chunk, then 280-row chunks; v11's buffers NaN-filled before every chunk): every prediction == the reference token == v2's; on v11 rows every lane the instrumented kernels record bit-identical to v2's final residual, every proven-zero lane exactly +0 in v2, v2's role lanes the class one-hot; every other row bit-identical on every lane; the caches' canonical entries == v2's after every chunk; every layout class and every v11 opcode class covered by v11's kernels in the shard",
+ "method": "TEST",
+ "domain": "sampled",
+ "cwd": "/home/alexlitz/c4_runs/wave9_netspeed11/frozen_68cfa74d0/c4_release",
+ "cmd": "NS7_POISON=1 flock /home/alexlitz/c4_runs/gpu_bench.lock /home/alexlitz/.pyenv/versions/3.12.6/bin/python3 -m c4_min.minparam_frames.netspeed_gate11 --what both --n-battery 2 --shard 3/4 --chunk 280 --dev cuda:0 --out analysis/doom_netspeed/results9/gates/gate_v11_fp32_cuda0_s3of4.json",
+ "threads": 2,
+ "timeout_s": 10800,
+ "mem_gb": 6,
+ "gpu": true,
+ "author": "wave9-doom-netspeed11 agent",
+ "verdict": "PROVEN",
+ "detail": "v11 evaluator, fp32 8b5d4fe1 (both shard 3/4, cuda:0): 95/95 programs, 44840 rows (35070 through v11's kernels, 1002 steps, 161 v11 chunks, 95 re-run in safe mode): every prediction == reference == v2; 640597 recorded (row, lane) values bit-identical to v2; 38357562 proven-zero values exactly +0 in v2; 12319970 values of non-v11 rows bit-identical; 256 cache states == v2's; coverage: layout classes 35/35, opcode classes 13/13 {\"ADDSUB\": 32, \"BIT\": 22, \"CMP\": 50, \"CTRL_O\": 186, \"DIVMOD\": 13, \"GEN",
+ "exit": 0,
+ "wall_s": 175.5,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/w9ns11-gate-fp32-cuda0-s3of4.log",
+ "finished": "2026-12-21 14:59:25"
+}

@@ -1,0 +1,20 @@
+{
+ "id": "w9ns11e-controls-fp32-cuda1",
+ "target": "v11 gate negative controls (commit 8bfd9cab2), fp32, cuda:1",
+ "claim": "TEST (negative controls over shard 0/4's programs, each until caught or exhausted; only stream-chunk safe retries count as a run-time catch): a byte-row select cell removed (M, AX marker row), a memory-key cell removed (P), an IMM-class cell removed, a memory head pruned on LI, an overlay entry dropped, a stale committed-cache descriptor, a wrong draft token, a weight flip -- every one caught",
+ "method": "TEST",
+ "domain": "sampled",
+ "cwd": "/home/alexlitz/c4_runs/wave9_netspeed11/frozen_8bfd9cab2/c4_release",
+ "cmd": "NS7_POISON=1 flock /home/alexlitz/c4_runs/gpu_bench.lock /home/alexlitz/.pyenv/versions/3.12.6/bin/python3 -m c4_min.minparam_frames.netspeed_gate11 --what both --n-battery 2 --shard 0/4 --chunk 280 --dev cuda:1 --controls --controls-only --out analysis/doom_netspeed/results9/gates/controls_v11e_fp32_cuda1.json",
+ "threads": 2,
+ "timeout_s": 7200,
+ "mem_gb": 6,
+ "gpu": true,
+ "author": "wave9-doom-netspeed11 agent",
+ "verdict": "PROVEN",
+ "detail": "v11 evaluator, fp32 8b5d4fe1 (both shard 0/4, cuda:1): 0/0 programs, 0 rows (0 through v11's kernels, 0 steps, 0 v11 chunks, 0 re-run in safe mode): every prediction == reference == v2; 0 recorded (row, lane) values bit-identical to v2; 0 proven-zero values exactly +0 in v2; 0 values of non-v11 rows bit-identical; 0 cache states == v2's; coverage: layout classes 0/35, opcode classes 0/13 {}; negative controls caught: True",
+ "exit": 0,
+ "wall_s": 45.1,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/w9ns11e-controls-fp32-cuda1.log",
+ "finished": "2026-12-21 15:33:24"
+}

@@ -1,0 +1,20 @@
+{
+ "id": "w9ns11-front11-fp32",
+ "target": "v11's reduced role check on the Doom fp32 frame build (commit 68cfa74d0)",
+ "claim": "STATIC (the real built weights, every summation order): if the marker head's weight is exactly 1, the marker row is a marker token of type t and P - PM is d or d - POS_MOD, then every role lane is exactly the one-hot of (t, d) (F1 the role / dist-detector / marker writers, F2 every detector at both deltas for every d, F3 the and-cells on {0,1}^2, F4 the marker values); negative controls refuted",
+ "method": "EXH",
+ "domain": "every layout class, both distance wraps",
+ "cwd": "/home/alexlitz/c4_runs/wave9_netspeed11/frozen_68cfa74d0/c4_release",
+ "cmd": "/home/alexlitz/.pyenv/versions/3.12.6/bin/python3 c4_min/minparam_frames/proofs/check_front11.py --kind fp32 --negative --out analysis/doom_netspeed/results9/gates/front11_fp32.json",
+ "threads": 2,
+ "timeout_s": 1800,
+ "mem_gb": 4,
+ "gpu": false,
+ "author": "wave9-doom-netspeed11 agent",
+ "verdict": "PROVEN",
+ "detail": "v11 reduced role check on fp32 8b5d4fe1: with the marker weight exactly 1, the marker row a marker token of type t and P - PM in {d, d - 4194304}, every role lane is the one-hot of (t, d) (F1 writers, F2 detectors at both deltas for every d, F3 and-cells on {0,1}^2, F4 marker values; every summation order); negative controls refuted: det_bias distdeta#20, role_bias role#63, marker_emb ('MEM', 263), extra_writer ROLE_SP_1",
+ "exit": 0,
+ "wall_s": 5.0,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/w9ns11-front11-fp32.log",
+ "finished": "2026-12-21 14:34:11"
+}
