@@ -264,7 +264,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
                 words[len(words) // 2] = (a0, w0 ^ 1)
         seam_in = seam_state(words, fr.tool.state(), fr.n_input, list(f), S0)
         if fast_seed and isinstance(words, tuple) and os.environ.get("NS12_SEED_DEV", "1") == "1" and \
-                evaluator == "v12":
+                evaluator in ("v12", "v13"):
             from .e1m1_lanes import seed_tokens_dev     # (round 10) the same tokens, built on the device
             toks = seed_tokens_dev(words, regs, frame_ids(pc_prev, **regs), dev)
         elif fast_seed:

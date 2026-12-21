@@ -134,6 +134,24 @@ class V12Runner(V11Runner):
             with open(os.environ["NS12_DPROF"], "w") as fh_:
                 fh_.write(pr_.key_averages().table(sort_by="self_cpu_time_total", row_limit=30))
                 pstats.Stats(cp_, stream=fh_).sort_stats("cumulative").print_stats(40)
+        elif os.environ.get("NS13_SYNCDBG") and self.stats.get("v12_merged_chunks", 0) == 5:
+            import traceback
+            import warnings
+            torch.cuda.set_sync_debug_mode(1)
+            with warnings.catch_warnings(record=True) as wl:
+                warnings.simplefilter("always")
+                orig = warnings.showwarning
+                sites = []
+
+                def _sw(msg, *a_, **k_):
+                    sites.append("".join(traceback.format_stack(limit=8)[:-1]))
+                warnings.showwarning = _sw
+                pin = V11Runner.feed_chunk(self, toks[lo:k], [int(x) for x in pre[lo:k]], commit=False, record=record)
+                warnings.showwarning = orig
+            torch.cuda.set_sync_debug_mode(0)
+            with open(os.environ["NS13_SYNCDBG"], "w") as fh_:
+                for s_ in sites:
+                    fh_.write("== " + s_.replace("\n", " | ") + "\n")
         else:
             pin = V11Runner.feed_chunk(self, toks[lo:k], [int(x) for x in pre[lo:k]], commit=False, record=record)
         if MP:

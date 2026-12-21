@@ -351,7 +351,7 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
         ahead = int(os.environ.get("NS_FD_AHEAD", "3"))
 
         def post(p):
-            k, n_, t, ev, dreqs, halted, rr, prev_ = p
+            k, n_, t, ev, dreqs, halted, rr, prev_ = p[:8]
             tw = time.perf_counter()
             fd.wait(*rr)
             t_wait[0] += time.perf_counter() - tw
@@ -372,7 +372,7 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
                 tail = expand_host(r[max(0, nrec - 2):nrec])[-2 * F:]
             outst[k] = (n_, t, prev_, nrec, ev)
             outq.put(("item", n_, t, k, ev, dreqs, dict(prev=int(prev_), nrec=nrec, halted=halted,
-                                                         tail=np.asarray(tail, np.uint16))))
+                                                         tail=np.asarray(tail, np.uint16), nfr=p[8])))
 
         def state():
             for p in pend:
@@ -444,7 +444,9 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
             else:
                 dest = base + recoff + k * rcap * REC
             t, ev, dreqs, halted, rr = fd.run_chunk(dest, mode, ck, n, cross, max_merge, max_cross)
-            pend.append((k, n, t, ev, dreqs, halted, rr, prev))
+            # nfr: the draft tool's frame count after this chunk's requests (round 11: the loop keeps the request that
+            # completes its last frame on the host's drain path, so a run stops exactly where it did)
+            pend.append((k, n, t, ev, dreqs, halted, rr, prev, len(getattr(fr.tool, "frames", ()))))
             # post every chunk that is complete (in order) without blocking; block only beyond NS_FD_AHEAD chunks
             while pend and (fd.poll(*pend[0][6]) or len(pend) > ahead):
                 post(pend.pop(0))
