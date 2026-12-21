@@ -219,6 +219,13 @@ def hash_records(V, recs, ntok):
 
 class PipelinedVerifier3(PipelinedVerifier2):
     """loop v4: records from the fast draft, tokens expanded and compared on the device"""
+    _closing = []                       # (v13) drafter shutdowns in the background
+
+    @classmethod
+    def join_closing(cls):
+        while cls._closing:
+            cls._closing.pop().join(timeout=30)
+
 
     def prestart_draft(self, chunk, prev, stop_at=None, frames=None):
         """(round 10, start-up) start the drafter process in a thread NOW, from the stream's current state, with the
@@ -260,12 +267,17 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 and os.environ.get("NS13_CROSSALL", "1") == "1"):
             return {}
         # (relative to the drafter's own tool at its start: the drafter may be started before the host's tool state is)
-        return dict(crossall=True, fstop_rel=None if frames is None else frames - len(self.S["frames"]))
+        out = dict(crossall=True, fstop_rel=None if frames is None else frames - len(self.S["frames"]))
+        tr = getattr(G, "_ctl13", {}).get("tamper_read")
+        if tr:
+            out["tamper_read"] = tr                # (negative control) the drafter answers its tr-th READ wrongly
+        return out
 
     def run(self, chunk, max_tokens=None, frames=None, ckpt_every=1200.0, log_every=60.0, stop_at=None):
         from .fastdraft import FastDraftProc, expand_host
         from .gpu_frames6 import MergedPositions, MergeViolation, V6Runner
         S, G, stream, host = self.S, self.G, self.stream, self.host
+        PipelinedVerifier3.join_closing()
         merge = self.merge_input and isinstance(G, V6Runner)
         assert getattr(self, "tool_args", None) is not None, "loop v4 needs the drafter process (tool_args)"
         t_seg = time.time()
@@ -499,7 +511,12 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 lazyq.clear()
                 for _, (rd_, prc_, nrec_, halted_, t_), it_ in redo:
                     with torch.cuda.device(dev):
-                        p_, m_ = G.feed_records(rd_, prc_, nrec_, halted_, commit=False)
+                        if G._ctl13.get("redo_safe"):          # (check) the redo through the safe retry, in pieces
+                            G.force_retry = True
+                        try:
+                            p_, m_ = G.feed_records(rd_, prc_, nrec_, halted_, commit=False)
+                        finally:
+                            G.__dict__.pop("force_retry", None)
                         Dd_ = None
                         if m_ is None:
                             Dd_ = torch.empty(t_ + 2, dtype=torch.int16, device=dev)
@@ -556,6 +573,8 @@ class PipelinedVerifier3(PipelinedVerifier2):
                         # stream waits for it; the slot is released only after this chunk's completion event (hoster)
                         with torch.cuda.stream(cstream):
                             rd = torch.from_numpy(recs.view(np.int32)).to(dev, non_blocking=True)
+                            if G._ctl13.get("copy_flip") == S["chunks"] + 1 and len(recs):
+                                rd[0, 1].bitwise_xor_(1)    # (negative control) one bit of the uploaded copy flipped
                             cev = torch.cuda.Event()
                             cev.record(cstream)
                         torch.cuda.current_stream(dev).wait_event(cev)
@@ -759,11 +778,14 @@ class PipelinedVerifier3(PipelinedVerifier2):
                         self.stream.load(dp.state())
                         self.save()
                     last_ck = time.time()
+            TT = [("loop", time.time())]
             resolve_all()
             drain()
+            TT.append(("drain", time.time()))
             if S["bad"] is None:
                 feed_pending()
                 torch.cuda.synchronize(dev)
+            TT.append(("pending", time.time()))
         finally:
             hq.put(None)
             ht.join(timeout=60)
@@ -779,7 +801,18 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 if S["bad"] is None and os.environ.get("NS_NO_FINAL_CKPT") != "1" and dp.p.is_alive():
                     self.stream.load(dp.state())
             finally:
-                dp.close()
+                if "TT" in locals():
+                    TT.append(("stats", time.time()))
+                if v13 and os.environ.get("NS13_ASYNC_CLOSE", "1") == "1":
+                    # (v13) the drafter is not needed after the loop: its shutdown (process exit, unregistering its
+                    # slots) runs in the background; the next run joins it first
+                    th_c = threading.Thread(target=dp.close, kwargs=dict(only_dev=True), daemon=True)
+                    th_c.start()
+                    PipelinedVerifier3._closing.append(th_c)
+                else:
+                    dp.close()
+                if "TT" in locals():
+                    TT.append(("close", time.time()))
         if S["bad"] is not None:
             S["n_em"] = min(S["n_em"], acc[0])
         S["wall"] = wall0 + (time.time() - t_seg)
@@ -794,4 +827,10 @@ class PipelinedVerifier3(PipelinedVerifier2):
         if S["bad"] is None and os.environ.get("NS_NO_FINAL_CKPT") != "1":
             self.save()
         res["final_ckpt_s"] = round(time.time() - ts, 2)
+        if "TT" in locals():
+            res["tail_marks"] = {k: round(v - t_seg, 3) for k, v in TT}
         return res
+
+
+import atexit                            # noqa: E402
+atexit.register(PipelinedVerifier3.join_closing)

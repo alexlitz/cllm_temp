@@ -232,7 +232,7 @@ class FastDraft:
         self.n_req += 1
         return op, bytes(add)
 
-    def run_chunk(self, dest, mode, ck, n, cross, max_merge, max_cross, crossall=False, fstop=None):
+    def run_chunk(self, dest, mode, ck, n, cross, max_merge, max_cross, crossall=False, fstop=None, tamper_read=None):
         """one chunk of ck tokens (ck % 35 == 0) from stream index n: the fast pass publishes its rounds (output at
         dest).  -> (t, events {index: bytes}, dreqs [(s_, bytes)], halted, (r0, r1))"""
         fr = self.fr
@@ -260,6 +260,10 @@ class FastDraft:
                 from .frref import ERRS
                 raise AssertionError(f"fast draft: {ERRS.get(fr.s.err)} at pc {fr.s.err_pc} (step {fr.s.steps})")
             op, add = self.request()
+            if tamper_read is not None and op == D.READ and len(add) > 4:
+                self.n_read = getattr(self, "n_read", 0) + 1
+                if self.n_read == tamper_read:      # (round 11, negative control) a wrong draft answer to a READ
+                    add = bytes(add[:-1]) + bytes([add[-1] ^ 1])
             s_ = F * (got + 1) - 1
             events[n + s_] = add
             # (round 11, crossall) any small tool answer rides inside the chunk, except the request at which the draft
@@ -448,7 +452,7 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
             else:
                 dest = base + recoff + k * rcap * REC
             t, ev, dreqs, halted, rr = fd.run_chunk(dest, mode, ck, n, cross, max_merge, max_cross,
-                                                    cfg.get("crossall", False), fstop)
+                                                    cfg.get("crossall", False), fstop, cfg.get("tamper_read"))
             # nfr: the draft tool's frame count after this chunk's requests (round 11: the loop keeps the request that
             # completes its last frame on the host's drain path, so a run stops exactly where it did)
             pend.append((k, n, t, ev, dreqs, halted, rr, prev, len(getattr(fr.tool, "frames", ()))))
@@ -629,7 +633,9 @@ class FastDraftProc:
     def stats(self):
         return self._ask("stats")
 
-    def close(self):
+    def close(self, only_dev=False):
+        """only_dev (round 11): the registered slots were only ever copied to self.dev -- synchronise that device only
+        (synchronising every device initialises a context on a GPU this process never used)"""
         try:
             self.inq.put(("stop",))
             self.p.join(timeout=10)
@@ -639,7 +645,7 @@ class FastDraftProc:
             if self.reg is not None:
                 import torch
                 from .draft_proc import REGISTERED
-                for i in range(torch.cuda.device_count()):
+                for i in ([self.dev] if only_dev else range(torch.cuda.device_count())):
                     torch.cuda.synchronize(i)
                 REGISTERED.remove(self.reg)
                 with torch.cuda.device(self.dev):

@@ -113,8 +113,10 @@ class V13Runner(V12Runner):
                             self._safe = False
                             nsafe += 1
                         parts.append(p)
-                        if not last:
+                        if not last and not (a == 0 and self._ctl13.get("piece_nocommit")):
                             self.commit_pending()       # (_safe False: the commit as _feed_chunk6 runs it)
+                        elif not last:                  # (negative control) the first piece's entries never committed
+                            self._pend, self._lsmC, self._deferred, self._ht_pend, self._flag11 = {}, {}, [], None, None
                         if os.environ.get("NS13_DEBUG") == "1":
                             import time as _t
                             torch.cuda.synchronize(self.dev)
@@ -218,6 +220,7 @@ class V13Runner(V12Runner):
         hp = self._ht_pend
         if hp is not None and self._ctl13.get("noguard") != tok["i"]:
             cargs, NE = hp
+            assert int(cargs[3].shape[0]) - 1 < INT32_MAX        # (the slot mask: an INT32_MAX key is above it)
             if NE:
                 cargs[0][:NE].masked_fill_(self._abort13[0] != 0, INT32_MAX)     # guarded: an aborted chunk writes nothing
         super().commit_pending()

@@ -158,6 +158,7 @@ def main():
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--only", default=None)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--ev", choices=["v12", "v13"], default="v12", help="(round 11) v13: V13Runner (v12 + loop scheduling)")
     a = ap.parse_args()
     from c4_min.minparam_frames import codec as C, run as RR
     from c4_min.minparam_frames.batch_u_check import get
@@ -166,11 +167,15 @@ def main():
     from c4_min.minparam_frames.netspeed_gate import cases
     spec, net = get(a.kind, "doom")
     G2 = make_runner(net, a.dev, check=True, ev="v2")
-    G = V12Runner(net, dev=a.dev, evict=True, check=False)
+    if a.ev == "v13":
+        from c4_min.minparam_frames.gpu_frames13 import V13Runner
+        G = V13Runner(net, dev=a.dev, evict=True, check=False)
+    else:
+        G = V12Runner(net, dev=a.dev, evict=True, check=False)
     assert G._p11 is not None and G._v12on
     P = G._p11
     rep = dict(kind=a.kind, what=a.what, shard=a.shard, fingerprint=spec.fingerprint()[:16], dev=a.dev, chunk=a.chunk,
-               msplit=G.msplit, ev="v12" + ("+retry" if os.environ.get("NS5_FORCE_RETRY") == "1" else "")
+               msplit=G.msplit, ev=a.ev + ("+retry" if os.environ.get("NS5_FORCE_RETRY") == "1" else "")
                + ("+poison" if os.environ.get("NS7_POISON") == "1" else ""), rows={})
     if a.out.exists():
         prev = json.loads(a.out.read_text())
