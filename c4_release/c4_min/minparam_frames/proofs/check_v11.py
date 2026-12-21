@@ -220,20 +220,36 @@ def run(spec, plan_obj, cl, cm, F, per, neg=None):
                     caps.append((n, P.heads[n][0], pr["hi"]))
             elif n == P.memown:
                 sinks |= P.kv_reads(n, "K4") | P.kv_reads(n, "V4")
-        for x in (x for s in range(fe + 1) for x in spec.sub[s] if not getattr(x, "step", False)):
-            if x.name not in inc:
-                bad.append(f"P local {L}: front cell {x.name} not evaluated (the class check needs every front cell)")
-        bad += check(f"P local {L} {c['role_lane']}", c, inc, 0, pr["hi"], sinks,
-                     lambda l, s, live=live, zero=zero: l in live or l in zero or l in front_lanes,
-                     lambda n, s, st=st: st.get(n) in ("zero", "dropped"), captures=caps)
+        if P.front_mode == "full":
+            for x in (x for s in range(fe + 1) for x in spec.sub[s] if not getattr(x, "step", False)):
+                if x.name not in inc:
+                    bad.append(f"P local {L}: front cell {x.name} not evaluated (the class check needs every front cell)")
+            bad += check(f"P local {L} {c['role_lane']}", c, inc, 0, pr["hi"], sinks,
+                         lambda l, s, live=live, zero=zero: l in live or l in zero or l in front_lanes,
+                         lambda n, s, st=st: st.get(n) in ("zero", "dropped"), captures=caps)
+        else:
+            # reduced role check (check_front11.py): the marker lookup + P - PM; role / zero lanes literals
+            if P.marker not in inc:
+                bad.append(f"P local {L}: the marker head is not evaluated (the reduced role check reads PM, LT)")
+            t_ = c["role_lane"].split("_")[1]
+            bad += check(f"P local {L} {c['role_lane']}", c, inc, 0, pr["hi"], (sinks - role) | {"P", "PM", "LT_" + t_},
+                         lambda l, s, live=live, zero=zero: l in live or l in zero,
+                         lambda n, s, st=st: st.get(n) in ("zero", "dropped"), captures=caps, consts=role | zero)
     # P step row
     ps = set(P.P_step["inc"])
     sinks = set(opc) | set(role) | P.kv_reads(P.bytef, "V4")
     for n in P.end["support"]:
         sinks |= P.kv_reads(n, "K4")
-    bad += check("P step", P.end, ps, 0, P.F + 1, sinks,
-                 lambda l, s: l in el or l in ez or l in opc or l in front_lanes,
-                 lambda n, s: status_end.get(n) in ("zero", "dropped"))
+    if P.front_mode == "full":
+        bad += check("P step", P.end, ps, 0, P.F + 1, sinks,
+                     lambda l, s: l in el or l in ez or l in opc or l in front_lanes,
+                     lambda n, s: status_end.get(n) in ("zero", "dropped"))
+    else:
+        if P.marker not in ps:
+            bad.append("P step: the marker head is not evaluated")
+        bad += check("P step", P.end, ps, 0, P.F + 1, (sinks - role) | {"P", "PM", "LT_END"},
+                     lambda l, s: l in el or l in ez or l in opc,
+                     lambda n, s: status_end.get(n) in ("zero", "dropped"), consts=role | ez)
     # M byte rows
     for L in range(1, 35):
         c = lcls[L]
@@ -345,7 +361,7 @@ def main():
     ok = not bad and not fails and all(neg.values())
     print(json.dumps({k: rec[k] for k in ("structural_heads", "carry", "p_step_cells", "step_cells")}))
     print(("PROOF_RESULT: PROVEN" if ok else "PROOF_RESULT: REFUTED") +
-          f" v11 static claims on {a.kind} {spec.fingerprint()[:8]}: S1 support flags ({len(P.sheads)} structural heads x 35 "
+          f" v11 static claims on {a.kind} {spec.fingerprint()[:8]} (role check: {P.front_mode}): S1 support flags ({len(P.sheads)} structural heads x 35 "
           f"layout classes), S2 winners, S3 single surviving entry, S4 token recomputation, S5 R/W/C for P (34 byte rows + "
           f"step), M (34 byte rows + {len(P.MT_step)} step classes), T ({len(P.MT_step)} classes, carries)"
           + ("; negative controls refuted: " + ", ".join(k for k, v in neg.items() if v) if neg else "")

@@ -87,6 +87,10 @@ def main():
                  mismatch=[b for b in bad if b != a.chunk], ns_per_step=round(dt / (n / 35) * 1e9, 1),
                  stats={kk: v for kk, v in G.stats.items() if kk.startswith(("v11", "safe", "v10_step"))},
                  peak_gib=round(torch.cuda.max_memory_allocated(dev) / 2 ** 30, 2))
+        pf = getattr(G, "_prof11", None)
+        if pf:
+            r["prof11_ms_per_chunk"] = {kk: round(v * 1000 / max(k - 1, 1), 2) for kk, v in pf.items()}
+            pf.clear()
         print(json.dumps(r), flush=True)
         out.append(r)
 

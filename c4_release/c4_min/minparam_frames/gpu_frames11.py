@@ -185,6 +185,20 @@ class V11Runner(V10Runner):
 
     _z16 = None
     _rec_args = None
+    _prof11 = {} if os.environ.get("NS11_PROF") else None
+
+    def commit_pending(self):
+        if self._prof11 is None:
+            return super().commit_pending()
+        import time as _t
+        if os.environ.get("NS11_PROF") == "2":
+            torch.cuda.synchronize(self.dev)
+        t0 = _t.time()
+        r = super().commit_pending()
+        if os.environ.get("NS11_PROF") == "2":
+            torch.cuda.synchronize(self.dev)
+        self._prof11["commit"] = self._prof11.get("commit", 0.0) + _t.time() - t0
+        return r
     _mm11 = None
 
     @property
@@ -200,6 +214,20 @@ class V11Runner(V10Runner):
         dt = torch.float32
         A = self.next_pos
         NT = (N - c0 + F35 - 1) // F35
+        prof = self._prof11
+        if prof is not None:
+            import time as _t
+            sync = os.environ.get("NS11_PROF") == "2"
+
+            def tick(name, _s=[_t.time()]):
+                if sync:
+                    torch.cuda.synchronize(dev)
+                now = _t.time()
+                prof[name] = prof.get(name, 0.0) + now - _s[0]
+                _s[0] = now
+        else:
+            def tick(name):
+                pass
         tb = getattr(self, "_tokbad", None)
         self._tokbad = None
         self._coll = torch.zeros(1, dtype=torch.int32, device=dev)
@@ -217,6 +245,15 @@ class V11Runner(V10Runner):
             keep += [pos_, K_, V_]
             fd[i] = [pos_.data_ptr() if pos_.numel() else 0, K_.data_ptr() if K_.numel() else 0,
                      V_.data_ptr() if V_.numel() else 0, int(pos_.shape[0])]
+            stale = os.environ.get("NS11_CTL_STALE")
+            if stale is not None:          # (negative control) one head's committed-cache descriptor from the chunk before
+                pv = getattr(self, "_stale11", {}).get(n)
+                if not hasattr(self, "_stale11"):
+                    self._stale11 = {}
+                self._stale11[n] = (fd[i].copy(), (pos_, K_, V_))
+                if n == stale and pv is not None:
+                    fd[i] = pv[0]
+                    keep += list(pv[1])
             best = None
             for L in self._suploc[n]:
                 # the largest rr = c0 + 35 k + L < N, k >= 0, rr >= 0
@@ -227,11 +264,14 @@ class V11Runner(V10Runner):
                         best = rr
             if best is not None:
                 lr[i] = best
+        tick("host_tables")
         FD = self._h2d(fd.reshape(-1))
         LR = self._h2d(lr)
         SC = torch.empty(len(P.sheads), dtype=dt, device=dev)
         SCc = torch.empty(len(P.sheads), dtype=torch.uint8, device=dev)
         mod.scores(FD, self._qc11, self._qo11, self._dk11, SC, SCc, self._fail)
+        WT = torch.empty(P.nwt, dtype=dt, device=dev)
+        mod.wt(SC, SCc, WT, self._fail)
         WB = torch.empty(len(P.sheads) * self._wbw, dtype=dt, device=dev)
         LSP, kp = self._ls11(None)
         CLS = torch.empty(max(NT, 1), dtype=torch.uint8, device=dev)
@@ -243,8 +283,13 @@ class V11Runner(V10Runner):
         if record:
             RECP = torch.full((self.D, N), float("nan"), dtype=dt, device=dev)
             RECM = torch.full((self.D, N), float("nan"), dtype=dt, device=dev)
-        mod.pre(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSP, LR, WB, self._wbw, self._fail, self._coll,
+        if getattr(self, "poison", False):
+            for t_ in (OVK, OVV, WB):
+                t_.fill_(float("nan"))
+        tick("scores_alloc")
+        mod.pre(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSP, LR, WB, self._wbw, WT, self._fail, self._coll,
                 CLS, OVP, OVK, OVV, OVF, RECP)
+        tick("P")
         from .gpu_frames8 import ext8
         ORD = ext8().partition(CLS[:NT])[0]
         # the overlay: flagged memory entries, sorted by (hash, position)
@@ -259,17 +304,24 @@ class V11Runner(V10Runner):
             cpos, cK, cV = cpos[1:], cK[1:], cV[1:]
         C = sort_new(mc, cpos, cK, cV) if cpos.shape[0] else (cpos, cK, cV, cpos[:0])
         Cp = Part(*C)
+        tick("partition_overlay_sort")
         LSM, km = self._ls11(Cp)
         CY = torch.empty((max(P.ncarry, 1), max(NT, 1)), dtype=dt, device=dev)
         HV = torch.empty(max(NT, 1), dtype=dt, device=dev)
+        if getattr(self, "poison", False):           # (NS7_POISON) every buffer a kernel writes before it reads: NaN
+            for t_ in (CY, HV):
+                t_.fill_(float("nan"))
         PRED = torch.full((N,), -1, dtype=torch.int16, device=dev)
         MM = torch.full((1,), N, dtype=torch.int64, device=dev)
         self._mm11 = MM
         expv = 1 if expv else 0
-        mod.main_(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSM, LR, WB, self._wbw, self._fail, self._coll,
+        tick("ls_alloc")
+        mod.main_(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSM, LR, WB, self._wbw, WT, self._fail, self._coll,
                   CLS, ORD, CY, HV, PRED, MM, expv, RECM, 0)
-        mod.main_(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSM, LR, WB, self._wbw, self._fail, self._coll,
+        tick("M")
+        mod.main_(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSM, LR, WB, self._wbw, WT, self._fail, self._coll,
                   CLS, ORD, CY, HV, PRED, MM, expv, RECM, 1)
+        tick("T")
         # ---- the commit's entries
         pend = {}
         self._pend = pend
@@ -292,7 +344,8 @@ class V11Runner(V10Runner):
                 continue
             Kref = c.K[-1:]
             pend[id(c)] = (c, ps_dev[i:i + 1], Kref, WB[i * self._wbw:i * self._wbw + dv].view(1, dv))
-        self._keep11 = (keep, kp, km, FD, LR, SC, SCc, src, Cp)
+        tick("pend")
+        self._keep11 = (keep, kp, km, FD, LR, SC, SCc, src, Cp, WT)
         self._pend_n = (N, True)
         self._xdone = True
         self._memo = {}

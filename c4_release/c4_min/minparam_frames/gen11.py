@@ -338,6 +338,11 @@ class Plan11:
             self.unemb_reads[c["role_lane"]] = rd
         front = {x["name"] for li in range(sr + 1) for x in self.cells[li] if not x["step"]}
         self.front = front
+        self.front_mode = os.environ.get("NS11_FRONT", "reduced")
+        assert self.front_mode in ("full", "reduced")
+        mk = [n for n, (li, hd) in self.heads.items() if hd["h"].role == "marker"]
+        assert len(mk) == 1
+        self.marker = mk[0]
         # ---- P: byte rows.  sinks: every role lane (the check: forced front), the K maps of the class's support heads,
         # the V maps of the class's support heads whose V a P-row or the commit needs (marker, gathers: V read at a
         # sublayer <= 4, i.e. before any boundary), the memory entries (MEM_5..8)
@@ -354,8 +359,13 @@ class Plan11:
                     sinks |= self.kv_reads(n, "K4") | self.kv_reads(n, "V4")
             hi = max([self.heads[n][0] for n in self.support[L] if n in self.hslot and self.heads[n][0] <= 8]
                      + [self.heads[self.memown][0] if self.memown in self.support[L] else 0] + [sr + 1])
-            inc, need = self.closure(set(c["needed"]), sinks, {}, 0, hi, force=front)
-            self.P_rows[L] = dict(inc=inc, need=need | set(self.role_lanes), hi=hi)
+            if self.front_mode == "full":
+                inc, need = self.closure(set(c["needed"]), sinks, {}, 0, hi, force=front)
+                need |= set(self.role_lanes)
+            else:           # reduced check (proofs/check_front11.py): the marker lookup, P - PM; role lanes literals
+                sinks |= {"P", "PM", "LT_" + c["role_lane"].split("_")[1]}
+                inc, need = self.closure(set(c["needed"]), sinks, self.consts(c), 0, hi, force={self.marker})
+            self.P_rows[L] = dict(inc=inc, need=need, hi=hi)
         # ---- P: step row: front + every END-needed cell up to the fetch (the opcode check reads the OPC lanes), the
         # K maps of its support heads, the BYTEF V
         bytef = [n for n in self.end["support"] if self.heads[n][0] == 8]
@@ -368,14 +378,19 @@ class Plan11:
         for n in self.end["support"]:
             sinks |= self.kv_reads(n, "K4")
         sinks |= self.kv_reads(self.bytef, "V4")
-        inc, need = self.closure(self.allowed(self.end), sinks, {}, 0, F + 1, force=front)
+        if self.front_mode == "full":
+            inc, need = self.closure(self.allowed(self.end), sinks, {}, 0, F + 1, force=front)
+            need = need | set(self.role_lanes)
+        else:
+            sinks = sinks | {"P", "PM", "LT_END"}
+            inc, need = self.closure(self.allowed(self.end), sinks, self.consts(self.end), 0, F + 1, force={self.marker})
         # the BYTEF V and every support K are final after F: no END-needed writer in (F, their sublayer)
         late = {l for li in range(F + 1, nsub) for x in self.cells[li] if x["name"] in self.e_needed for l in x["writes"]}
         for n in self.end["support"]:
             assert not (self.kv_reads(n, "K4") & late), f"{n}: K reads a lane written after the fetch on step rows"
         assert not (self.kv_reads(self.bytef, "V4") & {l for li in range(F + 1, 8) for x in self.cells[li]
                                                          if x["name"] in self.e_needed for l in x["writes"]})
-        self.P_step = dict(inc=inc, need=need | set(self.role_lanes) | sinks, hi=F + 1)
+        self.P_step = dict(inc=inc, need=need | (sinks - set(self.consts(self.end))), hi=F + 1)
         # ---- M / T: step rows per opcode class (GENERIC: END-needed)
         econ = self.consts(self.end)
         cand = set(self.end["unembed_candidates"])
@@ -664,49 +679,61 @@ def generate(P: Plan11, record=False, ctl=None):
                     return False
         return True
 
+    wsites = {}            # (head slot, d0, d1) -> WT slot: the weights of in-chunk structural lookups (per chunk)
+
     def cq_lookup(G, n, L, kern, vsrc):
         """structural lookup of head n on the row at local L: winner (static), certificate, w; then the output adds.
-        vsrc(Lw) -> C expression of the winner's V array (in-thread), or None (token recompute / cache)"""
+        vsrc(Lw) -> C expression of the winner's V array (in-thread), or None (token recompute / cache).
+        When winner and second-latest are both in the chunk the distances are static (d0 = L - Lw, d1 = L - Lw2) and
+        w is the chunk's table entry WT (k11_wt: cq11 on the same operands, once per chunk); otherwise cq11 here."""
         li, hd = P.heads[n]
         hs = P.hslot[n]
         Lw, Lw2 = P.winners(n, L)
         dv = int(hd["V4"].out)
         tg = f"{n.replace('#', '_')}_{L}"
         cap = int(hd["cache"].dcap or 0)
-        G.L(f"{T} v{tg}[{dv}]; int64_t pw{tg}; bool hw{tg} = true;")
+        O = _Map(hd["O"])
+        lanes = head_out_lanes(hd)
+        ks = [k for k in range(int(O.lane.shape[0])) if held(G, lanes[k])]
+        dims = sorted({int(O.lane[k, p]) for k in ks for p in range(O.P)})
+        if not dims:
+            return
+        slot = wsites.setdefault((hs, L - Lw, L - Lw2), len(wsites))
+        for j in dims:
+            G.L(f"{T} v{tg}_{j};")
+        G.L(f"{T} w{tg} = ({T})0; bool hw{tg} = true;")
         G.L(f"if (s + ({Lw}) >= 0) {{")
-        G.L(f"  pw{tg} = p0 + s + ({Lw});")
         src = vsrc(Lw)
         if src is not None:
-            G.L(f"  for (int j_ = 0; j_ < {dv}; j_++) v{tg}[j_] = {src}[j_];")
+            for j in dims:
+                G.L(f"  v{tg}_{j} = {src}[{j}];")
         else:
             assert token_only(n, Lw), f"{n}: the V of local {Lw} is not a function of its token ({kern})"
             G.L(f"  {{ const int tw_ = TOKV(s + ({Lw})); int64_t pmw_ = p0 + s + ({Lw}); "
                 + (f"pmw_ = pmw_ % {pmod};" if pmod else "") + " (void)pmw_;")
-            for j, e in enumerate(kv_from_token(n, "V4", "tw_", "pmw_")):
-                G.L(f"    v{tg}[{j}] = {e};")
+            ex = kv_from_token(n, "V4", "tw_", "pmw_")
+            for j in dims:
+                G.L(f"    v{tg}_{j} = {ex[j]};")
             G.L("  }")
+        G.L(f"  if (s + ({Lw2}) >= 0) w{tg} = WT[{slot}];")
+        G.L(f"  else {{ const int64_t* fd_ = FD + {hs} * 4; const int64_t nc_ = fd_[3]; "
+            f"if (!cq11(SC[{hs}], SCc[{hs}] != 0, ri, p0 + s + ({Lw}), nc_ >= 1, nc_ >= 1 ? ((const int64_t*)fd_[0])[nc_ - 1] : 0, "
+            f"{lit(hd['rho'])}, (int64_t){cap}, {lit(U)}, &w{tg})) atomicOr(fail, 1); }}")
         G.L("} else {")
         G.L(f"  const int64_t* fd_ = FD + {hs} * 4; const int64_t nc_ = fd_[3];")
-        G.L(f"  if (nc_ < 1) {{ atomicOr(fail, 1); hw{tg} = false; pw{tg} = 0; }} else {{")
+        G.L(f"  if (nc_ < 1) {{ atomicOr(fail, 1); hw{tg} = false; }} else {{")
         st = "2" if ctl.get("stale") == n else "1"
-        G.L(f"    pw{tg} = ((const int64_t*)fd_[0])[nc_ - {st}];")
-        G.L(f"    if (pw{tg} != p0 + s + ({Lw})) atomicOr(fail, 1);")
+        G.L(f"    const int64_t pw_ = ((const int64_t*)fd_[0])[nc_ - {st}];")
+        G.L(f"    if (pw_ != p0 + s + ({Lw})) atomicOr(fail, 1);")
         G.L(f"    const {T}* cv_ = (const {T}*)fd_[2] + (nc_ - {st}) * {dv};")
-        G.L(f"    for (int j_ = 0; j_ < {dv}; j_++) v{tg}[j_] = cv_[j_]; }}")
+        for j in dims:
+            G.L(f"    v{tg}_{j} = cv_[{j}];")
+        G.L(f"    if (!cq11(SC[{hs}], SCc[{hs}] != 0, ri, pw_, nc_ >= 2, nc_ >= 2 ? ((const int64_t*)fd_[0])[nc_ - 2] : 0, "
+            f"{lit(hd['rho'])}, (int64_t){cap}, {lit(U)}, &w{tg})) atomicOr(fail, 1); }}")
         G.L("}")
-        # second latest
-        G.L(f"int64_t p2{tg} = 0; bool h2{tg} = false;")
-        G.L(f"if (s + ({Lw2}) >= 0) {{ p2{tg} = p0 + s + ({Lw2}); h2{tg} = true; }}")
-        G.L(f"else {{ const int64_t* fd_ = FD + {hs} * 4; const int64_t nc_ = fd_[3]; "
-            f"const int64_t k_ = (s + ({Lw}) >= 0) ? nc_ - 1 : nc_ - 2; "
-            f"if (k_ >= 0) {{ p2{tg} = ((const int64_t*)fd_[0])[k_]; h2{tg} = true; }} }}")
-        G.L(f"{T} w{tg} = ({T})0;")
-        G.L(f"if (hw{tg} && !cq11(SC[{hs}], SCc[{hs}] != 0, ri, pw{tg}, h2{tg}, p2{tg}, {lit(hd['rho'])}, (int64_t){cap}, "
-            f"{lit(U)}, &w{tg})) atomicOr(fail, 1);")
         if ctl.get("drophead") == (kern, L, n):
             return
-        head_add(G, hd, lambda j: f"(w{tg} * v{tg}[{j}])", f"hw{tg}")
+        head_add(G, hd, lambda j: f"(w{tg} * v{tg}_{j})", f"hw{tg}")
 
     def lsm_head(G, n, kern):
         li, hd = P.heads[n]
@@ -810,13 +837,22 @@ def generate(P: Plan11, record=False, ctl=None):
         G.L(f"if (PRED) PRED[{rrv}] = (int16_t)bi;")
         G.L(f"{{ const int ex_ = TOKV({rrv} + 1); if (EXPv && bi != ex_) atomicMin(MM, (unsigned long long)({rrv})); }}")
 
-    def rec_store(G, recv, rrv):
+    def later_writers(allowed, lo):
+        """lanes some allowed cell writes at a sublayer >= lo (a kernel ending at lo does not hold their final value)"""
+        return {l for li in range(lo, P.nsub) for x in P.cells[li] if x["name"] in allowed for l in x["writes"]}
+
+    def rec_store(G, recv, rrv, exclude=frozenset()):
+        """(instrumented build) every lane the row holds whose FINAL value this kernel has: the gate compares them with
+        v2's residual bit for bit"""
         if not record:
             return
+        lanes = []
         for g in sorted(G.decl):
             n = P.name[g]
-            if n in G.need or n in P.role_lanes:
+            if (n in G.need or n in P.role_lanes) and n not in exclude:
+                lanes.append(g)
                 G.L(f"if ({recv}) {recv}[(int64_t){g} * N + {rrv}] = x{g};")
+        G.recorded = [P.name[g] for g in lanes]
 
     def row_open(G, L):
         G.L(f"// ---- local {L} ({P.lay[L]})")
@@ -831,6 +867,18 @@ def generate(P: Plan11, record=False, ctl=None):
 
     def role_check(G, L):
         c = P.lcls[L]
+        if P.front_mode == "reduced":
+            # proofs/check_front11.py: marker weight exactly 1, P - PM == d (or d - POS_MOD), token in the class's set
+            # => every role lane is the one-hot of the class (the literals G.consts)
+            t_, d_ = c["role_lane"].split("_")[1], int(c["role_lane"].split("_")[2])
+            wv = f"w{P.marker.replace('#', '_')}_{L}"
+            xp, xpm = rd(G, spec.lanes["P"], 1.0, "role check"), rd(G, spec.lanes["PM"], 1.0, "role check")
+            xlt = rd(G, spec.lanes["LT_" + t_], 1.0, "role check")
+            G.L(f"{{ const {T} dl_ = {xp} - {xpm}; bool ok_ = {wv} == ({T})1 && {xlt} == ({T})1 && "
+                f"(dl_ == ({T}){d_} || dl_ == ({T}){d_ - int(pmod)});")
+            G.L(f"  ok_ = ok_ && t >= 0 && t < {V} && ((c_tok11[{L}][t >> 5] >> (t & 31)) & 1u);")
+            G.L("  if (!ok_) atomicOr(fail, 1); }")
+            return
         refs = [(l, rd(G, spec.lanes[l], 1.0, 'role check')) for l in P.role_lanes]
         G.L("{ bool ok_ = true;")
         for l, x in refs:
@@ -884,7 +932,8 @@ def generate(P: Plan11, record=False, ctl=None):
         return lambda Lw: outer_name(n, Lw) if (n, Lw) in p_reads else None
 
     # ---- step row in P
-    G = _Row(P, P.P_step["inc"], P.P_step["need"], {}, "  ", pack_all=True)
+    pcon = (lambda c: {}) if P.front_mode == "full" else P.consts
+    G = _Row(P, P.P_step["inc"], P.P_step["need"], pcon(P.end), "  ", pack_all=True)
     row_open(G, 0)
     for li in range(0, P.F + 1):
         Lr = R.L[li]
@@ -913,7 +962,8 @@ def generate(P: Plan11, record=False, ctl=None):
     mk = [n for n in P.end["support"] if P.heads[n][0] == 0]
     for n in mk:
         window_v(G, n, 0, kv_map(G, n, "V4"))
-    rec_store(G, "RECP", "rr")
+    rec_store(G, "RECP", "rr", later_writers(P.e_needed, P.F + 1))
+    P.rec_P_step = G.recorded if record else None
     row_close(G)
     pk += G.lines
     # ---- byte rows in P
@@ -922,7 +972,7 @@ def generate(P: Plan11, record=False, ctl=None):
     for L in range(1, 35):
         c = P.lcls[L]
         pr = P.P_rows[L]
-        G = _Row(P, pr["inc"], pr["need"], {}, "  ")
+        G = _Row(P, pr["inc"], pr["need"], pcon(c), "  ")
         row_open(G, L)
         for li in range(0, pr["hi"] + 1):
             p_capture(G, L, li)
@@ -966,7 +1016,7 @@ def generate(P: Plan11, record=False, ctl=None):
             G.L(f"  if (f_ != ({T})0 && f_ != ({T})1) atomicOr(fail, 1);")
             drop = " && !(k == 0)" if ctl.get("dropov") else ""
             G.L(f"  OVP[sl_] = ri; OVF[sl_] = (f_ == ({T})1{drop}) ? 1 : 0; }}")
-        rec_store(G, "RECP", "rr")
+        rec_store(G, "RECP", "rr", later_writers(set(c["needed"]), pr["hi"]))
         row_close(G)
         pk += G.lines
     # the memory slots of rows outside the chunk: flag 0
@@ -975,6 +1025,7 @@ def generate(P: Plan11, record=False, ctl=None):
               f"const uint32_t* __restrict__ PRC, int64_t NREC, int RMODE, int64_t N, int64_t NT, int64_t c0, int64_t p0, const {T}* __restrict__ ETe, "
               f"const int64_t* __restrict__ FD, const {T}* __restrict__ SC, const uint8_t* __restrict__ SCc, "
               f"const int64_t* __restrict__ LS, const int64_t* __restrict__ LR, {T}* __restrict__ WB, int64_t WBW, "
+              f"const {T}* __restrict__ WT, "
               f"int32_t* __restrict__ fail, int32_t* __restrict__ coll")
     kp = ([f"__global__ void __launch_bounds__(128) k11_pre({common}, uint8_t* __restrict__ CLS, int64_t* __restrict__ OVP, "
            f"{T}* __restrict__ OVK, {T}* __restrict__ OVV, uint8_t* __restrict__ OVF, {T}* __restrict__ RECP) {{",
@@ -1021,7 +1072,7 @@ def generate(P: Plan11, record=False, ctl=None):
             gl = spec.lanes[g]
             declare(G, gl)
             G.L(f"CY[(int64_t){st['carry'].index(g)} * NT + k] = x{gl};")
-        rec_store(G, "RECM", "rr")
+        rec_store(G, "RECM", "rr", later_writers(P.allowed(P.end, oc), P.Be))
         cases.append((oc["id"], G.lines))
     mk_.append("  if (hstep) {")
     mk_.append("    switch ((int)CLS[k]) {")
@@ -1139,8 +1190,17 @@ def generate(P: Plan11, record=False, ctl=None):
            f"    {T} s; bool c = exact_dot10<{T}>(kr, QC + QO[h], dk, s); SC[h] = s; SCc[h] = c ? 1 : 0;",
            "  }", "}", ""]
 
+    # ================================================================== kernel W (per chunk: the static weights)
+    kw = [f"__global__ void k11_wt(const {T}* __restrict__ SC, const uint8_t* __restrict__ SCc, {T}* __restrict__ WT, "
+          f"int32_t* __restrict__ fail) {{", "  if (threadIdx.x != 0 || blockIdx.x != 0) return;"]
+    for (hs, d0, d1), sl in sorted(wsites.items(), key=lambda kv: kv[1]):
+        hd = P.heads[P.sheads[hs]][1]
+        kw.append(f"  {{ {T} w_ = ({T})0; if (!cq11(SC[{hs}], SCc[{hs}] != 0, (int64_t){d0}, (int64_t)0, true, (int64_t){d0 - d1}, "
+                  f"{lit(hd['rho'])}, (int64_t){int(hd['cache'].dcap or 0)}, {lit(U)}, &w_)) atomicOr(fail, 1); WT[{sl}] = w_; }}")
+    kw += ["}", ""]
+    P.nwt = max(len(wsites), 1)
     out += [f"__constant__ int c_camd_{'_'.join(map(str, cs))}[{len(cs)}] = {{{', '.join(map(str, cs))}}};" for cs in sorted(camsets)]
-    out += [""] + helpers + ks_ + kp + km + kt
+    out += [""] + helpers + ks_ + kw + kp + km + kt
     out += [
         "void scores(torch::Tensor FD, torch::Tensor QC, torch::Tensor QO, torch::Tensor DK, torch::Tensor SC, torch::Tensor SCc, "
         "torch::Tensor fail) {",
@@ -1151,16 +1211,16 @@ def generate(P: Plan11, record=False, ctl=None):
         "#define COMMON11 CTX.data_ptr<int16_t>(), TD.data_ptr<int16_t>(), (const uint32_t*)RC.data_ptr<int32_t>(), "
         "(const uint32_t*)PRC.data_ptr<int32_t>(), NREC, (int)RMODE, N, NT, c0, p0, ETe.data_ptr<" + T + ">(), FD.data_ptr<int64_t>(), SC.data_ptr<" + T +
         ">(), SCc.data_ptr<uint8_t>(), LS.data_ptr<int64_t>(), LR.data_ptr<int64_t>(), WB.data_ptr<" + T +
-        ">(), WBW, fail.data_ptr<int32_t>(), coll.data_ptr<int32_t>()",
+        ">(), WBW, WT.data_ptr<" + T + ">(), fail.data_ptr<int32_t>(), coll.data_ptr<int32_t>()",
         f"#define OPT11(x) ((x).has_value() && (x)->numel() ? (x)->data_ptr<{T}>() : nullptr)",
         "void pre(torch::Tensor CTX, torch::Tensor TD, torch::Tensor RC, torch::Tensor PRC, int64_t NREC, int64_t RMODE, int64_t N, int64_t NT, int64_t c0, int64_t p0, torch::Tensor ETe, torch::Tensor FD, torch::Tensor SC, "
-        "torch::Tensor SCc, torch::Tensor LS, torch::Tensor LR, torch::Tensor WB, int64_t WBW, torch::Tensor fail, torch::Tensor coll, "
+        "torch::Tensor SCc, torch::Tensor LS, torch::Tensor LR, torch::Tensor WB, int64_t WBW, torch::Tensor WT, torch::Tensor fail, torch::Tensor coll, "
         "torch::Tensor CLS, torch::Tensor OVP, torch::Tensor OVK, torch::Tensor OVV, torch::Tensor OVF, c10::optional<torch::Tensor> RECP) {",
         "  const c10::cuda::CUDAGuard guard(CTX.device()); if (NT == 0) return;",
         "  k11_pre<<<(unsigned)((NT + 127) / 128), 128, 0, at::cuda::getCurrentCUDAStream()>>>(COMMON11, CLS.data_ptr<uint8_t>(), "
         f"OVP.data_ptr<int64_t>(), OVK.data_ptr<{T}>(), OVV.data_ptr<{T}>(), OVF.data_ptr<uint8_t>(), OPT11(RECP));", "}", "",
         "void main_(torch::Tensor CTX, torch::Tensor TD, torch::Tensor RC, torch::Tensor PRC, int64_t NREC, int64_t RMODE, int64_t N, int64_t NT, int64_t c0, int64_t p0, torch::Tensor ETe, torch::Tensor FD, torch::Tensor SC, "
-        "torch::Tensor SCc, torch::Tensor LS, torch::Tensor LR, torch::Tensor WB, int64_t WBW, torch::Tensor fail, torch::Tensor coll, "
+        "torch::Tensor SCc, torch::Tensor LS, torch::Tensor LR, torch::Tensor WB, int64_t WBW, torch::Tensor WT, torch::Tensor fail, torch::Tensor coll, "
         "torch::Tensor CLS, torch::Tensor ORD, torch::Tensor CY, torch::Tensor HV, c10::optional<torch::Tensor> PRED, torch::Tensor MM, "
         "int64_t EXPv, c10::optional<torch::Tensor> RECM, int64_t which) {",
         "  const c10::cuda::CUDAGuard guard(CTX.device()); if (NT == 0) return;",
@@ -1171,7 +1231,12 @@ def generate(P: Plan11, record=False, ctl=None):
         f"CLS.data_ptr<uint8_t>(), ORD.data_ptr<int64_t>(), cy, HV.data_ptr<{T}>(), pr, mm, (int)EXPv, OPT11(RECM));",
         "  else k11_tail<<<(unsigned)((NT + 127) / 128), 128, 0, at::cuda::getCurrentCUDAStream()>>>(COMMON11, "
         f"CLS.data_ptr<uint8_t>(), ORD.data_ptr<int64_t>(), cy, HV.data_ptr<{T}>(), pr, mm, (int)EXPv, OPT11(RECM));", "}", "",
-        "PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) { m.def(\"scores\", &scores); m.def(\"pre\", &pre); m.def(\"main_\", &main_); }"]
+        "void wt(torch::Tensor SC, torch::Tensor SCc, torch::Tensor WT, torch::Tensor fail) {",
+        "  const c10::cuda::CUDAGuard guard(SC.device());",
+        f"  k11_wt<<<1, 32, 0, at::cuda::getCurrentCUDAStream()>>>(SC.data_ptr<{T}>(), SCc.data_ptr<uint8_t>(), WT.data_ptr<{T}>(), "
+        "fail.data_ptr<int32_t>());", "}", "",
+        "PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) { m.def(\"scores\", &scores); m.def(\"pre\", &pre); m.def(\"main_\", &main_); "
+        "m.def(\"wt\", &wt); }"]
     P.stats = dict(lines=len(out), carry=P.ncarry, heads=NH, mem_dk=mem_dk, mem_dv=mem_dv, em_dv=em_dv)
     P.mem_dk, P.mem_dv, P.em_dv = mem_dk, mem_dv, em_dv
     return "\n".join(out) + "\n"
