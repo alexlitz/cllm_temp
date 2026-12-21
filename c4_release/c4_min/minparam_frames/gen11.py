@@ -437,8 +437,11 @@ class _Row:
         self.lines.append(self.ind + s)
 
 
-def generate(P: Plan11, record=False, ctl=None):
-    """ctl: (negative controls) dict(dropcell=(L or 'step:CLASS', cell name), drophead=(...), dropov=1, stale=1)"""
+def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0):
+    """ctl: (negative controls) dict(dropcell=(L or 'step:CLASS', cell name), drophead=(...), dropov=1, stale=1)
+    mem12: (evaluator v12, gen12.py) the memory heads read the device-resident store (gen12.ht12) instead of lsm10
+    msplit: (v12) > 0: M's 34 byte rows move to a third kernel k11_bytes, `msplit` row groups per step (grid y); the
+            step row's emission entry goes through CY rows [ncarry, ncarry + em_dv) (bit-identical copies)"""
     ctl = ctl or {}
     R, spec, T, dt = P.R, P.spec, P.T, P.dt
     lit = lambda v: _lit(v, dt)
@@ -752,7 +755,8 @@ def generate(P: Plan11, record=False, ctl=None):
         camd = tuple(int(x) for x in hd["cache"].cam_dims)
         camsets.add(camd)
         blk = P.ls_blocks[id(hd["cache"])]
-        G.L(f"{T} o{tg}[{dv}]; const int s{tg} = lsm10<{T}, {dk}, {dv}, {len(cq)}>(LS + {blk * NLS}, q{tg}, qa{tg}, "
+        fn = "ht12" if (mem12 and hd["cache"] is P.memcache) else "lsm10"
+        G.L(f"{T} o{tg}[{dv}]; const int s{tg} = {fn}<{T}, {dk}, {dv}, {len(cq)}>(LS + {blk * NLS}, q{tg}, qa{tg}, "
             f"c_camd_{'_'.join(map(str, camd))}, ri, {lit(hd['rho'])}, (int64_t){int(hd['cache'].dcap or 0)}, {lit(U)}, "
             f"o{tg}, fail, coll);")
         if ctl.get("drophead") == (kern, 0, n):
@@ -1094,6 +1098,10 @@ def generate(P: Plan11, record=False, ctl=None):
                        f"atomicOr(fail, 1);")
     mk_.append(f"    if (s == LR[{P.hslot[P.emis]}]) for (int j_ = 0; j_ < {em_dv}; j_++) WB[{P.hslot[P.emis]} * WBW + j_] = ov_emis[j_];")
     mk_.append("  }")
+    if msplit:
+        mk_.append(f"  if (hstep) for (int j_ = 0; j_ < {em_dv}; j_++) CY[(int64_t)({P.ncarry} + j_) * NT + k] = ov_emis[j_];")
+    bk_ = []
+    nrow_lines = {}
     # byte rows: prediction
     for L in range(1, 35):
         c = P.lcls[L]
@@ -1123,7 +1131,36 @@ def generate(P: Plan11, record=False, ctl=None):
         emit_pred(G, "rr")
         rec_store(G, "RECM", "rr")
         row_close(G)
-        mk_ += G.lines
+        if msplit:
+            nrow_lines[L] = G.lines
+        else:
+            mk_ += G.lines
+    kb = []
+    if msplit:
+        # contiguous groups of byte rows, balanced by generated line count
+        tot = sum(len(v) for v in nrow_lines.values())
+        grp, acc, gi = {}, 0, 0
+        for L in range(1, 35):
+            if acc >= (gi + 1) * tot / msplit and gi < msplit - 1:
+                gi += 1
+            grp[L] = gi
+            acc += len(nrow_lines[L])
+        bk_.append(f"  {T} ov_emis[{em_dv}];")
+        bk_.append(f"  if (s >= 0) for (int j_ = 0; j_ < {em_dv}; j_++) ov_emis[j_] = CY[(int64_t)({P.ncarry} + j_) * NT + k];")
+        bk_.append("  switch ((int)blockIdx.y) {")
+        for g_ in range(msplit):
+            bk_.append(f"  case {g_}: {{")
+            for L in range(1, 35):
+                if grp[L] == g_:
+                    bk_ += nrow_lines[L]
+            bk_.append("    break; }")
+        bk_.append("  }")
+        P.msplit_groups = grp
+        kb = ([f"__global__ void __launch_bounds__(128) k11_bytes({common}, const uint8_t* __restrict__ CLS, "
+               f"const int64_t* __restrict__ ORD, {T}* __restrict__ CY, {T}* __restrict__ HV, int16_t* __restrict__ PRED, "
+               f"unsigned long long* __restrict__ MM, int EXPv, {T}* __restrict__ RECM) {{",
+               "  const int64_t k = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;", "  if (k >= NT) return;",
+               "  const int64_t s = c0 + 35 * k;"] + bk_ + ["}", ""])
     km = ([f"__global__ void __launch_bounds__(128) k11_main({common}, const uint8_t* __restrict__ CLS, "
            f"const int64_t* __restrict__ ORD, {T}* __restrict__ CY, {T}* __restrict__ HV, int16_t* __restrict__ PRED, "
            f"unsigned long long* __restrict__ MM, int EXPv, {T}* __restrict__ RECM) {{",
@@ -1200,7 +1237,10 @@ def generate(P: Plan11, record=False, ctl=None):
     kw += ["}", ""]
     P.nwt = max(len(wsites), 1)
     out += [f"__constant__ int c_camd_{'_'.join(map(str, cs))}[{len(cs)}] = {{{', '.join(map(str, cs))}}};" for cs in sorted(camsets)]
-    out += [""] + helpers + ks_ + kw + kp + km + kt
+    if mem12:
+        from .gen12 import ht_helper
+        helpers = helpers + ht_helper(T)
+    out += [""] + helpers + ks_ + kw + kp + km + kb + kt
     out += [
         "void scores(torch::Tensor FD, torch::Tensor QC, torch::Tensor QO, torch::Tensor DK, torch::Tensor SC, torch::Tensor SCc, "
         "torch::Tensor fail) {",
@@ -1228,7 +1268,10 @@ def generate(P: Plan11, record=False, ctl=None):
         f"  {T}* cy = CY.numel() ? CY.data_ptr<{T}>() : nullptr;",
         "  unsigned long long* mm = (unsigned long long*)MM.data_ptr<int64_t>();",
         "  if (which == 0) k11_main<<<(unsigned)((NT + 127) / 128), 128, 0, at::cuda::getCurrentCUDAStream()>>>(COMMON11, "
-        f"CLS.data_ptr<uint8_t>(), ORD.data_ptr<int64_t>(), cy, HV.data_ptr<{T}>(), pr, mm, (int)EXPv, OPT11(RECM));",
+        f"CLS.data_ptr<uint8_t>(), ORD.data_ptr<int64_t>(), cy, HV.data_ptr<{T}>(), pr, mm, (int)EXPv, OPT11(RECM));"] + ([f"  else if (which == 2) k11_bytes<<<dim3((unsigned)((NT + 127) / 128), {msplit}), 128, 0, "
+            "at::cuda::getCurrentCUDAStream()>>>(COMMON11, "
+            f"CLS.data_ptr<uint8_t>(), ORD.data_ptr<int64_t>(), cy, HV.data_ptr<{T}>(), pr, mm, (int)EXPv, OPT11(RECM));"]
+           if msplit else []) + [
         "  else k11_tail<<<(unsigned)((NT + 127) / 128), 128, 0, at::cuda::getCurrentCUDAStream()>>>(COMMON11, "
         f"CLS.data_ptr<uint8_t>(), ORD.data_ptr<int64_t>(), cy, HV.data_ptr<{T}>(), pr, mm, (int)EXPv, OPT11(RECM));", "}", "",
         "void wt(torch::Tensor SC, torch::Tensor SCc, torch::Tensor WT, torch::Tensor fail) {",
@@ -1242,9 +1285,10 @@ def generate(P: Plan11, record=False, ctl=None):
     return "\n".join(out) + "\n"
 
 
-def build(P, record=False, ctl=None):
+def build(P, record=False, ctl=None, mem12=False, msplit=0):
     from . import gpu_frames2 as G2
-    src = generate(P, record=record, ctl=ctl)
+    src = (generate(P, record=record, ctl=ctl, mem12=mem12, msplit=msplit) if (mem12 or msplit)
+           else generate(P, record=record, ctl=ctl))
     h = hashlib.sha256(src.encode()).hexdigest()[:16]
     d = os.path.join(os.path.expanduser(os.environ.get("RV_EXT_DIR", "~/.cache/torch_extensions/rv_ca")), "gen11_src")
     os.makedirs(d, exist_ok=True)

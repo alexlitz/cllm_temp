@@ -1,0 +1,320 @@
+"""GPU teacher-forced frame evaluator, v12 (round 10, opt-in `--ev v12`).  *[draft -- AI-written, pending review]*
+docs/FRAMES_DOOM_FAITHFUL.md §3.24
+
+v11 (gpu_frames11, gen11's P / M / T kernels, one thread per VM step) with the memory cache held as a device-resident
+store (htstore.HTCache, cuda/ht12.cu) instead of the two-level sorted cache:
+  * P writes the chunk's store entries (4 slots per step, position order) as in v11;
+  * overlay: ONE stable radix sort of the entries by their chunk-local hash slot -- each group's entries a contiguous
+    run in position order -- replaces v11's sort_new + lsm.Part (no host sync);
+  * M's memory lookups (gen12.ht12) probe the committed table and the chunk-local index; the same lookup and
+    certificate arithmetic as lsm10, the same entries;
+  * the commit's representability check runs with the chunk (a failure = the chunk's premise fails -> safe mode, as
+    every run-time premise); the commit writes v2's (D) / (Z) result per touched group in place (no sort, no merge, no
+    host sync).
+Buffers are allocated once and grown (no per-chunk allocation).  Everything else is v11's: if the store cannot be
+used for a chunk (the entry set not representable) the chunk runs v11's path on the LSM parts.
+"""
+from __future__ import annotations
+
+import os
+
+import numpy as np
+import torch
+
+from .gpu_frames11 import V11Runner, F35
+
+NHT = 30
+
+
+class V12Runner(V11Runner):
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self._v12on = self._v11on and os.environ.get("NS12", "1") == "1"
+        self._mods12 = {}
+        self._ht_pend = None
+        self._buf12 = None
+        self.ctl12 = None           # (negative controls) dict: stale=1 (one group's commit dropped), tag=k (a wrong step tag)
+        if self._v12on:
+            from .htstore import HTCache
+            mc = self._p11.memcache
+            HTCache.convert_ht(mc)
+            P = self._p11
+            self._camd12 = torch.as_tensor(np.asarray(mc.cam_dims, np.int32), device=self.dev)
+            self.stats.update(v12=True)
+
+    def regen(self):
+        super().regen()
+        self._mods12 = {}
+
+    msplit = int(os.environ.get("NS12_MSPLIT", "0"))
+
+    def _mod12(self, record):
+        key = (bool(record), repr(sorted((self.ctl11 or {}).items())), self.msplit)
+        got = self._mods12.get(key)
+        if got is None:
+            from . import gen12
+            m, _ = gen12.build(self._p11, record=bool(record), ctl=self.ctl11, msplit=self.msplit)
+            got = self._mods12[key] = m
+        return got
+
+    def _feed(self, toks, positions=None, record=False):
+        self._ht_pend = None             # (a discarded fast pass: nothing of it is committed)
+        return super()._feed(toks, positions, record)
+
+    # ------------------------------------------------------------------ buffers
+    def _bufs(self, NT):
+        P = self._p11
+        NE = max(NT, 1) * 4
+        b = self._buf12
+        if b is not None and b["NE"] >= NE:
+            return b
+        NE = max(NE, int(b["NE"] * 1.25) if b else 0)
+        dev, dt = self.dev, torch.float32
+        if self._buf12 is not None:
+            self._buf12 = None
+        cc = 1
+        while cc < 2 * NE:
+            cc <<= 1
+        i32 = dict(dtype=torch.int32, device=dev)
+        b = dict(NE=NE, CC=cc,
+                 OVP=torch.empty(NE, dtype=torch.int64, device=dev), OVK=torch.empty(NE * P.mem_dk, dtype=dt, device=dev),
+                 OVV=torch.empty(NE * P.mem_dv, dtype=dt, device=dev), OVF=torch.empty(NE, dtype=torch.uint8, device=dev),
+                 sid=torch.empty(NE, **i32), idx=torch.empty(NE, **i32), sk=torch.empty(NE, **i32), ord=torch.empty(NE, **i32),
+                 Ch=torch.full((cc,), -1, dtype=torch.int64, device=dev), Cst=torch.empty(cc, **i32), Cen=torch.empty(cc, **i32),
+                 Cmx=torch.zeros(cc, dtype=torch.uint8, device=dev))
+        self._buf12 = b
+        return b
+
+    # ------------------------------------------------------------------ chunk
+    def _run11(self, mod, N, c0, src, record, expv):
+        if not self._v12on or self._safe:
+            return V11Runner._run11(self, mod, N, c0, src, record, expv)
+        NT = (N - c0 + F35 - 1) // F35
+        mc = self._p11.memcache
+        if not mc.ensure_table(extra=4 * max(NT, 1)):
+            self.stats["v12_lsm_chunks"] = self.stats.get("v12_lsm_chunks", 0) + 1
+            return V11Runner._run11(self, self._v11mod(record), N, c0, src, record, expv)
+        return self._run12(self._mod12(record), N, c0, src, record, expv)
+
+    def _v11mod(self, record):
+        return V11Runner._mod11(self, record)
+
+    def _mod11(self, record):
+        return self._mod12(record) if (self._v12on and not self._safe) else V11Runner._mod11(self, record)
+
+    def _run12(self, mod, N, c0, src, record, expv):
+        P = self._p11
+        dev = self.dev
+        dt = torch.float32
+        A = self.next_pos
+        NT = (N - c0 + F35 - 1) // F35
+        prof = self._prof11
+        if prof is not None:
+            import time as _t
+            sync = os.environ.get("NS11_PROF") == "2"
+
+            def tick(name, _s=[_t.time()]):
+                if sync:
+                    torch.cuda.synchronize(dev)
+                if os.environ.get("NS12_DEBUG") == "1":
+                    print("NS12_DEBUG", name, int(self._fail[0]), int(self._coll[0]) if self._coll is not None else None,
+                          flush=True)
+                now = _t.time()
+                prof[name] = prof.get(name, 0.0) + now - _s[0]
+                _s[0] = now
+            tick("pre12")
+        else:
+            def tick(name):
+                pass
+        tb = getattr(self, "_tokbad", None)
+        self._tokbad = None
+        z = getattr(self, "_z12", None)
+        if z is None:
+            z = self._z12 = dict(coll=torch.zeros(1, dtype=torch.int32, device=dev),
+                                 viol=torch.zeros(1, dtype=torch.int32, device=dev))
+        self._coll = z["coll"]
+        self._coll.zero_()
+        self._viol = z["viol"]
+        self._deferred = [self._coll[0] != 0]
+        if tb is not None:
+            self._deferred.append(tb)
+        fd = np.zeros((len(P.sheads), 4), np.int64)
+        lr = np.full(len(P.sheads), -(1 << 62), np.int64)
+        keep = []
+        for i, n in enumerate(P.sheads):
+            c = P.heads[n][1]["cache"]
+            pos_, K_, V_ = c.pos, c.K, c.V
+            keep += [pos_, K_, V_]
+            fd[i] = [pos_.data_ptr() if pos_.numel() else 0, K_.data_ptr() if K_.numel() else 0,
+                     V_.data_ptr() if V_.numel() else 0, int(pos_.shape[0])]
+            stale = os.environ.get("NS11_CTL_STALE")
+            if stale is not None:
+                pv = getattr(self, "_stale11", {}).get(n)
+                if not hasattr(self, "_stale11"):
+                    self._stale11 = {}
+                self._stale11[n] = (fd[i].copy(), (pos_, K_, V_))
+                if n == stale and pv is not None:
+                    fd[i] = pv[0]
+                    keep += list(pv[1])
+            best = None
+            for L in self._suploc[n]:
+                k = (N - 1 - c0 - L) // F35
+                if k >= 0:
+                    rr = c0 + F35 * k + L
+                    if rr >= 0 and (best is None or rr > best):
+                        best = rr
+            if best is not None:
+                lr[i] = best
+        tick("host_tables")
+        FD = self._h2d(fd.reshape(-1))
+        LR = self._h2d(lr)
+        SC = torch.empty(len(P.sheads), dtype=dt, device=dev)
+        SCc = torch.empty(len(P.sheads), dtype=torch.uint8, device=dev)
+        mod.scores(FD, self._qc11, self._qo11, self._dk11, SC, SCc, self._fail)
+        WT = torch.empty(P.nwt, dtype=dt, device=dev)
+        mod.wt(SC, SCc, WT, self._fail)
+        WB = torch.empty(len(P.sheads) * self._wbw, dtype=dt, device=dev)
+        b = self._bufs(NT)
+        NE = NT * 4
+        CLS = torch.empty(max(NT, 1), dtype=torch.uint8, device=dev)
+        OVP, OVK, OVV, OVF = b["OVP"], b["OVK"], b["OVV"], b["OVF"]
+        RECP = RECM = None
+        if record:
+            RECP = torch.full((self.D, N), float("nan"), dtype=dt, device=dev)
+            RECM = torch.full((self.D, N), float("nan"), dtype=dt, device=dev)
+        if getattr(self, "poison", False):
+            for t_ in (OVK, OVV, WB):
+                t_.fill_(float("nan"))
+        cc = 1
+        while cc < 2 * max(NT * 4, 1):
+            cc <<= 1
+        LSP, kp = self._ls12(b, cc)
+        tick("scores_alloc")
+        mod.pre(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSP, LR, WB, self._wbw, WT, self._fail, self._coll,
+                CLS, OVP, OVK, OVV, OVF, RECP)
+        tick("P")
+        from .gpu_frames8 import ext8
+        ORD = ext8().partition(CLS[:NT])[0]
+        if os.environ.get("NS11_CTL_DROPOV") == "1":                       # (negative control) one entry dropped
+            f = torch.nonzero(OVF[:NE])[:1].squeeze(1)
+            OVF[f] = 0
+        ctl12 = self.ctl12 or {}
+        if ctl12.get("tag"):                                                 # (negative control) a wrong step tag:
+            f = torch.nonzero(OVF[:NE])[:1].squeeze(1)                        # one entry's position moved one step later
+            OVP[f] += F35
+        # the overlay: chunk-local index + stable sort by slot
+        Ch = b["Ch"][:cc]
+        Ch.fill_(-1)
+        Cmx = b["Cmx"][:cc]
+        Cmx.zero_()
+        from .htstore import ext12
+        E = ext12()
+        E.overlay(OVK[:NE * P.mem_dk], OVF[:NE], NE, self._camd12, Ch, b["sid"], b["idx"], b["sk"], b["ord"], b["Cst"],
+                  b["Cen"], Cmx, self._fail)
+        tick("overlay12")
+        LSM, km = LSP, kp
+        CY = torch.empty((max(P.ncarry + (P.em_dv if self.msplit else 0), 1), max(NT, 1)), dtype=dt, device=dev)
+        HV = torch.empty(max(NT, 1), dtype=dt, device=dev)
+        if getattr(self, "poison", False):
+            for t_ in (CY, HV):
+                t_.fill_(float("nan"))
+        PRED = torch.full((N,), -1, dtype=torch.int16, device=dev)
+        MM = torch.full((1,), N, dtype=torch.int64, device=dev)
+        self._mm11 = MM
+        expv = 1 if expv else 0
+        tick("ls_alloc")
+        mod.main_(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSM, LR, WB, self._wbw, WT, self._fail, self._coll,
+                  CLS, ORD, CY, HV, PRED, MM, expv, RECM, 0)
+        tick("M")
+        if self.msplit:
+            mod.main_(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSM, LR, WB, self._wbw, WT, self._fail, self._coll,
+                      CLS, ORD, CY, HV, PRED, MM, expv, RECM, 2)
+            tick("Mbytes")
+        mod.main_(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSM, LR, WB, self._wbw, WT, self._fail, self._coll,
+                  CLS, ORD, CY, HV, PRED, MM, expv, RECM, 1)
+        tick("T")
+        # the commit's check (representability) with the chunk: a failure is the chunk's premise failing
+        ht = P.memcache._ht
+        g = -1 if P.memcache.g is None else int(P.memcache.g)
+        cargs = (b["sk"], b["ord"], NE, Ch, b["Cen"], Cmx, OVP, OVK, OVV, P.mem_dk, P.mem_dv, ht["Hh"], ht["Hn"], ht["Hp"],
+                 ht["HK"], ht["HV"], g, int(bool(P.memcache.zero)), ht["occ"])
+        E.commit(1, *cargs, self._fail, None)
+        tick("commit_check")
+        self._ht_pend = (cargs, NE)
+        self._pend = {}
+        self._lsmC = {}
+        flag11 = []
+        self._flag11 = flag11
+        ps_dev = self._h2d(lr + A)
+        for i, n in enumerate(P.sheads):
+            if lr[i] < 0:
+                continue
+            hd = P.heads[n][1]
+            c = hd["cache"]
+            if not hd["own"]:
+                continue
+            dv = int(hd["V4"].out)
+            if c.pos.shape[0] == 0:
+                self._fail.fill_(1)
+                continue
+            Kref = c.K[-1:]
+            flag11.append((c, ps_dev[i:i + 1], Kref, WB[i * self._wbw:i * self._wbw + dv].view(1, dv)))
+        tick("pend")
+        self._keep11 = (keep, kp, km, FD, LR, SC, SCc, src, WT)
+        self._pend_n = (N, True)
+        self._xdone = True
+        self._memo = {}
+        self.stats["v12_chunks"] = self.stats.get("v12_chunks", 0) + 1
+        self.stats["v11_chunks"] = self.stats.get("v11_chunks", 0) + 1
+        self.stats["v11_steps"] = self.stats.get("v11_steps", 0) + NT
+        self.stats["v11_rows"] = self.stats.get("v11_rows", 0) + N
+        if os.environ.get("NS11_CLASSCOUNT") == "1":
+            cnt = torch.bincount(CLS[:NT].long(), minlength=256).tolist()
+            for k_, n_ in enumerate(cnt):
+                if n_:
+                    nm = "GENERIC" if k_ == 255 else P.classes10[k_]["name"]
+                    self.stats["v11_opc_" + nm] = self.stats.get("v11_opc_" + nm, 0) + int(n_)
+        if record:
+            self.last_v11 = dict(recP=RECP, recM=RECM, c0=c0, NT=NT, N=N, cls=CLS[:NT].clone())
+            self.last_X = torch.where(torch.isnan(RECM), RECP, RECM)
+            self.last_cls = None
+            self.last_dense_opc = None
+        return PRED
+
+    def _ls12(self, b, cc):
+        """LS table: block 0 the fetch cache (lsm10: empty chunk part, D, B); block 1 the memory store (gen12.ht12)"""
+        P = self._p11
+        fc = P.heads[P.fetch][1]["cache"]
+        row, Gs, keep = [], [], []
+        for part in (self._empty_part(fc), fc.D, fc.B):
+            a = part.args()
+            keep += a
+            row += [t.data_ptr() if t.numel() else 0 for t in a]
+            Gs.append(int(part.G))
+        r0 = row + Gs
+        ht = P.memcache._ht
+        r1 = [ht["Hh"].data_ptr(), ht["Hn"].data_ptr(), ht["Hp"].data_ptr(), ht["HK"].data_ptr(), ht["HV"].data_ptr(),
+              ht["cap"] - 1, b["Ch"].data_ptr(), b["Cst"].data_ptr(), b["Cen"].data_ptr(), b["Cmx"].data_ptr(),
+              b["ord"].data_ptr(), b["OVP"].data_ptr(), b["OVK"].data_ptr(), b["OVV"].data_ptr(), cc - 1]
+        r1 += [0] * (NHT - len(r1))
+        key = tuple(r0 + r1)            # (the descriptor's own values: re-uploaded only when a pointer or count changed)
+        got = getattr(self, "_lsd12", None)
+        if got is not None and got[0] == key:
+            return got[1], keep
+        assert len(r0) == NHT
+        LS = self._h2d(np.asarray(r0 + r1, np.int64))
+        self._lsd12 = (key, LS, keep)
+        return LS, keep
+
+    def commit_pending(self):
+        hp, self._ht_pend = self._ht_pend, None
+        super().commit_pending()
+        if hp is not None:
+            cargs, NE = hp
+            from .htstore import ext12
+            ctl = None
+            if (self.ctl12 or {}).get("stale"):
+                ctl = torch.tensor([1, 0], dtype=torch.int32, device=self.dev)
+            ext12().commit(0, *cargs, self._p11.memcache._ht["fail"], ctl)
+            self._p11.memcache.table_committed(NE)
