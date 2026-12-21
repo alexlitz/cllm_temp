@@ -46,6 +46,34 @@ from c4_min.minparam_frames import netspeed_gate8 as G8M  # noqa: E402
 from c4_min.minparam_frames import netspeed_gate9 as G9M  # noqa: E402
 
 
+def char_micro():
+    """(round 9) byte loads / stores: the corpus and the operand battery never execute LC, so every shard also runs these
+    (v11's LC opcode class must be covered by the gate)"""
+    from c4_min.minparam_frames.battery import I
+    return [("mic:sc_lc", [I("IMM", 0x2001), I("PSH"), I("IMM", 0x41), I("SC"), I("IMM", 0x2001), I("LC"), I("HALT")]),
+            ("mic:si_sc_lc_li", [I("IMM", 0x2000), I("PSH"), I("IMM", 0xCAFEBABE), I("SI"), I("IMM", 0x2002), I("PSH"),
+                                 I("IMM", 0x7F), I("SC"), I("IMM", 0x2000), I("LI"), I("IMM", 0x2002), I("LC"),
+                                 I("IMM", 0x2003), I("LC"), I("HALT")]),
+            ("mic:lc_miss", [I("IMM", 0x5555), I("LC"), I("PSH"), I("IMM", 0x5556), I("LC"), I("ADD"), I("HALT")])]
+
+
+def v2_stream(G2, prompt, C, max_tokens=4000):
+    """(byte-op micro programs: the 0.5B reference VM has no LC / SC) v2's own greedy decode from the prompt -> the
+    emitted tokens (ending at HALT) and the final AX (from the last frame)"""
+    G2.reset()
+    p = G2.feed_chunk(np.asarray(prompt, np.int64)).cpu().numpy()
+    out = [int(p[-1])]
+    while out[-1] != C.L_HALT and len(out) < max_tokens:
+        out.append(int(G2.feed_chunk(np.asarray([out[-1]], np.int64)).cpu().numpy()[-1]))
+    fr = out[-36:-1] if out[-1] == C.L_HALT else out[-35:]
+    ax = sum(int(fr[6 + j]) << (8 * j) for j in range(4)) if len(fr) == 35 else None
+    return out, ax
+
+
+MICRO_AX = {"mic:sc_lc": 0x41, "mic:si_sc_lc_li": 0xFFFFFFCA,  # (C4 char is signed: LC sign-extends 0xCA)
+            "mic:lc_miss": 0}
+
+
 def run_seq(G, seq, first, chunk, cache_log=None, tamper=None):
     """seq through runner G with the boundaries [0, first, first + chunk, ...]; per chunk (preds, X or None, v11 info)"""
     G.reset()
@@ -237,6 +265,7 @@ def main():
     ap.add_argument("--dev", default="cuda:1")
     ap.add_argument("--controls", action="store_true")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--only", default=None, help="(development) programs whose name contains this")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
     from c4_min.minparam_frames import codec as C, run as RR
@@ -259,20 +288,32 @@ def main():
             rep["coverage"] = prev.get("coverage")
     cov = rep.get("coverage") or dict(layout={}, opcode={})
     t0 = time.time()
-    todo = cases(a.what, a.shard, a.n_battery)
+    todo = cases(a.what, a.shard, a.n_battery) + char_micro()
+    if a.only:
+        todo = [x for x in todo if a.only in x[0]]
     if a.limit:
         todo = todo[:a.limit]
     for name, code in todo:
         if name in rep["rows"]:
             continue
-        ref, want = RR.reference_tokens(code)
-        if ref["status"] != "halted":
-            rep["rows"][name] = dict(verdict="reference_" + ref["status"])
-            continue
-        want = [t - C.VBASE for t in want]
         prompt = [t - C.VBASE for t in C.build_prompt(code, fetch24=True)]
+        extra = {}
+        if name.startswith("mic:"):
+            want, ax = v2_stream(G2, prompt, C)
+            extra = dict(reference="v2 greedy decode (no 0.5B reference for byte ops)", final_ax=ax,
+                         final_ax_expected=MICRO_AX.get(name), final_ax_ok=ax == MICRO_AX.get(name))
+        else:
+            ref, want = RR.reference_tokens(code)
+            if ref["status"] != "halted":
+                rep["rows"][name] = dict(verdict="reference_" + ref["status"])
+                continue
+            want = [t - C.VBASE for t in want]
         seq = prompt + want[:-1]
         p, ok, info = run_one(G, G2, spec, P, seq, len(prompt), a.chunk, cov)
+        info.update(extra)
+        if extra and not extra["final_ax_ok"]:
+            ok = False
+            info["diff"].append(f"final AX {extra['final_ax']} != {extra['final_ax_expected']}")
         got = p[len(prompt) - 1:]
         row = dict(tokens=len(want), tokens_equal=bool(len(got) == len(want) and np.array_equal(got, np.array(want))),
                    v11_eq_v2=ok, **info)

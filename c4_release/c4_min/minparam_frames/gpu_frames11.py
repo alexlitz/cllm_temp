@@ -132,6 +132,7 @@ class V11Runner(V10Runner):
     def _feed(self, toks, positions=None, record=False):
         if self._rec_args is not None and (self._safe or not self._v11on):
             self._mm11 = None
+            self._flag11 = None
             toks = self._rec_tokens()
         if self._rec_args is not None and not self._safe:
             self.last_v11 = None
@@ -143,6 +144,7 @@ class V11Runner(V10Runner):
         if self._safe or not self._v11on or positions is not None or self._ctx is None:
             self.last_v11 = None
             self._mm11 = None
+            self._flag11 = None
             return V10Runner._feed(self, toks, positions, record)
         if self._anchor is None:
             # the frame phase from the context: the latest step-row token (END / SEED / TOOL) among the last 35
@@ -187,9 +189,29 @@ class V11Runner(V10Runner):
     _rec_args = None
     _prof11 = {} if os.environ.get("NS11_PROF") else None
 
+    _flag11 = None
+
+    def _commit_flag11(self):
+        """the structural heads' caches after a v11 chunk: each holds exactly its last support row of the chunk (every
+        key == the committed reference key -- checked on the device; S3: dominance gap < support spacing, so v2's (D)
+        drops every older entry).  The same entries v2's evict_merge keeps, by assignment."""
+        fl, self._flag11 = self._flag11, None
+        if not fl:
+            return
+        z = getattr(self, "_z64_1", None)
+        if z is None:
+            z = self._z64_1 = torch.zeros(1, dtype=torch.int64, device=self.dev)
+        for c, ps, K, V in fl:
+            c.pos, c.K, c.V = ps, K, V
+            c._grp = None
+            c.hk = z
+            c._clean = c.pos
+
     def commit_pending(self):
         if self._prof11 is None:
+            self._commit_flag11()
             return super().commit_pending()
+        self._commit_flag11()
         import time as _t
         if os.environ.get("NS11_PROF") == "2":
             torch.cuda.synchronize(self.dev)
@@ -329,6 +351,8 @@ class V11Runner(V10Runner):
         if cpos.shape[0]:
             pend[id(mc)] = (mc, cpos, cK, cV)
             self._lsmC[id(mc)] = C
+        flag11 = []
+        self._flag11 = flag11
         psv = lr.copy()
         ps_dev = self._h2d(psv + A)
         for i, n in enumerate(P.sheads):
@@ -343,7 +367,11 @@ class V11Runner(V10Runner):
                 self._fail.fill_(1)
                 continue
             Kref = c.K[-1:]
-            pend[id(c)] = (c, ps_dev[i:i + 1], Kref, WB[i * self._wbw:i * self._wbw + dv].view(1, dv))
+            ent = (c, ps_dev[i:i + 1], Kref, WB[i * self._wbw:i * self._wbw + dv].view(1, dv))
+            if os.environ.get("NS11_FLAGCOMMIT", "1") == "1":
+                flag11.append(ent)          # (proofs/check_v11.py S3: v2's (D) keeps exactly this entry)
+            else:
+                pend[id(c)] = ent
         tick("pend")
         self._keep11 = (keep, kp, km, FD, LR, SC, SCc, src, Cp, WT)
         self._pend_n = (N, True)
