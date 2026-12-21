@@ -269,7 +269,11 @@ class PipelinedVerifier3(PipelinedVerifier2):
                     if k < t + 1:
                         preds_dev, Dd = keep
                         got = int(preds_dev[nskip + k])
-                        exp_k = int(Dd[1 + k])
+                        if Dd is None:            # (v11 records mode: the draft token from the host's own expansion)
+                            hx = expand_host(recs, np.empty(35 * len(recs) + 64, np.uint16))
+                            exp_k = int(hx[k]) if k < len(hx) else int(C.L_HALT)
+                        else:
+                            exp_k = int(Dd[1 + k])
                         fail(dict(index=n + k, step=(n + k) // F, offset=(n + k) % F, got=got, expected=exp_k,
                                   where="device"))
                         herr.append(RuntimeError("prediction differs"))
@@ -283,7 +287,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
                                 hbuf[0] = np.empty(need + 64, np.uint16)
                             toks = expand_host(recs, hbuf[0])[:need]
                         stats["expand_s"] += time.time() - te
-                        if xcheck is not None:        # (diagnostics) device expansion == host expansion
+                        if xcheck is not None and keep[1] is not None:     # (diagnostics) device == host expansion
                             dd = keep[1].cpu().numpy().view(np.uint16)
                             assert int(dd[0]) == info["prev"] and np.array_equal(dd[1:], toks), "device expansion differs"
                             xcheck["chunks"] += 1
@@ -346,6 +350,8 @@ class PipelinedVerifier3(PipelinedVerifier2):
         self.log(dict(event="fastdraft", build=dp.build_log, mode="records", hostdec=hostdec,
                       env={k: v for k, v in os.environ.items() if k.startswith("NS_FD")}))
         hp = HostPrintf(host) if os.environ.get("NS_FD_HOST_PRINTF", "1") == "1" else None
+        rec11 = os.environ.get("NS11_REC") == "1" and hasattr(G, "feed_records") and getattr(G, "_v11on", False)
+        prc11 = [None]                  # the previous chunk's last record (device), set after the first chunk
         ht = threading.Thread(target=hoster, daemon=True)
         ht.start()
         self._req = None
@@ -378,18 +384,26 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 assert info["prev"] == S["last"], (info["prev"], S["last"])
                 S["ref_s"] += time.time() - tr
                 tg = time.time()
+                # v11 records mode (opt-in NS11_REC=1): a plain chunk (no deferred request inputs, nothing pending) is fed
+                # to the evaluator as its records -- no token tensor; the comparison is the kernels' own (mm11)
+                use_rec = (rec11 and prc11[0] is not None and not dreqs and pend_in is None
+                           and len(recs) * F == t + (0 if info["halted"] else 1))
                 with torch.cuda.device(dev):
                     rd = torch.from_numpy(recs.view(np.int32)).to(dev, non_blocking=True)
-                    Dd = torch.empty(t + 2, dtype=torch.int16, device=dev)
-                    Dd[:1].fill_(info["prev"])
-                    ex.expand(rd, Dd, 1, idl)
-                    if info["halted"]:
-                        Dd[t + 1:t + 2].fill_(C.L_HALT)
+                    if use_rec:
+                        Dd = None
+                    else:
+                        Dd = torch.empty(t + 2, dtype=torch.int16, device=dev)
+                        Dd[:1].fill_(info["prev"])
+                        ex.expand(rd, Dd, 1, idl)
+                        if info["halted"]:
+                            Dd[t + 1:t + 2].fill_(C.L_HALT)
                 stats["upload_bytes"] += recs.nbytes
-                inp = Dd[:t + 1]
-                exp_d = Dd[1:t + 2]
+                inp = Dd[:t + 1] if Dd is not None else None
+                exp_d = Dd[1:t + 2] if Dd is not None else None
                 nskip = 0
                 cd = []
+                mm11 = None
                 for s_, add in dreqs:
                     assert n_in + len(add) <= self.n_data + self.gap_len, "input reservation exhausted"
                     cd.append((s_, add, n_in))
@@ -437,15 +451,29 @@ class PipelinedVerifier3(PipelinedVerifier2):
                     with torch.cuda.device(dev):
                         toks = torch.cat([to_dev(itok), inp])
                     preds = G.feed_chunk(toks, positions=MergedPositions(ipos, G.next_pos, nskip + len(inp)), commit=False)
+                elif use_rec:
+                    preds, mm11 = G.feed_records(rd, prc11[0], len(recs), bool(info["halted"]), commit=False)
+                    stats["v11_rec_chunks"] = stats.get("v11_rec_chunks", 0) + 1
+                    if mm11 is None:              # (the chunk ran another path: the host-side comparison needs tokens)
+                        Dd = torch.empty(t + 2, dtype=torch.int16, device=dev)
+                        Dd[:1].fill_(info["prev"])
+                        ex.expand(rd, Dd, 1, idl)
+                        if info["halted"]:
+                            Dd[t + 1:t + 2].fill_(C.L_HALT)
+                        exp_d = Dd[1:t + 2]
                 else:
                     feed_pending()
                     preds = G.feed_chunk(inp, commit=False)
+                if rec11 and len(recs):
+                    prc11[0] = rd[-1].clone()
                 slots.acquire()
                 pin = free_pins.pop()
                 with torch.cuda.device(dev):
                     mm = torch.full((1,), t + 1, dtype=torch.int64, device=dev)
                     pv = preds[nskip:nskip + t + 1]
-                    if pv.shape[0] != t + 1:
+                    if mm11 is not None:
+                        mm = mm11
+                    elif pv.shape[0] != t + 1:
                         mm.fill_(min(pv.shape[0], t + 1) if pv.shape[0] < t + 1 else 0)
                     else:
                         ex.mismatch(pv.contiguous(), exp_d, mm)

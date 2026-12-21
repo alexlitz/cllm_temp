@@ -1,0 +1,20 @@
+{
+ "id": "w9ns11-v11static-fp32",
+ "target": "evaluator v11's static claims on the Doom fp32 frame build (commit 68cfa74d0)",
+ "claim": "STATIC (the real built weights; check_roles' role classes, check_steps' / v10's opcode classes): S1 every structural (constant-query flag) head's support flag is provably exactly 1 on its support classes and exactly 0 on every other frame-layout class; S2 the plan's latest / second-latest support rows equal a brute-force scan of the 35-periodic layout; S3 every structural head keeps exactly its last support row after v2's eviction (D); S4 every V v11 recomputes from a token reads only embedding / position lanes with no needed writer before the head; S5 for every kernel (P, M, T), row type and class: every lane read with a non-zero weight is held (or a literal justified by the run-time role check), every writer is evaluated, provably +-0, or (T) evaluated in M and carried, and no K / V is captured after an evaluated writer; negative controls refuted",
+ "method": "other",
+ "domain": "every row type, class and structural head of the frame layout",
+ "cwd": "/home/alexlitz/c4_runs/wave9_netspeed11/frozen_68cfa74d0/c4_release",
+ "cmd": "/home/alexlitz/.pyenv/versions/3.12.6/bin/python3 c4_min/minparam_frames/proofs/check_v11.py --kind fp32 --negative --out analysis/doom_netspeed/results9/gates/v11static_fp32.json",
+ "threads": 2,
+ "timeout_s": 3600,
+ "mem_gb": 4,
+ "gpu": false,
+ "author": "wave9-doom-netspeed11 agent",
+ "verdict": "PROVEN",
+ "detail": "v11 static claims on fp32 8b5d4fe1 (role check: reduced): S1 support flags (30 structural heads x 35 layout classes), S2 winners, S3 single surviving entry, S4 token recomputation, S5 R/W/C for P (34 byte rows + step), M (34 byte rows + 14 step classes), T (14 classes, carries); negative controls refuted: N1 (2, 'emit_select#1986'), N2 ('LI', 'and#1885'), N3 ('LI', 'memory#1827'), N4 (2, 'marker#1'), N5 ('marker#1', 3), N6 emit#1983",
+ "exit": 0,
+ "wall_s": 25.1,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/w9ns11-v11static-fp32.log",
+ "finished": "2026-12-21 14:34:31"
+}
