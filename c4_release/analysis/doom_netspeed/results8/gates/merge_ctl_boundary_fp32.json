@@ -1,0 +1,21 @@
+{
+ "kind": "fp32",
+ "ev": "v10",
+ "seed": "/dev/shm/w8ns8/seed_e_fp32",
+ "k": 70000,
+ "requests": [
+  {
+   "index": 137640719,
+   "merge_violation": "visibility",
+   "input_rows": 4,
+   "stream_rows_after": 70000,
+   "last": 257,
+   "tamper_boundary": true,
+   "passed": false,
+   "pass": false
+  }
+ ],
+ "tamper": false,
+ "seconds": 9.1,
+ "pass": false
+}

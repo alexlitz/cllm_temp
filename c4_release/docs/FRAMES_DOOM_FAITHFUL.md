@@ -1947,7 +1947,7 @@ check, emission entry values) unchanged. A chunk with merged request rows (Merge
 
 **Exactness statement (round 8).** Compared bit for bit against v2 by the gate (`netspeed_gate10`): every prediction;
 on role rows the needed lanes and the proven-zero lanes (round 6); on v10 step rows every lane v10 holds on the row's
-class (END-live ∩ C-live, GENERIC: END-live) — fp32 {{G_LANES}} (row, lane) values; every other row (v9 / safe path)
+class (END-live ∩ C-live, GENERIC: END-live) — fp32 1,990,853 (row, lane) values on 5,134 v10 step rows per device (368 programs, 220,054 rows, `--split-prompt`); every other row (v9 / safe path)
 every lane; the caches' canonical entries after every chunk. Covered by static proof instead: that the lanes v10 does
 not hold are read by nothing on the row (check_v10 R/W, check_roles, check_steps). Run-time premises with fallback: as
 listed above.
@@ -2018,7 +2018,7 @@ throughput with per-segment seeding, not interactive latency.
 
 **7. Gates and records** (queue; `r8/submit_gates8.py`; frozen copies `~/c4_runs/wave8_netspeed8/frozen_*`; records
 `results8/gates/` in the frozen copy; verdicts `~/c4_runs/proof_queue/done/w8ns8*`). Every record is kept, including the
-refuted ones, with its cause:
+refuted ones, with its cause (the per-job JSON outputs of the first and `c` submissions were deleted with their frozen copies for disk space; their queue verdicts and full logs are kept in `~/c4_runs/proof_queue/{done,logs}`; the `d`/`e`/`f` outputs are in `results8/gates/`):
 
 | job(s) | verdict | what it showed / why |
 |---|---|---|
@@ -2028,10 +2028,11 @@ refuted ones, with its cause:
 | `w8ns8-gate-fp32-cuda0-s0of4`, `w8ns8c-gate-fp32-cuda0-s0of4`, `w8ns8d-gate-fp32-cuda{0,1}-s0of4` | **REFUTED** (the comparison passed 92/92; a negative control was not caught) | the v10 control "one IMM-class cell removed from the generated kernels" (`bytes_id#1971`, then the IMM dispatch cell `dispatch#1723`) was **never executed**: the gate fed 280-row chunks from the start of each program, so every chunk holding a prompt row failed v10's role check and ran in safe mode, and the corpus / battery programs are short — v10's kernels saw only ~1,375 step rows per shard, almost none of them IMM steps with a non-zero immediate. **A gate blind spot (b), not an unread lane:** fixed by `--split-prompt` (the prompt its own chunk, so every stream chunk runs v10); with it both v10 controls are caught by the comparison (`/dev/shm` smoke: IMM cell and LI memory head, `c88:1046`). The LI-head control was caught in every run where the program reached v10. (A first Doom-chunk check of the IMM control reported "exact": the environment variable was not set — a shell quoting slip — so it measured nothing; the earlier `bytes_id#1971` Doom check was set correctly and was rejected by a run-time premise: an emission value outside [0, 255] → safe retry.) |
 | `w8ns8c-merge-{head,cross}-fp32` | **REFUTED** | predictions, caches and next_pos equal on all 6 requests; the residual comparison failed because the serial reference A now runs v10's kernels, which record only the lanes v10 holds on step rows (NaN elsewhere, by design), while the merged chunk B runs v9's path and records every lane — a bitwise all-lane comparison cannot pass. (Its "n_diff_rows = all rows" was an artefact of `NaN != NaN` in the diagnostic, now byte-wise.) **(a) by design**: `MERGE_V10_LANES=1` compares every position bit for bit except lanes NaN in A only (counted); NaN in B only fails |
 | `w8ns8c-merge-ctl-{byte,boundary}-fp32` | **caught** | |
-| `w8ns8e-gate-fp32-*` (12, `--split-prompt`), `w8ns8e-merge-*` (4, `MERGE_V10_LANES=1`) | {{E_GATES}} | the re-run with the fixes |
+| `w8ns8e-gate-fp32-*` (12, `--split-prompt`), `w8ns8e-merge-*` (4, `MERGE_V10_LANES=1`) | merges **4/4 PASS** (predictions, caches, next_pos and every lane both paths hold equal; the controls caught); gates 10/12 PASS, the two control shards REFUTED: the IMM control now caught, the LI-head control not — the control loop stopped after 24 programs, all battery programs without an LI memory read | the re-run with the fixes |
+| `w8ns8f-gate-fp32-cuda{0,1}-s0of4` (controls over every program until caught) | **2/2 PASS** | every v10 control caught by the gate comparison: IMM dispatch cell (`bat:ADD(0x1f,0x21)`), LI memory head (`bat:si_li`); gate9's controls caught |
 
 Speed numbers in this section were measured on the evaluator these gates cover (`gen10` / `gpu_frames10` unchanged
-since `c25dcc55a`; the later commits change only the gate harnesses, controls and diagnostics); {{E_GREEN}}
+since `c25dcc55a`; the later commits change only the gate harnesses, controls and diagnostics); with the e / f re-runs the fp32 gate set is green (12/12: e s1–s3 × 3 modes + f s0 × 2 + e retry s0), fp64 / mixed 24/24, merges 4/4, static proof PROVEN.
 
 **Rerun** (`S=/dev/shm/w8ns8`; reference checkpoints `e1m1_faithful ref --img IMG --expect "" --compact --wordhex --want ""
 --frames 21 --ckpt-dir $S/refck_e --ckpt-frames 0,5,10,15,20`; seed `e1m1_faithful gpu … --frames 0 --ev v6 --out
