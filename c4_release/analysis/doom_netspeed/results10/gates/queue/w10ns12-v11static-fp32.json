@@ -1,0 +1,20 @@
+{
+ "id": "w10ns12-v11static-fp32",
+ "target": "v11's static claims (S1-S5) on the frozen v12 commit 46dbc2c22",
+ "claim": "STATIC (real built weights): check_v11's S1-S5 for the P / M / T kernels v12 runs (v12 changes only the memory heads' source, not the cells, rows, classes or structural heads); negative controls refuted",
+ "method": "other",
+ "domain": "every row type, class and structural head of the frame layout",
+ "cwd": "/home/alexlitz/c4_runs/wave10_netspeed12/frozen_46dbc2c22/c4_release",
+ "cmd": "/home/alexlitz/.pyenv/versions/3.12.6/bin/python3 c4_min/minparam_frames/proofs/check_v11.py --kind fp32 --negative --out analysis/doom_netspeed/results10/gates/v11static_fp32.json",
+ "threads": 2,
+ "timeout_s": 3600,
+ "mem_gb": 4,
+ "gpu": false,
+ "author": "wave10-doom-netspeed12 agent",
+ "verdict": "PROVEN",
+ "detail": "v11 static claims on fp32 8b5d4fe1 (role check: reduced): S1 support flags (30 structural heads x 35 layout classes), S2 winners, S3 single surviving entry, S4 token recomputation, S5 R/W/C for P (34 byte rows + step), M (34 byte rows + 14 step classes), T (14 classes, carries); negative controls refuted: N1 (2, 'emit_select#1986'), N2 ('LI', 'and#1885'), N3 ('LI', 'memory#1827'), N4 (2, 'marker#1'), N5 ('marker#1', 3), N6 emit#1983",
+ "exit": 0,
+ "wall_s": 25.5,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/w10ns12-v11static-fp32.log",
+ "finished": "2026-12-21 17:05:55"
+}

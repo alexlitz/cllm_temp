@@ -1,0 +1,20 @@
+{
+ "id": "w10ns12-controls-fp32-cuda0",
+ "target": "v12's negative controls on cuda:0 (commit 46dbc2c22)",
+ "claim": "TEST (negative controls, each run over shard 0's programs until caught by the gate comparison or a run-time premise): a stale store slot (one group's commit dropped), a wrong step tag (one store entry's position a step later), an overlay entry dropped, a byte-row cell removed (AX marker row), a memory-key cell removed from P, an IMM-class cell removed, a memory head pruned on LI, a stale committed-cache descriptor, a wrong draft token, a weight flip -- every one caught",
+ "method": "TEST",
+ "domain": "sampled",
+ "cwd": "/home/alexlitz/c4_runs/wave10_netspeed12/frozen_46dbc2c22/c4_release",
+ "cmd": "NS7_POISON=1 flock /home/alexlitz/c4_runs/gpu_bench.lock /home/alexlitz/.pyenv/versions/3.12.6/bin/python3 -m c4_min.minparam_frames.netspeed_gate12 --what both --n-battery 2 --shard 0/4 --chunk 280 --dev cuda:0 --controls --controls-only --out analysis/doom_netspeed/results10/gates/controls_v12_fp32_cuda0.json",
+ "threads": 2,
+ "timeout_s": 10800,
+ "mem_gb": 6,
+ "gpu": true,
+ "author": "wave10-doom-netspeed12 agent",
+ "verdict": "PROVEN",
+ "detail": "v12 evaluator (store; M split 0), fp32 8b5d4fe1 (both shard 0/4, cuda:0): 0/0 programs, 0 rows (0 through v12's kernels, 0 steps, 0 v12 chunks, 0 re-run in safe mode): every prediction == reference == v2; 0 recorded (row, lane) values bit-identical to v2; 0 proven-zero values exactly +0 in v2; 0 values of non-v12 rows bit-identical; 0 cache states == v2's (0 read from the store's table); coverage: layout classes 0/35, opcode classes 0/13 {}; store {\"builds\": 89, \"lsm_syncs\": 0, \"grows\": 0, \"comm",
+ "exit": 0,
+ "wall_s": 90.3,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/w10ns12-controls-fp32-cuda0.log",
+ "finished": "2026-12-21 17:18:17"
+}

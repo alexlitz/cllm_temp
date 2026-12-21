@@ -220,6 +220,38 @@ def hash_records(V, recs, ntok):
 class PipelinedVerifier3(PipelinedVerifier2):
     """loop v4: records from the fast draft, tokens expanded and compared on the device"""
 
+    def prestart_draft(self, chunk, prev, stop_at=None):
+        """(round 10, start-up) start the drafter process in a thread NOW, from the stream's current state, with the
+        configuration run() will use (S["n_em"] == 0, no tail, prev = the token run() will start from); run() checks the
+        configuration and uses it (else starts its own).  The drafter only drafts: nothing it produces is used before
+        run() compares it on the device."""
+        from .fastdraft import FastDraftProc
+        from .gpu_frames6 import V6Runner
+        S, G, stream = self.S, self.G, self.stream
+        merge = self.merge_input and isinstance(G, V6Runner)
+        cross = merge and self.defer_prtf and self.cross
+        ops = np.asarray([c.op for c in self.host.code], np.int64)
+        cfg = dict(n=S["n_em"], prev=prev, ptail=list(S.get("tail", []))[-2 * F:], chunk=chunk, stop_at=stop_at,
+                   cross=cross, ops=ops, max_merge=self.max_merge, max_cross=self.max_cross, tamper=self.tamper_draft)
+        box = {}
+        st = stream.state()
+
+        def go():
+            try:
+                class _St:                       # (the state captured now: the stream object is not touched later)
+                    ref = stream.ref
+                    block = stream.block
+
+                    @staticmethod
+                    def state():
+                        return st
+                box["dp"] = FastDraftProc(_St, cfg, self.depth + self.ring + 3, self.tool_args, dev=G.dev, mode="records")
+            except BaseException as e:            # noqa: BLE001
+                box["err"] = e
+        th = threading.Thread(target=go, daemon=True)
+        th.start()
+        self._dp_pre = (th, box, cfg)
+
     def run(self, chunk, max_tokens=None, frames=None, ckpt_every=1200.0, log_every=60.0, stop_at=None):
         from .fastdraft import FastDraftProc, expand_host
         from .gpu_frames6 import MergedPositions, MergeViolation, V6Runner
@@ -248,6 +280,17 @@ class PipelinedVerifier3(PipelinedVerifier2):
         acc = [S["n_em"]]
         hbuf = [np.empty(0, np.uint16)]
         stats = dict(expand_s=0.0, dec_s=0.0, hash_s=0.0, check_s=0.0, upload_bytes=0)
+        LP = {} if os.environ.get("NS12_LOOPPROF") == "1" else None       # (round 10) main-loop sections, seconds
+        SY = os.environ.get("NS12_LOOPPROF_SYNC") == "1"
+
+        def lp(name, t0):
+            if LP is None:
+                return t0
+            if SY:
+                torch.cuda.synchronize(dev)
+            t1 = time.time()
+            LP[name] = LP.get(name, 0.0) + t1 - t0
+            return t1
 
         def fail(b):
             if S["bad"] is None or b["index"] < S["bad"]["index"]:
@@ -342,12 +385,32 @@ class PipelinedVerifier3(PipelinedVerifier2):
             if herr and S["bad"] is None:
                 raise herr[0]
 
-        dp = FastDraftProc(stream, dict(n=S["n_em"], prev=S["last"], ptail=list(S.get("tail", []))[-2 * F:], chunk=chunk,
-                                        stop_at=stop_at, cross=cross, ops=ops, max_merge=self.max_merge,
-                                        max_cross=self.max_cross, tamper=self.tamper_draft),
-                           self.depth + self.ring + 3, self.tool_args, dev=dev, mode="records")
+        cfg = dict(n=S["n_em"], prev=S["last"], ptail=list(S.get("tail", []))[-2 * F:], chunk=chunk,
+                   stop_at=stop_at, cross=cross, ops=ops, max_merge=self.max_merge,
+                   max_cross=self.max_cross, tamper=self.tamper_draft)
+        pre = getattr(self, "_dp_pre", None)
+        self._dp_pre = None
+        dp = None
+        if pre is not None:
+            # (round 10) the drafter process started while the network was being seeded (prestart_draft): used only if
+            # it was started from exactly this stream state and configuration
+            th, box, cfg0 = pre
+            th.join()
+            dp = box.get("dp")
+            same = dp is not None and all((np.array_equal(cfg0[k], cfg[k]) if isinstance(cfg[k], np.ndarray)
+                                           else cfg0[k] == cfg[k]) for k in cfg) and set(cfg0) == set(cfg)
+            if not same:
+                if dp is not None:
+                    dp.close()
+                dp = None
+            self.S["draft_prestarted"] = dp is not None
+        if dp is None:
+            dp = FastDraftProc(stream, cfg, self.depth + self.ring + 3, self.tool_args, dev=dev, mode="records")
         self._dp = dp
-        self.log(dict(event="fastdraft", build=dp.build_log, mode="records", hostdec=hostdec,
+        if os.environ.get("NS_FD_SPARE_NEXT") == "1":       # (round 10, persistent workers) the next segment's drafter
+            from .fastdraft import prespawn
+            prespawn(stream.ref.prog, tuple(self.tool_args))
+        self.log(dict(event="fastdraft", spare=getattr(dp, "spare", None), build=dp.build_log, mode="records", hostdec=hostdec, ready_s=round(time.time() - t_seg, 3),
                       env={k: v for k, v in os.environ.items() if k.startswith("NS_FD")}))
         hp = HostPrintf(host) if os.environ.get("NS_FD_HOST_PRINTF", "1") == "1" else None
         rec11 = os.environ.get("NS11_REC") == "1" and hasattr(G, "feed_records") and getattr(G, "_v11on", False)
@@ -384,6 +447,8 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 assert info["prev"] == S["last"], (info["prev"], S["last"])
                 S["ref_s"] += time.time() - tr
                 tg = time.time()
+                lp("get", tr)
+                tpl = tg
                 # v11 records mode (opt-in NS11_REC=1): a plain chunk (no deferred request inputs, nothing pending) is fed
                 # to the evaluator as its records -- no token tensor; the comparison is the kernels' own (mm11)
                 use_rec = (rec11 and prc11[0] is not None and not dreqs and pend_in is None
@@ -399,6 +464,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
                         if info["halted"]:
                             Dd[t + 1:t + 2].fill_(C.L_HALT)
                 stats["upload_bytes"] += recs.nbytes
+                tpl = lp("upload", tpl)
                 inp = Dd[:t + 1] if Dd is not None else None
                 exp_d = Dd[1:t + 2] if Dd is not None else None
                 nskip = 0
@@ -464,9 +530,14 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 else:
                     feed_pending()
                     preds = G.feed_chunk(inp, commit=False)
+                tpl = lp("feed_rec" if mm11 is not None else ("feed_merged" if nskip else "feed_tok"), tpl)
+                if LP is not None:
+                    LP["n_" + ("rec" if mm11 is not None else ("merged" if nskip else "tok"))] = LP.get(
+                        "n_" + ("rec" if mm11 is not None else ("merged" if nskip else "tok")), 0) + 1
                 if rec11 and len(recs):
                     prc11[0] = rd[-1].clone()
                 slots.acquire()
+                tpl = lp("slot_wait", tpl)
                 pin = free_pins.pop()
                 with torch.cuda.device(dev):
                     mm = torch.full((1,), t + 1, dtype=torch.int64, device=dev)
@@ -480,8 +551,15 @@ class PipelinedVerifier3(PipelinedVerifier2):
                     mmpin[pin].copy_(mm, non_blocking=True)
                     ev_done = torch.cuda.Event()
                     ev_done.record(torch.cuda.current_stream(dev))
+                tpl = lp("mm", tpl)
                 G.commit_pending()
+                tpl = lp("commit", tpl)
                 S["gpu_s"] += time.time() - tg
+                if S["chunks"] < 4 + S.get("chunks0", 0):         # (round 10: the first chunks' host-side times)
+                    fc = S.setdefault("first_chunks", [])
+                    if len(fc) < 4:
+                        fc.append(dict(at_s=round(tg - t_seg, 3), gpu_s=round(time.time() - tg, 3), rec=bool(use_rec),
+                                       wait_s=round(tg - tr, 3)))
                 S["n_em"] += t + 1
                 S["chunks"] += 1
                 tl = info["tail"]
@@ -541,6 +619,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
                             self.on_frame(fr)
                         S["frames"].append(fr)
                         self.log(dict(event="frame", **fr))
+                lp("after", tpl)
                 now = time.time()
                 S["wall"] = wall0 + (now - t_seg)
                 if now - last_log >= log_every:
@@ -580,6 +659,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
         res.update(wait_s=round(S.get("wait_s", 0.0), 2), req_feed_s=round(S.get("req_feed_s", 0.0), 2),
                    loop="v4", draft="fast/records", hostdec=hostdec, merge_input=merge, defer_prtf=self.defer_prtf,
                    cross=cross, merge_fallbacks=S.get("merge_fallbacks", 0), host_stats={k: round(v, 3) for k, v in stats.items()},
+                   first_chunks=S.get("first_chunks"), loop_prof=None if LP is None else {k: round(v, 3) for k, v in LP.items()},
                    draft_stats=dstats, xcheck=xcheck,
                    ev_stats={k: v for k, v in getattr(G, "stats", {}).items() if isinstance(v, (int, float))})
         ts = time.time()

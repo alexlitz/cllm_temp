@@ -1,0 +1,20 @@
+{
+ "id": "w10ns12-gate-fp32-cuda1-retry-s0of4",
+ "target": "frames GPU evaluator v12 (v11 kernels + device memory store, commit 46dbc2c22) on the Doom fp32 build, cuda:1 (every chunk re-evaluated in safe mode)",
+ "claim": "TEST (shard 0/4 of corpus88 + operand battery (2 random pairs per op) + micro programs incl. byte ops, on cuda:1; the prompt its own chunk, then 280-row chunks; buffers NaN-filled before every chunk): every prediction == the reference token == v2's; on v12 rows every lane the instrumented kernels record bit-identical to v2's final residual, every proven-zero lane exactly +0 in v2; every other row bit-identical on every lane; the caches' canonical entries == v2's after every chunk (the memory store's table mapped to v2's cache state); every layout class and every opcode class covered by v12's kernels in the shard; mode: every chunk evaluated fast, discarded, evaluated again in safe mode",
+ "method": "TEST",
+ "domain": "sampled",
+ "cwd": "/home/alexlitz/c4_runs/wave10_netspeed12/frozen_46dbc2c22/c4_release",
+ "cmd": "NS7_POISON=1 NS5_FORCE_RETRY=1 flock /home/alexlitz/c4_runs/gpu_bench.lock /home/alexlitz/.pyenv/versions/3.12.6/bin/python3 -m c4_min.minparam_frames.netspeed_gate12 --what both --n-battery 2 --shard 0/4 --chunk 280 --dev cuda:1 --out analysis/doom_netspeed/results10/gates/gate_v12_fp32_cuda1_retry_s0of4.json",
+ "threads": 2,
+ "timeout_s": 10800,
+ "mem_gb": 6,
+ "gpu": true,
+ "author": "wave10-doom-netspeed12 agent",
+ "verdict": "PROVEN",
+ "detail": "v12 evaluator (store; M split 0), fp32 8b5d4fe1 (both shard 0/4, cuda:1, every chunk re-run in safe mode): 95/95 programs, 74839 rows (0 through v12's kernels, 0 steps, 0 v12 chunks, 358 re-run in safe mode): every prediction == reference == v2; 0 recorded (row, lane) values bit-identical to v2; 0 proven-zero values exactly +0 in v2; 94371979 values of non-v12 rows bit-identical; 358 cache states == v2's (261 read from the store's table); coverage: layout classes 0/35, opcode classes 0/13 {}; st",
+ "exit": 0,
+ "wall_s": 90.2,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/w10ns12-gate-fp32-cuda1-retry-s0of4.log",
+ "finished": "2026-12-21 17:28:39"
+}

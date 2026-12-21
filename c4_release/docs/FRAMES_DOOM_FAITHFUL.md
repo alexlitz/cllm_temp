@@ -43,6 +43,7 @@ shared with another long run (L5b self-emulation) during every run below.
 | **faster network evaluation, round 3** (§3.14, 2026-12-20; evaluator v5: fused per-row kernels generated per build, exact certificate, two-level memory cache; no build change) | every residual lane == v2 on corpus88 + battery, 3 builds × cuda:0 and cuda:1 + forced safe retry (queue gates); script 1–25, lean 1–10 and steps-opt 1–10 stream hashes == recorded on all three builds; steps-opt image fp32 **0.208 verified fps on one GPU** (39.9M tok/s; v4 0.0865), fp64/mixed 0.116; **two GPUs by segments 0.345** (0.263 with start-up; v4 0.149 / 0.058); per-process start-up ~97 s → ~9 s (extension JIT 88 s → 0); ~170× (one GPU) / ~100× (two) from 35 fps |
 | **faster network evaluation, round 4** (§3.15, 2026-12-20; the fewer-steps image `e8d9b910` through v5, then evaluator v6 + verify loop v3: asynchronous prediction checks, request answers at the head of the next chunk, printf requests inside a chunk with a device visibility check, warp-split step kernels; no build change) | every residual lane == v2 on corpus88 + battery, 3 builds × cuda:0 and cuda:1 + forced safe retry (36/36 queue gates, controls caught); merged request chunks == serial feeds on the Doom stream (6/6 + 6/6 controls); script 1–25, lean 1–10 and steps-opt 1–10 stream hashes == recorded on all three builds; `e8d9b910` scripted 1–10 10/10 on all three builds (hash `e26b99eb…`); fp32 **0.563 verified fps on one GPU** (71.0M tok/s; v5 same session 0.283), **1.005 on two GPUs** (decode; 0.581 with start-up); walk_7 1–110 110/110 at 0.550 one GPU; fp64 0.227 / 0.413, mixed 0.229 / 0.351; ~62× (one GPU) / ~35× (two) from 35 fps (*derived*) |
 | **faster network evaluation, round 6** (§3.17, 2026-12-20; role-specialised rows: a static per-role proof on the real weights + evaluator v8 evaluating per class only the proven-needed cells; native-slot draft, native host decode; no build change) | per role class the needed cells / lanes / readers and the unembedding candidates **proven** on all three builds (queue `w8ns6-roles-*`, negative controls refuted); float32-exact lanes of fp64 / mixed proven (`w8ns6-f32lanes-*`); v8 gates **56/56** `w8ns6-*` (36 corpus + battery shards: 3 builds × both GPUs + forced safe retry, NaN-poisoned storage, controls caught; merged-chunk gates and controls); stream hashes `e26b99eb`, `f24ee2ee`, `c86a3753`, `05749b3d`, `8c883187` reproduced on every build; fp32 **1.286 verified fps one GPU** (same session v7 0.790), walk_7 1–110 **1.327 one GPU, 2.489 two GPUs**; fp64 0.576 / 0.985, mixed 0.566 / 0.948; ~27× (one GPU) / ~14× (two) from 35 fps (*derived*) |
+| **faster network evaluation, round 10** (§3.24, 2026-12-21; evaluator v12: the memory cache as a device-resident store committed in place, request chunks as single store chunks with an in-kernel visibility check, segment start-up removed; no build change) | fp32 `e8d9b910` scripted 1–10 10/10, **10.34 verified fps one GPU** (round 9: 5.17); `ff751b71` 11.11; **walk_7 1–110 110/110 at 10.43 one GPU, 17.19 two GPUs (15.45 with start-up)**; stream hashes `e26b99eb…`, `beb521b2…`, `f24ee2ee…`, `c86a3753…`, `05749b3d…`, `8c883187…` equal; store algorithm == v2's rules (8/8 PROVEN), gates `w10ns12*` |
 | *(2026-12-20, `wave8-doom-steps-opt3`)* **fewer steps per frame, round 3** (§3.19, DOOM_STEPS_OPT.md §9): image `ff751b71` | frame reference: 26/26 scripted == native (both translations), walk_7 / combat_7 1,100/1,100; **3.26M steps (114M tokens, *derived*) per scripted frame**, 1.12× fewer than `e8d9b910`; not run through the network; remaining room ~1.2× (*derived*) |
 | *(2026-12-19, `wave8-doom-steps-opt`)* **fewer steps per frame, base ISA** (§4.1, DOOM_STEPS_OPT.md): lean + hot-loop rewrites + bytecode optimizer `dd7124e4` | 26/26 scripted == native, walk_7 and combat_7 1,100/1,100 each == refvm; **5.52M steps per frame** scripted (compact; faithful 10.33M, lean 7.85M), 8.36M full translation (faithful 15.03M); through the network (fp64, GPU): **frames 1–10 10/10 == native**, 1,920,849,525 tokens exact, 42.4–51.7 s per frame, **0.0216 verified fps** (lean re-run, same session: 56.0–57.8 s, 0.0176) |
 
@@ -2414,6 +2415,209 @@ NS11_PROF=2 $PY $A/r9/bench11.py --seed $S/seed_e_fp32 --ev v11 --chunks 5 --chu
 TAG=x $A/r9/runs9.sh cuda:1 e10 f10 two_e two_f hashes tamper_e tamperseam_e
 $PY $A/r9/coverage_v8v9.py --ev v9 --dev cuda:0 --out c9.json      # (and --ev v8)
 bash $A/r9/freeze9.sh COMMIT; $PY $A/r9/submit9.py ~/c4_runs/wave9_netspeed11/frozen_COMMIT COMMIT TAG
+```
+
+### 3.24 Round 10: evaluator v12 — a device-resident memory store, chunks across requests, segment start-up removed (2026-12-21)
+
+*[draft — AI-written, pending review]* Branch `wave10-doom-netspeed12` (off `minflop-canonical` `c7b249788`). New, all
+opt-in (`--ev v12`; loop v4 records mode `NS11_REC=1` as round 9): `c4_min/minparam_frames/{gpu_frames12.py,
+htstore.py, gen12.py, cuda/ht12.cu, netspeed_gate12.py, proofs/check_store12.py}`; small opt-in hooks in `gen11.py`
+(`mem12`, `msplit`: the default v11 source text is unchanged), `gpu_frames9._widths`, `e1m1_lanes.py`,
+`e1m1_faithful.py` (start-up), `fast_verify4.py`, `fastdraft.py` (spare drafter); tools and results
+`analysis/doom_netspeed/r10/`, `results10/`. No build, weight or fingerprint changed; v2…v11 and every default loop
+unchanged. fp32 `8b5d4fe1`. Same computation as §3.11–§3.23: GPU teacher-forced evaluation of the frame network, every
+emitted token of the 35-token frames compared with the network's own argmax, base ISA, token input, causal attention,
+no macro-instructions, no host-computed value entering the network (the store holds the network's own K / V entries,
+copied bit for bit; only which entries exist and where is host/kernel bookkeeping, as for every earlier cache).
+
+**1. The memory store (item 1).** Facts measured first (`r10/probe_mem.py`, frame-0 seed): the memory cache holds
+2,142,752 entries, **one per key** (2,142,752 distinct cam keys and hash groups), dominance gap g = 15 < 35, rule (Z)
+on. So v2's cache is a map key → latest entry (plus, in general, the entries less than g positions older, and minus
+lone zero entries). `htstore.HTCache` (an `lsm.LSMCache`, so every older path still works on it) holds it as an
+open-addressing table on the device (`cuda/ht12.cu`): one slot per hash group, at most two entries, one key —
+`Hh` (the 64-bit cam hash v2 groups by), `Hn`, `Hp[2]`, `HK`, `HV[2]`; slots are never freed (a group whose entries
+all go becomes `Hn = 0`).
+* *Overlay without a sort of the cache:* P writes the chunk's store entries in step order (4 slots per step) as in v11;
+  one kernel inserts each flagged entry's hash into a chunk-local table, ONE stable radix sort of the entries by their
+  chunk slot (32-bit keys, `at::cuda::cub`) makes every group's entries a contiguous run in position order (stable: the
+  index order is the position order); `Cst/Cen` and a mixed-key flag per run. No host sync.
+* *Lookups* (`gen12.ht12`, generated into M): gen10's `lsm10` with its two sources replaced — the committed group is
+  the table slot of the query's hash, the chunk group the run — and everything else (latest entry ≤ r over both, the
+  entry before it for the certificate, the collision check, `exact_dot`, weight, value, certificate arithmetic)
+  operation for operation. The fetch head keeps `lsm10`.
+* *Commit in place:* one thread per touched group applies v2's (D) and (Z) to the group's committed entries followed by
+  its chunk entries and writes the slot. Its **check pass runs with the chunk, before acceptance**: a group the table
+  cannot hold (more than two surviving entries, two different keys, a committed entry not older than the chunk's) sets
+  the chunk's `fail` (the run-time premise) → the chunk runs again in safe mode, whose commit goes through v2's rules on
+  the LSM parts. The write pass runs at `commit_pending` (no sync). Table occupancy is read lazily through an event;
+  the table grows (rebuild ×2) before half full.
+* *The other paths* (the prompt chunk, dense rows of input feeds, safe retries) read the table through
+  `k_lookup_ht` (ns5's `k_lookup_lsm` with the table as the committed source) and commit through the same check +
+  write kernels; the LSM parts are synced from the table only if some code reads them (none in the Doom runs:
+  `store_lsm_syncs` 0). Before this, each request's input rows forced an LSM sync + table rebuild (~20 per 10 frames).
+* *Mapping for the gate:* canonical state = every slot's entries (latest, the one before) sorted by (hash, position) —
+  what `c.pos / c.K / c.V` return on an `HTCache`; the gate compares it with v2's cache after every chunk.
+
+Effect (`r9/bench11.py`, 8.4M-row chunks, cuda:1, lock held): the memory bookkeeping (v11: overlay sort + `Part`
+1.14–1.31 ms + two-level commit 1.9–2.6 ms + `pend` 0.3 ms ≈ 14–16 ns per step) is now overlay 0.51 + check 0.03 +
+commit 0.07 ms ≈ **2.6 ns per step**; the M kernel also got faster (1.9 vs 2.2–2.4 ms: a hash probe instead of two
+binary searches over 2.1M group hashes); chunk wall **8.8–9.2 → 5.4–5.5 ms** (36–37 → 23 ns per step).
+
+**2. Chunks across tool requests (item 2).** Measured first: the chunks were NOT cut per request — 156 chunks for 10
+frames at 8.1M of 8.4M tokens each — the requests ride in *merged* chunks (input rows of requests + stream rows,
+round 4's `MergedPositions`; with deferred printf requests inside). But those took v9/v10's dense path: 23 merged
+chunks per 10 frames cost 0.63 s of the 1.6 s (27 ms each vs 4.7 ms for a records chunk). Now:
+* a merged chunk — requests inside it or not — is ONE v12 stream chunk: all its input rows (ready answers and the
+  requests' answers) are evaluated by the dense path in one feed WITHOUT a commit (they lie below every stream position,
+  so no stream row is among their candidates: this is their serial value), their memory entries go into the stream
+  chunk's overlay ahead of the stream's (index order = position order still), and ht12 checks round 4's visibility
+  rule in the kernel: a stream row before request j's boundary row must have none of request j's input rows among its
+  memory candidates (`k_merge_vis`'s rule) → else, or on any failed premise or any input-row entry of another cache,
+  nothing of the merged evaluation is kept (`MergeViolation`, the loop's serial fallback; never after a commit);
+* after a records chunk the next token chunk's context is expanded on the device from the last two records, so it runs
+  v12 instead of v10;
+* chunk size 8.4M → 16.8M rows (the fixed per-chunk cost halves; peak GPU memory 1.4 GB).
+Measured, 10 scripted frames, one GPU: 5.49 (v11 same session) → 7.50 (store + other paths on the store) → 9.00
+(merged chunks as store chunks) → 9.47 (16.8M chunks) → **10.34 verified fps** (the store's entry count memoised: the
+dense path asked `c.n` 16× per input feed, each a reduction over the table). The input feed itself (~35 rows, the
+dense path: ~300 kernel launches and ~37 host syncs) is now the largest remaining fixed cost: ~10 ms per merged chunk,
+~21 ms per frame.
+
+**3. Segment start-up and two GPUs (item 3).** Measured (`phase_marks` / `first_chunks` in every result): a served
+segment spent ~4.5 s before its first frame: program load 1.7 s and prefix pickle (not memoised: the workers lacked
+`NS_PREFIX_MEMO`), seed tokens 0.7–2 s (614,634 memory frames as Python tuples and int64 arrays), the prefix
+cache upload 0.1–1 s, the seed feed 1–2 s (its first chunk through v10 with first-use kernel loading, then a table
+grown twice), the drafter process 1.1 s (spawn, unpickle a 5.9 MB program, mirror lookup), then the first frame.
+Now: persistent workers warm up once (program, prefix, the prefix caches on the device, a two-frame feed that loads
+every path's kernels: ~4 s, once per worker); a segment restores the prefix by device copies, builds its seed tokens
+on the device from the memory-word arrays (the same ids), seeds through v12 (first two frames on their own, then v12
+chunks), and its drafter process was started BEFORE the segment (a spare with the program and mirror loaded; it
+receives the stream state and configuration and continues exactly as a fresh one). **Pre-run 4.5 → 0.3 s; first frame
+of a segment 1.3 → ~0.3 s after the run starts.**
+
+Two GPUs (persistent workers on cuda:1 + cuda:0, one segment each, seams checked; lock held, nothing else on either
+GPU): scripted 1–24 as 2 × 12 frames **12.63 verified fps decode, 10.63 with start-up** (round 9: 4.07 / 1.91);
+**walk_7 1–110 as 2 × 55 frames 17.19 decode, 15.45 with start-up** (wall 7.1 s for 110 frames). One GPU on the same
+walk: 10.43. Two GPUs give **1.65× (decode) / 1.48× (with start-up)** one GPU's rate: each segment still pays ~0.3 s
+before its first frame and ~0.3 s after its last (drafter shutdown), and a segment's steady rate drops from 10.4 to
+9.3–9.9 fps with both running (CPU-side contention: two hosts' hash threads and two drafter processes).
+
+**4. M's register pressure (item 4) — measured, not adopted.** gen11 gained `msplit` (the 34 byte rows in their own
+kernel, `msplit` row groups per step on grid y, the emission entry passed through `CY`; bit-identical lanes): with 2
+groups the step kernel took 1.69 ms and the byte-row kernel 0.75 ms per 8.4M chunk — **2.44 vs 1.92 ms unsplit**: the
+step rows dominate M and the byte rows were cheap inside it. Unrolling the lookups' `exact_dot` / key hash with the
+trip count as a template parameter (to keep the arrays in registers) gave 2.03 vs 1.92 ms. Neither is used (v12's
+production kernels are gen11's M with the store lookup).
+
+**5. Host side (item 5).** At ~10 fps the main thread's time per frame is the GPU work it waits for (records chunks
+~57 ms, merged chunks ~35 ms of a ~97 ms frame). The stream hash runs on the host thread's pool (4 threads), 6.2 s over
+the 110-frame walk (~56 ms per frame, parallel to the GPU, ~58% of the frame time): not binding at this rate, binding
+at ~17 fps per process; it was not moved. Draft and record decode are below 10 ms per frame.
+
+**6. Exactness: what is proven, what is checked, what is assumed.**
+* *Static, new* (queue, CPU): `w10ns12-store12-s{0..7}of8` (`proofs/check_store12.py`) **8/8 PROVEN** — on a bounded
+  exhaustive domain (one hash group, two chunks, 0–3 entries per chunk at offsets {0, 7, 14, 15, 29}, two keys with the
+  same hash, zero / non-zero values, every query row; 674,041 cases, 25,861,500 lookups): after every accepted chunk the store's canonical
+  state == v2's `Cache.evict_merge` (the real code, the real memory head's g = 15 and (Z)) bit for bit; a refused chunk
+  writes nothing; every lookup's selection (entry, second-latest position, mixed flag) == lsm10's (on `lsm.Part`, the
+  real code). The store side is a line-by-line model of ht12.cu / gen12.ht12, not the CUDA: the CUDA is what the GPU
+  gate compares. Negative controls refuted: (Z) off, g + 1, the second entry dropped, the mixed flag ignored, the key
+  check skipped.
+* *Static, reused on the frozen commit*: `w10ns12-v11static-fp32` (`check_v11`, S1–S5) and `w10ns12-front11-fp32`
+  **PROVEN** — v12 runs v11's P / M / T kernels; only the memory heads' source changed.
+* *Run-time premises*: v11's (role checks, opcode class, certificates, support flags and keys, committed winners,
+  memory flags, emission values) plus the store's: the commit check (≤ 2 surviving entries per group, one key bit for
+  bit, committed entries older than the chunk's) before acceptance; a hash equal to the empty marker; a full table;
+  the merged chunks' visibility check. Any failure → safe mode (stream chunks) or `MergeViolation` / serial feeds
+  (merged chunks), as before.
+* *Assumed*: nothing new.
+
+**7. Per-step cost** (fp32, cuda:1, lock held, 8.4M-row chunks = 240,000 steps of `e8d9b910` from the frame-0 seed,
+`r9/bench11.py`, predictions compared on the device; `NS11_PROF=2` = a device sync at every section boundary; ns per
+VM step = ms × 4.17; v11 measured in the same session):
+
+| part | v11 ms / chunk | **v12 ms / chunk** | **v12 ns / VM step** |
+|---|---|---|---|
+| host tables, reference scores, weight table, descriptors | 0.36 | 0.38 | 1.6 |
+| **P** (role checks, key checks, fetch, opcode class, memory entries) | 1.02 | 1.02 | **4.3** |
+| partition + overlay (v11: compaction + sort + `Part`, host syncs; v12: chunk index + one radix sort, no sync) | 1.12 | 0.51 | 2.1 |
+| LS tables | 0.12 | 0.06 | 0.3 |
+| **M** (step rows to the emission head, every byte row's prediction and compare) | 2.22 | 1.95 | **8.1** |
+| **T** (step tails) | 0.07 | 0.07 | 0.3 |
+| commit check (v12, before acceptance) | — | 0.03 | 0.1 |
+| commit entries + commit (v11: two-level kernel commit, 2 syncs; v12: in place, no sync) + flag caches | 2.27 | 0.34 | 1.4 |
+| **sum (synced)** | 7.18 | **4.37** | **18.2** |
+| chunk wall without the boundary syncs | 9.0–9.1 | **5.4–5.6** | **23** |
+
+At 16.8M-row chunks (the loop's setting) the sections are P 2.04, overlay 0.90, M 3.88, T 0.15, fixed ~0.8 ms per
+480,000 steps: **17.4 ns per step synced**. The network's own work (P + M + T) is 12.7 ns per step at 8.4M (v11 same session: 13.8).
+In the verify loop a step costs **26.5 ns all-in** (walk_7: 109 frames in 10.45 s at 3.61M steps per frame): records
+chunks ~16 ns per step, the merged (request) chunks' dense input feeds ~21 ms per frame, the rest host/loop.
+
+**8. Speed** (one GPU = cuda:1, lock held; loop v4 with the fast draft (4 expanders), records mode; 16.8M-row chunks;
+every run's frames == native / refvm and its stream hash == the recorded one):
+
+| run | verified fps (frames after the first) | stream hash |
+|---|---|---|
+| `e8d9b910` scripted 1–10, one GPU | **10.34** (round 9 v11: 5.17; v11 same session 5.49) | `e26b99eb…` |
+| `ff751b71` scripted 1–10, one GPU | **11.11** (round 9: 5.59) | `beb521b2…` |
+| **walk_7 1–110, `e8d9b910`, one GPU** | **10.43**, 110/110 | `f24ee2ee…` |
+| two GPUs, scripted 1–24 (2 × 12 frames, persistent workers) | **12.63 decode / 10.63 with start-up** (round 9: 4.07 / 1.91) | seam equal, accepted |
+| **two GPUs, walk_7 1–110 (2 × 55 frames)** | **17.19 decode / 15.45 with start-up** | seam equal, accepted, 110/110 |
+| recorded streams, v12 through loop v3 (token mode): steps-opt `dd7124e4` 1–10 / lean 1–10 / faithful script 1–25 | 1.54 / 1.97 / 1.12 (round 9: 3.10 / 2.43 / 1.54 — token mode, 16.8M vs 8.4M chunks; not tuned this round) | `c86a3753…` / `05749b3d…` / `8c883187…` **equal** (10/10, 10/10, 25/25) |
+
+Development steps (10 scripted frames, one GPU, same image; each hash `e26b99eb…`): v11 5.49 → store 5.70 → store
+serving the other paths' lookups and commits 7.50 → merged chunks as store chunks 9.00 → 16.8M chunks 9.47 → one
+dense input feed + entry-count memo **10.34**.
+
+**9. The gap to 35 fps, what bounds it** (*derived* from the measured rates). 35 fps on `e8d9b910` = 127M steps/s =
+7.9 ns per step on one GPU, 15.7 per GPU on two. One GPU at 10.43 fps (walk) is **3.4× short**; two GPUs at 17.19
+decode are **2.0× short** (15.45 with start-up: 2.3×). What bounds it now, in order:
+(a) the network's kernels, P + M + T ≈ 12.7 ns per step — still above 7.9 for one GPU, under 15.7 for two;
+(b) the request chunks' input rows: ~2 merged chunks per frame, each evaluating ~35 input rows through the dense path
+(~300 kernel launches, ~37 host syncs, ~10 ms) — ~21 ms per frame, ~5.8 ns per step-equivalent; a dedicated input-row
+kernel (a P-like row class with its own static proof) would remove it;
+(c) per-chunk fixed cost + the overlay ≈ 3–4 ns per step;
+(d) two GPUs: the per-segment ~0.6 s around the decode and CPU contention between the two processes (segments of 55
+frames: 1.65× one GPU);
+(e) next on the host: the stream hash (~56 ms per frame of a 4-thread pool) binds at ~17 fps per process.
+The measured floor of this design is its kernels: 12.7 ns per step (P 4.3 + M 8.1 + T 0.3) on one A5000.
+
+**10. Gates** (queue; `r10/submit10.py`; frozen copy `~/c4_runs/wave10_netspeed12/frozen_46dbc2c22`; records
+`results10/gates/`):
+
+| job(s) | verdict | what it showed |
+|---|---|---|
+| `w10ns12-store12-s{0..7}of8` (`check_store12.py`) | **8/8 PROVEN** | item 6: 674,041 cases, 25.9M lookups, every accepted chunk's state == v2's, every lookup == lsm10's; 5 negative controls refuted |
+| `w10ns12-v11static-fp32`, `w10ns12-front11-fp32` | **PROVEN** | v11's S1–S5 and the reduced role check on the frozen commit; controls refuted |
+| `w10ns12-gate-fp32-{cuda0,cuda1}-s{0..3}of4` (`netspeed_gate12`, NaN-poisoned buffers) | **8/8 shards PROVEN (4 per GPU)** | per shard 95 programs (corpus88 + battery + micro incl. the byte-op programs): every prediction == reference == v2; per GPU 225,602 rows, **183,750 through v12's kernels, 5,250 steps, 799 v12 chunks**, 3,249,067 recorded (row, lane) values bit-identical to v2, 200,975,250 proven-zero values exactly +0 in v2, every non-v12 row (the prompt chunks) bit-identical on every lane, **1,179 cache states == v2's, 799 of them read from the store's table**; every shard 35/35 layout classes and 13/13 opcode classes |
+| `w10ns12-gate-fp32-cuda1-retry-s{0..3}of4` | **4/4 PROVEN** | every chunk evaluated by v12, discarded, re-run in safe mode (whose commits go through the store's check + write); the fallback == v2 |
+| `w10ns12-controls-fp32-{cuda1,cuda0}` | **2/2 PROVEN: all 10 controls caught on both GPUs** | stale store slot (cache state differs from v2's), wrong step tag, overlay entry dropped, byte-row cell removed (AX marker row), memory-key cell removed in P, IMM-class cell removed, memory head pruned on LI (74 programs: the first with an LI read), stale committed-cache descriptor, wrong draft token, emission weight ×3 — each by the gate comparison or the prediction check |
+| `w10ns12-merge-{head,cross}-fp32` | **2/2 PROVEN** | merged request chunks (head, and across a request: one store chunk with the input overlay and the in-kernel visibility check) == the serial feeds on every lane both record, every prediction, the caches, next_pos; 6 requests each |
+| `w10ns12-merge-ctl-{byte,boundary}-fp32` | **2/2 PROVEN** | one input byte changed → caught; **a chunk spanning a request with a visibility violation** (the boundary declared at the chunk end, rows reading the answer before it) → the kernel's check raises `MergeViolation` |
+| Doom runs | every frame == native / refvm, 5 recorded stream hashes equal | §8; two-GPU seams equal (the tampered-seam control of round 9 is unchanged code: `fast_segments` seam check) |
+
+Records that did not count: none were submitted and discarded this round. Two development defects found by the
+comparisons before submission, kept here: (1) `HTCache._set_base` read `self.B` while the table was marked current, so
+a checkpoint load re-synced the parts FROM the stale table (caught by bench repeats: wrong predictions, safe retries);
+(2) NaN poisoning overwrote a merged chunk's input entries (caught by `merge_gate --cross` as a certificate failure).
+A third, in tooling: editing `gen_fastpass.py` changed the mirror library's content hash and started an 840 s rebuild
+inside a spare drafter (the memo moved to `fastdraft.py`; the aborted build's temporary files removed).
+
+**11. Not done, and why.** An input-row kernel for the request chunks (needs a new row class with its own static proof;
+the largest remaining fixed cost); the stream hash off the host thread (not binding yet); fp64 / mixed (v11's
+limitation: sink cells / two-part plans); token-mode chunk tuning for the loop-v3 recorded streams.
+
+**Rerun** (`S=/dev/shm/w10`; reference checkpoints and seed as §3.23 with `--ckpt-frames 0,5,10,12,20,24`, walk_7
+`--keys walk_7 --want analysis/doom_steps_opt/results/gate_faithful_walk7_1100.json --frames 111 --ckpt-frames 0,55`):
+
+```
+PY=~/.pyenv/versions/3.12.6/bin/python3; A=analysis/doom_netspeed
+$PY $A/r10/cmp12.py --seed $S/seed_e_fp32 --chunks 5 --chunk 8400000 --sub 2        # v12 == v11 (preds + caches)
+$PY c4_min/minparam_frames/proofs/check_store12.py --shard 0/8 --negative
+NS11_PROF=2 $PY $A/r9/bench11.py --seed $S/seed_e_fp32 --ev v12 --chunks 5 --chunk 8400000 --dev cuda:1 --repeat 3
+bash $A/r10/final10.sh TAG          # bench, e10, f10, walk (one GPU), two_e (2 x 12), walk2 (2 x 55)
+$PY $A/r10/precompile12.py; bash $A/r10/freeze10.sh COMMIT; $PY $A/r10/submit10.py ~/c4_runs/wave10_netspeed12/frozen_COMMIT COMMIT
 ```
 
 ## 4. Lean faithful image
