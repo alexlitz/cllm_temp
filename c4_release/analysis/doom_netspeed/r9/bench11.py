@@ -75,6 +75,9 @@ def main():
                 ex.mismatch(p.contiguous(), d, mm)
                 G.commit_pending()
             mms.append(mm)
+            if k == 0 and getattr(G, "_prof11", None) is not None:
+                torch.cuda.synchronize(dev)
+                G._prof11.clear()            # (the first chunk runs v10's path: not profiled)
             last = int(toks[n + a.chunk - 1])
             n += a.chunk
             k += 1
@@ -89,7 +92,7 @@ def main():
                  peak_gib=round(torch.cuda.max_memory_allocated(dev) / 2 ** 30, 2))
         pf = getattr(G, "_prof11", None)
         if pf:
-            r["prof11_ms_per_chunk"] = {kk: round(v * 1000 / max(k - 1, 1), 2) for kk, v in pf.items()}
+            r["prof11_ms_per_chunk"] = {kk: round(v * 1000 / max(k - 1, 1), 3) for kk, v in pf.items()}
             pf.clear()
         print(json.dumps(r), flush=True)
         out.append(r)

@@ -88,6 +88,22 @@ class V11Runner(V10Runner):
     # ------------------------------------------------------------------ chunk
     @torch.no_grad()
     def feed_chunk(self, toks, positions=None, commit=True, record=False):
+        from .gpu_frames6 import MergedPositions
+        if (isinstance(positions, MergedPositions) and not positions.reqs and self._v11on and not self._safe
+                and os.environ.get("NS11_SPLITMERGE", "1") == "1" and 0 < len(positions.pre) < positions.n
+                and int(positions.pre.max()) < positions.start and positions.start == self.next_pos):
+            # a merged chunk with no request inside it (input rows of earlier requests at its head): the same as the
+            # serial feeds -- the input rows at their positions, committed, then the stream rows (merge_gate's
+            # property: merged == serial on every lane, prediction and cache) -- so the stream rows run v11
+            k = len(positions.pre)
+            p1 = self.feed_chunk(toks[:k], positions=[int(x) for x in positions.pre], commit=True, record=record)
+            X1 = self.last_X if record else None
+            p2 = self.feed_chunk(toks[k:], None, commit=commit, record=record)
+            self.stats["v11_split_merges"] = self.stats.get("v11_split_merges", 0) + 1
+            if record:
+                self.last_X = torch.cat([X1, self.last_X], dim=1)
+                self.last_v11 = None
+            return torch.cat([p1.to(p2.dtype), p2])
         preds = super().feed_chunk(toks, positions, commit, record)
         self._after_chunk(toks, positions)
         return preds
