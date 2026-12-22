@@ -183,7 +183,8 @@ the lanes a static proof on the real weights says are read, those are gated bit-
 covered by the static proof (proven exactly +0 or never read), not computed. **Run-time premises** (the role one-hot,
 the emission head's value range, the certificates of the attention lookups, the store's visibility rule) are checked
 on every chunk, and a chunk whose premise fails is re-run on the safe path (since v13 in ≤ 2.1M-row pieces). 35 fps is
-not reached: 1.43× / 1.30× short on two GPUs by decode wall. Program-specialised evaluation was evaluated and not
+reached on two GPUs by decode wall with v14 (38.1–38.5 / 40.6–41.8) but not on `e8d9b910` with warm-worker start-up
+counted (33.7–34.2). Program-specialised evaluation was evaluated and not
 built (≤ ~1.15×, [^fps7]).
 
 Per-round history, fp32 one GPU, verified fps (image changes marked): v2 ~0.01 (faithful) → v3 0.021 (faithful) →
