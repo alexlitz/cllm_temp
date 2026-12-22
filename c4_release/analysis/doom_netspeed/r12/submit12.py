@@ -108,7 +108,7 @@ add(f"{T}-merge-ctl-byte-fp32", "control: one input byte changed in a merged chu
 add(f"{T}-merge-ctl-boundary-fp32", "control: a chunk spanning a request with a visibility violation, fp32",
     "TEST (negative control): the request's boundary declared at the chunk end -> the in-kernel visibility check raises",
     f"{base} --cross --tamper-boundary --requests 1 --out {out_dir}/merge_ctl_boundary_fp32.json")
-for nm, ctl in (("inw", "in_w=instart#158"), ("indrop", "in_drophead=instart#158"), ("incell", "dropcell=IN:in_addr#161")):
+for nm, ctl in (("inw", "in_w=instart#158"), ("indrop", "in_drophead=instart#158"), ("incell", "dropcell=IN:square#188")):
     add(f"{T}-merge-ctl-{nm}-fp32", f"control: the input-row kernel with {ctl}, fp32",
         f"TEST (negative control {ctl}): the merged chunk (input rows through the altered k14_in) differs from the serial "
         "feeds (caught by the recorded lanes / the caches)",
@@ -141,7 +141,8 @@ add(f"{T}-loopctl14-fp32", f"v14 loop mechanisms on Doom frames 1-3 (commit {com
     "kernel's premise forced to fail on every feed -> the dense fallback, exact, same hash; the redo through the "
     "piecewise safe retry -> exact; controls caught: the input-row kernel with a weight halved / a head dropped / a cell "
     "removed, a shifted static record field, a retry piece's commit dropped, one bit of the uploaded records flipped, "
-    "the drafter's first READ answer wrong",
+    "the drafter's first READ answer wrong; one control absorbed by the run-time premises (the kernel's index cell "
+    "removed: the store's commit check refuses the duplicate keys, every merged chunk falls back, the run stays exact)",
     f"flock {LOCK} {PY} analysis/doom_netspeed/r12/loop_controls14.py --dev cuda:1 --out {out_dir}/loop_controls14.json",
     timeout=5400)
 only = sys.argv[4] if len(sys.argv) > 4 else None

@@ -54,7 +54,8 @@ for j, (name, ctl, record, flip) in enumerate(jobs):
     print("built", name, flush=True)
 G.ctl11 = None
 if si == 0:
-    for c14 in (None, dict(in_w="instart#158"), dict(in_drophead="instart#158"), dict(dropcell=("IN", "in_addr#161"))):
+    for c14 in (None, dict(in_w="instart#158"), dict(in_drophead="instart#158"), dict(dropcell=("IN", "in_addr#161")),
+                dict(dropcell=("IN", "square#188"))):
         G.ctl14 = c14
         for rec in (False, True):
             G._mod14(rec)
