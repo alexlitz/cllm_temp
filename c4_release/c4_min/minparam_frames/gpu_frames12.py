@@ -153,7 +153,7 @@ class V12Runner(V11Runner):
                 for s_ in sites:
                     fh_.write("== " + s_.replace("\n", " | ") + "\n")
         else:
-            pin = V11Runner.feed_chunk(self, toks[lo:k], [int(x) for x in pre[lo:k]], commit=False, record=record)
+            pin = self._in_feed(toks[lo:k], pre[lo:k], record)
         if MP:
             torch.cuda.synchronize(self.dev)
             self.stats["mprof_dense"] = round(self.stats.get("mprof_dense", 0) + _t.time() - _t0, 4)
@@ -191,7 +191,8 @@ class V12Runner(V11Runner):
             ps = self._feed(toks[k:], None, record)
         finally:
             self._ov_in = None
-        fl, mv = torch.stack([self._fail[0], viol[0]]).tolist()
+        inf, self._infail = self._infail, None    # (v14) the input-row kernel's premise flag: read with the chunk's
+        fl, mv = torch.stack([self._fail[0] if inf is None else (self._fail[0] | inf[0]), viol[0]]).tolist()
         if MP:
             self.stats["mprof_stream"] = round(self.stats.get("mprof_stream", 0) + _t.time() - _t0, 4)
             self.stats["mprof_stream_rows"] = self.stats.get("mprof_stream_rows", 0) + n - k
@@ -218,6 +219,12 @@ class V12Runner(V11Runner):
         if commit:
             self.commit_pending()
         return out
+
+    _infail = None
+
+    def _in_feed(self, toks, pre, record):
+        """the input rows of a merged chunk (not committed): predictions; their cache entries in self._pend"""
+        return V11Runner.feed_chunk(self, toks, [int(x) for x in pre], commit=False, record=record)
 
     def _feed_serial(self, toks, positions, commit, record, ready_done=None):
         """ready_done: the ready rows were already fed and committed (their predictions in it)"""

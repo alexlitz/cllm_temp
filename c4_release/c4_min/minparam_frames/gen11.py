@@ -437,11 +437,13 @@ class _Row:
         self.lines.append(self.ind + s)
 
 
-def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0):
+def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=False):
     """ctl: (negative controls) dict(dropcell=(L or 'step:CLASS', cell name), drophead=(...), dropov=1, stale=1)
     mem12: (evaluator v12, gen12.py) the memory heads read the device-resident store (gen12.ht12) instead of lsm10
     msplit: (v12) > 0: M's 34 byte rows move to a third kernel k11_bytes, `msplit` row groups per step (grid y); the
-            step row's emission entry goes through CY rows [ncarry, ncarry + em_dv) (bit-identical copies)"""
+            step row's emission entry goes through CY rows [ncarry, ncarry + em_dv) (bit-identical copies)
+    in14: (v14, gen14.py) the returned source is ONLY the input-row kernel k14_in (its own module; the P / M / T source
+            text is unchanged)"""
     ctl = ctl or {}
     R, spec, T, dt = P.R, P.spec, P.T, P.dt
     lit = lambda v: _lit(v, dt)
@@ -1210,6 +1212,104 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0):
            f"unsigned long long* __restrict__ MM, int EXPv, {T}* __restrict__ RECM) {{",
            "  const int64_t j0 = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;", "  if (j0 >= NT) return;",
            "  const int64_t k = ORD[j0];", "  const int64_t s = c0 + 35 * k;"] + tk + ["}", ""])
+
+    # ================================================================== kernel I (v14: input rows, own module)
+    if in14:
+        from .gen14 import IN_CAP, in_plan
+        ip = in_plan(P)
+        P.in14 = ip
+        G = _Row(P, ip["inc"], ip["need"], {}, "  ")
+        G.L("const int64_t rr = i; const int64_t N = n; (void)N;")
+        G.L("int64_t pm = ri; " + (f"pm = pm % {pmod};" if pmod else "") + " (void)pm;")
+        qoff = 0
+        allns = {x["name"] for row in P.cells for x in row if not x["step"]}
+        for li in range(0, ip["hi"]):
+            Lr = R.L[li]
+            if Lr is not None and Lr["kind"] == "attn":
+                for hd in Lr["heads"]:
+                    n = hd["h"].name
+                    if n not in G.inc:
+                        continue
+                    slot = ip["heads"].index(n)
+                    dk, dv = int(hd["K4"].out), int(hd["V4"].out)
+                    qoff = sum(int(P.heads[m][1]["K4"].out) for m in ip["heads"][:slot])
+                    tg = "i" + n.replace("#", "_")
+                    cap = int(hd["cache"].dcap or 0)
+                    O = _Map(hd["O"])
+                    lanes = head_out_lanes(hd)
+                    ks = [k for k in range(int(O.lane.shape[0])) if held(G, lanes[k])]
+                    dims = sorted({int(O.lane[k, p]) for k in ks for p in range(O.P)})
+                    if not dims:
+                        continue
+                    for j in dims:
+                        G.L(f"{T} v{tg}_{j} = ({T})0;")
+                    G.L(f"{T} w{tg} = ({T})0; bool hw{tg} = false;")
+                    # k_lookup_rows_add7's rule on the head's committed cache: the latest entry <= ri (none: nothing is
+                    # added), its exact_dot score, the uniform-key certificate with the entry before it, softmax1 weight
+                    G.L(f"{{ const int64_t* fd_ = FDI + {slot} * 4; const int64_t nc_ = fd_[3];")
+                    G.L(f"  if (nc_ > {IN_CAP}) atomicOr(fail, 1);")
+                    G.L("  else if (nc_ >= 1) {")
+                    G.L(f"    const int64_t* cp_ = (const int64_t*)fd_[0]; const {T}* ck_ = (const {T}*)fd_[1]; "
+                        f"const {T}* cv_ = (const {T}*)fd_[2];")
+                    G.L("    bool srt_ = true; for (int64_t a_ = 1; a_ < nc_; a_++) srt_ = srt_ && cp_[a_ - 1] < cp_[a_];")
+                    G.L("    int64_t e_ = nc_ - 1; while (e_ >= 0 && cp_[e_] > ri) e_--;")
+                    G.L("    if (!srt_) atomicOr(fail, 1);")
+                    G.L("    else if (e_ >= 0) {")
+                    G.L(f"      {T} s_; const bool c_ = exact_dot10<{T}>(ck_ + e_ * {dk}, QCI + {qoff}, {dk}, s_);")
+                    G.L("      bool uni_ = true;")
+                    G.L(f"      if (e_ >= 1) for (int64_t a_ = 0; a_ < nc_; a_++) for (int j_ = 0; j_ < {dk}; j_++) "
+                        f"uni_ = uni_ && !(ck_[a_ * {dk} + j_] != ck_[j_]);")
+                    wexpr = f"&w{tg}"
+                    G.L(f"      if (!uni_ || !cq11(s_, c_, ri, cp_[e_], e_ >= 1, e_ >= 1 ? cp_[e_ - 1] : (int64_t)0, "
+                        f"{lit(hd['rho'])}, (int64_t){cap}, {lit(U)}, {wexpr})) atomicOr(fail, 1);")
+                    G.L(f"      else {{ hw{tg} = true;")
+                    for j in dims:
+                        G.L(f"        v{tg}_{j} = cv_[e_ * {dv} + {j}];")
+                    G.L("      }")
+                    G.L("    }")
+                    G.L("  }")
+                    G.L("}")
+                    if ctl.get("in_w") == n:           # (negative control) the weight halved
+                        G.L(f"w{tg} = w{tg} * ({T})0.5;")
+                    if ctl.get("in_drophead") == n:    # (negative control) the head's output not added
+                        continue
+                    head_add(G, hd, lambda j, tg=tg: f"(w{tg} * v{tg}_{j})", f"hw{tg}")
+            elif Lr is not None:
+                ffn(G, li, False, "IN")
+        # the row is no step row and no support row of a structural head: every role lane exactly 0
+        refs = [rd(G, spec.lanes[l], 1.0, "role check") for l in P.role_lanes]
+        G.L("{ bool ok_ = true;")
+        for x in refs:
+            G.L(f"  ok_ = ok_ && ({x} == ({T})0);")
+        G.L("  if (!ok_) atomicOr(fail, 1); }")
+        hdm = P.heads[P.memown][1]
+        mdk, mdv = int(hdm["K4"].out), int(hdm["V4"].out)
+        fdim = hdm["h"].flag_dim
+        for r, e in enumerate(kv_map(G, P.memown, "K4")):
+            G.L(f"{{ const {T} v_ = {e}; IK[i * {mdk} + {r}] = v_;" + (f" if (v_ != ({T})1) atomicOr(fail, 1);" if r == fdim else "") + " }")
+        for r, e in enumerate(kv_map(G, P.memown, "V4")):
+            G.L(f"{{ const {T} v_ = {e}; IV[i * {mdv} + {r}] = v_; }}")
+        rec_store(G, "RECI", "rr", later_writers(allns, ip["hi"]))
+        P.rec_in = G.recorded if record else None
+        ki = [f"__global__ void k14_in(const int16_t* __restrict__ TOK, const int64_t* __restrict__ POS, int64_t n, "
+              f"const {T}* __restrict__ ETe, const int64_t* __restrict__ FDI, const {T}* __restrict__ QCI, "
+              f"int32_t* __restrict__ fail, {T}* __restrict__ IK, {T}* __restrict__ IV, {T}* __restrict__ RECI) {{",
+              "  const int64_t i = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;", "  if (i >= n) return;",
+              "  const int t = (int)TOK[i]; const int64_t ri = POS[i];",
+              f"  if (t < {int(CC.L_IS0)} || t >= {int(CC.L_IS0) + 256} || t >= {V} || ri < 0) {{ atomicOr(fail, 1); "
+              f"for (int j_ = 0; j_ < {mdk}; j_++) IK[i * {mdk} + j_] = ({T})0; for (int j_ = 0; j_ < {mdv}; j_++) "
+              f"IV[i * {mdv} + j_] = ({T})0; return; }}"] + G.lines + ["}", ""]
+        out += [""] + helpers + ki + [
+            "void inrows(torch::Tensor TOK, torch::Tensor POS, int64_t n, torch::Tensor ETe, torch::Tensor FDI, torch::Tensor QCI, "
+            "torch::Tensor fail, torch::Tensor IK, torch::Tensor IV, c10::optional<torch::Tensor> RECI) {",
+            "  const c10::cuda::CUDAGuard guard(TOK.device()); if (n == 0) return;",
+            f"  {T}* rc = RECI.has_value() && RECI->numel() ? RECI->data_ptr<{T}>() : nullptr;",
+            "  k14_in<<<(unsigned)((n + 31) / 32), 32, 0, at::cuda::getCurrentCUDAStream()>>>(TOK.data_ptr<int16_t>(), "
+            f"POS.data_ptr<int64_t>(), n, ETe.data_ptr<{T}>(), FDI.data_ptr<int64_t>(), QCI.data_ptr<{T}>(), "
+            f"fail.data_ptr<int32_t>(), IK.data_ptr<{T}>(), IV.data_ptr<{T}>(), rc);", "}", "",
+            "PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) { m.def(\"inrows\", &inrows); }"]
+        P.mem_dk, P.mem_dv = mdk, mdv
+        return "\n".join(out) + "\n"
 
     # ================================================================== kernel S (per chunk: reference scores)
     ks_ = [f"__global__ void k11_scores(const int64_t* __restrict__ FD, const {T}* __restrict__ QC, const int64_t* __restrict__ QO, "
