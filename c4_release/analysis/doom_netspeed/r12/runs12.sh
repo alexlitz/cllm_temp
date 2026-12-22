@@ -1,9 +1,11 @@
 #!/bin/bash
-# round 12 runs: Doom frames through evaluator EV (default v13) with loop v4 (fast draft, 32-byte records, records mode),
+# round 12 runs: Doom frames through evaluator EV (default v14) with loop v4 (fast draft, 32-byte records, records mode),
 # one GPU (cuda:1, lock held) or two GPUs with WPG persistent workers per GPU (one segment each, concurrent on a GPU:
 # while one worker's host is busy the other's kernels run), each worker and its drafter pinned to its own cores.
 # *[draft -- AI-written, pending review]*
-# usage: [EV=v13] [TAG=x] [WPG=2] runs11.sh what...
+# usage: [EV=v14] [TAG=x] [WPG=1] [HP=1 hash threads on their own CCD] [DP=1 drafter off the worker CCD] [HA=1 async hash] runs12.sh what...
+#   w20 / w20f:       walk_7 1-FR (default 20), one GPU;  w1s / w2s: one / two served workers, 28 / 55 frames
+#   walk1 / walk1f:   walk_7 1-110, ONE served (warm) worker: decode and with start-up
 #   e10 / f10:        e8d9b910 / ff751b71 scripted frames 1-10, one GPU
 #   walk / walkf:     walk_7 1-110 on e8d9b910 / ff751b71, one GPU
 #   walk2 / walk2f:   walk_7 1-110 on two GPUs (segments: WPG=1 -> 0,55,110; WPG=2 -> 0,28,55,83,110)
@@ -15,7 +17,7 @@ cd "$R"
 PY=/home/alexlitz/.pyenv/versions/3.12.6/bin/python3
 LOCK=/home/alexlitz/c4_runs/gpu_bench.lock
 S=${S:-/dev/shm/w14}; W=${W:-/home/alexlitz/c4_runs/wave13_netspeed14}; O=${O:-$D/results12}
-EV=${EV:-v14}; CHUNK=${CHUNK:-16800000}; TAG=${TAG:-$EV}; WPG=${WPG:-2}
+EV=${EV:-v14}; CHUNK=${CHUNK:-16800000}; TAG=${TAG:-$EV}; WPG=${WPG:-1}
 mkdir -p $O $W
 export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 export NS12_SEEDPROF=${NS12_SEEDPROF:-0} NS_DRAFT_PROC=1 NS_FAST_SEED=1 NS_HASH_THREADS=${NS_HASH_THREADS:-8} NS_LOOP=${NS_LOOP:-4} NS_FD_WORKERS=4 NS_DRAFT_NATIVE=1 NS_HOST_NATIVE=1
@@ -28,7 +30,7 @@ cores() { echo "$((8 * $1))-$((8 * $1 + 7)),$((32 + 8 * $1))-$((32 + 8 * $1 + 7)
 # hash threads of worker w: CCD 2 + w (8 physical cores), NS_HASH_THREADS=8 (HP=0: the worker's own cores, as round 11)
 hcores() { [ "${HP:-1}" = 1 ] && echo "$((16 + 8 * ($1 % 2)))-$((16 + 8 * ($1 % 2) + 7))" || echo ""; }
 # drafter of worker w (DP=1): the SMT siblings of its hash threads' cores (off the worker's own CCD); DP=0: with the worker
-dcores() { [ "${DP:-0}" = 1 ] && echo "$((48 + 8 * ($1 % 2)))-$((48 + 8 * ($1 % 2) + 7))" || echo ""; }
+dcores() { [ "${DP:-1}" = 1 ] && echo "$((48 + 8 * ($1 % 2)))-$((48 + 8 * ($1 % 2) + 7))" || echo ""; }
 one() {   # NAME REFCK PREFIX FRAMES ARGS...
   n=$1; rc=$2; px=$3; fr=$4; shift 4
   rm -rf $S/$n
@@ -72,6 +74,8 @@ for what in "$@"; do
     w2s) WA=("${E[@]}" --keys walk_7); two walk2s_${TAG} $S/refck_e_walk7 $S/prefix_e_fp32.pkl 0,28,55 "${E[@]}" --keys walk_7 --want $WANT7 ;;
     walk) one walk110_${TAG} $S/refck_e_walk7 $S/prefix_e_fp32.pkl 110 "${E[@]}" --keys walk_7 --want $WANT7 ;;
     walkf) one walkf110_${TAG} $S/refck_r3_walk7 $S/prefix_r3_fp32.pkl 110 "${F[@]}" --keys walk_7 --want $WANT7 ;;
+    walk1) WA=("${E[@]}" --keys walk_7); DEVS=${DEVS:-cuda:1} two walk1_${TAG} $S/refck_e_walk7 $S/prefix_e_fp32.pkl 0,110 "${E[@]}" --keys walk_7 --want $WANT7 ;;
+    walk1f) WA=("${F[@]}" --keys walk_7); DEVS=${DEVS:-cuda:1} two walk1f_${TAG} $S/refck_r3_walk7 $S/prefix_r3_fp32.pkl 0,110 "${F[@]}" --keys walk_7 --want $WANT7 ;;
     walk2) WA=("${E[@]}" --keys walk_7); two walk2_${TAG} $S/refck_e_walk7 $S/prefix_e_fp32.pkl $WB "${E[@]}" --keys walk_7 --want $WANT7 ;;
     walk2f) WA=("${F[@]}" --keys walk_7); two walk2f_${TAG} $S/refck_r3_walk7 $S/prefix_r3_fp32.pkl $WB "${F[@]}" --keys walk_7 --want $WANT7 ;;
     two_e) WA=("${E[@]}"); two two_e_${TAG} $S/refck_e $S/prefix_e_fp32.pkl $SB "${E[@]}" ;;

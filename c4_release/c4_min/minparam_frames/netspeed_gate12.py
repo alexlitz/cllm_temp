@@ -82,6 +82,8 @@ def controls(G, G2, spec, net, todo, chunk, RR, C, dev):
             ("stale_cache_descriptor", dict(env=dict(NS11_CTL_STALE="emit#1983"))),
             ("wrong_draft_token", dict(tamper=True)),
             ("weight_flip_emission_value", dict(flip=True))]
+    if getattr(G, "_v14", False):            # (round 12) the fetch value carried P -> M with its weight halved
+        ctls.append(("fetch_carry_weight_halved", dict(ctl=dict(fc_bad=1))))
     only = os.environ.get("NS12_GATE_CTLS")
     if only:
         ctls = [c for c in ctls if c[0] in only.split(",")]
@@ -158,7 +160,8 @@ def main():
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--only", default=None)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--ev", choices=["v12", "v13"], default="v12", help="(round 11) v13: V13Runner (v12 + loop scheduling)")
+    ap.add_argument("--ev", choices=["v12", "v13", "v14"], default="v12",
+                    help="(round 11) v13: V13Runner (v12 + loop scheduling); (round 12) v14: V14Runner (kernel options)")
     a = ap.parse_args()
     from c4_min.minparam_frames import codec as C, run as RR
     from c4_min.minparam_frames.batch_u_check import get
@@ -167,7 +170,12 @@ def main():
     from c4_min.minparam_frames.netspeed_gate import cases
     spec, net = get(a.kind, "doom")
     G2 = make_runner(net, a.dev, check=True, ev="v2")
-    if a.ev == "v13":
+    if a.ev == "v14":
+        from c4_min.minparam_frames.gpu_frames14 import V14Runner
+        from c4_min.minparam_frames import gen14
+        G = V14Runner(net, dev=a.dev, evict=True, check=False)
+        assert gen14.kopts(), "v14 gate: no kernel option is on"
+    elif a.ev == "v13":
         from c4_min.minparam_frames.gpu_frames13 import V13Runner
         G = V13Runner(net, dev=a.dev, evict=True, check=False)
     else:
@@ -175,7 +183,9 @@ def main():
     assert G._p11 is not None and G._v12on
     P = G._p11
     rep = dict(kind=a.kind, what=a.what, shard=a.shard, fingerprint=spec.fingerprint()[:16], dev=a.dev, chunk=a.chunk,
-               msplit=G.msplit, ev=a.ev + ("+retry" if os.environ.get("NS5_FORCE_RETRY") == "1" else "")
+               msplit=G.msplit, ev=a.ev + (("+" + "+".join(__import__("c4_min.minparam_frames.gen14", fromlist=["x"]).kopts()))
+                                           if a.ev == "v14" else "")
+               + ("+retry" if os.environ.get("NS5_FORCE_RETRY") == "1" else "")
                + ("+poison" if os.environ.get("NS7_POISON") == "1" else ""), rows={})
     if a.out.exists():
         prev = json.loads(a.out.read_text())

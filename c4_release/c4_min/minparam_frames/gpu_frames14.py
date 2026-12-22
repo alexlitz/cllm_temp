@@ -26,6 +26,17 @@ class V14Runner(V13Runner):
         self._in14on = self._v12on and os.environ.get("NS14_IN", "1") == "1"
         self._mods14 = {}
         self.ctl14 = None            # (negative controls) gen11 ctl dict for the input kernel: in_drophead / in_w / dropcell
+        c14 = os.environ.get("NS14_IN_CTL", "")        # e.g. "in_w=instart#158" or "dropcell=IN:in_addr#161"
+        if c14:
+            k_, _, v_ = c14.partition("=")
+            self.ctl14 = {k_: (tuple(v_.split(":", 1)) if k_ == "dropcell" else v_)}
+        k14 = os.environ.get("NS14_KCTL", "")           # (negative control) a P / M / T control build, e.g. "tok_bad=2"
+        if k14:
+            k_, _, v_ = k14.partition("=")
+            self.ctl11 = {k_: int(v_)}
+        self._in_force = os.environ.get("NS14_IN_FORCEFAIL", "")   # (check) "all" / "<k>": the input kernel's premise forced to fail
+        self._in_n = 0
+        self._mlazy_n = 0
         self._qc14 = None
         if self._in14on and os.environ.get("NS12_PRELOAD", "1") == "1":
             self._mod14(False)
@@ -172,10 +183,11 @@ class V14Runner(V13Runner):
                     self._ov_in = None
                     self._nopred = False
                 self._lazy_n += 1
+                self._mlazy_n += 1
                 self._fail.bitwise_or_(inf)
                 self._fail.bitwise_or_(viol)
-                if self._ctl13.get("fail") == self._lazy_n:      # (negative control) a failed premise in this chunk
-                    self._fail.fill_(1)
+                if self._ctl13.get("fail") == self._lazy_n or self._ctl13.get("failm") == self._mlazy_n:
+                    self._fail.fill_(1)                          # (check) a failed premise in this chunk
                 ok = self._ht_pend is not None and self._mm11 is not None
         finally:
             self._rec_args = None
@@ -228,6 +240,10 @@ class V14Runner(V13Runner):
         fl = torch.zeros(1, dtype=torch.int32, device=dev)
         REC = torch.full((self.D, n), float("nan"), dtype=torch.float32, device=dev) if record else None
         mod.inrows(tok, pos, n, self.ETe, FDI, self._qc14, fl, IK, IV, REC)
+        self._in_n += 1
+        if self._in_force and (self._in_force == "all" or self._in_force == str(self._in_n)):
+            fl.fill_(1)
+            self.stats["v14_in_forced_fail"] = self.stats.get("v14_in_forced_fail", 0) + 1
         self._keep14 = (keep, FDI, tok, pos)
         mc = P.memcache
         self._pend = {id(mc): (mc, pos, IK.view(n, dk), IV.view(n, dv))}

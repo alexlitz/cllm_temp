@@ -538,6 +538,8 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
         """the token of chunk row s + off (off a generation-time integer)"""
         if "tok" not in opt:
             return f"TOKV(s + ({off}))"
+        if ctl.get("tok_bad") == off:        # (negative control) a wrong static field at every site of this offset
+            return f"TOKS({off}, {(off - 1) // 35}, {(off - 1 + 1) % 35})"
         return f"TOKS({off}, {(off - 1) // 35}, {(off - 1) % 35})"
     helpers = tokh + _device_helpers(T) + [
         "// a constant-query lookup whose winner is known (structural): k_lookup_rows_add7's arithmetic from the",
@@ -785,7 +787,8 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
             tg = n.replace("#", "_")
             camsets.add(tuple(int(x) for x in hd["cache"].cam_dims))
             G.L(f"{T} o{tg}[{dv}]; const {T}* fve_ = (const {T}*)FCV[k]; const int s{tg} = fve_ != nullptr ? 1 : 0;")
-            G.L(f"if (s{tg} > 0) {{ const {T} fw_ = FCW[k]; for (int j_ = 0; j_ < {dv}; j_++) o{tg}[j_] = fw_ * fve_[j_]; }}")
+            fwx = f"FCW[k] * ({T})0.5" if ctl.get("fc_bad") else "FCW[k]"     # (negative control: the carried weight halved)
+            G.L(f"if (s{tg} > 0) {{ const {T} fw_ = {fwx}; for (int j_ = 0; j_ < {dv}; j_++) o{tg}[j_] = fw_ * fve_[j_]; }}")
             if ctl.get("drophead") == (kern, 0, n):
                 return
             head_add(G, hd, lambda j: f"o{tg}[{j}]", f"s{tg} > 0")

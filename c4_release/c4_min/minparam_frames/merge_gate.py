@@ -169,6 +169,9 @@ def main():
     ap.add_argument("--pre", type=int, default=70_000, help="--cross: stream rows before the request in the chunk")
     ap.add_argument("--tamper-boundary", action="store_true", help="--cross control: boundary at the chunk end -> "
                     "the rows after the request that read its answer must raise MergeViolation")
+    ap.add_argument("--expect-fail", action="store_true", help="(round 12) a negative control set through the "
+                    "environment (NS14_IN_CTL: the input-row kernel with a head dropped / a weight halved / a cell "
+                    "removed): the merged chunk must DIFFER from the serial feeds")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
     import torch
@@ -282,6 +285,12 @@ def main():
         caught = bool(rep["requests"]) and "merge_violation" in rep["requests"][-1]
         print(f"PROOF_RESULT: {'PROVEN' if caught else 'REFUTED'} negative control (boundary moved past the rows that "
               f"read the answer): {'MergeViolation raised' if caught else 'NOT caught'}")
+        raise SystemExit(0 if caught else 1)
+    if a.expect_fail:
+        caught = not ok_all
+        print(f"PROOF_RESULT: {'PROVEN' if caught else 'REFUTED'} negative control ({os.environ.get('NS14_IN_CTL')}): "
+              f"{'caught' if caught else 'NOT caught'} "
+              f"{[{k: v for k, v in r.items() if k.startswith(('v14', 'caches', 'residual'))} for r in rep['requests'][:1]]}")
         raise SystemExit(0 if caught else 1)
     if a.tamper:
         caught = not ok_all
