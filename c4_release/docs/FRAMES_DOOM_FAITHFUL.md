@@ -45,6 +45,7 @@ shared with another long run (L5b self-emulation) during every run below.
 | **faster network evaluation, round 6** (§3.17, 2026-12-20; role-specialised rows: a static per-role proof on the real weights + evaluator v8 evaluating per class only the proven-needed cells; native-slot draft, native host decode; no build change) | per role class the needed cells / lanes / readers and the unembedding candidates **proven** on all three builds (queue `w8ns6-roles-*`, negative controls refuted); float32-exact lanes of fp64 / mixed proven (`w8ns6-f32lanes-*`); v8 gates **56/56** `w8ns6-*` (36 corpus + battery shards: 3 builds × both GPUs + forced safe retry, NaN-poisoned storage, controls caught; merged-chunk gates and controls); stream hashes `e26b99eb`, `f24ee2ee`, `c86a3753`, `05749b3d`, `8c883187` reproduced on every build; fp32 **1.286 verified fps one GPU** (same session v7 0.790), walk_7 1–110 **1.327 one GPU, 2.489 two GPUs**; fp64 0.576 / 0.985, mixed 0.566 / 0.948; ~27× (one GPU) / ~14× (two) from 35 fps (*derived*) |
 | **faster network evaluation, round 10** (§3.24, 2026-12-21; evaluator v12: the memory cache as a device-resident store committed in place, request chunks as single store chunks with an in-kernel visibility check, segment start-up removed; no build change) | fp32 `e8d9b910` scripted 1–10 10/10, **10.34 verified fps one GPU** (round 9: 5.17); `ff751b71` 11.11; **walk_7 1–110 110/110 at 10.43 one GPU, 17.19 two GPUs (15.45 with start-up)**; stream hashes `e26b99eb…`, `beb521b2…`, `f24ee2ee…`, `c86a3753…`, `05749b3d…`, `8c883187…` equal; store algorithm == v2's rules (8/8 PROVEN), gates `w10ns12*` |
 | **faster network evaluation, round 11** (§3.25, 2026-12-21; evaluator v13: lazy acceptance of records chunks with a device-guarded store write and rollback, every small tool request deferred and inside chunks, piecewise retry; v12's kernels, no build change) | fp32 walk_7 1–110 110/110: **one GPU 13.52 (`e8d9b910`) / 14.99 (`ff751b71`) verified fps; two GPUs 24.44 / 26.83 decode, 22.63 / 24.67 with start-up**; scripted 1–10 12.5 / 15.0; recorded hashes `e26b99eb…`, `beb521b2…`, `f24ee2ee…`, `c86a3753…`, `05749b3d…`, `8c883187…` equal; 35 fps not reached (1.43× / 1.30× short); gates `w11ns13*` 23/23 |
+| **faster network evaluation, round 12** (§3.26, 2026-12-22; evaluator v14: an input-row kernel for tool-answer rows, merged request chunks as lazy records chunks, static record fields and a carried fetch in the P / M / T kernels, the stream hash off the host thread; no build change) *[draft — AI-written, pending review]* | fp32 walk_7 1–110 110/110: **one GPU 21.46 (`e8d9b910`) / 23.75 (`ff751b71`) verified fps; two GPUs 38.1–38.5 / 40.6–41.8 by decode wall (unrounded span; `ff751b71` 36.5 in a cold-started run), 33.7–34.2 / 35.9–36.5 with warm-worker start-up**; recorded hashes `f24ee2ee…`, `59079f2a…`, `1b1ed732…` equal; 35 fps reached on two GPUs by decode wall on both images, not on `e8d9b910` with start-up counted; fp32, seeded at frame 0, replayed keys; gates `w13ns14*` 36 PROVEN (2 harness-expectation REFUTED records kept, §3.26.9) |
 | *(2026-12-20, `wave8-doom-steps-opt3`)* **fewer steps per frame, round 3** (§3.19, DOOM_STEPS_OPT.md §9): image `ff751b71` | frame reference: 26/26 scripted == native (both translations), walk_7 / combat_7 1,100/1,100; **3.26M steps (114M tokens, *derived*) per scripted frame**, 1.12× fewer than `e8d9b910`; not run through the network; remaining room ~1.2× (*derived*) |
 | *(2026-12-19, `wave8-doom-steps-opt`)* **fewer steps per frame, base ISA** (§4.1, DOOM_STEPS_OPT.md): lean + hot-loop rewrites + bytecode optimizer `dd7124e4` | 26/26 scripted == native, walk_7 and combat_7 1,100/1,100 each == refvm; **5.52M steps per frame** scripted (compact; faithful 10.33M, lean 7.85M), 8.36M full translation (faithful 15.03M); through the network (fp64, GPU): **frames 1–10 10/10 == native**, 1,920,849,525 tokens exact, 42.4–51.7 s per frame, **0.0216 verified fps** (lean re-run, same session: 56.0–57.8 s, 0.0176) |
 
@@ -2887,14 +2888,18 @@ seed, cuda:1, lock held; synced sections = `NS11_PROF=2`; ns per VM step = ms ×
 
 | part | v12 kernels (v13) ms / chunk | **v14 ms / chunk** | **v14 ns / VM step** |
 |---|---|---|---|
-| **P** | 2.24 | 1.87 | **3.9** |
-| overlay (chunk index + radix sort) | 0.89 | 0.89 | 1.9 |
-| **M** | 4.33 | 3.34 | **7.0** |
+| **P** | 2.29 | 1.88 | **3.9** |
+| overlay (chunk index + radix sort) | 0.88 | 0.89 | 1.9 |
+| **M** | 4.40 | 3.39 | **7.1** |
 | **T** | 0.11 | 0.10 | 0.2 |
 | commit check + commit | 0.12 | 0.12 | 0.2 |
-| host tables / descriptors / flag caches (host time, overlapped in the loop) | 0.68 | 0.65 | — |
-| **sum (synced)** | 8.37 | **6.97** | **14.5** |
-| chunks back to back, lazy (no flag read between them) | 9.00 | 7.48 → **7.12** without the prediction array | **14.8** |
+| host tables / descriptors / flag caches (host time, overlapped in the loop) | 0.66 | 0.65 | — |
+| **sum (synced)** | 8.46 | **7.04** | **14.7** (kernels alone 13.3) |
+| chunks back to back, lazy (no flag read between them), with the prediction array | 9.00 | 7.48 | 15.6 |
+| the same without the prediction array (`NS14_NOPRED`, v14's default) | 8.47 | **7.16–7.39** | **14.9–15.4** |
+
+(Recorded runs `results12/bench14_{v12kernels,v14}_{prof,lazy}.json`, the last two repeats of each; the two rows "with
+the prediction array" are development runs of the same bench, 9.00–9.09 and 7.48–7.50 ms.)
 
 (The token-mode bench of §3.25 reads P 2.02 / M 3.89 for the same v12 kernels: record mode was 0.2 / 0.4 ms slower
 per chunk than token mode, which is what `tok` removes.)
@@ -2957,7 +2962,7 @@ kernels: ~40 s once per worker, not counted in either figure).
 
 **7. What binds now** (*measured*, then *derived* where marked).
 * One GPU: the kernels. `e8d9b910` walk frames cost 46.6 ms (21.46 fps) for 3.61M steps = **12.9 ns per step all-in**;
-  the kernels alone are P 3.9 + M 7.0 + T 0.2 + overlay 1.9 + commit 0.2 = 13.2 ns per step on the bench's chunks
+  the kernels alone are P 3.9 + M 7.1 + T 0.2 + overlay 1.9 + commit 0.2 = 13.3 ns per step on the bench's chunks
   (the first chunks after frame 0; item 4). The host thread is ~50% busy (`host_s` 2.6 s over the 5.1 s between the
   first and the last frame), the main thread launches a records chunk in ~2.3 ms against ~6.5 ms of kernels.
 * Two GPUs: the same kernels, minus what the two workers cost each other on the host. Each worker alone (one served
@@ -3006,7 +3011,31 @@ cache); M's step rows — no profile below the kernel exists on this box.
 **9. Gates** (queue; `r12/submit12.py`; frozen copy `~/c4_runs/wave13_netspeed14/frozen_29157be1a`; every generated
 module prebuilt by `r12/precompile14.py`; records `results12/gates/`):
 
-@@GATETABLE@@
+| job(s) | verdict | what it showed |
+|---|---|---|
+| `w13ns14-in14-static` (`check_in14.py`) | **PROVEN** | item 8: I1–I5, T1–T3, F1 on the real weights; negative controls N1–N10 refuted |
+| `w13ns14-v11static-fp32`, `w13ns14-front11-fp32`, `w13ns14-lazy13-static` | **PROVEN** | v11's S1–S5, the reduced role check and v13's store-write guard on the frozen commit; controls refuted |
+| `w13ns14-gate-fp32-{cuda0,cuda1}-s{0..3}of4` (`netspeed_gate12 --ev v14`, kernel options `tok,fcarry`, NaN-poisoned buffers; the prompt is always its own chunk in this gate — round 8's `--split-prompt` — then 280-row chunks) | **8/8 PROVEN (4 per GPU)** | per GPU 95 programs × 4 shards (380/380): every prediction == reference == v2; 225,602 rows, **183,750 through v14's kernels, 5,250 steps, 799 store chunks**, 0 stream chunks re-run in safe mode (the 380 prompt chunks run the dense path by design); 3,249,067 recorded (row, lane) values bit-identical to v2; 200,975,250 proven-zero values exactly +0 in v2; 52,775,372 values of non-kernel rows bit-identical; 1,179 cache states == v2's (799 read from the store's table); every shard 35/35 layout classes and 13/13 opcode classes (PSH 1,015, CTRL_O 898, IMM 747, LEA 702, LI 513, CMP 257, ADDSUB 251, SI 204, BIT 85, LEV 72, MUL 62, DIVMOD 50, LC 20, GENERIC 374) — the same counts as rounds 10 / 11: the same rows, now with the carried fetch and the option-built kernels |
+| `w13ns14-gate-fp32-cuda1-retry-s{0..3}of4` | **4/4 PROVEN** | every chunk evaluated fast, discarded, re-run in safe mode; the fallback == v2 (1,179 cache states) |
+| `w13ns14-controls-fp32-{cuda1,cuda0}`, `w13ns14d-controls-fp32-{cuda1,cuda0}` (the second pair adds one control; commit `2032206da` differs from the gated commit only in that control's generator branch) | **4/4 PROVEN: all 12 controls caught on both GPUs** | by the gate comparison: stale store slot (cache states differ), wrong step tag, overlay entry dropped, byte-row cell removed, memory-key cell removed in P (lanes differ), IMM-class cell removed, memory head pruned on LI (74 programs: the first with an LI read), stale cache descriptor, weight flip, **the carried fetch immediate + 1** (prediction differs at row 157); by the prediction check: wrong draft token; **by a run-time premise, not by the comparison: the carried fetch weight halved** (the chunk's premise fails in M and it is re-run in safe mode — the stream-chunk counter, not the prompt's by-design retry; that is why the immediate control was added) |
+| `w13ns14-merge-{head,cross}-fp32` (`merge_gate --ev v14`, `MERGE_V14_IN=1`) | **2/2 PROVEN** | 6 requests each: merged chunk (input rows through `k14_in`) == the serial feeds (input rows through the dense path): on the 24 input rows all 99 lanes the kernel holds (2,376 values) bit-identical, no lane NaN on the dense side; on the stream rows every lane both record and every prediction; caches and next_pos |
+| `w13ns14-merge-ctl-{byte,boundary,inw,indrop}-fp32`, `w13ns14b-merge-ctl-incell-fp32` | **5/5 PROVEN** | caught: one input byte changed; the boundary declared at the chunk end (`MergeViolation`); `k14_in` with instart's weight halved, instart's output dropped, the key cell `square#188` removed (recorded lanes and caches differ) |
+| `w13ns14-cmp14-fp32`, `w13ns14-cmp14-preds-fp32` (`r12/cmp14.py`) | **2/2 PROVEN** | the record-mode paths == v13's token-mode serial feeds on the Doom stream: 138,941,845 rows (73 lazy records chunks, 6 merged request chunks as lazy records chunks over 6 requests) and, with the prediction array kept, 138,449,395 rows (70 + 4): premises clear, no mismatch against the reference tokens, every cache byte-identical after every commit, predictions equal |
+| `w13ns14-cmp14-ctl-{tok_bad,byte,boundary,in_w,in_drop}-fp32` | **5/5 PROVEN** | caught: a shifted static record field (mismatch at row 1), a changed answer byte (mismatch at the row that reads it, caches differ), the boundary moved (visibility → premise fails, rolled back), `k14_in` altered (mismatch, caches differ) |
+| `w13ns14-guard13-fp32` (`r11/guard13_test.py`, `GUARD_EV=v14`) | **PROVEN** | v13's guard through V14Runner's kernels: an aborted lazy commit writes nothing, rollback restores the host state, redo == eager, lazy == eager; control (guard removed) caught |
+| `w13ns14c-loopctl14-fp32` (`r12/loop_controls14.py`, commit `943d03778`: harness only) | **PROVEN** | Doom scripted 1–3, 16 runs: v14 == v13 == v14 with v12's kernels == v14 with the synchronous hash (frames, stream hash `1b1ed732…`, round 11's recorded value); an injected premise failure in a records chunk and in a merged lazy chunk → rollback, exact, same hash; the input kernel's premise forced on every feed → dense fallback, exact, same hash; piecewise safe retry → exact; caught: `k14_in` weight halved / head dropped, a shifted static record field, a retry piece's commit dropped, a flipped record bit, a wrong READ answer; two alterations of `k14_in` the token stream cannot show, recorded as such: its index cell removed (duplicate keys → the store's commit check → every merged chunk falls back; exact) and a squared-key cell removed (no lookup changes; exact, no fallback — caught by `merge_gate`, above) |
+| Doom runs | every frame == native / refvm | item 6: `f24ee2ee…` (`e8d9b910` walk 1–110) and `59079f2a…` (`ff751b71`) equal to round 11's recorded hashes, v13 in the same session `f24ee2ee…`; two-GPU seams equal in all six runs (the tampered-seam control of round 9 is unchanged code) |
+
+Records that did not count: `w13ns14-loopctl14-fp32` and `w13ns14b-loopctl14-fp32` **REFUTED** — both times every check
+passed except the harness's own expectation that "a key cell removed from `k14_in`" must fail the run: with
+`in_addr#161` removed the run stays exact because the store's commit check refuses the duplicate keys and the dense
+path takes over (a premise catch), with `square#188` removed it stays exact because no lookup of the run changes (the
+stored key's square dimension is wrong: invisible in tokens). Both are now recorded as what they are (`c`), and the
+cache / lane comparison that does see the second one is `merge-ctl-incell`. `w13ns14-merge-ctl-incell-fp32` (the first
+cell) was withdrawn before it ran. The frozen copies `c3ca31710`, `943d03778`, `2032206da` differ from the gated
+`29157be1a` only in `analysis/doom_netspeed/r12/` and, for the last, in the added control (two control-only lines in
+`gen11.py`, one in `netspeed_gate12.py`: the no-control source text, hence every production module, is the same);
+the two intermediate copies were removed after their records were copied to `results12/gates/`.
 
 Development defects and mistakes, kept here: (1) a first version of `fcarry`'s helper slice dropped the closing brace
 of the copied lookup (found by the compiler); (2) `pm` and `ftab` were built before measuring what they replace — both

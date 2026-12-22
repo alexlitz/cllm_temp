@@ -1,0 +1,13 @@
+{
+ "kind": "fp32",
+ "fingerprint": "8b5d4fe1c21ba359",
+ "pos_mod": 4194304,
+ "bad": [],
+ "negative": {
+  "det_bias distdeta#20": true,
+  "role_bias role#63": true,
+  "marker_emb ('MEM', 263)": true,
+  "extra_writer ROLE_SP_1": true
+ },
+ "wall_s": 0.2
+}
