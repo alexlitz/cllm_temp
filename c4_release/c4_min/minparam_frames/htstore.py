@@ -182,7 +182,8 @@ class HTCache(LSMCache):
             ht["occ_host"] = int(ht["occ"][0])
             ht["add_since"] = 0
             ht["occ_ev"] = None
-            if ht["occ_host"] + extra > ht["cap"] // 2:
+            # (v13: _ht_headroom chunks of room, so that commits in flight never force this exact read; v12: 1)
+            if ht["occ_host"] + extra * self.__dict__.get("_ht_headroom", 1) > ht["cap"] // 2:
                 self.stats_ht["grows"] += 1
                 canon = self._ht_materialize() if self._mode == "ht" else LSMCache.materialize(self)
                 return self._build(canon, extra, keep_mode=True)
@@ -215,7 +216,7 @@ class HTCache(LSMCache):
         else:
             gst = gn = torch.zeros(0, dtype=torch.int64, device=dev)
             G = 0
-        cap = _pow2(max(2 * (G + extra) + 1, 1 << 16))
+        cap = _pow2(max(2 * (G + extra * self.__dict__.get("_ht_headroom", 1)) + 1, 1 << 16))
         old = self._ht
         if old is not None and old["cap"] == cap and old["dk"] == dk and old["dv"] == dv and os.environ.get("NS12_NOREUSE") != "1":
             ht = old

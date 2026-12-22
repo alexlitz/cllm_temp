@@ -44,6 +44,7 @@ shared with another long run (L5b self-emulation) during every run below.
 | **faster network evaluation, round 4** (§3.15, 2026-12-20; the fewer-steps image `e8d9b910` through v5, then evaluator v6 + verify loop v3: asynchronous prediction checks, request answers at the head of the next chunk, printf requests inside a chunk with a device visibility check, warp-split step kernels; no build change) | every residual lane == v2 on corpus88 + battery, 3 builds × cuda:0 and cuda:1 + forced safe retry (36/36 queue gates, controls caught); merged request chunks == serial feeds on the Doom stream (6/6 + 6/6 controls); script 1–25, lean 1–10 and steps-opt 1–10 stream hashes == recorded on all three builds; `e8d9b910` scripted 1–10 10/10 on all three builds (hash `e26b99eb…`); fp32 **0.563 verified fps on one GPU** (71.0M tok/s; v5 same session 0.283), **1.005 on two GPUs** (decode; 0.581 with start-up); walk_7 1–110 110/110 at 0.550 one GPU; fp64 0.227 / 0.413, mixed 0.229 / 0.351; ~62× (one GPU) / ~35× (two) from 35 fps (*derived*) |
 | **faster network evaluation, round 6** (§3.17, 2026-12-20; role-specialised rows: a static per-role proof on the real weights + evaluator v8 evaluating per class only the proven-needed cells; native-slot draft, native host decode; no build change) | per role class the needed cells / lanes / readers and the unembedding candidates **proven** on all three builds (queue `w8ns6-roles-*`, negative controls refuted); float32-exact lanes of fp64 / mixed proven (`w8ns6-f32lanes-*`); v8 gates **56/56** `w8ns6-*` (36 corpus + battery shards: 3 builds × both GPUs + forced safe retry, NaN-poisoned storage, controls caught; merged-chunk gates and controls); stream hashes `e26b99eb`, `f24ee2ee`, `c86a3753`, `05749b3d`, `8c883187` reproduced on every build; fp32 **1.286 verified fps one GPU** (same session v7 0.790), walk_7 1–110 **1.327 one GPU, 2.489 two GPUs**; fp64 0.576 / 0.985, mixed 0.566 / 0.948; ~27× (one GPU) / ~14× (two) from 35 fps (*derived*) |
 | **faster network evaluation, round 10** (§3.24, 2026-12-21; evaluator v12: the memory cache as a device-resident store committed in place, request chunks as single store chunks with an in-kernel visibility check, segment start-up removed; no build change) | fp32 `e8d9b910` scripted 1–10 10/10, **10.34 verified fps one GPU** (round 9: 5.17); `ff751b71` 11.11; **walk_7 1–110 110/110 at 10.43 one GPU, 17.19 two GPUs (15.45 with start-up)**; stream hashes `e26b99eb…`, `beb521b2…`, `f24ee2ee…`, `c86a3753…`, `05749b3d…`, `8c883187…` equal; store algorithm == v2's rules (8/8 PROVEN), gates `w10ns12*` |
+| **faster network evaluation, round 11** (§3.25, 2026-12-21; evaluator v13: lazy acceptance of records chunks with a device-guarded store write and rollback, every small tool request deferred and inside chunks, piecewise retry; v12's kernels, no build change) | fp32 walk_7 1–110 110/110: **one GPU 13.52 (`e8d9b910`) / 14.99 (`ff751b71`) verified fps; two GPUs 24.44 / 26.83 decode, 22.63 / 24.67 with start-up**; scripted 1–10 12.5 / 15.0; recorded hashes `e26b99eb…`, `beb521b2…`, `f24ee2ee…`, `c86a3753…`, `05749b3d…`, `8c883187…` equal; 35 fps not reached (1.43× / 1.30× short); gates `w11ns13*` 23/23 |
 | *(2026-12-20, `wave8-doom-steps-opt3`)* **fewer steps per frame, round 3** (§3.19, DOOM_STEPS_OPT.md §9): image `ff751b71` | frame reference: 26/26 scripted == native (both translations), walk_7 / combat_7 1,100/1,100; **3.26M steps (114M tokens, *derived*) per scripted frame**, 1.12× fewer than `e8d9b910`; not run through the network; remaining room ~1.2× (*derived*) |
 | *(2026-12-19, `wave8-doom-steps-opt`)* **fewer steps per frame, base ISA** (§4.1, DOOM_STEPS_OPT.md): lean + hot-loop rewrites + bytecode optimizer `dd7124e4` | 26/26 scripted == native, walk_7 and combat_7 1,100/1,100 each == refvm; **5.52M steps per frame** scripted (compact; faithful 10.33M, lean 7.85M), 8.36M full translation (faithful 15.03M); through the network (fp64, GPU): **frames 1–10 10/10 == native**, 1,920,849,525 tokens exact, 42.4–51.7 s per frame, **0.0216 verified fps** (lean re-run, same session: 56.0–57.8 s, 0.0176) |
 
@@ -2618,6 +2619,189 @@ $PY c4_min/minparam_frames/proofs/check_store12.py --shard 0/8 --negative
 NS11_PROF=2 $PY $A/r9/bench11.py --seed $S/seed_e_fp32 --ev v12 --chunks 5 --chunk 8400000 --dev cuda:1 --repeat 3
 bash $A/r10/final10.sh TAG          # bench, e10, f10, walk (one GPU), two_e (2 x 12), walk2 (2 x 55)
 $PY $A/r10/precompile12.py; bash $A/r10/freeze10.sh COMMIT; $PY $A/r10/submit10.py ~/c4_runs/wave10_netspeed12/frozen_COMMIT COMMIT
+```
+
+### 3.25 Round 11: evaluator v13 — lazy acceptance, every small request deferred and inside chunks, two GPUs (2026-12-21)
+
+*[draft — AI-written, pending review]* Branch `wave11-doom-netspeed13` (off `minflop-canonical` `a66c415e8`). New, all
+opt-in (`--ev v13`, loop v4 records mode `NS11_REC=1`): `c4_min/minparam_frames/gpu_frames13.py`,
+`proofs/check_lazy13.py`; opt-in hooks (active only when the runner is a `V13Runner`) in `fast_verify4.py`,
+`fastdraft.py` (`run_chunk(crossall, fstop)`, a frame count in each item, `close(only_dev)`), `fast_verify3.py`
+(`_deferred_request(any_op)`), `htstore.py` (`_ht_headroom`, default 1 = v12's sizing), `fast_segments.py` (several
+workers per GPU), `e1m1_faithful.py` (`run_t_abs`, `seam_s`), `netspeed_gate12.py` (`--ev v13`); tools and results
+`analysis/doom_netspeed/r11/`, `results11/`. No build, weight, fingerprint or kernel change: v13 runs v12's kernels
+(the same generated P / M / T, the same `ht12.cu`), fp32 `8b5d4fe1`. Same computation as §3.11–§3.24: GPU
+teacher-forced evaluation of the frame network, every emitted token of the 35-token frames compared with the network's
+own argmax, base ISA, token input, causal attention, no macro-instructions, no host-computed value entering the
+network (tool answers are input rows, as before; each is recomputed by the host from its own memory and a difference
+fails the run).
+
+**0. What bound v12 in the loop (measured first).** With `NS12_LOOPPROF` (one GPU, walk_7 1–110, `e8d9b910`): every
+records chunk was synchronous — `_feed_chunk6` reads the chunk's premise flag (`int(self._fail[0])`) and the commit reads
+the deferred checks, so the host waited for each chunk's kernels before it uploaded and launched the next (feed 5.4 s of
+14.5 s, ~1.1 ms host time per chunk with the GPU idle); every fd-0 READ (one per frame) drained the host thread before
+it was answered (`after` 0.8 s); the 251 merged (request) chunks took 3.7 s, 2.0 s of it the dense input feed (~8 ms of
+host work each, 26 host syncs, the GPU idle: its kernels are 0.75 ms). The records upload (32 B per step, 12.7 GB per
+110 frames) ran on the compute stream.
+
+**1. Lazy acceptance of records chunks.** A records chunk is evaluated by v12's kernels and its commit launched WITHOUT
+the host reading its premise flags; the next chunk is launched behind it, then the flags are read (by then the GPU is
+busy with the next chunk). The argument that this accepts exactly what v12 accepts:
+* the store write of every lazy chunk is guarded on the device: a sticky abort flag = OR of every launched chunk's
+  flags (`fail`, the run-time premises; `deferred`, the fatal checks) is computed before the write kernel, and when it is
+  set the chunk's slot keys `sk[0:NE]` are replaced by `INT32_MAX`, so every thread of `k_commit` returns at its first
+  test `if (s > cmask) return;` — a failed chunk and every chunk launched after it write nothing
+  (`proofs/check_lazy13.py`: G1 no write precedes that test, G2 `cmask = cc − 1 < INT32_MAX` (asserted at run time),
+  G3 the fill covers exactly the commit's `sk[0:NE]`, G4 it is issued before the write on the same stream);
+* the host-side state a commit changes (next_pos, n, the frame anchor and token context, the 30 structural caches'
+  entries) is snapshotted before each lazy chunk; a failed premise restores the failed chunk's snapshot, clears the
+  abort flag, and that chunk and every later lazy one are evaluated again by v12's own eager path (fast, then the safe
+  retry), in order;
+* nothing of a lazy chunk reaches the verification thread (the prediction check, the record decode, the frames) before
+  its flags were read and found clear.
+The table is sized for the commits in flight (`_ht_headroom` 4: a capacity, not a semantic change — open addressing holds
+the same entries at any size); without it every chunk forced an exact occupancy read (a sync).
+
+*A real premise failure, found by the runs:* a 16.8M-row records chunk of the walk_7 segment from frame 83 (and from 55)
+failed a certificate in M; v12's safe retry evaluates such a chunk densely in one piece (~1.1 KB per row: 18 GB) and ran
+out of memory — v12's fallback was never exercised at 16.8M rows. v13's safe retry of a records chunk runs it as
+consecutive pieces of ≤ 2.1M rows (records [a, b) with the record before a as context), each committed before the next —
+the serial feeds of smaller chunks — each piece through v12's fast path and, only if its own premise fails, v12's safe
+path (`_feed_chunk6`'s rule per piece). On that chunk all 8 pieces passed fast; frames exact.
+
+**2. Every small tool request deferred and inside chunks.** Round 4's deferral (the draft's answer fed as input rows at
+once, the host's own answer compared later in stream order, a difference fails the run) covered PRTF only; the fd-0 READ
+that detects each frame drained the host. v13 defers every request whose answer is ≤ `max_merge` bytes, and the drafter
+crosses it inside a chunk like a PRTF (`crossall`), except the request at which the draft tool's frame count reaches the
+run's last frame (`fstop`, relative to the drafter's own tool state): that chunk ends there and the request takes the
+drained path, so a run stops at exactly the token v12 stops at (the stream hash covers the same tokens; a first version
+without it overshot by one chunk and gave a different hash, `f3ab0be7` instead of `f24ee2ee`). Frames detected by a
+deferred request are reported by the host thread, after every token up to the request was accepted. Merged chunks per
+110 walk frames: 251 → 135.
+
+**3. Smaller items.** The records upload on its own copy stream (the compute stream waits on its event); the drafter's
+shutdown off the critical path (a background thread, joined at the next run and at exit; it synchronises only its own
+device — `close()` synchronised every device, initialising a context on the other GPU); two persistent workers per GPU
+as an option (`WPG=2`, segments 0,28,55,83,110; a device's decode wall = the span of its segments' decode intervals);
+each worker and its drafter pinned to one 8-core CCD (`taskset`).
+
+Tried and not kept: 33.6M-row chunks (the safe / seed paths' dense pieces do not fit); `NS_HASH_THREADS=8` (no change at
+one GPU: the hash is not binding yet, 6.3 s per 110 frames on the host thread's pool, ~57 ms per frame).
+
+**4. Speed** (fp32, loop v4 + v13, 16.8M-row chunks, every frame == native / refvm, gate GPU jobs queued behind the
+same lock — no other GPU work during a measurement):
+
+| run | frames | verified fps | stream hash |
+|---|---|---|---|
+| `e8d9b910` scripted 1–10, one GPU (cuda:1) | 10/10 | **12.5** (v12: 10.34) | `e26b99eb…` (recorded) |
+| `ff751b71` scripted 1–10, one GPU | 10/10 | **15.0** (v12: 11.11) | `beb521b2…` (recorded) |
+| **walk_7 1–110, `e8d9b910`, one GPU** | 110/110 | **13.52** (v12: 10.43) | `f24ee2ee…` (recorded) |
+| **walk_7 1–110, `ff751b71`, one GPU** | 110/110 | **14.99** | `59079f2a…` (first run of this trace on this image) |
+| **walk_7 1–110, `e8d9b910`, two GPUs (2 × 55 frames)** | 110/110, seam equal, accepted | **24.44 decode / 22.63 with start-up** (v12: 17.19 / 15.45) | |
+| **walk_7 1–110, `ff751b71`, two GPUs (2 × 55)** | 110/110, seam equal, accepted | **26.83 decode / 24.67 with start-up** | |
+| walk_7 1–110, two GPUs, 2 workers per GPU (4 × 27–28) | 110/110, 3 seams equal | `e8d9b910` 23.56 / 21.49; `ff751b71` 26.63 / 23.82 | |
+| scripted 1–24, two GPUs (2 × 12) | 24/24, seam equal | `e8d9b910` 20.00 / 14.96; `ff751b71` 21.82 / 15.96 | |
+| scripted 1–24, 2 workers per GPU (4 segments) | 24/24, 3 seams equal | `e8d9b910` 15.57 / 11.66; `ff751b71` 17.80 / 13.65 | |
+| recorded streams through v13, loop v3 (token mode, as round 10): steps-opt `dd7124e4` 1–10 / lean 1–10 / faithful script 1–25 | 10/10, 10/10, 25/25 | 2.89 / 2.12 / 1.22 | `c86a3753…` / `05749b3d…` / `8c883187…` **equal** |
+| the same through v13 loop v4 (records mode: lazy, deferred + crossed requests; first loop-v4 runs on these images) | 10/10, 10/10, 25/25 | 9.18 / 6.77 / 3.46 | `c86a3753…` / `05749b3d…` / `8c883187…` **equal** |
+
+Development steps (walk_7 1–110, `e8d9b910`, one GPU; each `f24ee2ee…`): v12 10.35 → copy-stream upload 10.22 (no
+change: the host, not the copy, bound) → lazy acceptance 10.91 → + table headroom (no occupancy sync) 11.11 → + every
+request deferred 11.81 → + every small request crossed into chunks **13.69**. Two GPUs (walk_7): 19.30 → 22.92 (crossed
+requests; one premise failure retried in pieces) → 24.44 (drafter prestart fixed for the last segment, drafter shutdown
+off the critical path).
+
+**35 fps?** Not reached. On the walk trace two GPUs give **24.4 (`e8d9b910`) / 26.8 (`ff751b71`) verified fps by decode
+wall, 22.6 / 24.7 including start-up** — 1.43× / 1.30× short (decode). Caveats for these numbers: fp32 only; seeded at
+the frame-0 reference checkpoint (and frame 55 for the second segment); replayed walk_7 keys, not live input; frames
+1–110 of the walk average 3.61M (`e8d9b910`) / 3.24M (`ff751b71`) steps per frame — heavier than the 1,100-frame means
+the brief quoted (2.54M / 2.34M); no other GPU work during the measurements (queue jobs waited on the lock), CPU shared
+with the queue's CPU jobs.
+
+**5. Per-step cost and what binds** (*measured*: kernels from `r9/bench11.py --ev v13`, 16.8M-row chunks, synced
+sections, cuda:1, lock held; loop from the one-GPU walk run; ns per VM step):
+
+| part | ms per 16.8M-row chunk (480,000 steps) | ns / VM step |
+|---|---|---|
+| host tables, reference scores, weight table, descriptors, flag caches | 0.83 | 1.7 |
+| **P** | 2.01 | **4.2** |
+| overlay (chunk index + one radix sort) | 1.14 | 2.4 |
+| **M** | 3.86 | **8.0** |
+| **T** | 0.15 | **0.3** |
+| commit check + commit (in place) | (in the first row) | — |
+| **sum (synced, `bench13_prof_16800000.json`)** | **8.00** | **16.7** |
+| loop, one GPU, walk_7 `e8d9b910`, all-in (74 ms per frame, 3.61M steps) | | **20.4** |
+| of which the merged chunks' dense input feeds (135 per 110 frames, 9.7 ms each, `NS12_MPROF`) | | 3.3 (11.9 ms per frame) |
+
+(8.4M-row chunks: 17.8 ns synced, the same sections; the kernels are v12's, measured in this session: P 4.2, M 8.0, T 0.3.)
+The loop's host waits (`NS12_LOOPPROF`, unsynced) are now the GPU: records chunks are launched in 1.8 ms of host time
+each (692 chunks: 1.23 s), the host waits for the GPU when it reads a lazy chunk's flags or drains before the last
+frame (`after` 2.9 s), and the merged chunks take 3.35 s of which 1.31 s is the dense feed's host work.
+
+Two GPUs reach 1.81× (e) / 1.79× (f) one GPU's rate by decode wall: each segment's steady rate drops ~5% with both
+running (12.9 vs 13.5 fps, `e8d9b910`), and each segment pays ~0.2 s before its first frame's work. Two workers per GPU
+(time-sliced contexts, no MPS) did not help: when both have kernels queued the GPU alternates between them.
+
+What binds, in order (*derived* from the measurements above, `e8d9b910` walk frames, one GPU's 74 ms per frame):
+(a) the network's kernels: P 4.3 + M 8.1 + T 0.3 = 12.7 ns per step plus the store overlay / commit / per-chunk tables
+≈ 16.7 ns synced at 16.8M rows ≈ 60 ms per frame — alone above the 57 ms per frame per GPU that 35 fps on two GPUs
+needs at 3.61M steps/frame (`ff751b71`: 3.24M steps, ~54 ms of 57, nothing left for anything else); (b) the merged chunks' dense input feeds
+(135 per 110 frames, ~8–9 ms of host work each, the GPU idle) ≈ 10 ms per frame; (c) per-segment start (~0.2 s) and
+the ~5% two-process contention. Removing (b) entirely (the dedicated input-row kernel, not built) would give ~15.5–16 fps
+per GPU on `e8d9b910`; 35 fps on two GPUs needs (a) itself ~10–25% lower as well.
+
+**6. Exactness: what is proven, what is checked, what is assumed.**
+* *Static, new* (queue, CPU): `w11ns13-lazy13-static` (`check_lazy13.py`, G1–G4 above on the real sources) **PROVEN**,
+  negative controls (a write before the cmask test, the fill after the write, the fill over another tensor) refuted.
+* *Static, re-run on the frozen commit*: `w11ns13-v11static-fp32` (S1–S5) and `w11ns13-front11-fp32` **PROVEN** — v13
+  runs v11's / v12's kernels; the store algorithm (`ht12.cu`, `gen12.py`) is unchanged, so round 10's
+  `w10ns12-store12-*` (8/8 PROVEN) still covers it.
+* *Run-time premises*: v12's, plus: lazy chunks' flags are read before anything of them reaches the host thread; the
+  abort flag guards the store write; a merged / token chunk resolves every lazy chunk first (no lazy chunk ever precedes
+  a dense or merged evaluation); `cmask < INT32_MAX` asserted.
+* *Assumed*: nothing new. The drafter is untrusted as before (its records and answers are checked by the network
+  comparison and the host's own tool).
+
+**7. Gates** (queue; `r11/submit11.py`; frozen copy `~/c4_runs/wave11_netspeed13/frozen_d699ca87b` — later commits change only diagnostics (`seam_s`, a SIGUSR1 stack dump) and docs; records
+`results11/gates/`):
+
+| job(s) | verdict | what it showed |
+|---|---|---|
+| `w11ns13-lazy13-static` (`check_lazy13.py`) | **PROVEN** | G1–G4 (the guard makes an aborted chunk's store write inert) on the real sources; 3 negative controls refuted |
+| `w11ns13-v11static-fp32`, `w11ns13-front11-fp32` | **PROVEN** | v11's S1–S5 and the reduced role check on the frozen commit |
+| `w11ns13-gate-fp32-{cuda0,cuda1}-s{0..3}of4` (`netspeed_gate12 --ev v13`, NaN-poisoned buffers) | **8/8 PROVEN (4 per GPU)** | per GPU 95 programs × 4 shards: 225,602 rows, 183,750 through the kernels, 5,250 steps, 799 store chunks; 3,249,067 recorded (row, lane) values bit-identical to v2; 200,975,250 proven-zero values exactly +0; 1,179 cache states == v2's (799 from the store's table); every shard 35/35 layout classes, 13/13 opcode classes (the same counts as round 10: the same kernels) |
+| `w11ns13-gate-fp32-cuda1-retry-s{0..3}of4` | **4/4 PROVEN** | every chunk evaluated fast, discarded, re-run in safe mode; the fallback == v2 (1,179 cache states) |
+| `w11ns13-controls-fp32-{cuda1,cuda0}` | **2/2 PROVEN** | round 10's 10 controls through `V13Runner`, all caught on both GPUs |
+| `w11ns13-merge-{head,cross}-fp32`, `-merge-ctl-{byte,boundary}-fp32` | **4/4 PROVEN** | merged chunks == serial feeds (6 requests each); input-byte control caught; visibility-violation control raises `MergeViolation` |
+| `w11ns13-guard13-fp32` (`r11/guard13_test.py`) | **PROVEN** | on 4 × 2.1M-row Doom chunks: a lazy chunk with its flag set leaves the store's canonical state == after the previous chunk; the rollback restores next_pos, n and the 30 structural caches; the redo == the all-eager run (predictions, store, caches); a lazy chunk with the flag clear == eager; control: the guard removed -> the store differs (caught) |
+| `w11ns13-loopctl13-fp32` (`r11/loop_controls13.py`) | **PROVEN** | Doom scripted 1–3: v13 == v12 (frames, stream hash `1b1ed732…`); an injected premise failure -> rollback, exact, the same hash; the redo forced through the piecewise safe retry (16 pieces) -> exact, the same hash; controls caught: a retry piece's commit dropped, one bit of the uploaded records flipped on the copy stream, the drafter's first READ answer wrong |
+| Doom runs | every frame == native / refvm; 6 recorded stream hashes equal | §4 |
+
+Records that did not count: none submitted and discarded. Development defects found by the runs before submission, kept
+here: (1) a stop one chunk late when every request was deferred (hash `f3ab0be7`; fixed by keeping the last frame's
+request eager); (2) the piecewise retry returned the last piece's own mismatch index (piece-relative) — a false
+mismatch report at a piece boundary, caught by the run (fixed: the caller compares the whole chunk); (3) the drafter
+prestart's frame target computed before the host's tool state was loaded (a fresh drafter each last segment, ~1 s);
+(4) a `piece_prc` control that mutated a field the safe path never reads (not caught → replaced by `piece_nocommit`).
+
+**8. Not done, and why.** The dedicated input-row kernel (a P-like row class for tool-answer rows with its own static
+proof): ~10 ms per frame remains in the dense path; not started this round (the scheduling changes came first and were
+larger). Kernel work on M (no Nsight Compute on this box; a 6.7 MB generated source, ~5 min per build variant; the M
+kernel uses 168 registers and a 3.1 KB stack per thread, the 1,446 FCHK + CALL pairs are IEEE divisions on a slow path —
+not measured dynamically). Fewer printf requests on the image side: not needed for the chunk count once requests ride
+inside chunks. The stream hash on the device: not binding at ~13 fps per process (57 ms per frame on a 4-thread pool).
+
+**Rerun** (`S=/dev/shm/w11`):
+
+```
+PY=~/.pyenv/versions/3.12.6/bin/python3; A=analysis/doom_netspeed
+bash $A/r11/setup11.sh                                             # reference checkpoints + seed (scratch)
+$PY $A/r11/mktoks.py --seed $S/seed_e_fp32 --img /home/alexlitz/c4_runs/steps_opt/r2_e_o2.c4img
+$PY c4_min/minparam_frames/proofs/check_lazy13.py --negative
+TAG=fin bash $A/r11/runs11.sh e10 f10 walk walkf                    # one GPU
+TAG=fin1 WPG=1 bash $A/r11/runs11.sh walk2 walk2f two_e two_f       # two GPUs (WPG=2: two workers per GPU)
+bash $A/r11/hashes11.sh                                            # recorded stream hashes, loop v3 and v4
+bash $A/r11/freeze11.sh COMMIT; $PY $A/r11/submit11.py ~/c4_runs/wave11_netspeed13/frozen_COMMIT COMMIT
 ```
 
 ## 4. Lean faithful image

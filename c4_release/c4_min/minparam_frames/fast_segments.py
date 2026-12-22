@@ -224,7 +224,7 @@ def main():
         res.append(dict(i=s["i"], dev=s["dev"], rc=s["rc"], exact=r["exact"], first_bad=r["first_bad"],
                         tokens=r["tokens"], stream_sha256=r["stream_sha256"], decode_wall_s=r["wall_s"],
                         gpu_s=r["gpu_s"], frames=[(f["k"], f.get("equal")) for f in r["frames_verified"]],
-                        seed=r.get("seed"), process_wall_s=round(s["t1"] - s["t0"], 1)))
+                        seed=r.get("seed"), process_wall_s=round(s["t1"] - s["t0"], 1), run_t_abs=r.get("run_t_abs")))
         frames += [f for f in r["frames_verified"] if s["frames"][0] <= f["k"] <= s["frames"][1]]
     for s, t in zip(segs, segs[1:]):
         so = json.loads((s["dir"] / "seam_out.json").read_text()) if (s["dir"] / "seam_out.json").exists() else None
@@ -241,6 +241,15 @@ def main():
     for r in res:
         per_dev.setdefault(r["dev"], []).append(r["decode_wall_s"])
     dec = max(sum(v) for v in per_dev.values()) if (a.long_lived or a.serve) else max(r["decode_wall_s"] for r in res)
+    if a.serve and len(set(devs)) < len(devs):
+        # (round 11) several persistent workers per GPU, one segment each, running concurrently: a device's decode wall
+        # is the span from its first segment's decode start to its last one's end (absolute times)
+        sp = {}
+        for r in res:
+            t0_, t1_ = r["run_t_abs"]
+            lo, hi = sp.get(r["dev"], (t0_, t1_))
+            sp[r["dev"]] = (min(lo, t0_), max(hi, t1_))
+        dec = max(hi - lo for lo, hi in sp.values())
     out = dict(kind=a.kind, bounds=bounds, devs=devs, evaluator=a.ev, long_lived=a.long_lived, served=bool(a.serve),
                accepted=ok,
                segments=res, seams=seams,

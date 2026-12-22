@@ -219,8 +219,15 @@ def hash_records(V, recs, ntok):
 
 class PipelinedVerifier3(PipelinedVerifier2):
     """loop v4: records from the fast draft, tokens expanded and compared on the device"""
+    _closing = []                       # (v13) drafter shutdowns in the background
 
-    def prestart_draft(self, chunk, prev, stop_at=None):
+    @classmethod
+    def join_closing(cls):
+        while cls._closing:
+            cls._closing.pop().join(timeout=30)
+
+
+    def prestart_draft(self, chunk, prev, stop_at=None, frames=None):
         """(round 10, start-up) start the drafter process in a thread NOW, from the stream's current state, with the
         configuration run() will use (S["n_em"] == 0, no tail, prev = the token run() will start from); run() checks the
         configuration and uses it (else starts its own).  The drafter only drafts: nothing it produces is used before
@@ -233,6 +240,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
         ops = np.asarray([c.op for c in self.host.code], np.int64)
         cfg = dict(n=S["n_em"], prev=prev, ptail=list(S.get("tail", []))[-2 * F:], chunk=chunk, stop_at=stop_at,
                    cross=cross, ops=ops, max_merge=self.max_merge, max_cross=self.max_cross, tamper=self.tamper_draft)
+        cfg.update(self._cfg13(G, frames))
         box = {}
         st = stream.state()
 
@@ -252,10 +260,24 @@ class PipelinedVerifier3(PipelinedVerifier2):
         th.start()
         self._dp_pre = (th, box, cfg)
 
+    def _cfg13(self, G, frames):
+        """(v13) the drafter crosses every small tool request (not only PRTF) except the one completing the run's last
+        frame (absolute draft-tool frame count fstop)"""
+        if not (getattr(G, "_v13", False) and os.environ.get("NS13_DEFER_ALL", "1") == "1" and self.defer_prtf
+                and os.environ.get("NS13_CROSSALL", "1") == "1"):
+            return {}
+        # (relative to the drafter's own tool at its start: the drafter may be started before the host's tool state is)
+        out = dict(crossall=True, fstop_rel=None if frames is None else frames - len(self.S["frames"]))
+        tr = getattr(G, "_ctl13", {}).get("tamper_read")
+        if tr:
+            out["tamper_read"] = tr                # (negative control) the drafter answers its tr-th READ wrongly
+        return out
+
     def run(self, chunk, max_tokens=None, frames=None, ckpt_every=1200.0, log_every=60.0, stop_at=None):
         from .fastdraft import FastDraftProc, expand_host
         from .gpu_frames6 import MergedPositions, MergeViolation, V6Runner
         S, G, stream, host = self.S, self.G, self.stream, self.host
+        PipelinedVerifier3.join_closing()
         merge = self.merge_input and isinstance(G, V6Runner)
         assert getattr(self, "tool_args", None) is not None, "loop v4 needs the drafter process (tool_args)"
         t_seg = time.time()
@@ -282,6 +304,8 @@ class PipelinedVerifier3(PipelinedVerifier2):
         stats = dict(expand_s=0.0, dec_s=0.0, hash_s=0.0, check_s=0.0, upload_bytes=0)
         LP = {} if os.environ.get("NS12_LOOPPROF") == "1" else None       # (round 10) main-loop sections, seconds
         SY = os.environ.get("NS12_LOOPPROF_SYNC") == "1"
+        SD = {int(x) for x in os.environ.get("NS13_SYNCDBG_CHUNKS", "").split(",") if x} \
+            if os.environ.get("NS13_SYNCDBG_LOOP") else None      # (round 11, diagnostics) host sync sites per chunk
 
         def lp(name, t0):
             if LP is None:
@@ -343,6 +367,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
                         stats["hash_s"] += time.time() - tq
                         S["tail"] = [int(x) for x in info["tail"][-F:]]
                         nf = len(getattr(host.tool, "frames", ()))
+                        nfx = [0]
                         td = time.time()
                         dec = (lambda a, b: host_records(host, recs[a // F:b // F])) if hostdec == "records" else \
                               (lambda a, b: host_frames_native(host, toks[a:b]))
@@ -350,7 +375,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
                         for s_, add, i0 in cdreqs:
                             req = dec(o, s_ + 1)
                             assert req is not None, "request framing differs from the draft's"
-                            self._deferred_request(req, (n + s_, add, i0), fail, herr)
+                            nfx[0] += dreq_host(req, (n + s_, add, i0))
                             o = s_ + 1
                             if herr:
                                 break
@@ -364,9 +389,9 @@ class PipelinedVerifier3(PipelinedVerifier2):
                             if kind == "req":
                                 self._req = req
                             elif kind == "dreq":
-                                self._deferred_request(req, dreq, fail, herr)
+                                nfx[0] += dreq_host(req, dreq)
                         stats["dec_s"] += time.time() - td
-                        if len(getattr(host.tool, "frames", ())) != nf:
+                        if len(getattr(host.tool, "frames", ())) != nf + nfx[0]:
                             herr.append(AssertionError("a frame was detected outside a request"))
                         acc[0] = n + t + 1
                 except BaseException as e:
@@ -378,6 +403,22 @@ class PipelinedVerifier3(PipelinedVerifier2):
                     pending[0] -= 1
                     hdone.notify_all()
 
+        def dreq_host(req, d):
+            """(host thread) a deferred request (input rows = the draft's bytes, already fed): the host's own answer,
+            == the draft's else FAIL; (v13, NS13_DEFER_ALL) any tool request, and the frames its answer detects are
+            reported here, in stream order (verified = after every token up to the request was accepted)"""
+            nf0 = len(getattr(host.tool, "frames", ()))
+            self._deferred_request(req, d, fail, herr, any_op=defer_all)
+            k1 = len(getattr(host.tool, "frames", ()))
+            for k in range(nf0, k1):
+                fr = dict(k=k, sha256=host.tool.frames[k], wall_s=round(wall0 + time.time() - t_seg, 2),
+                          seg_wall_s=round(time.time() - t_seg, 2), tokens=d[0] + 1, deferred=True)
+                if self.on_frame:
+                    self.on_frame(fr)
+                S["frames"].append(fr)
+                self.log(dict(event="frame", **fr))
+            return k1 - nf0
+
         def drain():
             with hdone:
                 while pending[0]:
@@ -388,6 +429,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
         cfg = dict(n=S["n_em"], prev=S["last"], ptail=list(S.get("tail", []))[-2 * F:], chunk=chunk,
                    stop_at=stop_at, cross=cross, ops=ops, max_merge=self.max_merge,
                    max_cross=self.max_cross, tamper=self.tamper_draft)
+        cfg.update(self._cfg13(G, frames))
         pre = getattr(self, "_dp_pre", None)
         self._dp_pre = None
         dp = None
@@ -400,6 +442,10 @@ class PipelinedVerifier3(PipelinedVerifier2):
             same = dp is not None and all((np.array_equal(cfg0[k], cfg[k]) if isinstance(cfg[k], np.ndarray)
                                            else cfg0[k] == cfg[k]) for k in cfg) and set(cfg0) == set(cfg)
             if not same:
+                self.log(dict(event="draft_prestart_unused", differing=sorted(
+                    k for k in set(cfg0) | set(cfg) if not (k in cfg0 and k in cfg and (
+                        np.array_equal(cfg0[k], cfg[k]) if isinstance(cfg[k], np.ndarray) else cfg0[k] == cfg[k]))),
+                    vals={k: (str(cfg0.get(k))[:40], str(cfg.get(k))[:40]) for k in ("fstop", "crossall", "n", "prev")}))
                 if dp is not None:
                     dp.close()
                 dp = None
@@ -414,6 +460,12 @@ class PipelinedVerifier3(PipelinedVerifier2):
                       env={k: v for k, v in os.environ.items() if k.startswith("NS_FD")}))
         hp = HostPrintf(host) if os.environ.get("NS_FD_HOST_PRINTF", "1") == "1" else None
         rec11 = os.environ.get("NS11_REC") == "1" and hasattr(G, "feed_records") and getattr(G, "_v11on", False)
+        v13 = getattr(G, "_v13", False)
+        defer_all = v13 and os.environ.get("NS13_DEFER_ALL", "1") == "1" and self.defer_prtf
+        f0_tool = len(getattr(host.tool, "frames", ())) - len(S["frames"])
+        cstream = None
+        if v13 and os.environ.get("NS13_COPYSTREAM", "1") == "1":
+            cstream = torch.cuda.Stream(dev)
         prc11 = [None]                  # the previous chunk's last record (device), set after the first chunk
         ht = threading.Thread(target=hoster, daemon=True)
         ht.start()
@@ -431,6 +483,62 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 itok, ipos = pend_in
                 pend_in = None
                 G.feed_chunk(itok.astype(np.int64), positions=ipos)
+
+        lazy = v13 and rec11 and hasattr(G, "feed_records_lazy")
+        lazyq = []                      # (v13) launched records chunks whose premise flags were not yet read
+
+        def put_item(it):
+            with hdone:
+                pending[0] += 1
+            hq.put(it)
+
+        def resolve_all(keep_last=False):
+            """(v13) read the premise flags of the lazy chunks in launch order; accepted ones go to the host thread.  A
+            failed premise: the state before that chunk is restored and it and every later lazy chunk are evaluated
+            again by v12's own path (eager: fast, then safe retry), in order.  Returns True if that happened."""
+            while len(lazyq) > (1 if keep_last else 0):
+                tok, args, it = lazyq[0]
+                if G.resolve13(tok):
+                    lazyq.pop(0)
+                    put_item(it)
+                    continue
+                self.log(dict(event="lazy_rollback", chunk_index=tok["i"], n=it[0], t=it[1], queued=len(lazyq),
+                              stats={k: v for k, v in G.stats.items() if "merge" in k or "safe" in k or "lsm" in k}))
+                if os.environ.get("NS13_DEBUG") == "1":
+                    print("NS13 lazy rollback", tok["i"], it[0], it[1], len(lazyq), flush=True)
+                G.rollback13(tok)
+                redo = list(lazyq)
+                lazyq.clear()
+                for _, (rd_, prc_, nrec_, halted_, t_), it_ in redo:
+                    with torch.cuda.device(dev):
+                        if G._ctl13.get("redo_safe"):          # (check) the redo through the safe retry, in pieces
+                            G.force_retry = True
+                        try:
+                            p_, m_ = G.feed_records(rd_, prc_, nrec_, halted_, commit=False)
+                        finally:
+                            G.__dict__.pop("force_retry", None)
+                        Dd_ = None
+                        if m_ is None:
+                            Dd_ = torch.empty(t_ + 2, dtype=torch.int16, device=dev)
+                            Dd_[:1].fill_(it_[3]["prev"])
+                            ex.expand(rd_, Dd_, 1, idl)
+                            if halted_:
+                                Dd_[t_ + 1:t_ + 2].fill_(C.L_HALT)
+                            m_ = torch.full((1,), t_ + 1, dtype=torch.int64, device=dev)
+                            pv_ = p_[:t_ + 1]
+                            if pv_.shape[0] != t_ + 1:
+                                m_.fill_(min(pv_.shape[0], t_ + 1) if pv_.shape[0] < t_ + 1 else 0)
+                            else:
+                                ex.mismatch(pv_.contiguous(), Dd_[1:t_ + 2], m_)
+                        mmpin[it_[4]].copy_(m_, non_blocking=True)
+                        e_ = torch.cuda.Event()
+                        e_.record(torch.cuda.current_stream(dev))
+                    G.commit_pending()
+                    it_ = it_[:5] + (e_,) + it_[6:11] + ((p_, Dd_),)
+                    put_item(it_)
+                S["lazy_redone"] = S.get("lazy_redone", 0) + len(redo)
+                return True
+            return False
 
         try:
             while S["bad"] is None and not S["halted"] and not herr:
@@ -453,8 +561,26 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 # to the evaluator as its records -- no token tensor; the comparison is the kernels' own (mm11)
                 use_rec = (rec11 and prc11[0] is not None and not dreqs and pend_in is None
                            and len(recs) * F == t + (0 if info["halted"] else 1))
+                sdx = None
+                if SD and S["chunks"] in SD:
+                    import contextlib
+                    from .gpu_frames13 import sync_sites
+                    sdx = contextlib.ExitStack()
+                    sdx.enter_context(sync_sites(os.environ["NS13_SYNCDBG_LOOP"], f"chunk{S['chunks']}"))
                 with torch.cuda.device(dev):
-                    rd = torch.from_numpy(recs.view(np.int32)).to(dev, non_blocking=True)
+                    if cstream is not None:
+                        # (v13) the upload on its own stream: it overlaps the previous chunk's kernels; the compute
+                        # stream waits for it; the slot is released only after this chunk's completion event (hoster)
+                        with torch.cuda.stream(cstream):
+                            rd = torch.from_numpy(recs.view(np.int32)).to(dev, non_blocking=True)
+                            if G._ctl13.get("copy_flip") == S["chunks"] + 1 and len(recs):
+                                rd[0, 1].bitwise_xor_(1)    # (negative control) one bit of the uploaded copy flipped
+                            cev = torch.cuda.Event()
+                            cev.record(cstream)
+                        torch.cuda.current_stream(dev).wait_event(cev)
+                        rd.record_stream(torch.cuda.current_stream(dev))
+                    else:
+                        rd = torch.from_numpy(recs.view(np.int32)).to(dev, non_blocking=True)
                     if use_rec:
                         Dd = None
                     else:
@@ -474,6 +600,9 @@ class PipelinedVerifier3(PipelinedVerifier2):
                     assert n_in + len(add) <= self.n_data + self.gap_len, "input reservation exhausted"
                     cd.append((s_, add, n_in))
                     n_in += len(add)
+                ltok = None
+                if lazy and not use_rec:
+                    resolve_all()
                 if cd:
                     heads = [] if pend_in is None else [pend_in]
                     n_ready = 0 if pend_in is None else len(pend_in[0])
@@ -518,7 +647,15 @@ class PipelinedVerifier3(PipelinedVerifier2):
                         toks = torch.cat([to_dev(itok), inp])
                     preds = G.feed_chunk(toks, positions=MergedPositions(ipos, G.next_pos, nskip + len(inp)), commit=False)
                 elif use_rec:
-                    preds, mm11 = G.feed_records(rd, prc11[0], len(recs), bool(info["halted"]), commit=False)
+                    lz = G.feed_records_lazy(rd, prc11[0], len(recs), bool(info["halted"])) if lazy else None
+                    if lz is not None:
+                        preds, mm11, ltok = lz
+                        lzargs = (rd, prc11[0], len(recs), bool(info["halted"]), t)
+                        if ltok is None and lazyq and resolve_all():
+                            # (the chunk ran eagerly behind a lazy chunk whose premise failed: void, evaluated again)
+                            preds, mm11 = G.feed_records(rd, prc11[0], len(recs), bool(info["halted"]), commit=False)
+                    else:
+                        preds, mm11 = G.feed_records(rd, prc11[0], len(recs), bool(info["halted"]), commit=False)
                     stats["v11_rec_chunks"] = stats.get("v11_rec_chunks", 0) + 1
                     if mm11 is None:              # (the chunk ran another path: the host-side comparison needs tokens)
                         Dd = torch.empty(t + 2, dtype=torch.int16, device=dev)
@@ -554,6 +691,8 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 tpl = lp("mm", tpl)
                 G.commit_pending()
                 tpl = lp("commit", tpl)
+                if sdx is not None:
+                    sdx.close()
                 S["gpu_s"] += time.time() - tg
                 if S["chunks"] < 4 + S.get("chunks0", 0):         # (round 10: the first chunks' host-side times)
                     fc = S.setdefault("first_chunks", [])
@@ -571,13 +710,18 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 if kind == "req" and self.defer_prtf and len(tail) == 2 * F and S["n_em"] % F == 0:
                     pc = int(tail[1]) | (int(tail[2]) << 8) | (int(tail[3]) << 16) | (int(tail[4]) << 24)
                     add = ev.get(S["n_em"] - 1)
-                    if 0 <= pc < len(ops) and ops[pc] == D.PRTF and add is not None and len(add) <= self.max_merge:
+                    last_fr = frames is not None and info.get("nfr", 1 << 60) >= f0_tool + frames
+                    if 0 <= pc < len(ops) and (ops[pc] == D.PRTF or (defer_all and not last_fr)) and add is not None \
+                            and len(add) <= self.max_merge:
                         assert n_in + len(add) <= self.n_data + self.gap_len, "input reservation exhausted"
                         dreq = (S["n_em"] - 1, bytes(add), n_in)
                         kind = "dreq"
-                with hdone:
-                    pending[0] += 1
-                hq.put((n, t, recs, info, pin, ev_done, kind, dreq, nskip, cd, slot, (preds, Dd)))
+                it = (n, t, recs, info, pin, ev_done, kind, dreq, nskip, cd, slot, (preds, Dd))
+                if ltok is not None:
+                    lazyq.append((ltok, lzargs, it))
+                    resolve_all(keep_last=True)       # the earlier lazy chunks: their flags are on the host by now
+                else:
+                    put_item(it)
                 if kind == "dreq":
                     itok = np.asarray([C.L_IS0 + b for b in dreq[1]], np.uint16)
                     ipos = np.asarray([self.pin + 1 + n_in + k for k in range(len(itok))], np.int64)
@@ -588,6 +732,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 elif kind != "plain":
                     nf = len(getattr(host.tool, "frames", ()))
                     tw = time.time()
+                    resolve_all()
                     drain()
                     S["wait_s"] = S.get("wait_s", 0.0) + time.time() - tw
                     if S["bad"] is not None:
@@ -626,16 +771,21 @@ class PipelinedVerifier3(PipelinedVerifier2):
                     last_log = now
                     self.log(self.progress(now - t_seg, S["n_em"] - n0))
                 if now - last_ck >= ckpt_every:
+                    resolve_all()
                     drain()
                     feed_pending()
                     if S["bad"] is None:
                         self.stream.load(dp.state())
                         self.save()
                     last_ck = time.time()
+            TT = [("loop", time.time())]
+            resolve_all()
             drain()
+            TT.append(("drain", time.time()))
             if S["bad"] is None:
                 feed_pending()
                 torch.cuda.synchronize(dev)
+            TT.append(("pending", time.time()))
         finally:
             hq.put(None)
             ht.join(timeout=60)
@@ -651,7 +801,18 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 if S["bad"] is None and os.environ.get("NS_NO_FINAL_CKPT") != "1" and dp.p.is_alive():
                     self.stream.load(dp.state())
             finally:
-                dp.close()
+                if "TT" in locals():
+                    TT.append(("stats", time.time()))
+                if v13 and os.environ.get("NS13_ASYNC_CLOSE", "1") == "1":
+                    # (v13) the drafter is not needed after the loop: its shutdown (process exit, unregistering its
+                    # slots) runs in the background; the next run joins it first
+                    th_c = threading.Thread(target=dp.close, kwargs=dict(only_dev=True), daemon=True)
+                    th_c.start()
+                    PipelinedVerifier3._closing.append(th_c)
+                else:
+                    dp.close()
+                if "TT" in locals():
+                    TT.append(("close", time.time()))
         if S["bad"] is not None:
             S["n_em"] = min(S["n_em"], acc[0])
         S["wall"] = wall0 + (time.time() - t_seg)
@@ -666,4 +827,10 @@ class PipelinedVerifier3(PipelinedVerifier2):
         if S["bad"] is None and os.environ.get("NS_NO_FINAL_CKPT") != "1":
             self.save()
         res["final_ckpt_s"] = round(time.time() - ts, 2)
+        if "TT" in locals():
+            res["tail_marks"] = {k: round(v - t_seg, 3) for k, v in TT}
         return res
+
+
+import atexit                            # noqa: E402
+atexit.register(PipelinedVerifier3.join_closing)

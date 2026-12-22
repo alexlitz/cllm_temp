@@ -1,0 +1,1 @@
+{"ev": "v13", "rep": 2, "chunks": 2, "tokens": 33600000, "s": 0.0916, "tok_s": 366919425, "walls": [0.0762, 0.0154], "mismatch": [], "ns_per_step": 95.4, "stats": {"v11": true, "v10_step_rows": 1440000, "v11_chunks": 3, "v11_steps": 1440000, "v11_rows": 50400000}, "peak_gib": 7.52}

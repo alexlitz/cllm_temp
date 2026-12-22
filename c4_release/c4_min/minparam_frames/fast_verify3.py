@@ -591,13 +591,13 @@ class PipelinedVerifier2(PipelinedVerifier):
         S["input_rows"] += len(add)
         return bytes(add)
 
-    def _deferred_request(self, req, dreq, fail, herr):
+    def _deferred_request(self, req, dreq, fail, herr, any_op=False):
         """host thread: a PRTF request whose input rows (the draft's bytes) were already fed -- the host
         answers it now, in stream order, from its own memory; a different answer FAILS the run there"""
         S, host = self.S, self.host
         index, want, i0 = dreq
         _, op, imm, sp = req
-        if op != D.PRTF:
+        if op != D.PRTF and not any_op:
             fail(dict(index=index, kind="tool_op", op=op))
             herr.append(AssertionError("deferred request is not PRTF"))
             return

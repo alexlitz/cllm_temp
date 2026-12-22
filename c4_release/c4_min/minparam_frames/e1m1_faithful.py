@@ -264,7 +264,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
                 words[len(words) // 2] = (a0, w0 ^ 1)
         seam_in = seam_state(words, fr.tool.state(), fr.n_input, list(f), S0)
         if fast_seed and isinstance(words, tuple) and os.environ.get("NS12_SEED_DEV", "1") == "1" and \
-                evaluator == "v12":
+                evaluator in ("v12", "v13"):
             from .e1m1_lanes import seed_tokens_dev     # (round 10) the same tokens, built on the device
             toks = seed_tokens_dev(words, regs, frame_ids(pc_prev, **regs), dev)
         elif fast_seed:
@@ -317,7 +317,8 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
         if (pipe and os.environ.get("NS_LOOP") == "4" and hasattr(V, "prestart_draft")
                 and os.environ.get("NS12_DRAFT_EARLY", "1") == "1" and getattr(G, "_v12on", False)):
             # (round 10) the drafter's start-up overlaps the seeding (its state: the stream at the segment start)
-            V.prestart_draft(chunk, int(f[-1]), None if stop_step is None else F * (stop_step - S0))
+            V.prestart_draft(chunk, int(f[-1]), None if stop_step is None else F * (stop_step - S0),
+                             frames=None if stop_step is not None else frames)
         gk = (pc_key, str(prefix_cache), id(G)) if prefix_cache else None
         snap = _GPU_PREFIX.get(gk) if (gk is not None and os.environ.get("NS_PREFIX_MEMO") == "1") else None
         if snap is not None:
@@ -382,6 +383,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
         assert pipe, "stop_step needs the pipelined verifier"
         res = V.run(chunk, max_tokens=max_tokens, frames=None, ckpt_every=ckpt_every,
                     stop_at=F * (stop_step - V.S["start_step"]))
+        t_seam = time.time()
         if V.S["bad"] is None:
             snap = D.Mem()
             snap.pages = host.mem.pages
@@ -394,12 +396,14 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
             so = seam_state(hw, host.tool.state(), host.n_input, list(V.S.get("tail", [])),
                             V.S["start_step"] + V.S["n_em"] // F)
             (out_dir / "seam_out.json").write_text(json.dumps(so))
+        PH["seam_s"] = round(time.time() - t_seam, 3)
     else:
         res = V.run(chunk, max_tokens=max_tokens, frames=frames, ckpt_every=ckpt_every)
     frs = V.S["frames"]
     gaps = [b["wall_s"] - a["wall_s"] for a, b in zip(frs, frs[1:])]   # cumulative wall: valid across resumes
     tok_gaps = [b["tokens"] - a["tokens"] for a, b in zip(frs, frs[1:])]
     res["phase_s"] = dict(pre_seed=round(t_pre - t_all, 2), seed=round(t_run - t_pre, 2), run=round(time.time() - t_run, 2))
+    res["run_t_abs"] = [t_run, time.time()]       # (round 11) absolute: decode spans of concurrent workers on one GPU
     res["phase_marks"] = PH
     res.update(event="end", kind=kind, fingerprint=fpr[:16], translation_sha256=prog["translation_sha256"],
                image_sha256=prog["image"]["sha256"], compact=compact, planar=planar, keys=str(keys),
@@ -417,6 +421,9 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
 
 
 def main():
+    import faulthandler                     # (round 11, diagnostics) kill -USR1 <pid>: every thread's stack
+    import signal as _sig
+    faulthandler.register(_sig.SIGUSR1, all_threads=True)
     ap = argparse.ArgumentParser()
     ap.add_argument("what", choices=["ref", "gpu", "prefix", "gpu-seq", "gpu-serve"])
     ap.add_argument("--jobs", default=None, help="gpu-seq: JSON list of segments [{ckpt, out, frames|stop_step}]")

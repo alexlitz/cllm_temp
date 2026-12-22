@@ -232,7 +232,7 @@ class FastDraft:
         self.n_req += 1
         return op, bytes(add)
 
-    def run_chunk(self, dest, mode, ck, n, cross, max_merge, max_cross):
+    def run_chunk(self, dest, mode, ck, n, cross, max_merge, max_cross, crossall=False, fstop=None, tamper_read=None):
         """one chunk of ck tokens (ck % 35 == 0) from stream index n: the fast pass publishes its rounds (output at
         dest).  -> (t, events {index: bytes}, dreqs [(s_, bytes)], halted, (r0, r1))"""
         fr = self.fr
@@ -260,9 +260,16 @@ class FastDraft:
                 from .frref import ERRS
                 raise AssertionError(f"fast draft: {ERRS.get(fr.s.err)} at pc {fr.s.err_pc} (step {fr.s.steps})")
             op, add = self.request()
+            if tamper_read is not None and op == D.READ and len(add) > 4:
+                self.n_read = getattr(self, "n_read", 0) + 1
+                if self.n_read == tamper_read:      # (round 11, negative control) a wrong draft answer to a READ
+                    add = bytes(add[:-1]) + bytes([add[-1] ^ 1])
             s_ = F * (got + 1) - 1
             events[n + s_] = add
-            if s_ < ck - 1 and cross and op == D.PRTF and len(add) <= max_merge and len(dreqs) < max_cross:
+            # (round 11, crossall) any small tool answer rides inside the chunk, except the request at which the draft
+            # tool reaches frame count fstop (the run's last frame: the chunk ends there, the loop stops exactly there)
+            xo = op == D.PRTF or (crossall and (fstop is None or len(getattr(fr.tool, "frames", ())) < fstop))
+            if s_ < ck - 1 and cross and xo and len(add) <= max_merge and len(dreqs) < max_cross:
                 dreqs.append((s_, add))
                 if got + 1 >= cap:
                     t = ck - 1
@@ -344,6 +351,7 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
         n, prev = cfg["n"], cfg["prev"]
         chunk, stop_at, cross = cfg["chunk"], cfg["stop_at"], cfg["cross"]
         max_merge, max_cross, td = cfg["max_merge"], cfg["max_cross"], cfg["tamper"]
+        fstop = None if cfg.get("fstop_rel") is None else len(getattr(fr.tool, "frames", ())) + cfg["fstop_rel"]
         pend = []                                  # chunks whose rounds are being expanded, in order
         outst = {}                                 # slot -> (n, t, prev, nrec, ev) for state()
         ended = False
@@ -351,7 +359,7 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
         ahead = int(os.environ.get("NS_FD_AHEAD", "3"))
 
         def post(p):
-            k, n_, t, ev, dreqs, halted, rr, prev_ = p
+            k, n_, t, ev, dreqs, halted, rr, prev_ = p[:8]
             tw = time.perf_counter()
             fd.wait(*rr)
             t_wait[0] += time.perf_counter() - tw
@@ -372,7 +380,7 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
                 tail = expand_host(r[max(0, nrec - 2):nrec])[-2 * F:]
             outst[k] = (n_, t, prev_, nrec, ev)
             outq.put(("item", n_, t, k, ev, dreqs, dict(prev=int(prev_), nrec=nrec, halted=halted,
-                                                         tail=np.asarray(tail, np.uint16))))
+                                                         tail=np.asarray(tail, np.uint16), nfr=p[8])))
 
         def state():
             for p in pend:
@@ -443,8 +451,11 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
                 dest = base + k * cap * 2 + 2
             else:
                 dest = base + recoff + k * rcap * REC
-            t, ev, dreqs, halted, rr = fd.run_chunk(dest, mode, ck, n, cross, max_merge, max_cross)
-            pend.append((k, n, t, ev, dreqs, halted, rr, prev))
+            t, ev, dreqs, halted, rr = fd.run_chunk(dest, mode, ck, n, cross, max_merge, max_cross,
+                                                    cfg.get("crossall", False), fstop, cfg.get("tamper_read"))
+            # nfr: the draft tool's frame count after this chunk's requests (round 11: the loop keeps the request that
+            # completes its last frame on the host's drain path, so a run stops exactly where it did)
+            pend.append((k, n, t, ev, dreqs, halted, rr, prev, len(getattr(fr.tool, "frames", ()))))
             # post every chunk that is complete (in order) without blocking; block only beyond NS_FD_AHEAD chunks
             while pend and (fd.poll(*pend[0][6]) or len(pend) > ahead):
                 post(pend.pop(0))
@@ -622,7 +633,9 @@ class FastDraftProc:
     def stats(self):
         return self._ask("stats")
 
-    def close(self):
+    def close(self, only_dev=False):
+        """only_dev (round 11): the registered slots were only ever copied to self.dev -- synchronise that device only
+        (synchronising every device initialises a context on a GPU this process never used)"""
         try:
             self.inq.put(("stop",))
             self.p.join(timeout=10)
@@ -632,7 +645,7 @@ class FastDraftProc:
             if self.reg is not None:
                 import torch
                 from .draft_proc import REGISTERED
-                for i in range(torch.cuda.device_count()):
+                for i in ([self.dev] if only_dev else range(torch.cuda.device_count())):
                     torch.cuda.synchronize(i)
                 REGISTERED.remove(self.reg)
                 with torch.cuda.device(self.dev):
