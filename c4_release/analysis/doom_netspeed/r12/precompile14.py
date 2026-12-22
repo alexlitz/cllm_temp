@@ -36,7 +36,7 @@ jobs = [("record", None, True, False), ("production", None, False, False),
         ("ctl IMM", dict(dropcell=("step:IMM", imm_cell)), True, False),
         ("ctl LI head", dict(drophead=("M:LI", 0, mem_head)), True, False),
         ("weight flip", None, True, True), ("ctl fc_bad", dict(fc_bad=1), True, False),
-        ("ctl tok_bad (records mode)", dict(tok_bad=2), False, False)]
+        ("ctl tok_bad (records mode)", dict(tok_bad=2), False, False), ("ctl fc_imm", dict(fc_imm=1), True, False)]
 for j, (name, ctl, record, flip) in enumerate(jobs):
     if j % sn != si:
         continue

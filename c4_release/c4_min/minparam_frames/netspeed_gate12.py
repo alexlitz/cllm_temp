@@ -84,6 +84,7 @@ def controls(G, G2, spec, net, todo, chunk, RR, C, dev):
             ("weight_flip_emission_value", dict(flip=True))]
     if getattr(G, "_v14", False):            # (round 12) the fetch value carried P -> M with its weight halved
         ctls.append(("fetch_carry_weight_halved", dict(ctl=dict(fc_bad=1))))
+        ctls.append(("fetch_carry_imm_plus_one", dict(ctl=dict(fc_imm=1))))
     only = os.environ.get("NS12_GATE_CTLS")
     if only:
         ctls = [c for c in ctls if c[0] in only.split(",")]

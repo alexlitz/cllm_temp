@@ -86,7 +86,8 @@ for dev in ("cuda:1", "cuda:0"):
         "TEST (negative controls, each run over shard 0's programs until caught): a stale store slot, a wrong step tag, an "
         "overlay entry dropped, a byte-row cell removed, a memory-key cell removed from P, an IMM-class cell removed, a "
         "memory head pruned on LI, a stale committed-cache descriptor, a wrong draft token, a weight flip, the carried "
-        "fetch weight halved -- every one caught",
+        "fetch weight halved (absorbed by M's run-time premises: recorded as such), the carried fetch immediate + 1 "
+        "(premises hold: caught by the comparison) -- every one caught",
         f"NS7_POISON=1 flock {LOCK} {PY} -m c4_min.minparam_frames.netspeed_gate12 --ev v14 --what both --n-battery 2 "
         f"--shard 0/4 --chunk 280 --dev {dev} --controls --controls-only --out {out_dir}/controls_v14{tag}_fp32_{d}.json",
         timeout=10800)

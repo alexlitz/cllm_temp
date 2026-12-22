@@ -789,6 +789,8 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
             G.L(f"{T} o{tg}[{dv}]; const {T}* fve_ = (const {T}*)FCV[k]; const int s{tg} = fve_ != nullptr ? 1 : 0;")
             fwx = f"FCW[k] * ({T})0.5" if ctl.get("fc_bad") else "FCW[k]"     # (negative control: the carried weight halved)
             G.L(f"if (s{tg} > 0) {{ const {T} fw_ = {fwx}; for (int j_ = 0; j_ < {dv}; j_++) o{tg}[j_] = fw_ * fve_[j_]; }}")
+            if ctl.get("fc_imm"):      # (negative control: the carried immediate's low byte + 1 -- integral, premises hold)
+                G.L(f"if (s{tg} > 0) o{tg}[{dv - 4}] = o{tg}[{dv - 4}] + ({T})1;")
             if ctl.get("drophead") == (kern, 0, n):
                 return
             head_add(G, hd, lambda j: f"o{tg}[{j}]", f"s{tg} > 0")

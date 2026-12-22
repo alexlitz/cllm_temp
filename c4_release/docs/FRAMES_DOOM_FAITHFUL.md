@@ -3010,11 +3010,12 @@ module prebuilt by `r12/precompile14.py`; records `results12/gates/`):
 
 Development defects and mistakes, kept here: (1) a first version of `fcarry`'s helper slice dropped the closing brace
 of the copied lookup (found by the compiler); (2) `pm` and `ftab` were built before measuring what they replace — both
-lost (item 5); (3) the first two-GPU diagnosis blamed the record scan of the host decode: moving the scan to a pool
-made the host thread slower, the stores themselves are the cost (item 5); (4) one `pkill -f` on a helper of my own
-(the memory hog of item 7) against the wave's rule — it matched only that helper and the shell that issued it;
-(5) the first `ff751b71` two-GPU run measured its start-up cold (the image's prefix cache did not exist yet in the
-scratch directory): its "with start-up" figure is taken from the second run.
+lost (item 5); (3) the first two-GPU diagnosis blamed the host decode's record scan alone: moving the scan to a pool
+halved the decode under two workers but its own wait and submit cost more (item 5), and a prefetch of the stores
+changed nothing — what the two workers cost each other on the host is located (decode, hash) but not explained;
+(4) one `pkill -f` on a helper of my own (the memory hog of item 7) against the wave's rule — it matched only that
+helper and the shell that issued it; (5) the first `ff751b71` two-GPU run started cold (the image's prefix cache did
+not exist yet in the scratch directory): its warm figures are runs 2 and 3.
 
 **10. Not done, and why.** The overlay sort over flagged entries only (needs a device-checked count and a change to
 ht12.cu and its proof model: not started); the host's memory traffic (decode + hash share one pass over each chunk's
