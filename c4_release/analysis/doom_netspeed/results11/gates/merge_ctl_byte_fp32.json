@@ -1,0 +1,28 @@
+{
+ "kind": "fp32",
+ "ev": "v13",
+ "seed": "/dev/shm/w11/seed_e_fp32",
+ "k": 70000,
+ "requests": [
+  {
+   "index": 137640719,
+   "input_rows": 4,
+   "stream_rows": 70000,
+   "shape_equal": true,
+   "residual_equal": false,
+   "v10_a_only_nan": 0,
+   "v10_b_only_nan": 0,
+   "v10_common_equal": false,
+   "first_diff_row": 3,
+   "n_diff_rows": 3,
+   "preds_equal": false,
+   "stream_preds_ref": false,
+   "next_pos_equal": true,
+   "caches_equal": false,
+   "pass": false
+  }
+ ],
+ "tamper": true,
+ "seconds": 36.1,
+ "pass": false
+}

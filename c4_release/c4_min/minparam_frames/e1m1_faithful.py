@@ -383,6 +383,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
         assert pipe, "stop_step needs the pipelined verifier"
         res = V.run(chunk, max_tokens=max_tokens, frames=None, ckpt_every=ckpt_every,
                     stop_at=F * (stop_step - V.S["start_step"]))
+        t_seam = time.time()
         if V.S["bad"] is None:
             snap = D.Mem()
             snap.pages = host.mem.pages
@@ -395,6 +396,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
             so = seam_state(hw, host.tool.state(), host.n_input, list(V.S.get("tail", [])),
                             V.S["start_step"] + V.S["n_em"] // F)
             (out_dir / "seam_out.json").write_text(json.dumps(so))
+        PH["seam_s"] = round(time.time() - t_seam, 3)
     else:
         res = V.run(chunk, max_tokens=max_tokens, frames=frames, ckpt_every=ckpt_every)
     frs = V.S["frames"]
@@ -419,6 +421,9 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
 
 
 def main():
+    import faulthandler                     # (round 11, diagnostics) kill -USR1 <pid>: every thread's stack
+    import signal as _sig
+    faulthandler.register(_sig.SIGUSR1, all_threads=True)
     ap = argparse.ArgumentParser()
     ap.add_argument("what", choices=["ref", "gpu", "prefix", "gpu-seq", "gpu-serve"])
     ap.add_argument("--jobs", default=None, help="gpu-seq: JSON list of segments [{ckpt, out, frames|stop_step}]")

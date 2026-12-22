@@ -1,0 +1,18 @@
+{
+ "checks": {
+  "B_flag_read": true,
+  "B_table_unchanged_by_aborted_commit": true,
+  "B_host_state_restored": true,
+  "B_redo_preds_equal": true,
+  "B_redo_tables_equal": true,
+  "B_redo_caches_equal": true,
+  "C_accepted": true,
+  "C_table_equal": true,
+  "C_caches_equal": true,
+  "C_preds_equal": true,
+  "C_next_equal": true,
+  "control_noguard_caught": true
+ },
+ "chunk": 2100000,
+ "seed": "/dev/shm/w11/seed_e_fp32"
+}
