@@ -456,6 +456,8 @@ class V12Runner(V11Runner):
             for t_ in (CY, HV):
                 t_.fill_(float("nan"))
         PRED = torch.full((N,), -1, dtype=torch.int16, device=dev)
+        if getattr(self, "_nopred", False) and expv and not record:
+            PRED = None           # (v14, lazy records chunks) no prediction array: the kernels' own comparison (MM) only
         MM = torch.full((1,), N, dtype=torch.int64, device=dev)
         self._mm11 = MM
         expv = 1 if expv else 0

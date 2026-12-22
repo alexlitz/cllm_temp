@@ -100,8 +100,19 @@ def fetch_table(gh):
 
 
 def build(P, record=False, ctl=None, msplit=0, opt=None):
-    """v12's module (gen11.build, mem12) with the kernel options `opt` (gen11.generate)"""
-    return gen11.build(P, record=record, ctl=ctl, mem12=True, msplit=msplit, opt=kopts() if opt is None else opt)
+    """v12's module (gen11.build, mem12) with the kernel options `opt` (gen11.generate).  NS14_NVFLAGS: extra nvcc flags
+    (experiments on code generation only, e.g. -maxrregcount=N: the source text is the same)"""
+    opt = kopts() if opt is None else opt
+    xf = [x for x in os.environ.get("NS14_NVFLAGS", "").split() if x]
+    if not xf:
+        return gen11.build(P, record=record, ctl=ctl, mem12=True, msplit=msplit, opt=opt)
+    from . import gpu_frames2 as G2
+    old = list(G2.EXT_CUDA_FLAGS)
+    G2.EXT_CUDA_FLAGS[:] = old + xf
+    try:
+        return gen11.build(P, record=record, ctl=ctl, mem12=True, msplit=msplit, opt=opt)
+    finally:
+        G2.EXT_CUDA_FLAGS[:] = old
 
 
 def build_in(P, record=False, ctl=None):

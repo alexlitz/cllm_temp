@@ -48,6 +48,7 @@ def main():
     ap.add_argument("--dev", default="cuda:1")
     ap.add_argument("--repeat", type=int, default=3)
     ap.add_argument("--out", type=Path, default=None)
+    ap.add_argument("--build-only", action="store_true", help="build / load the runner's kernels and exit")
     a = ap.parse_args()
     import numpy as np
     import torch
@@ -63,6 +64,9 @@ def main():
     spec, net = build_net("fp32")
     G = make_runner(net, a.dev, ev=a.ev)
     dev = G.dev
+    if a.build_only:
+        print("built", flush=True)
+        return
     nrec = a.chunk // 35
     out = []
     sync = os.environ.get("NS11_PROF") == "2"

@@ -49,6 +49,24 @@ def seed_step(ckpt, img, expect, compact, keys, planar):
     return fr.steps
 
 
+def _abs_times(res, segs, nframes):
+    """(round 12) the same two rates from unrounded clocks: decode = the longest per-device span of its segments' runs
+    (each worker's own [run start, run end], absolute), wall = first segment start to last segment end as above
+    (decode_wall_s above is each segment's wall rounded to 0.1 s)"""
+    try:
+        sp = {}
+        for r in res:
+            t0_, t1_ = r["run_t_abs"]
+            lo, hi = sp.get(r["dev"], (t0_, t1_))
+            sp[r["dev"]] = (min(lo, t0_), max(hi, t1_))
+        dec = max(hi - lo for lo, hi in sp.values())
+        wall = max(s["t1"] for s in segs) - min(s["t0"] for s in segs)
+        return dict(decode_span_s=round(dec, 3), verified_fps_decode_span=round(nframes / dec, 3), wall_span_s=round(wall, 3),
+                    verified_fps_wall_span=round(nframes / wall, 3))
+    except Exception:                    # noqa: BLE001
+        return {}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--kind", default="fp32")
@@ -257,6 +275,7 @@ def main():
                tokens=sum(r["tokens"] for r in res),
                wall_all_s=round(wall, 1), max_decode_wall_s=round(dec, 1),
                verified_fps_decode=round(len(frames) / dec, 5), verified_fps_wall=round(len(frames) / wall, 5),
+               **_abs_times(res, segs, len(frames)),
                total_s=round(time.time() - t_all, 1))
     (a.out / "result.json").write_text(json.dumps(out, indent=1))
     say(dict(event="end", **{k: v for k, v in out.items() if k != "segments"}))

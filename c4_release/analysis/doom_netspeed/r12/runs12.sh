@@ -27,10 +27,12 @@ WANT7=$R/analysis/doom_steps_opt/results/gate_faithful_walk7_1100.json
 cores() { echo "$((8 * $1))-$((8 * $1 + 7)),$((32 + 8 * $1))-$((32 + 8 * $1 + 7))"; }
 # hash threads of worker w: CCD 2 + w (8 physical cores), NS_HASH_THREADS=8 (HP=0: the worker's own cores, as round 11)
 hcores() { [ "${HP:-1}" = 1 ] && echo "$((16 + 8 * ($1 % 2)))-$((16 + 8 * ($1 % 2) + 7))" || echo ""; }
+# drafter of worker w (DP=1): the SMT siblings of its hash threads' cores (off the worker's own CCD); DP=0: with the worker
+dcores() { [ "${DP:-0}" = 1 ] && echo "$((48 + 8 * ($1 % 2)))-$((48 + 8 * ($1 % 2) + 7))" || echo ""; }
 one() {   # NAME REFCK PREFIX FRAMES ARGS...
   n=$1; rc=$2; px=$3; fr=$4; shift 4
   rm -rf $S/$n
-  NS14_HASH_CPUS=$(hcores 0) flock $LOCK taskset -c $(cores 0) $PY -m c4_min.minparam_frames.e1m1_faithful gpu --kind fp32 --dev cuda:1 \
+  NS14_DRAFT_CPUS=$(dcores 0) NS14_HASH_CPUS=$(hcores 0) flock $LOCK taskset -c $(cores 0) $PY -m c4_min.minparam_frames.e1m1_faithful gpu --kind fp32 --dev cuda:1 \
       --ckpt $rc/frame00_read.pkl "$@" --frames $fr --ev $EV --pipe --need-gib 8 --chunk $CHUNK --prefix-cache $px \
       --out $S/$n > $W/$n.out 2>&1
   cp $S/$n/result.json $O/$n.json; cp $S/$n/log.jsonl $O/${n}_log.jsonl; rm -rf $S/$n
@@ -38,10 +40,10 @@ one() {   # NAME REFCK PREFIX FRAMES ARGS...
 }
 two() {   # NAME REFCK PREFIX BOUNDS ARGS...
   n=$1; rc=$2; px=$3; bd=$4; shift 4
-  devs=(); sds=(); w=0
-  for r in $(seq 1 $WPG); do for d in cuda:1 cuda:0; do
+  devs=(); sds=(); w=${W0:-0}
+  for r in $(seq 1 $WPG); do for d in ${DEVS:-cuda:1 cuda:0}; do
     sd=$S/serve_$w; rm -rf $sd; mkdir -p $sd
-    NS14_HASH_CPUS=$(hcores $w) NS_FD_SPARE_NEXT=1 NS_PREFIX_MEMO=1 NS_NO_FINAL_CKPT=1 nohup taskset -c $(cores $w) $PY -m c4_min.minparam_frames.e1m1_faithful \
+    NS14_DRAFT_CPUS=$(dcores $w) NS14_HASH_CPUS=$(hcores $w) NS_FD_SPARE_NEXT=1 NS_PREFIX_MEMO=1 NS_NO_FINAL_CKPT=1 nohup taskset -c $(cores $w) $PY -m c4_min.minparam_frames.e1m1_faithful \
         gpu-serve --kind fp32 --dev $d --ev $EV --jobs $sd --out $S/x "${WA[@]}" --prefix-cache $px \
         > $W/serve_${n}_$w.out 2>&1 &
     devs+=($d); sds+=($sd); w=$((w + 1))
@@ -66,6 +68,7 @@ for what in "$@"; do
     f10) one f10_${TAG} $S/refck_r3 $S/prefix_r3_fp32.pkl 10 "${F[@]}" ;;
     w20) one walk20_${TAG} $S/refck_e_walk7 $S/prefix_e_fp32.pkl ${FR:-20} "${E[@]}" --keys walk_7 --want $WANT7 ;;
     w20f) one walkf20_${TAG} $S/refck_r3_walk7 $S/prefix_r3_fp32.pkl ${FR:-20} "${F[@]}" --keys walk_7 --want $WANT7 ;;
+    w1s) WA=("${E[@]}" --keys walk_7); DEVS=${DEVS:-cuda:1} two walk1s_${TAG} $S/refck_e_walk7 $S/prefix_e_fp32.pkl 0,28 "${E[@]}" --keys walk_7 --want $WANT7 ;;
     w2s) WA=("${E[@]}" --keys walk_7); two walk2s_${TAG} $S/refck_e_walk7 $S/prefix_e_fp32.pkl 0,28,55 "${E[@]}" --keys walk_7 --want $WANT7 ;;
     walk) one walk110_${TAG} $S/refck_e_walk7 $S/prefix_e_fp32.pkl 110 "${E[@]}" --keys walk_7 --want $WANT7 ;;
     walkf) one walkf110_${TAG} $S/refck_r3_walk7 $S/prefix_r3_fp32.pkl 110 "${F[@]}" --keys walk_7 --want $WANT7 ;;

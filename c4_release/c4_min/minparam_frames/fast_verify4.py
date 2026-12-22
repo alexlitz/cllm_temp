@@ -162,6 +162,51 @@ def host_records(host, recs):
     return req
 
 
+def host_records_st(host, recs, st, a, b):
+    """(round 12) host_records(host, recs[a:b]) from the scanned entries `st` (uint32 (m, 5), fastdraft.c fd_dec_scan over
+    the whole chunk, record order): the same memory writes in the same order, the same stdout bytes, request and
+    prev_pc.  Only the entries of records [a, b) and the range's last two records are read."""
+    from .fastdraft import lib
+    assert not host.frame, "records mode: a partial frame on the host"
+    k = b - a
+    if k <= 0:
+        return None
+    ops = getattr(host, "_ops32", None)
+    if ops is None:
+        ops = host._ops32 = np.ascontiguousarray([c.op for c in host.code], np.int32)
+    L = lib()
+    pages = host.mem.pages
+    _, ptrs, keep = page_table(host)
+    lo, hi = (int(x) for x in np.searchsorted(st[:, 0], [a, b]))
+    sub = np.ascontiguousarray(st[lo:hi])
+    m_ = hi - lo
+    put = getattr(host, "_fd_put", None)
+    if put is None or len(put) < m_:
+        put = host._fd_put = np.empty(max(m_, 1 << 18), np.uint8)
+    while True:
+        m = L.fd_dec_apply_st(sub.ctypes.data, m_, int(host.prev_pc), ops.ctypes.data, len(ops), D.SC, ptrs.ctypes.data,
+                              put.ctypes.data)
+        if m == -1:
+            raise IndexError("record decode: an opcode index out of range")
+        if m >= 0:
+            break
+        key = -2 - m
+        pg = pages.get(key)
+        if pg is None:
+            pg = pages[key] = bytearray(65536)
+        arr = np.frombuffer(pg, np.uint8)
+        keep[key] = arr
+        ptrs[key] = arr.ctypes.data
+    if m:
+        host.stdout.extend(put[:m].tobytes())
+    req = None
+    if recs[b - 1, 7] & 4:
+        pc = int(recs[b - 2, 0]) if k >= 2 else int(host.prev_pc)
+        req = ("req", host.code[pc].op, host.code[pc].imm, int(recs[b - 1, 2]))
+    host.prev_pc = int(recs[b - 1, 0])
+    return req
+
+
 def _cpu_list(spec):
     """'16-23,48' -> {16, ..., 23, 48} (empty: no pinning)"""
     out = set()
@@ -233,11 +278,47 @@ def hash_records(V, recs, ntok):
         V.hb += buf.tobytes()
 
 
-def hash_records_async(V, recs, ntok):
+_SHA = []
+
+
+def native_sha256():
+    """the address of OpenSSL's SHA256(data, len, out) for fastdraft.c fd_hash_blocks, or None (NS14_HASH_NATIVE=0, no
+    libcrypto, or its digests of test inputs differ from hashlib.sha256's)"""
+    if _SHA:
+        return _SHA[0]
+    fn = None
+    if os.environ.get("NS14_HASH_NATIVE", "0") == "1":      # (measured, not adopted: default off)
+        try:
+            import ctypes as ct
+            import ctypes.util
+            import hashlib
+            lc = ct.CDLL(ctypes.util.find_library("crypto"))
+            f = lc.SHA256
+            f.restype = ct.c_void_p
+            f.argtypes = [ct.c_void_p, ct.c_size_t, ct.c_void_p]
+            ok = True
+            for msg in (b"", b"abc", bytes(range(256)) * 9000):
+                out = ct.create_string_buffer(32)
+                f(msg, len(msg), out)
+                ok = ok and out.raw == hashlib.sha256(msg).digest()
+            if ok:
+                fn = (ct.cast(f, ct.c_void_p).value, lc)
+        except Exception:                     # noqa: BLE001
+            fn = None
+    _SHA.append(fn)
+    return fn
+
+
+def hash_records_async(V, recs, ntok, scan=False):
     """(round 12, NS14_HASH_ASYNC=1) hash_records with the block digests as FUTURES on the hash pool: returns the
     futures in chain order; the caller folds them into V.S["H"] in that order (H = sha256(H + digest) per block --
     hash_records' fold) and keeps `recs` valid until they are done.  The same bytes, the same blocks, the same chain:
-    a block completed from V.hb is digested from a private copy, the trailing partial block is expanded into V.hb now."""
+    a block completed from V.hb is digested from a private copy, the trailing partial block is expanded into V.hb now.
+    With OpenSSL's SHA256 available (native_sha256) the full blocks are digested in contiguous groups, one native call
+    per group (fastdraft.c fd_hash_blocks); a future's result is then the group's digests concatenated in block order.
+    scan=True: a second small pool (NS14_SCAN_THREADS, default 4; NS14_SCAN_CPUS or the hash threads' cores) scans the
+    records for the host decode (fastdraft.c fd_dec_scan, one task per contiguous record range) -- its own pool, so a
+    scan never queues behind the previous chunks' hash tasks; (hash futures, scan futures in record order) is returned."""
     import hashlib
     import threading
     from concurrent.futures import ThreadPoolExecutor
@@ -246,15 +327,38 @@ def hash_records_async(V, recs, ntok):
     L = lib()
     recs = np.ascontiguousarray(recs, np.uint32)
     rp, nrec, BT = recs.ctypes.data, recs.shape[0], HBLOCK
+    nt = max(int(os.environ.get("NS_HASH_THREADS", "0")), 1)
     pool = getattr(V, "_hpool", None)
     if pool is None:
-        nt = max(int(os.environ.get("NS_HASH_THREADS", "0")), 1)
         cpus = _cpu_list(os.environ.get("NS14_HASH_CPUS", ""))
         if cpus:
             pool = V._hpool = ThreadPoolExecutor(nt, initializer=lambda: os.sched_setaffinity(0, cpus))
         else:
             pool = V._hpool = ThreadPoolExecutor(nt)
+    tl = getattr(V, "_fd_tls", None)
+    if tl is None:
+        tl = V._fd_tls = threading.local()
     futs = []
+    parts = []
+    if scan and nrec:
+        spool = getattr(V, "_spool", None)
+        nsc = max(int(os.environ.get("NS14_SCAN_THREADS", "4")), 1)
+        if spool is None:
+            cpus = _cpu_list(os.environ.get("NS14_SCAN_CPUS", "") or os.environ.get("NS14_HASH_CPUS", ""))
+            if cpus:
+                spool = V._spool = ThreadPoolExecutor(nsc, initializer=lambda: os.sched_setaffinity(0, cpus))
+            else:
+                spool = V._spool = ThreadPoolExecutor(nsc)
+        ns = min(nsc, max(1, nrec // 4096))
+        rc = [nrec * g // ns for g in range(ns + 1)]
+
+        def scan_range(i0, i1):
+            sb = getattr(tl, "st", None)
+            if sb is None or sb.shape[0] < i1 - i0:
+                sb = tl.st = np.empty((i1 - i0 + 1024, 5), np.uint32)
+            k = L.fd_dec_scan(rp, i0, i1, sb.ctypes.data)
+            return sb[:k].copy()
+        parts = [spool.submit(scan_range, rc[g], rc[g + 1]) for g in range(ns)]
     o = 0
     if V.hb:
         take = min((2 * BT - len(V.hb)) // 2, ntok)
@@ -263,29 +367,41 @@ def hash_records_async(V, recs, ntok):
         V.hb += buf.tobytes()
         o = take
         if len(V.hb) < 2 * BT:
-            return futs
+            return (futs, parts) if scan else futs
         full = bytes(V.hb)
         V.hb = bytearray()
         futs.append(pool.submit(lambda b=full: hashlib.sha256(b).digest()))
     nb = (ntok - o) // BT
     if nb:
-        tl = getattr(V, "_fd_tls", None)
-        if tl is None:
-            tl = V._fd_tls = threading.local()
-
         def dig(j, o=o):
             b = getattr(tl, "buf", None)
             if b is None:
                 b = tl.buf = np.empty(BT, np.uint16)
             L.fd_expand_range(IDS.ctypes.data, rp, nrec, o + j * BT, o + (j + 1) * BT, b.ctypes.data)
             return hashlib.sha256(memoryview(b).cast("B")).digest()
-        futs += [pool.submit(dig, j) for j in range(nb)]
+        sha = native_sha256()
+        if sha is not None:
+            ng = min(nb, nt)
+            cuts = [nb * g // ng for g in range(ng + 1)]
+
+            def grp(j0, j1, o=o):
+                b = getattr(tl, "buf", None)
+                if b is None:
+                    b = tl.buf = np.empty(BT, np.uint16)
+                dg = np.empty(32 * (j1 - j0), np.uint8)
+                k = L.fd_hash_blocks(IDS.ctypes.data, rp, nrec, o, BT, j0, j1, b.ctypes.data, sha[0], dg.ctypes.data, None)
+                if k < 0:
+                    raise AssertionError("stream hash: a block is not fully covered by the records")
+                return dg.tobytes()
+            futs += [pool.submit(grp, cuts[g], cuts[g + 1]) for g in range(ng)]
+        else:
+            futs += [pool.submit(dig, j) for j in range(nb)]
         o += nb * BT
     if o < ntok:
         buf = np.empty(ntok - o, np.uint16)
         L.fd_expand_range(IDS.ctypes.data, rp, nrec, o, ntok, buf.ctypes.data)
         V.hb += buf.tobytes()
-    return futs
+    return (futs, parts) if scan else futs
 
 
 class PipelinedVerifier3(PipelinedVerifier2):
@@ -395,6 +511,9 @@ class PipelinedVerifier3(PipelinedVerifier2):
         hasync = (os.environ.get("NS14_HASH_ASYNC") == "1" and hostdec == "records" and xcheck is None
                   and int(os.environ.get("NS_HASH_THREADS", "0")) > 1)
         hpend = collections.deque()      # (round 12) (block-digest futures in chain order, the chunk's draft slot)
+        # (measured, not adopted: default off) the decode from a pool's scan of the records
+        dec_st = hasync and os.environ.get("NS14_DEC_ST", "0") == "1"
+        dec_x = os.environ.get("NS14_DEC_XCHECK") == "1"                # (check) the scan == a direct scan of the records
 
         def hflush(block):
             """fold the finished block digests into S["H"] in chain order (hash_records' fold) and release their
@@ -407,7 +526,10 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 if futs:
                     H = bytes.fromhex(S["H"])
                     for f in futs:
-                        H = hashlib.sha256(H + f.result()).digest()
+                        dg = f.result()
+                        assert len(dg) % 32 == 0 and len(dg) >= 32
+                        for q in range(0, len(dg), 32):          # (a group of blocks: its digests in block order)
+                            H = hashlib.sha256(H + dg[q:q + 32]).digest()
                     S["H"] = H.hex()
                 hpend.popleft()
                 if sl is not None:
@@ -430,7 +552,8 @@ class PipelinedVerifier3(PipelinedVerifier2):
                     slots.release()
                     if k < t + 1:
                         preds_dev, Dd = keep
-                        got = int(preds_dev[nskip + k])
+                        # (v14: a lazy records chunk keeps no prediction array -- the kernels compared in place)
+                        got = int(preds_dev[nskip + k]) if preds_dev is not None else -1
                         if Dd is None:            # (v11 records mode: the draft token from the host's own expansion)
                             hx = expand_host(recs, np.empty(35 * len(recs) + 64, np.uint16))
                             exp_k = int(hx[k]) if k < len(hx) else int(C.L_HALT)
@@ -458,8 +581,29 @@ class PipelinedVerifier3(PipelinedVerifier2):
                         if toks is not None:
                             self._hash_fast(toks)
                         elif hasync:
+                            th0 = time.time()
                             hflush(False)
-                            hpend.append((hash_records_async(self, recs, need), slot))
+                            th1 = time.time()
+                            stats["hflush_s"] = stats.get("hflush_s", 0.0) + th1 - th0
+                            st_all = None
+                            if dec_st:
+                                hf_, parts_ = hash_records_async(self, recs, need, scan=True)
+                                hpend.append((hf_, slot))
+                                th2 = time.time()
+                                stats["hsubmit_s"] = stats.get("hsubmit_s", 0.0) + th2 - th1
+                                st_all = [x.result() for x in parts_]
+                                stats["scan_wait_s"] = stats.get("scan_wait_s", 0.0) + time.time() - th2
+                                st_all = np.concatenate(st_all) if st_all else np.empty((0, 5), np.uint32)
+                                if dec_x:
+                                    fl_ = recs[:, 7]
+                                    ii_ = np.nonzero(fl_ & 3)[0]
+                                    ref_ = np.stack([ii_.astype(np.uint32), fl_[ii_], np.where(ii_ > 0, recs[ii_ - 1, 0],
+                                                    np.uint32(0xFFFFFFFF)).astype(np.uint32), recs[ii_, 5], recs[ii_, 6]],
+                                                    axis=1).astype(np.uint32)
+                                    assert np.array_equal(ref_, st_all), "the hash threads' record scan differs"
+                                    stats["dec_xcheck"] = stats.get("dec_xcheck", 0) + len(ii_)
+                            else:
+                                hpend.append((hash_records_async(self, recs, need), slot))
                             slot_held = True
                         else:
                             hash_records(self, recs, need)
@@ -470,11 +614,15 @@ class PipelinedVerifier3(PipelinedVerifier2):
                         td = time.time()
                         dec = (lambda a, b: host_records(host, recs[a // F:b // F])) if hostdec == "records" else \
                               (lambda a, b: host_frames_native(host, toks[a:b]))
+                        if hasync and dec_st and toks is None and st_all is not None:
+                            dec = lambda a, b, st_all=st_all: host_records_st(host, recs, st_all, a // F, b // F)
                         o = 0
                         for s_, add, i0 in cdreqs:
                             req = dec(o, s_ + 1)
                             assert req is not None, "request framing differs from the draft's"
+                            tdq = time.time()
                             nfx[0] += dreq_host(req, (n + s_, add, i0))
+                            stats["dreq_s"] = stats.get("dreq_s", 0.0) + time.time() - tdq
                             o = s_ + 1
                             if herr:
                                 break
@@ -488,7 +636,9 @@ class PipelinedVerifier3(PipelinedVerifier2):
                             if kind == "req":
                                 self._req = req
                             elif kind == "dreq":
+                                tdq = time.time()
                                 nfx[0] += dreq_host(req, dreq)
+                                stats["dreq_s"] = stats.get("dreq_s", 0.0) + time.time() - tdq
                         stats["dec_s"] += time.time() - td
                         if len(getattr(host.tool, "frames", ())) != nf + nfx[0]:
                             herr.append(AssertionError("a frame was detected outside a request"))
@@ -827,7 +977,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 pin = free_pins.pop()
                 with torch.cuda.device(dev):
                     mm = torch.full((1,), t + 1, dtype=torch.int64, device=dev)
-                    pv = preds[nskip:nskip + t + 1]
+                    pv = preds[nskip:nskip + t + 1] if preds is not None else None
                     if mm11 is not None:
                         mm = mm11
                     elif pv.shape[0] != t + 1:

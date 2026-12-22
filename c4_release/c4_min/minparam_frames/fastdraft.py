@@ -88,6 +88,12 @@ def lib():
         L.fd_dec_apply.argtypes = [P, I64, I64, P, I32, P]
         L.fd_dec_apply2.argtypes = [P, I64, I64, P, I64, I32, P, P]
         L.fd_dec_apply2.restype = I64
+        L.fd_hash_blocks.argtypes = [P, P, I64, I64, I64, I64, I64, P, P, P, P]
+        L.fd_hash_blocks.restype = I64
+        L.fd_dec_scan.argtypes = [P, I64, I64, P]
+        L.fd_dec_scan.restype = I64
+        L.fd_dec_apply_st.argtypes = [P, I64, I64, P, I64, I32, P, P]
+        L.fd_dec_apply_st.restype = I64
         L.fd_expand_range.argtypes = [P, P, I64, I64, I64, P]
         L.fd_expand_range.restype = I64
         L.fd_dec_put.argtypes = [P, I64, P]
@@ -289,12 +295,29 @@ class FastDraft:
 
 
 # ------------------------------------------------------------------ the drafter process (DraftProc's interface)
+def _pin_draft():
+    """(round 12) the drafter process (and the expander threads it starts) on its own cores: NS14_DRAFT_CPUS='48-55'"""
+    spec = os.environ.get("NS14_DRAFT_CPUS", "")
+    if not spec:
+        return
+    cpus = set()
+    for part in spec.split(","):
+        lo, _, hi = part.strip().partition("-")
+        if lo:
+            cpus.update(range(int(lo), int(hi or lo) + 1))
+    try:
+        os.sched_setaffinity(0, cpus)
+    except OSError:
+        pass
+
+
 def _child_spare(prog_bytes, tool_args, inq, outq):
     """(round 10, start-up) a drafter process started BEFORE its segment is known: the program, the tool and the
     reference stepper built and the mirror library loaded; then it waits for its segment ("go": the stream state and
     configuration) and continues exactly as _child_fast (fr.load(state) on the stepper built here)"""
     import pickle
     import traceback
+    _pin_draft()
     try:
         import ctypes
         from .frref import FastRef
@@ -319,6 +342,7 @@ def _child_spare(prog_bytes, tool_args, inq, outq):
 
 def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
     import pickle
+    _pin_draft()
     from multiprocessing import resource_tracker, shared_memory
     try:
         from .frref import FastRef

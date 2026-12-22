@@ -105,6 +105,19 @@ class V14Runner(V13Runner):
             b[0].fill_(1)                 # (an invalid address: a read before P's write faults or differs)
         return b
 
+    # ------------------------------------------------------------------ lazy records chunks without a prediction array
+    _nopred = False
+
+    def feed_records_lazy(self, rd, prc, nrec, halted):
+        """v13's, with the kernels' prediction array omitted (NS14_NOPRED=1): a lazy records chunk is compared in the
+        kernels (every row's prediction against the draft's next token, the first mismatch in MM), which is all the loop
+        reads; preds is then None (a mismatch is reported by its index, the predicted token is not kept)."""
+        self._nopred = os.environ.get("NS14_NOPRED", "1") == "1"
+        try:
+            return super().feed_records_lazy(rd, prc, nrec, halted)
+        finally:
+            self._nopred = False
+
     # ------------------------------------------------------------------ a merged chunk as a lazy records chunk
     @torch.no_grad()
     def feed_records_merged_lazy(self, rd, prc, nrec, halted, itok, ipos, reqs, n_ready):
@@ -152,10 +165,12 @@ class V14Runner(V13Runner):
                 self._ov_in = dict(pos=ent[1][o].contiguous(), K=ent[2][o].contiguous(), V=ent[3][o].contiguous(), tab=tab,
                                    start=self.next_pos, nskip=k, viol=viol)
                 self._fail = torch.zeros(1, dtype=torch.int32, device=self.dev)
+                self._nopred = os.environ.get("NS14_NOPRED", "1") == "1"
                 try:
                     preds = self._feed(None, None, False)
                 finally:
                     self._ov_in = None
+                    self._nopred = False
                 self._lazy_n += 1
                 self._fail.bitwise_or_(inf)
                 self._fail.bitwise_or_(viol)
