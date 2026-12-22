@@ -11,13 +11,16 @@ frame-0 reference checkpoint), each a separate process with the production setti
                    eager merged -> the dense path) -> exact, H
   piece_retry      an injected failure, the redo through the piecewise safe retry -> exact, H
 CONTROLS (each must be caught: the run reports a failure, never an accepted wrong frame):
-  in_w / in_drop / in_cell   the input-row kernel with instart's weight halved / instart's output dropped / a key cell
-                             (square#188: one squared address byte of the memory key) removed -- a wrong memory key
-                             for every tool answer, caught by the device comparison
-and one control that the run-time premises absorb (the run stays exact; counted only as such):
+  in_w / in_drop   the input-row kernel with instart's weight halved / instart's output dropped -- a wrong memory key
+                   for every tool answer, caught by the device comparison
+and two alterations of the input-row kernel that the TOKEN stream cannot show (recorded as such, not as catches):
   in_addr_premise  the kernel's index cell in_addr#161 removed: every answer byte gets the same key, the store's commit
                    check refuses the group (more than two surviving entries), every merged chunk falls back to the
-                   dense path -> exact, H, fallbacks > base's
+                   dense path -> exact, H, fallbacks > base's (absorbed by a run-time premise)
+  in_sq_invisible  the key cell square#188 (one squared address byte) removed: the stored key's square dim is wrong but
+                   every lookup of the walk selects the same entry with the same weight -> exact, H, no fallback.  This
+                   alteration is caught where cache states and lanes are compared (merge_gate --expect-fail, cmp14),
+                   not by the loop.
   tok_bad          one static record field shifted in the P / M / T kernels
   copy_flip        one bit of a chunk's records flipped on the copy stream after the upload
   tamper_read      the drafter answers its first READ wrongly
@@ -94,7 +97,7 @@ def main():
         ("piece_retry", dict(ctl="fail=2,redo_safe=1")),
         ("in_w", dict(extra_env=dict(NS14_IN_CTL="in_w=instart#158"))),
         ("in_drop", dict(extra_env=dict(NS14_IN_CTL="in_drophead=instart#158"))),
-        ("in_cell", dict(extra_env=dict(NS14_IN_CTL="dropcell=IN:square#188"))),
+        ("in_sq_invisible", dict(extra_env=dict(NS14_IN_CTL="dropcell=IN:square#188"))),
         ("in_addr_premise", dict(extra_env=dict(NS14_IN_CTL="dropcell=IN:in_addr#161"))),
         ("tok_bad", dict(extra_env=dict(NS14_KCTL="tok_bad=2"))),
         ("copy_flip", dict(ctl="copy_flip=5")),
@@ -122,7 +125,9 @@ def main():
         in_fallback=lambda: good(res["in_fallback"]) and st("in_fallback", "v14_in_forced_fail") >= 1
         and st("in_fallback", "v8_dense_rows") > st("base", "v8_dense_rows"),
         piece_retry=lambda: good(res["piece_retry"]) and st("piece_retry", "v13_safe_pieces") >= 2,
-        in_w=lambda: caught(res["in_w"]), in_drop=lambda: caught(res["in_drop"]), in_cell=lambda: caught(res["in_cell"]),
+        in_w=lambda: caught(res["in_w"]), in_drop=lambda: caught(res["in_drop"]),
+        in_sq_invisible=lambda: good(res["in_sq_invisible"])
+        and st("in_sq_invisible", "v12_merge_fallbacks") == st("base", "v12_merge_fallbacks"),
         in_addr_premise=lambda: good(res["in_addr_premise"])
         and st("in_addr_premise", "v12_merge_fallbacks") > st("base", "v12_merge_fallbacks")
         and st("in_addr_premise", "v8_dense_rows") > st("base", "v8_dense_rows"),

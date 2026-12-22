@@ -139,10 +139,12 @@ add(f"{T}-loopctl14-fp32", f"v14 loop mechanisms on Doom frames 1-3 (commit {com
     "v13 stream hash and frames; the same hash with v12's kernels (no option) and with the synchronous stream hash; an "
     "injected premise failure in a records chunk and in a MERGED lazy chunk -> rollback, exact, same hash; the input-row "
     "kernel's premise forced to fail on every feed -> the dense fallback, exact, same hash; the redo through the "
-    "piecewise safe retry -> exact; controls caught: the input-row kernel with a weight halved / a head dropped / a cell "
-    "removed, a shifted static record field, a retry piece's commit dropped, one bit of the uploaded records flipped, "
-    "the drafter's first READ answer wrong; one control absorbed by the run-time premises (the kernel's index cell "
-    "removed: the store's commit check refuses the duplicate keys, every merged chunk falls back, the run stays exact)",
+    "piecewise safe retry -> exact; controls caught: the input-row kernel with a weight halved / a head dropped, "
+    "a shifted static record field, a retry piece's commit dropped, one bit of the uploaded records flipped, "
+    "the drafter's first READ answer wrong; two alterations of the input-row kernel the token stream cannot show, "
+    "recorded as such: its index cell removed (the store's commit check refuses the duplicate keys, every merged chunk "
+    "falls back, exact) and a squared-key cell removed (no lookup of the run changes: exact, no fallback -- caught by "
+    "merge_gate's lane comparison, not here)",
     f"flock {LOCK} {PY} analysis/doom_netspeed/r12/loop_controls14.py --dev cuda:1 --out {out_dir}/loop_controls14.json",
     timeout=5400)
 only = sys.argv[4] if len(sys.argv) > 4 else None
