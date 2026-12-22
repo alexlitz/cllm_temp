@@ -250,7 +250,7 @@ def main():
     ctl_ok = all(v.get("caught") for v in rep.get("controls", {}).values())
     cov_ok = retry or a.controls_only or (not zero_layout and not zero_opc)
     store_ok = retry or a.controls_only or tot["store_table_states"] > 0
-    line = (f"v12 evaluator (store; M split {G.msplit}), {a.kind} {spec.fingerprint()[:8]} ({a.what} shard {a.shard}, {a.dev}"
+    line = (f"{rep['ev']} evaluator (store; M split {G.msplit}), {a.kind} {spec.fingerprint()[:8]} ({a.what} shard {a.shard}, {a.dev}"
             f"{', every chunk re-run in safe mode' if retry else ''}): {n_ok}/{len(rows)} programs, {tot['rows']} rows "
             f"({tot['v11_rows']} through v12's kernels, {tot['v11_steps']} steps, {tot['v11_chunks']} v12 chunks, "
             f"{tot['safe_chunks']} re-run in safe mode): every prediction == reference == v2; {tot['lanes_compared']} "
