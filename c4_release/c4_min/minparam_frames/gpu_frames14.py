@@ -52,6 +52,33 @@ class V14Runner(V13Runner):
             self._qc14 = torch.as_tensor(np.concatenate(qc).astype(np.float32), device=self.dev)
         return got
 
+    # ------------------------------------------------------------------ P / M / T with the kernel options
+    def _mod12(self, record):
+        from . import gen14
+        opt = gen14.kopts()
+        if not opt:
+            return super()._mod12(record)
+        key = (bool(record), repr(sorted((self.ctl11 or {}).items())), self.msplit, opt)
+        got = self._mods12.get(key)
+        if got is None:
+            m, _ = gen14.build(self._p11, record=bool(record), ctl=self.ctl11, msplit=self.msplit, opt=opt)
+            got = self._mods12[key] = m
+        return got
+
+    def _xargs12(self, NT):
+        from . import gen14
+        if "fcarry" not in gen14.kopts():
+            return ()
+        b = getattr(self, "_fc14", None)
+        if b is None or b[0].shape[0] < max(NT, 1):
+            n = max(int(NT * 1.25), 1)
+            b = self._fc14 = (torch.empty(n, dtype=torch.int64, device=self.dev),
+                              torch.empty(n, dtype=torch.float32, device=self.dev))
+        if getattr(self, "poison", False):
+            b[1].fill_(float("nan"))
+            b[0].fill_(1)                 # (an invalid address: a read before P's write faults or differs)
+        return b
+
     def _in_feed(self, toks, pre, record):
         """a merged chunk's input rows through k14_in: their memory entries (the only cache entries an input row has:
         check_in14 I2) into self._pend exactly as the dense feed leaves them; predictions are not computed (-1: no row

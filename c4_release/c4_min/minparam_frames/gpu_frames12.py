@@ -317,6 +317,9 @@ class V12Runner(V11Runner):
             return V11Runner._run11(self, self._v11mod(record), N, c0, src, record, expv)
         return self._run12(self._mod12(record), N, c0, src, record, expv)
 
+    def _xargs12(self, NT):
+        return ()
+
     def _v11mod(self, record):
         return V11Runner._mod11(self, record)
 
@@ -398,6 +401,7 @@ class V12Runner(V11Runner):
         WB = torch.empty(len(P.sheads) * self._wbw, dtype=dt, device=dev)
         ovin, self._ov_in = getattr(self, "_ov_in", None), None
         m = 0 if ovin is None else int(ovin["pos"].shape[0])
+        xa = self._xargs12(NT)           # (v14: the kernel options' extra buffers; v12 / v13: none)
         b = self._bufs(NT + (m + 3) // 4 + 1)
         NE = m + NT * 4
         CLS = torch.empty(max(NT, 1), dtype=torch.uint8, device=dev)
@@ -423,7 +427,7 @@ class V12Runner(V11Runner):
             cc <<= 1
         LSP, kp = self._ls12(b, cc, ovin)
         tick("scores_alloc")
-        mod.pre(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSP, LR, WB, self._wbw, WT, self._fail, self._coll,
+        mod.pre(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSP, LR, WB, self._wbw, WT, self._fail, self._coll, *xa,
                 CLS, OVP[m:], OVK[m * dk_:], OVV[m * dv_:], OVF[m:], RECP)
         tick("P")
         from .gpu_frames8 import ext8
@@ -456,14 +460,14 @@ class V12Runner(V11Runner):
         self._mm11 = MM
         expv = 1 if expv else 0
         tick("ls_alloc")
-        mod.main_(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSM, LR, WB, self._wbw, WT, self._fail, self._coll,
+        mod.main_(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSM, LR, WB, self._wbw, WT, self._fail, self._coll, *xa,
                   CLS, ORD, CY, HV, PRED, MM, expv, RECM, 0)
         tick("M")
         if self.msplit:
-            mod.main_(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSM, LR, WB, self._wbw, WT, self._fail, self._coll,
+            mod.main_(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSM, LR, WB, self._wbw, WT, self._fail, self._coll, *xa,
                       CLS, ORD, CY, HV, PRED, MM, expv, RECM, 2)
             tick("Mbytes")
-        mod.main_(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSM, LR, WB, self._wbw, WT, self._fail, self._coll,
+        mod.main_(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSM, LR, WB, self._wbw, WT, self._fail, self._coll, *xa,
                   CLS, ORD, CY, HV, PRED, MM, expv, RECM, 1)
         tick("T")
         # the commit's check (representability) with the chunk: a failure is the chunk's premise failing

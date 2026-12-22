@@ -43,6 +43,16 @@ def in_plan(P):
     return dict(inc=inc, need=need, hi=hi, heads=heads)
 
 
+def kopts():
+    """the kernel options of v14's P / M / T module (NS14_KOPT, default all; "" = v12's kernels)"""
+    return tuple(sorted(x for x in os.environ.get("NS14_KOPT", "tok,fcarry").split(",") if x))
+
+
+def build(P, record=False, ctl=None, msplit=0, opt=None):
+    """v12's module (gen11.build, mem12) with the kernel options `opt` (gen11.generate)"""
+    return gen11.build(P, record=record, ctl=ctl, mem12=True, msplit=msplit, opt=kopts() if opt is None else opt)
+
+
 def build_in(P, record=False, ctl=None):
     from . import gpu_frames2 as G2
     src = gen11.generate(P, record=record, ctl=ctl, mem12=True, in14=True)

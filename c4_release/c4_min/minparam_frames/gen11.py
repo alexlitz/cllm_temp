@@ -437,13 +437,21 @@ class _Row:
         self.lines.append(self.ind + s)
 
 
-def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=False):
+def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=False, opt=()):
     """ctl: (negative controls) dict(dropcell=(L or 'step:CLASS', cell name), drophead=(...), dropov=1, stale=1)
     mem12: (evaluator v12, gen12.py) the memory heads read the device-resident store (gen12.ht12) instead of lsm10
     msplit: (v12) > 0: M's 34 byte rows move to a third kernel k11_bytes, `msplit` row groups per step (grid y); the
             step row's emission entry goes through CY rows [ncarry, ncarry + em_dv) (bit-identical copies)
     in14: (v14, gen14.py) the returned source is ONLY the input-row kernel k14_in (its own module; the P / M / T source
-            text is unchanged)"""
+            text is unchanged)
+    opt: (v14, gen14.py; empty: the source text is unchanged) kernel options, each the SAME values by another route:
+            "tok"    a row's token in record mode from its record with the STATIC field index (row s + off of a records
+                     chunk, c0 == 0: record k + floor((off - 1) / 35), field (off - 1) mod 35 -- tokv11's own division
+                     done at generation time; proofs/check_in14.py T1);
+            "fcarry" M's fetch lookup is P's: P stores the winner's value row and weight per step, M forms the same
+                     products w * v[j] (the query is the same lanes at the same sublayer: check_v11 S5 for P and M)"""
+    opt = frozenset(opt)
+    assert opt <= {"tok", "fcarry"}, opt
     ctl = ctl or {}
     R, spec, T, dt = P.R, P.spec, P.T, P.dt
     lit = lambda v: _lit(v, dt)
@@ -506,6 +514,24 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
         f"    return (RMODE == 2 && g == NREC && j == 0) ? {ids[11]} : -1;",
         "}",
         "#define TOKV(X) tokv11(CTX, TD, RC, PRC, NREC, RMODE, (X))", ""]
+    if "tok" in opt:
+        tokh = tokh[:-1] + [
+            "// (opt tok) tokv11's record branch for record g, field j (both known where it is called: j a literal)",
+            "__device__ __forceinline__ int tokr11(const uint32_t* __restrict__ RC, const uint32_t* __restrict__ PRC, "
+            "int64_t NREC, int RMODE, int64_t g, int j) {",
+            "    if (g < -1) return -1;",
+            "    if (g == -1) return tokrec11(PRC, j);",
+            "    if (g < NREC) return tokrec11(RC + 8 * g, j);",
+            f"    return (RMODE == 2 && g == NREC && j == 0) ? {ids[11]} : -1;",
+            "}",
+            "#define TOKS(OFF, G_, J_) (RMODE ? tokr11(RC, PRC, NREC, RMODE, k + (G_), (J_)) : "
+            "tokv11(CTX, TD, RC, PRC, NREC, 0, s + (OFF)))", ""]
+
+    def tokx(off):
+        """the token of chunk row s + off (off a generation-time integer)"""
+        if "tok" not in opt:
+            return f"TOKV(s + ({off}))"
+        return f"TOKS({off}, {(off - 1) // 35}, {(off - 1) % 35})"
     helpers = tokh + _device_helpers(T) + [
         "// a constant-query lookup whose winner is known (structural): k_lookup_rows_add7's arithmetic from the",
         "// winner's score s (the reference score: every key == the reference key) -- uniform keys (mx == 0)",
@@ -714,7 +740,7 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
                 G.L(f"  v{tg}_{j} = {src}[{j}];")
         else:
             assert token_only(n, Lw), f"{n}: the V of local {Lw} is not a function of its token ({kern})"
-            G.L(f"  {{ const int tw_ = TOKV(s + ({Lw})); int64_t pmw_ = p0 + s + ({Lw}); "
+            G.L(f"  {{ const int tw_ = {tokx(Lw)}; int64_t pmw_ = p0 + s + ({Lw}); "
                 + (f"pmw_ = pmw_ % {pmod};" if pmod else "") + " (void)pmw_;")
             ex = kv_from_token(n, "V4", "tw_", "pmw_")
             for j in dims:
@@ -742,6 +768,17 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
 
     def lsm_head(G, n, kern):
         li, hd = P.heads[n]
+        if "fcarry" in opt and n == P.fetch and kern != "P":
+            # (opt fcarry) P's lookup of the same query: the winner's value row and weight -> the same products
+            dv = int(hd["V4"].out)
+            tg = n.replace("#", "_")
+            camsets.add(tuple(int(x) for x in hd["cache"].cam_dims))
+            G.L(f"{T} o{tg}[{dv}]; const {T}* fve_ = (const {T}*)FCV[k]; const int s{tg} = fve_ != nullptr ? 1 : 0;")
+            G.L(f"if (s{tg} > 0) {{ const {T} fw_ = FCW[k]; for (int j_ = 0; j_ < {dv}; j_++) o{tg}[j_] = fw_ * fve_[j_]; }}")
+            if ctl.get("drophead") == (kern, 0, n):
+                return
+            head_add(G, hd, lambda j: f"o{tg}[{j}]", f"s{tg} > 0")
+            return
         Q = _Map(hd["Q4"])
         ih, ii = _np(hd["Qg"]["home"]), _np(hd["Qg"]["idx"])
         lg = lambda l: P.g_home(ih[l], ii[l])
@@ -758,9 +795,14 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
         camsets.add(camd)
         blk = P.ls_blocks[id(hd["cache"])]
         fn = "ht12" if (mem12 and hd["cache"] is P.memcache) else "lsm10"
+        if "fcarry" in opt and n == P.fetch and kern == "P":
+            fn = "lsm10x"
+            G.L(f"const {T}* fve_ = nullptr; {T} fw_ = ({T})0;")
         G.L(f"{T} o{tg}[{dv}]; const int s{tg} = {fn}<{T}, {dk}, {dv}, {len(cq)}>(LS + {blk * NLS}, q{tg}, qa{tg}, "
             f"c_camd_{'_'.join(map(str, camd))}, ri, {lit(hd['rho'])}, (int64_t){int(hd['cache'].dcap or 0)}, {lit(U)}, "
-            f"o{tg}, fail, coll);")
+            f"o{tg}, fail, coll" + (", &fve_, &fw_" if fn == "lsm10x" else "") + ");")
+        if fn == "lsm10x":
+            G.L(f"FCV[k] = s{tg} > 0 ? (int64_t)fve_ : (int64_t)0; FCW[k] = fw_;")
         if ctl.get("drophead") == (kern, 0, n):
             return
         head_add(G, hd, lambda j: f"o{tg}[{j}]", f"s{tg} > 0")
@@ -838,10 +880,11 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
             G.L("}")
         G.L(f"{predv} = bi;")
 
-    def emit_pred(G, rrv):
-        """prediction of row rr: store (record / gate mode) and compare with the draft's next token"""
+    def emit_pred(G, rrv, L=None):
+        """prediction of row rr (= s + L): store (record / gate mode) and compare with the draft's next token"""
         G.L(f"if (PRED) PRED[{rrv}] = (int16_t)bi;")
-        G.L(f"{{ const int ex_ = TOKV({rrv} + 1); if (EXPv && bi != ex_) atomicMin(MM, (unsigned long long)({rrv})); }}")
+        nx = f"TOKV({rrv} + 1)" if ("tok" not in opt or L is None) else tokx(L + 1)
+        G.L(f"{{ const int ex_ = {nx}; if (EXPv && bi != ex_) atomicMin(MM, (unsigned long long)({rrv})); }}")
 
     def later_writers(allowed, lo):
         """lanes some allowed cell writes at a sublayer >= lo (a kernel ending at lo does not hold their final value)"""
@@ -864,7 +907,7 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
         G.L(f"// ---- local {L} ({P.lay[L]})")
         G.L(f"if (s + {L} >= 0 && s + {L} < N) {{")
         G.ind += "  "
-        G.L(f"const int64_t rr = s + {L}; const int t = TOKV(rr); const int64_t ri = p0 + rr;")
+        G.L(f"const int64_t rr = s + {L}; const int t = {tokx(L) if 'tok' in opt else 'TOKV(rr)'}; const int64_t ri = p0 + rr;")
         G.L("int64_t pm = ri; " + (f"pm = pm % {pmod};" if pmod else "") + " (void)pm;")
 
     def row_close(G):
@@ -1032,11 +1075,14 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
               f"const int64_t* __restrict__ FD, const {T}* __restrict__ SC, const uint8_t* __restrict__ SCc, "
               f"const int64_t* __restrict__ LS, const int64_t* __restrict__ LR, {T}* __restrict__ WB, int64_t WBW, "
               f"const {T}* __restrict__ WT, "
-              f"int32_t* __restrict__ fail, int32_t* __restrict__ coll")
+              f"int32_t* __restrict__ fail, int32_t* __restrict__ coll"
+              + (f", int64_t* __restrict__ FCV, {T}* __restrict__ FCW" if "fcarry" in opt else ""))
     kp = ([f"__global__ void __launch_bounds__(128) k11_pre({common}, uint8_t* __restrict__ CLS, int64_t* __restrict__ OVP, "
            f"{T}* __restrict__ OVK, {T}* __restrict__ OVV, uint8_t* __restrict__ OVF, {T}* __restrict__ RECP) {{",
            "  const int64_t k = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;", "  if (k >= NT) return;",
-           "  const int64_t s = c0 + 35 * k;", f"  CLS[k] = (uint8_t){GENERIC};"] + pk_pre + pk + ["}", ""])
+           "  const int64_t s = c0 + 35 * k;", f"  CLS[k] = (uint8_t){GENERIC};"]
+          + (["  if (RMODE && c0 != 0) { atomicOr(fail, 1); return; }"] if "tok" in opt else [])
+          + (["  FCV[k] = 0; FCW[k] = 0;"] if "fcarry" in opt else []) + pk_pre + pk + ["}", ""])
 
     # ================================================================== kernel M
     mk_ = []
@@ -1048,7 +1094,7 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
     for oc in P.allc:
         st = P.MT_step[oc["id"]]
         G = _Row(P, st["incM"], st["needM"], P.consts(P.end), "    ", pack_all=True)
-        G.L("const int64_t rr = s; const int t = TOKV(rr); const int64_t ri = p0 + rr;")
+        G.L(f"const int64_t rr = s; const int t = {tokx(0) if 'tok' in opt else 'TOKV(rr)'}; const int64_t ri = p0 + rr;")
         G.L("int64_t pm = ri; " + (f"pm = pm % {pmod};" if pmod else "") + " (void)pm;")
         for li in range(0, P.Be):
             Lr = R.L[li]
@@ -1130,7 +1176,7 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
             G.L(f"HV[k] = {vh[0]};")
             window_v(G, P.halt, L, vh)
         unembed(G, c, "bi")
-        emit_pred(G, "rr")
+        emit_pred(G, "rr", L)
         rec_store(G, "RECM", "rr")
         row_close(G)
         if msplit:
@@ -1167,7 +1213,8 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
            f"const int64_t* __restrict__ ORD, {T}* __restrict__ CY, {T}* __restrict__ HV, int16_t* __restrict__ PRED, "
            f"unsigned long long* __restrict__ MM, int EXPv, {T}* __restrict__ RECM) {{",
            "  const int64_t j0 = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;", "  if (j0 >= NT) return;",
-           "  const int64_t k = ORD[j0];", "  const int64_t s = c0 + 35 * k;"] + mk_ + ["}", ""])
+           "  const int64_t k = ORD[j0];", "  const int64_t s = c0 + 35 * k;"]
+          + (["  if (RMODE && c0 != 0) { atomicOr(fail, 1); return; }"] if "tok" in opt else []) + mk_ + ["}", ""])
 
     # ================================================================== kernel T
     tk = []
@@ -1175,7 +1222,7 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
     for oc in P.allc:
         st = P.MT_step[oc["id"]]
         G = _Row(P, st["incT"], st["needT"], P.consts(P.end), "    ", pack_all=True)
-        G.L("const int64_t rr = s; const int t = TOKV(rr); const int64_t ri = p0 + rr;")
+        G.L(f"const int64_t rr = s; const int t = {tokx(0) if 'tok' in opt else 'TOKV(rr)'}; const int64_t ri = p0 + rr;")
         G.L("int64_t pm = ri; " + (f"pm = pm % {pmod};" if pmod else "") + " (void)pm;")
         for g in st["carry"]:
             gl = spec.lanes[g]
@@ -1195,7 +1242,7 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
             elif Lr is not None:
                 ffn(G, li, True, f"tail:{oc['name']}")
         unembed(G, P.end, "bi")
-        emit_pred(G, "rr")
+        emit_pred(G, "rr", 0)
         rec_store(G, "RECM", "rr")
         cases.append((oc["id"], G.lines))
     tk.append(f"  if (s < 0) return;")
@@ -1211,7 +1258,8 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
            f"const int64_t* __restrict__ ORD, const {T}* __restrict__ CY, const {T}* __restrict__ HV, int16_t* __restrict__ PRED, "
            f"unsigned long long* __restrict__ MM, int EXPv, {T}* __restrict__ RECM) {{",
            "  const int64_t j0 = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;", "  if (j0 >= NT) return;",
-           "  const int64_t k = ORD[j0];", "  const int64_t s = c0 + 35 * k;"] + tk + ["}", ""])
+           "  const int64_t k = ORD[j0];", "  const int64_t s = c0 + 35 * k;"]
+          + (["  if (RMODE && c0 != 0) { atomicOr(fail, 1); return; }"] if "tok" in opt else []) + tk + ["}", ""])
 
     # ================================================================== kernel I (v14: input rows, own module)
     if in14:
@@ -1262,7 +1310,14 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
                     wexpr = f"&w{tg}"
                     G.L(f"      if (!uni_ || !cq11(s_, c_, ri, cp_[e_], e_ >= 1, e_ >= 1 ? cp_[e_ - 1] : (int64_t)0, "
                         f"{lit(hd['rho'])}, (int64_t){cap}, {lit(U)}, {wexpr})) atomicOr(fail, 1);")
-                    G.L(f"      else {{ hw{tg} = true;")
+                    # v2 skips a far head (gpu_frames2._far: its best logit below -Uflow minus a margin; Uflow > 103.9):
+                    # skipping and evaluating agree bit for bit iff the weight is exactly 0 then (no lane is ever -0:
+                    # check_in14 I4).  A logit below -100 with a non-zero weight -> the premise fails (dense path); a
+                    # logit >= -100 is never far.
+                    G.L(f"      else {{ int64_t d0_ = ri - cp_[e_]; if ({cap} > 0 && d0_ > (int64_t){cap}) d0_ = (int64_t){cap};")
+                    G.L(f"        const {T} l0_ = s_ - {lit(hd['rho'])} * ({T})d0_;")
+                    G.L(f"        if (l0_ < ({T})-100 && w{tg} != ({T})0) atomicOr(fail, 1);")
+                    G.L(f"        hw{tg} = true;")
                     for j in dims:
                         G.L(f"        v{tg}_{j} = cv_[e_ * {dv} + {j}];")
                     G.L("      }")
@@ -1340,6 +1395,17 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
     if mem12:
         from .gen12 import ht_helper
         helpers = helpers + ht_helper(T)
+    if "fcarry" in opt:
+        # lsm10 with the winner's value row and weight returned as well (the same text, two more outputs)
+        i0 = next(i for i, x in enumerate(helpers) if "__device__ __forceinline__ int lsm10(" in x)
+        i1 = next(i for i in range(i0, len(helpers)) if helpers[i].startswith("    return 1;"))
+        body = list(helpers[i0 - 1:i1 + 2])
+        body[1] = body[1].replace("int lsm10(", "int lsm10x(")
+        j_ = next(i for i, x in enumerate(body) if "T U, T* o, int32_t* fail, int32_t* coll) {" in x)
+        body[j_] = body[j_].replace("int32_t* coll) {", "int32_t* coll, const T** vep, T* wp) {")
+        j_ = next(i for i, x in enumerate(body) if "for (int j = 0; j < DV; j++) o[j] = w * ve[j];" in x)
+        body.insert(j_ + 1, "    *vep = ve; *wp = w;")
+        helpers = helpers + body
     out += [""] + helpers + ks_ + kw + kp + km + kb + kt
     out += [
         "void scores(torch::Tensor FD, torch::Tensor QC, torch::Tensor QO, torch::Tensor DK, torch::Tensor SC, torch::Tensor SCc, "
@@ -1351,16 +1417,17 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
         "#define COMMON11 CTX.data_ptr<int16_t>(), TD.data_ptr<int16_t>(), (const uint32_t*)RC.data_ptr<int32_t>(), "
         "(const uint32_t*)PRC.data_ptr<int32_t>(), NREC, (int)RMODE, N, NT, c0, p0, ETe.data_ptr<" + T + ">(), FD.data_ptr<int64_t>(), SC.data_ptr<" + T +
         ">(), SCc.data_ptr<uint8_t>(), LS.data_ptr<int64_t>(), LR.data_ptr<int64_t>(), WB.data_ptr<" + T +
-        ">(), WBW, WT.data_ptr<" + T + ">(), fail.data_ptr<int32_t>(), coll.data_ptr<int32_t>()",
+        ">(), WBW, WT.data_ptr<" + T + ">(), fail.data_ptr<int32_t>(), coll.data_ptr<int32_t>()"
+        + (", FCV.data_ptr<int64_t>(), FCW.data_ptr<" + T + ">()" if "fcarry" in opt else ""),
         f"#define OPT11(x) ((x).has_value() && (x)->numel() ? (x)->data_ptr<{T}>() : nullptr)",
         "void pre(torch::Tensor CTX, torch::Tensor TD, torch::Tensor RC, torch::Tensor PRC, int64_t NREC, int64_t RMODE, int64_t N, int64_t NT, int64_t c0, int64_t p0, torch::Tensor ETe, torch::Tensor FD, torch::Tensor SC, "
-        "torch::Tensor SCc, torch::Tensor LS, torch::Tensor LR, torch::Tensor WB, int64_t WBW, torch::Tensor WT, torch::Tensor fail, torch::Tensor coll, "
+        "torch::Tensor SCc, torch::Tensor LS, torch::Tensor LR, torch::Tensor WB, int64_t WBW, torch::Tensor WT, torch::Tensor fail, torch::Tensor coll, " + ("torch::Tensor FCV, torch::Tensor FCW, " if "fcarry" in opt else "") + ""
         "torch::Tensor CLS, torch::Tensor OVP, torch::Tensor OVK, torch::Tensor OVV, torch::Tensor OVF, c10::optional<torch::Tensor> RECP) {",
         "  const c10::cuda::CUDAGuard guard(CTX.device()); if (NT == 0) return;",
         "  k11_pre<<<(unsigned)((NT + 127) / 128), 128, 0, at::cuda::getCurrentCUDAStream()>>>(COMMON11, CLS.data_ptr<uint8_t>(), "
         f"OVP.data_ptr<int64_t>(), OVK.data_ptr<{T}>(), OVV.data_ptr<{T}>(), OVF.data_ptr<uint8_t>(), OPT11(RECP));", "}", "",
         "void main_(torch::Tensor CTX, torch::Tensor TD, torch::Tensor RC, torch::Tensor PRC, int64_t NREC, int64_t RMODE, int64_t N, int64_t NT, int64_t c0, int64_t p0, torch::Tensor ETe, torch::Tensor FD, torch::Tensor SC, "
-        "torch::Tensor SCc, torch::Tensor LS, torch::Tensor LR, torch::Tensor WB, int64_t WBW, torch::Tensor WT, torch::Tensor fail, torch::Tensor coll, "
+        "torch::Tensor SCc, torch::Tensor LS, torch::Tensor LR, torch::Tensor WB, int64_t WBW, torch::Tensor WT, torch::Tensor fail, torch::Tensor coll, " + ("torch::Tensor FCV, torch::Tensor FCW, " if "fcarry" in opt else "") + ""
         "torch::Tensor CLS, torch::Tensor ORD, torch::Tensor CY, torch::Tensor HV, c10::optional<torch::Tensor> PRED, torch::Tensor MM, "
         "int64_t EXPv, c10::optional<torch::Tensor> RECM, int64_t which) {",
         "  const c10::cuda::CUDAGuard guard(CTX.device()); if (NT == 0) return;",
@@ -1385,9 +1452,9 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
     return "\n".join(out) + "\n"
 
 
-def build(P, record=False, ctl=None, mem12=False, msplit=0):
+def build(P, record=False, ctl=None, mem12=False, msplit=0, opt=()):
     from . import gpu_frames2 as G2
-    src = (generate(P, record=record, ctl=ctl, mem12=mem12, msplit=msplit) if (mem12 or msplit)
+    src = (generate(P, record=record, ctl=ctl, mem12=mem12, msplit=msplit, opt=opt) if (mem12 or msplit or opt)
            else generate(P, record=record, ctl=ctl))
     h = hashlib.sha256(src.encode()).hexdigest()[:16]
     d = os.path.join(os.path.expanduser(os.environ.get("RV_EXT_DIR", "~/.cache/torch_extensions/rv_ca")), "gen11_src")

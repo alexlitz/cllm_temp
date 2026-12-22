@@ -18,17 +18,19 @@ S=${S:-/dev/shm/w14}; W=${W:-/home/alexlitz/c4_runs/wave13_netspeed14}; O=${O:-$
 EV=${EV:-v14}; CHUNK=${CHUNK:-16800000}; TAG=${TAG:-$EV}; WPG=${WPG:-2}
 mkdir -p $O $W
 export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
-export NS12_SEEDPROF=${NS12_SEEDPROF:-0} NS_DRAFT_PROC=1 NS_FAST_SEED=1 NS_HASH_THREADS=${NS_HASH_THREADS:-4} NS_LOOP=${NS_LOOP:-4} NS_FD_WORKERS=4 NS_DRAFT_NATIVE=1 NS_HOST_NATIVE=1
-export NS11_REC=${REC:-1}
+export NS12_SEEDPROF=${NS12_SEEDPROF:-0} NS_DRAFT_PROC=1 NS_FAST_SEED=1 NS_HASH_THREADS=${NS_HASH_THREADS:-8} NS_LOOP=${NS_LOOP:-4} NS_FD_WORKERS=4 NS_DRAFT_NATIVE=1 NS_HOST_NATIVE=1
+export NS11_REC=${REC:-1} NS14_HASH_ASYNC=${HA:-1}
 E=(--img /home/alexlitz/c4_runs/steps_opt/r2_e_o2.c4img --expect "" --compact --wordhex)
 F=(--img /home/alexlitz/c4_runs/steps_opt/r3_o3.c4img --expect "" --compact --wordhex)
 WANT7=$R/analysis/doom_steps_opt/results/gate_faithful_walk7_1100.json
 # cores: worker w on CCD w (8 cores + their SMT siblings); one GPU runs use CCD 0
 cores() { echo "$((8 * $1))-$((8 * $1 + 7)),$((32 + 8 * $1))-$((32 + 8 * $1 + 7))"; }
+# hash threads of worker w: CCD 2 + w (8 physical cores), NS_HASH_THREADS=8 (HP=0: the worker's own cores, as round 11)
+hcores() { [ "${HP:-1}" = 1 ] && echo "$((16 + 8 * ($1 % 2)))-$((16 + 8 * ($1 % 2) + 7))" || echo ""; }
 one() {   # NAME REFCK PREFIX FRAMES ARGS...
   n=$1; rc=$2; px=$3; fr=$4; shift 4
   rm -rf $S/$n
-  flock $LOCK taskset -c $(cores 0) $PY -m c4_min.minparam_frames.e1m1_faithful gpu --kind fp32 --dev cuda:1 \
+  NS14_HASH_CPUS=$(hcores 0) flock $LOCK taskset -c $(cores 0) $PY -m c4_min.minparam_frames.e1m1_faithful gpu --kind fp32 --dev cuda:1 \
       --ckpt $rc/frame00_read.pkl "$@" --frames $fr --ev $EV --pipe --need-gib 8 --chunk $CHUNK --prefix-cache $px \
       --out $S/$n > $W/$n.out 2>&1
   cp $S/$n/result.json $O/$n.json; cp $S/$n/log.jsonl $O/${n}_log.jsonl; rm -rf $S/$n
@@ -39,7 +41,7 @@ two() {   # NAME REFCK PREFIX BOUNDS ARGS...
   devs=(); sds=(); w=0
   for r in $(seq 1 $WPG); do for d in cuda:1 cuda:0; do
     sd=$S/serve_$w; rm -rf $sd; mkdir -p $sd
-    NS_FD_SPARE_NEXT=1 NS_PREFIX_MEMO=1 NS_NO_FINAL_CKPT=1 nohup taskset -c $(cores $w) $PY -m c4_min.minparam_frames.e1m1_faithful \
+    NS14_HASH_CPUS=$(hcores $w) NS_FD_SPARE_NEXT=1 NS_PREFIX_MEMO=1 NS_NO_FINAL_CKPT=1 nohup taskset -c $(cores $w) $PY -m c4_min.minparam_frames.e1m1_faithful \
         gpu-serve --kind fp32 --dev $d --ev $EV --jobs $sd --out $S/x "${WA[@]}" --prefix-cache $px \
         > $W/serve_${n}_$w.out 2>&1 &
     devs+=($d); sds+=($sd); w=$((w + 1))

@@ -162,6 +162,18 @@ def host_records(host, recs):
     return req
 
 
+def _cpu_list(spec):
+    """'16-23,48' -> {16, ..., 23, 48} (empty: no pinning)"""
+    out = set()
+    for part in spec.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        lo, _, hi = part.partition("-")
+        out.update(range(int(lo), int(hi or lo) + 1))
+    return out
+
+
 def hash_records(V, recs, ntok):
     """V._hash_fast(tokens) for the ntok tokens the records expand to, without the whole token array: each 2*HBLOCK-byte
     block is expanded (fastdraft.c fd_expand_range) into a thread's cache-sized buffer and hashed there (a pool of
@@ -202,7 +214,11 @@ def hash_records(V, recs, ntok):
             pool = getattr(V, "_hpool", None)
             if pool is None:
                 from concurrent.futures import ThreadPoolExecutor
-                pool = V._hpool = ThreadPoolExecutor(nt)
+                cpus = _cpu_list(os.environ.get("NS14_HASH_CPUS", ""))
+                if cpus:           # (round 12) the hash threads on their own cores (not the worker's / drafter's)
+                    pool = V._hpool = ThreadPoolExecutor(nt, initializer=lambda: os.sched_setaffinity(0, cpus))
+                else:
+                    pool = V._hpool = ThreadPoolExecutor(nt)
             ds = list(pool.map(dig, range(nb)))
         else:
             ds = [dig(j) for j in range(nb)]
@@ -215,6 +231,61 @@ def hash_records(V, recs, ntok):
         buf = np.empty(ntok - o, np.uint16)
         L.fd_expand_range(IDS.ctypes.data, rp, nrec, o, ntok, buf.ctypes.data)
         V.hb += buf.tobytes()
+
+
+def hash_records_async(V, recs, ntok):
+    """(round 12, NS14_HASH_ASYNC=1) hash_records with the block digests as FUTURES on the hash pool: returns the
+    futures in chain order; the caller folds them into V.S["H"] in that order (H = sha256(H + digest) per block --
+    hash_records' fold) and keeps `recs` valid until they are done.  The same bytes, the same blocks, the same chain:
+    a block completed from V.hb is digested from a private copy, the trailing partial block is expanded into V.hb now."""
+    import hashlib
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+    from .doom_gpu import HBLOCK
+    from .fastdraft import IDS, lib
+    L = lib()
+    recs = np.ascontiguousarray(recs, np.uint32)
+    rp, nrec, BT = recs.ctypes.data, recs.shape[0], HBLOCK
+    pool = getattr(V, "_hpool", None)
+    if pool is None:
+        nt = max(int(os.environ.get("NS_HASH_THREADS", "0")), 1)
+        cpus = _cpu_list(os.environ.get("NS14_HASH_CPUS", ""))
+        if cpus:
+            pool = V._hpool = ThreadPoolExecutor(nt, initializer=lambda: os.sched_setaffinity(0, cpus))
+        else:
+            pool = V._hpool = ThreadPoolExecutor(nt)
+    futs = []
+    o = 0
+    if V.hb:
+        take = min((2 * BT - len(V.hb)) // 2, ntok)
+        buf = np.empty(take, np.uint16)
+        L.fd_expand_range(IDS.ctypes.data, rp, nrec, 0, take, buf.ctypes.data)
+        V.hb += buf.tobytes()
+        o = take
+        if len(V.hb) < 2 * BT:
+            return futs
+        full = bytes(V.hb)
+        V.hb = bytearray()
+        futs.append(pool.submit(lambda b=full: hashlib.sha256(b).digest()))
+    nb = (ntok - o) // BT
+    if nb:
+        tl = getattr(V, "_fd_tls", None)
+        if tl is None:
+            tl = V._fd_tls = threading.local()
+
+        def dig(j, o=o):
+            b = getattr(tl, "buf", None)
+            if b is None:
+                b = tl.buf = np.empty(BT, np.uint16)
+            L.fd_expand_range(IDS.ctypes.data, rp, nrec, o + j * BT, o + (j + 1) * BT, b.ctypes.data)
+            return hashlib.sha256(memoryview(b).cast("B")).digest()
+        futs += [pool.submit(dig, j) for j in range(nb)]
+        o += nb * BT
+    if o < ntok:
+        buf = np.empty(ntok - o, np.uint16)
+        L.fd_expand_range(IDS.ctypes.data, rp, nrec, o, ntok, buf.ctypes.data)
+        V.hb += buf.tobytes()
+    return futs
 
 
 class PipelinedVerifier3(PipelinedVerifier2):
@@ -320,12 +391,36 @@ class PipelinedVerifier3(PipelinedVerifier2):
             if S["bad"] is None or b["index"] < S["bad"]["index"]:
                 S["bad"] = b
 
+        import collections
+        hasync = (os.environ.get("NS14_HASH_ASYNC") == "1" and hostdec == "records" and xcheck is None
+                  and int(os.environ.get("NS_HASH_THREADS", "0")) > 1)
+        hpend = collections.deque()      # (round 12) (block-digest futures in chain order, the chunk's draft slot)
+
+        def hflush(block):
+            """fold the finished block digests into S["H"] in chain order (hash_records' fold) and release their
+            chunks' draft slots (the records stay valid until their digests are done)"""
+            import hashlib
+            while hpend:
+                futs, sl = hpend[0]
+                if not block and len(hpend) <= 3 and not all(f.done() for f in futs):
+                    return
+                if futs:
+                    H = bytes.fromhex(S["H"])
+                    for f in futs:
+                        H = hashlib.sha256(H + f.result()).digest()
+                    S["H"] = H.hex()
+                hpend.popleft()
+                if sl is not None:
+                    dp.release(sl)
+
         def hoster():
             while True:
                 item = hq.get()
                 if item is None:
+                    hflush(True)
                     return
                 th = time.time()
+                slot_held = False
                 try:
                     n, t, recs, info, pin, ev_done, kind, dreq, nskip, cdreqs, slot, keep = item
                     tc = time.time()
@@ -362,6 +457,10 @@ class PipelinedVerifier3(PipelinedVerifier2):
                         tq = time.time()
                         if toks is not None:
                             self._hash_fast(toks)
+                        elif hasync:
+                            hflush(False)
+                            hpend.append((hash_records_async(self, recs, need), slot))
+                            slot_held = True
                         else:
                             hash_records(self, recs, need)
                         stats["hash_s"] += time.time() - tq
@@ -397,8 +496,13 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 except BaseException as e:
                     herr.append(e)
                 S["host_s"] += time.time() - th
-                if slot is not None:
+                if slot is not None and not slot_held:
                     dp.release(slot)
+                if hasync and hq.empty():
+                    try:
+                        hflush(True)             # (nothing queued: the chain is current before the main thread reads it)
+                    except BaseException as e:   # noqa: BLE001
+                        herr.append(e)
                 with hdone:
                     pending[0] -= 1
                     hdone.notify_all()
