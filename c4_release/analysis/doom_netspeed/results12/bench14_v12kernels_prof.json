@@ -1,0 +1,110 @@
+[
+ {
+  "ev": "v14",
+  "rep": 0,
+  "rec_chunks": 4,
+  "s": 0.061,
+  "ms_per_chunk": 15.251,
+  "ns_per_step": 31.77,
+  "mismatch": [],
+  "premises_ok": [
+   true,
+   true,
+   true,
+   true
+  ],
+  "synced": true,
+  "kopt": "",
+  "stats": {
+   "v14": true,
+   "v11_chunks": 4
+  },
+  "peak_gib": 4.59,
+  "prof_ms_per_chunk": {
+   "pre12": 0.014,
+   "host_tables": 0.188,
+   "scores_alloc": 0.848,
+   "P": 2.525,
+   "overlay12": 1.186,
+   "ls_alloc": 0.162,
+   "M": 5.939,
+   "T": 0.255,
+   "commit_check": 0.057,
+   "pend": 0.296,
+   "commit": 0.081
+  },
+  "prof_sum_ms": 11.55
+ },
+ {
+  "ev": "v14",
+  "rep": 1,
+  "rec_chunks": 4,
+  "s": 0.0398,
+  "ms_per_chunk": 9.94,
+  "ns_per_step": 20.71,
+  "mismatch": [],
+  "premises_ok": [
+   true,
+   true,
+   true,
+   true
+  ],
+  "synced": true,
+  "kopt": "",
+  "stats": {
+   "v14": true,
+   "v11_chunks": 8
+  },
+  "peak_gib": 7.26,
+  "prof_ms_per_chunk": {
+   "pre12": 0.013,
+   "host_tables": 0.154,
+   "scores_alloc": 0.154,
+   "P": 2.297,
+   "overlay12": 0.887,
+   "ls_alloc": 0.086,
+   "M": 4.434,
+   "T": 0.113,
+   "commit_check": 0.049,
+   "pend": 0.267,
+   "commit": 0.074
+  },
+  "prof_sum_ms": 8.527
+ },
+ {
+  "ev": "v14",
+  "rep": 2,
+  "rec_chunks": 4,
+  "s": 0.0392,
+  "ms_per_chunk": 9.799,
+  "ns_per_step": 20.41,
+  "mismatch": [],
+  "premises_ok": [
+   true,
+   true,
+   true,
+   true
+  ],
+  "synced": true,
+  "kopt": "",
+  "stats": {
+   "v14": true,
+   "v11_chunks": 12
+  },
+  "peak_gib": 7.26,
+  "prof_ms_per_chunk": {
+   "pre12": 0.013,
+   "host_tables": 0.147,
+   "scores_alloc": 0.148,
+   "P": 2.284,
+   "overlay12": 0.88,
+   "ls_alloc": 0.084,
+   "M": 4.367,
+   "T": 0.11,
+   "commit_check": 0.048,
+   "pend": 0.252,
+   "commit": 0.067
+  },
+  "prof_sum_ms": 8.4
+ }
+]

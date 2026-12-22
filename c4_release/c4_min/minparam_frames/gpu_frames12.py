@@ -153,7 +153,7 @@ class V12Runner(V11Runner):
                 for s_ in sites:
                     fh_.write("== " + s_.replace("\n", " | ") + "\n")
         else:
-            pin = V11Runner.feed_chunk(self, toks[lo:k], [int(x) for x in pre[lo:k]], commit=False, record=record)
+            pin = self._in_feed(toks[lo:k], pre[lo:k], record)
         if MP:
             torch.cuda.synchronize(self.dev)
             self.stats["mprof_dense"] = round(self.stats.get("mprof_dense", 0) + _t.time() - _t0, 4)
@@ -191,7 +191,8 @@ class V12Runner(V11Runner):
             ps = self._feed(toks[k:], None, record)
         finally:
             self._ov_in = None
-        fl, mv = torch.stack([self._fail[0], viol[0]]).tolist()
+        inf, self._infail = self._infail, None    # (v14) the input-row kernel's premise flag: read with the chunk's
+        fl, mv = torch.stack([self._fail[0] if inf is None else (self._fail[0] | inf[0]), viol[0]]).tolist()
         if MP:
             self.stats["mprof_stream"] = round(self.stats.get("mprof_stream", 0) + _t.time() - _t0, 4)
             self.stats["mprof_stream_rows"] = self.stats.get("mprof_stream_rows", 0) + n - k
@@ -218,6 +219,12 @@ class V12Runner(V11Runner):
         if commit:
             self.commit_pending()
         return out
+
+    _infail = None
+
+    def _in_feed(self, toks, pre, record):
+        """the input rows of a merged chunk (not committed): predictions; their cache entries in self._pend"""
+        return V11Runner.feed_chunk(self, toks, [int(x) for x in pre], commit=False, record=record)
 
     def _feed_serial(self, toks, positions, commit, record, ready_done=None):
         """ready_done: the ready rows were already fed and committed (their predictions in it)"""
@@ -310,6 +317,9 @@ class V12Runner(V11Runner):
             return V11Runner._run11(self, self._v11mod(record), N, c0, src, record, expv)
         return self._run12(self._mod12(record), N, c0, src, record, expv)
 
+    def _xargs12(self, NT):
+        return ()
+
     def _v11mod(self, record):
         return V11Runner._mod11(self, record)
 
@@ -391,6 +401,7 @@ class V12Runner(V11Runner):
         WB = torch.empty(len(P.sheads) * self._wbw, dtype=dt, device=dev)
         ovin, self._ov_in = getattr(self, "_ov_in", None), None
         m = 0 if ovin is None else int(ovin["pos"].shape[0])
+        xa = self._xargs12(NT)           # (v14: the kernel options' extra buffers; v12 / v13: none)
         b = self._bufs(NT + (m + 3) // 4 + 1)
         NE = m + NT * 4
         CLS = torch.empty(max(NT, 1), dtype=torch.uint8, device=dev)
@@ -416,7 +427,7 @@ class V12Runner(V11Runner):
             cc <<= 1
         LSP, kp = self._ls12(b, cc, ovin)
         tick("scores_alloc")
-        mod.pre(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSP, LR, WB, self._wbw, WT, self._fail, self._coll,
+        mod.pre(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSP, LR, WB, self._wbw, WT, self._fail, self._coll, *xa,
                 CLS, OVP[m:], OVK[m * dk_:], OVV[m * dv_:], OVF[m:], RECP)
         tick("P")
         from .gpu_frames8 import ext8
@@ -445,18 +456,20 @@ class V12Runner(V11Runner):
             for t_ in (CY, HV):
                 t_.fill_(float("nan"))
         PRED = torch.full((N,), -1, dtype=torch.int16, device=dev)
+        if getattr(self, "_nopred", False) and expv and not record:
+            PRED = None           # (v14, lazy records chunks) no prediction array: the kernels' own comparison (MM) only
         MM = torch.full((1,), N, dtype=torch.int64, device=dev)
         self._mm11 = MM
         expv = 1 if expv else 0
         tick("ls_alloc")
-        mod.main_(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSM, LR, WB, self._wbw, WT, self._fail, self._coll,
+        mod.main_(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSM, LR, WB, self._wbw, WT, self._fail, self._coll, *xa,
                   CLS, ORD, CY, HV, PRED, MM, expv, RECM, 0)
         tick("M")
         if self.msplit:
-            mod.main_(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSM, LR, WB, self._wbw, WT, self._fail, self._coll,
+            mod.main_(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSM, LR, WB, self._wbw, WT, self._fail, self._coll, *xa,
                       CLS, ORD, CY, HV, PRED, MM, expv, RECM, 2)
             tick("Mbytes")
-        mod.main_(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSM, LR, WB, self._wbw, WT, self._fail, self._coll,
+        mod.main_(*src, N, NT, c0, A, self.ETe, FD, SC, SCc, LSM, LR, WB, self._wbw, WT, self._fail, self._coll, *xa,
                   CLS, ORD, CY, HV, PRED, MM, expv, RECM, 1)
         tick("T")
         # the commit's check (representability) with the chunk: a failure is the chunk's premise failing

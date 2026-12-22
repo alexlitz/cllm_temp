@@ -247,12 +247,59 @@ int64_t fd_dec_apply2(const Rec *rec, int64_t n, int64_t prev_pc, const int32_t 
     int64_t k = 0;
     for (int64_t i = 0; i < n; i++) {
         uint32_t fl = rec[i].fl;
+        if (i + 48 < n && (rec[i + 48].fl & FL_M)) {
+            /* (round 12) a hint only: the page byte a store 48 records ahead will write (no semantic effect) */
+            uint32_t a2 = rec[i + 48].ma;
+            const uint8_t *pg = pages[a2 >> 16];
+            if (pg) __builtin_prefetch(pg + (a2 & 0xFFFF), 1, 1);
+        }
         if (fl & FL_PUT) put[k++] = (fl >> 8) & 255;
         if (!(fl & FL_M)) continue;
         int64_t pc = i ? (int64_t)rec[i - 1].pc : prev_pc;
         if (pc < 0 || pc >= nops) return -1;
         uint32_t a = rec[i].ma;
         uint64_t v = rec[i].mv;
+        int nb = ops[pc] == SC_ ? 1 : 4;
+        for (int j = 0; j < nb; j++) {
+            uint32_t ad = (a + (uint32_t)j) & 0xFFFFFFFFu;
+            if (!pages[ad >> 16]) return -2 - (int64_t)(ad >> 16);
+        }
+        for (int j = 0; j < nb; j++) {
+            uint32_t ad = (a + (uint32_t)j) & 0xFFFFFFFFu;
+            pages[ad >> 16][ad & 0xFFFF] = (uint8_t)((v >> (8 * j)) & 255);
+        }
+    }
+    return k;
+}
+
+/* (round 12) fd_dec_apply2 in two steps, so that the scan of the records can run where their cache lines already are
+ * (the stream-hash threads): fd_dec_scan copies, for the store / PUTCHAR records i in [i0, i1), the fields
+ * fd_dec_apply2 reads -- 5 words (i, fl, pc of record i - 1 or 0xFFFFFFFF for i == 0, ma, mv) -- in record order;
+ * fd_dec_apply_st applies entries [0, m) exactly as fd_dec_apply2 applies those records (the same PUTCHAR bytes, the
+ * same byte / word rule from the previous row's pc, the same page protocol: -2 - p before anything of that store is
+ * written, the caller allocates and replays from the first entry). */
+int64_t fd_dec_scan(const Rec *rec, int64_t i0, int64_t i1, uint32_t *st) {
+    int64_t k = 0;
+    for (int64_t i = i0; i < i1; i++) {
+        uint32_t fl = rec[i].fl;
+        if (!(fl & (FL_M | FL_PUT))) continue;
+        uint32_t *e = st + 5 * k++;
+        e[0] = (uint32_t)i; e[1] = fl; e[2] = i ? rec[i - 1].pc : 0xFFFFFFFFu; e[3] = rec[i].ma; e[4] = rec[i].mv;
+    }
+    return k;
+}
+int64_t fd_dec_apply_st(const uint32_t *st, int64_t m, int64_t prev_pc, const int32_t *ops, int64_t nops, int32_t SC_,
+                        uint8_t **pages, uint8_t *put) {
+    int64_t k = 0;
+    for (int64_t q = 0; q < m; q++) {
+        const uint32_t *e = st + 5 * q;
+        uint32_t fl = e[1];
+        if (fl & FL_PUT) put[k++] = (fl >> 8) & 255;
+        if (!(fl & FL_M)) continue;
+        int64_t pc = e[0] ? (int64_t)e[2] : prev_pc;
+        if (pc < 0 || pc >= nops) return -1;
+        uint32_t a = e[3];
+        uint64_t v = e[4];
         int nb = ops[pc] == SC_ ? 1 : 4;
         for (int j = 0; j < nb; j++) {
             uint32_t ad = (a + (uint32_t)j) & 0xFFFFFFFFu;
@@ -279,6 +326,28 @@ int64_t fd_expand_range(const int32_t *ids, const Rec *rec, int64_t n, int64_t t
         if ((rec[i].fl & FL_HALT) && b + 35 >= t0 && b + 35 < t1) out[o++] = (uint16_t)L.L_HALT;
     }
     return o;
+}
+
+/* (round 12) the stream hash's blocks j in [j0, j1) -- block j = tokens [o + j BT, o + (j + 1) BT) -- in ONE call (no
+ * interpreter lock between blocks): each expanded (fd_expand_range) into buf and digested by `sha` (OpenSSL's SHA256,
+ * passed in: the digest python's hashlib.sha256 computes) -> dig + 32 (j - j0); with st != 0 also the host decode's scan
+ * (fd_dec_scan) of the records whose first token lies in each block, in order -> st, their count returned. */
+typedef unsigned char *(*fd_sha_fn)(const unsigned char *, size_t, unsigned char *);
+int64_t fd_hash_blocks(const int32_t *ids, const Rec *rec, int64_t n, int64_t o, int64_t BT, int64_t j0, int64_t j1,
+                       uint16_t *buf, fd_sha_fn sha, unsigned char *dig, uint32_t *st) {
+    int64_t k = 0;
+    for (int64_t j = j0; j < j1; j++) {
+        int64_t t0 = o + j * BT, t1 = t0 + BT;
+        if (fd_expand_range(ids, rec, n, t0, t1, buf) != BT) return -1;
+        sha((const unsigned char *)buf, (size_t)(2 * BT), dig + 32 * (j - j0));
+        if (st) {
+            int64_t i0 = (t0 + 34) / 35, i1 = (t1 + 34) / 35;
+            if (i0 > n) i0 = n;
+            if (i1 > n) i1 = n;
+            if (i1 > i0) k += fd_dec_scan(rec, i0, i1, st + 5 * k);
+        }
+    }
+    return k;
 }
 
 /* PUTCHAR bytes of n records (stdout order) -> out; returns the count */

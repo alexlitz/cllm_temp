@@ -1,0 +1,41 @@
+{
+ "kind": "fp32",
+ "fingerprint": "8b5d4fe1c21ba359",
+ "hi": 20,
+ "cells": 140,
+ "required": 140,
+ "heads": [
+  "marker#1",
+  "gather_byte#120",
+  "gather_byte#121",
+  "gather_byte#122",
+  "gather_byte#123",
+  "gather_flag#119",
+  "instart#158",
+  "emit#152"
+ ],
+ "lanes_read": 99,
+ "flag_heads": 40,
+ "W": 3,
+ "Wstep": 3,
+ "uflow": 104.2508544921875,
+ "tok_cases": 17984,
+ "pm_cases": 92855,
+ "ftab_cases": 20580,
+ "pos_mod": 4194304,
+ "classes": 14,
+ "bad": [],
+ "negative": {
+  "N1 in_addr#161": true,
+  "N2 INIDX": true,
+  "N3 gather_byte#99": true,
+  "N4 gather_byte#99": true,
+  "N5 gather_byte#99": true,
+  "N6 (607, 'X')": true,
+  "N7 1": true,
+  "N8 0": true,
+  "N9 1": true,
+  "N10 1": true
+ },
+ "wall_s": 15.7
+}

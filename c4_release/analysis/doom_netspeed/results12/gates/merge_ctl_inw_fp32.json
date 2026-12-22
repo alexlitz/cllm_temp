@@ -1,0 +1,34 @@
+{
+ "kind": "fp32",
+ "ev": "v14",
+ "seed": "/dev/shm/w14/seed_e_fp32",
+ "k": 70000,
+ "requests": [
+  {
+   "index": 137640719,
+   "input_rows": 4,
+   "stream_rows": 70000,
+   "shape_equal": true,
+   "v14_in_recorded": 396,
+   "v14_in_recorded_lanes": 99,
+   "v14_in_a_nan_b_not": 0,
+   "v14_in_equal": false,
+   "v14_in_preds_none": true,
+   "v14_in_ok": false,
+   "residual_equal": false,
+   "v10_a_only_nan": 0,
+   "v10_b_only_nan": 4648,
+   "v10_common_equal": false,
+   "first_diff_row": 0,
+   "n_diff_rows": 7,
+   "preds_equal": false,
+   "stream_preds_ref": false,
+   "next_pos_equal": true,
+   "caches_equal": false,
+   "pass": false
+  }
+ ],
+ "tamper": false,
+ "seconds": 32.8,
+ "pass": false
+}

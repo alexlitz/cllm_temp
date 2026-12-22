@@ -162,6 +162,63 @@ def host_records(host, recs):
     return req
 
 
+def host_records_st(host, recs, st, a, b):
+    """(round 12) host_records(host, recs[a:b]) from the scanned entries `st` (uint32 (m, 5), fastdraft.c fd_dec_scan over
+    the whole chunk, record order): the same memory writes in the same order, the same stdout bytes, request and
+    prev_pc.  Only the entries of records [a, b) and the range's last two records are read."""
+    from .fastdraft import lib
+    assert not host.frame, "records mode: a partial frame on the host"
+    k = b - a
+    if k <= 0:
+        return None
+    ops = getattr(host, "_ops32", None)
+    if ops is None:
+        ops = host._ops32 = np.ascontiguousarray([c.op for c in host.code], np.int32)
+    L = lib()
+    pages = host.mem.pages
+    _, ptrs, keep = page_table(host)
+    lo, hi = (int(x) for x in np.searchsorted(st[:, 0], [a, b]))
+    sub = np.ascontiguousarray(st[lo:hi])
+    m_ = hi - lo
+    put = getattr(host, "_fd_put", None)
+    if put is None or len(put) < m_:
+        put = host._fd_put = np.empty(max(m_, 1 << 18), np.uint8)
+    while True:
+        m = L.fd_dec_apply_st(sub.ctypes.data, m_, int(host.prev_pc), ops.ctypes.data, len(ops), D.SC, ptrs.ctypes.data,
+                              put.ctypes.data)
+        if m == -1:
+            raise IndexError("record decode: an opcode index out of range")
+        if m >= 0:
+            break
+        key = -2 - m
+        pg = pages.get(key)
+        if pg is None:
+            pg = pages[key] = bytearray(65536)
+        arr = np.frombuffer(pg, np.uint8)
+        keep[key] = arr
+        ptrs[key] = arr.ctypes.data
+    if m:
+        host.stdout.extend(put[:m].tobytes())
+    req = None
+    if recs[b - 1, 7] & 4:
+        pc = int(recs[b - 2, 0]) if k >= 2 else int(host.prev_pc)
+        req = ("req", host.code[pc].op, host.code[pc].imm, int(recs[b - 1, 2]))
+    host.prev_pc = int(recs[b - 1, 0])
+    return req
+
+
+def _cpu_list(spec):
+    """'16-23,48' -> {16, ..., 23, 48} (empty: no pinning)"""
+    out = set()
+    for part in spec.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        lo, _, hi = part.partition("-")
+        out.update(range(int(lo), int(hi or lo) + 1))
+    return out
+
+
 def hash_records(V, recs, ntok):
     """V._hash_fast(tokens) for the ntok tokens the records expand to, without the whole token array: each 2*HBLOCK-byte
     block is expanded (fastdraft.c fd_expand_range) into a thread's cache-sized buffer and hashed there (a pool of
@@ -202,7 +259,11 @@ def hash_records(V, recs, ntok):
             pool = getattr(V, "_hpool", None)
             if pool is None:
                 from concurrent.futures import ThreadPoolExecutor
-                pool = V._hpool = ThreadPoolExecutor(nt)
+                cpus = _cpu_list(os.environ.get("NS14_HASH_CPUS", ""))
+                if cpus:           # (round 12) the hash threads on their own cores (not the worker's / drafter's)
+                    pool = V._hpool = ThreadPoolExecutor(nt, initializer=lambda: os.sched_setaffinity(0, cpus))
+                else:
+                    pool = V._hpool = ThreadPoolExecutor(nt)
             ds = list(pool.map(dig, range(nb)))
         else:
             ds = [dig(j) for j in range(nb)]
@@ -215,6 +276,132 @@ def hash_records(V, recs, ntok):
         buf = np.empty(ntok - o, np.uint16)
         L.fd_expand_range(IDS.ctypes.data, rp, nrec, o, ntok, buf.ctypes.data)
         V.hb += buf.tobytes()
+
+
+_SHA = []
+
+
+def native_sha256():
+    """the address of OpenSSL's SHA256(data, len, out) for fastdraft.c fd_hash_blocks, or None (NS14_HASH_NATIVE=0, no
+    libcrypto, or its digests of test inputs differ from hashlib.sha256's)"""
+    if _SHA:
+        return _SHA[0]
+    fn = None
+    if os.environ.get("NS14_HASH_NATIVE", "0") == "1":      # (measured, not adopted: default off)
+        try:
+            import ctypes as ct
+            import ctypes.util
+            import hashlib
+            lc = ct.CDLL(ctypes.util.find_library("crypto"))
+            f = lc.SHA256
+            f.restype = ct.c_void_p
+            f.argtypes = [ct.c_void_p, ct.c_size_t, ct.c_void_p]
+            ok = True
+            for msg in (b"", b"abc", bytes(range(256)) * 9000):
+                out = ct.create_string_buffer(32)
+                f(msg, len(msg), out)
+                ok = ok and out.raw == hashlib.sha256(msg).digest()
+            if ok:
+                fn = (ct.cast(f, ct.c_void_p).value, lc)
+        except Exception:                     # noqa: BLE001
+            fn = None
+    _SHA.append(fn)
+    return fn
+
+
+def hash_records_async(V, recs, ntok, scan=False):
+    """(round 12, NS14_HASH_ASYNC=1) hash_records with the block digests as FUTURES on the hash pool: returns the
+    futures in chain order; the caller folds them into V.S["H"] in that order (H = sha256(H + digest) per block --
+    hash_records' fold) and keeps `recs` valid until they are done.  The same bytes, the same blocks, the same chain:
+    a block completed from V.hb is digested from a private copy, the trailing partial block is expanded into V.hb now.
+    With OpenSSL's SHA256 available (native_sha256) the full blocks are digested in contiguous groups, one native call
+    per group (fastdraft.c fd_hash_blocks); a future's result is then the group's digests concatenated in block order.
+    scan=True: a second small pool (NS14_SCAN_THREADS, default 4; NS14_SCAN_CPUS or the hash threads' cores) scans the
+    records for the host decode (fastdraft.c fd_dec_scan, one task per contiguous record range) -- its own pool, so a
+    scan never queues behind the previous chunks' hash tasks; (hash futures, scan futures in record order) is returned."""
+    import hashlib
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+    from .doom_gpu import HBLOCK
+    from .fastdraft import IDS, lib
+    L = lib()
+    recs = np.ascontiguousarray(recs, np.uint32)
+    rp, nrec, BT = recs.ctypes.data, recs.shape[0], HBLOCK
+    nt = max(int(os.environ.get("NS_HASH_THREADS", "0")), 1)
+    pool = getattr(V, "_hpool", None)
+    if pool is None:
+        cpus = _cpu_list(os.environ.get("NS14_HASH_CPUS", ""))
+        if cpus:
+            pool = V._hpool = ThreadPoolExecutor(nt, initializer=lambda: os.sched_setaffinity(0, cpus))
+        else:
+            pool = V._hpool = ThreadPoolExecutor(nt)
+    tl = getattr(V, "_fd_tls", None)
+    if tl is None:
+        tl = V._fd_tls = threading.local()
+    futs = []
+    parts = []
+    if scan and nrec:
+        spool = getattr(V, "_spool", None)
+        nsc = max(int(os.environ.get("NS14_SCAN_THREADS", "4")), 1)
+        if spool is None:
+            cpus = _cpu_list(os.environ.get("NS14_SCAN_CPUS", "") or os.environ.get("NS14_HASH_CPUS", ""))
+            if cpus:
+                spool = V._spool = ThreadPoolExecutor(nsc, initializer=lambda: os.sched_setaffinity(0, cpus))
+            else:
+                spool = V._spool = ThreadPoolExecutor(nsc)
+        ns = min(nsc, max(1, nrec // 4096))
+        rc = [nrec * g // ns for g in range(ns + 1)]
+
+        def scan_range(i0, i1):
+            sb = getattr(tl, "st", None)
+            if sb is None or sb.shape[0] < i1 - i0:
+                sb = tl.st = np.empty((i1 - i0 + 1024, 5), np.uint32)
+            k = L.fd_dec_scan(rp, i0, i1, sb.ctypes.data)
+            return sb[:k].copy()
+        parts = [spool.submit(scan_range, rc[g], rc[g + 1]) for g in range(ns)]
+    o = 0
+    if V.hb:
+        take = min((2 * BT - len(V.hb)) // 2, ntok)
+        buf = np.empty(take, np.uint16)
+        L.fd_expand_range(IDS.ctypes.data, rp, nrec, 0, take, buf.ctypes.data)
+        V.hb += buf.tobytes()
+        o = take
+        if len(V.hb) < 2 * BT:
+            return (futs, parts) if scan else futs
+        full = bytes(V.hb)
+        V.hb = bytearray()
+        futs.append(pool.submit(lambda b=full: hashlib.sha256(b).digest()))
+    nb = (ntok - o) // BT
+    if nb:
+        def dig(j, o=o):
+            b = getattr(tl, "buf", None)
+            if b is None:
+                b = tl.buf = np.empty(BT, np.uint16)
+            L.fd_expand_range(IDS.ctypes.data, rp, nrec, o + j * BT, o + (j + 1) * BT, b.ctypes.data)
+            return hashlib.sha256(memoryview(b).cast("B")).digest()
+        sha = native_sha256()
+        if sha is not None:
+            ng = min(nb, nt)
+            cuts = [nb * g // ng for g in range(ng + 1)]
+
+            def grp(j0, j1, o=o):
+                b = getattr(tl, "buf", None)
+                if b is None:
+                    b = tl.buf = np.empty(BT, np.uint16)
+                dg = np.empty(32 * (j1 - j0), np.uint8)
+                k = L.fd_hash_blocks(IDS.ctypes.data, rp, nrec, o, BT, j0, j1, b.ctypes.data, sha[0], dg.ctypes.data, None)
+                if k < 0:
+                    raise AssertionError("stream hash: a block is not fully covered by the records")
+                return dg.tobytes()
+            futs += [pool.submit(grp, cuts[g], cuts[g + 1]) for g in range(ng)]
+        else:
+            futs += [pool.submit(dig, j) for j in range(nb)]
+        o += nb * BT
+    if o < ntok:
+        buf = np.empty(ntok - o, np.uint16)
+        L.fd_expand_range(IDS.ctypes.data, rp, nrec, o, ntok, buf.ctypes.data)
+        V.hb += buf.tobytes()
+    return (futs, parts) if scan else futs
 
 
 class PipelinedVerifier3(PipelinedVerifier2):
@@ -320,12 +507,42 @@ class PipelinedVerifier3(PipelinedVerifier2):
             if S["bad"] is None or b["index"] < S["bad"]["index"]:
                 S["bad"] = b
 
+        import collections
+        hasync = (os.environ.get("NS14_HASH_ASYNC") == "1" and hostdec == "records" and xcheck is None
+                  and int(os.environ.get("NS_HASH_THREADS", "0")) > 1)
+        hpend = collections.deque()      # (round 12) (block-digest futures in chain order, the chunk's draft slot)
+        # (measured, not adopted: default off) the decode from a pool's scan of the records
+        dec_st = hasync and os.environ.get("NS14_DEC_ST", "0") == "1"
+        dec_x = os.environ.get("NS14_DEC_XCHECK") == "1"                # (check) the scan == a direct scan of the records
+
+        def hflush(block):
+            """fold the finished block digests into S["H"] in chain order (hash_records' fold) and release their
+            chunks' draft slots (the records stay valid until their digests are done)"""
+            import hashlib
+            while hpend:
+                futs, sl = hpend[0]
+                if not block and len(hpend) <= 3 and not all(f.done() for f in futs):
+                    return
+                if futs:
+                    H = bytes.fromhex(S["H"])
+                    for f in futs:
+                        dg = f.result()
+                        assert len(dg) % 32 == 0 and len(dg) >= 32
+                        for q in range(0, len(dg), 32):          # (a group of blocks: its digests in block order)
+                            H = hashlib.sha256(H + dg[q:q + 32]).digest()
+                    S["H"] = H.hex()
+                hpend.popleft()
+                if sl is not None:
+                    dp.release(sl)
+
         def hoster():
             while True:
                 item = hq.get()
                 if item is None:
+                    hflush(True)
                     return
                 th = time.time()
+                slot_held = False
                 try:
                     n, t, recs, info, pin, ev_done, kind, dreq, nskip, cdreqs, slot, keep = item
                     tc = time.time()
@@ -335,7 +552,8 @@ class PipelinedVerifier3(PipelinedVerifier2):
                     slots.release()
                     if k < t + 1:
                         preds_dev, Dd = keep
-                        got = int(preds_dev[nskip + k])
+                        # (v14: a lazy records chunk keeps no prediction array -- the kernels compared in place)
+                        got = int(preds_dev[nskip + k]) if preds_dev is not None else -1
                         if Dd is None:            # (v11 records mode: the draft token from the host's own expansion)
                             hx = expand_host(recs, np.empty(35 * len(recs) + 64, np.uint16))
                             exp_k = int(hx[k]) if k < len(hx) else int(C.L_HALT)
@@ -362,6 +580,31 @@ class PipelinedVerifier3(PipelinedVerifier2):
                         tq = time.time()
                         if toks is not None:
                             self._hash_fast(toks)
+                        elif hasync:
+                            th0 = time.time()
+                            hflush(False)
+                            th1 = time.time()
+                            stats["hflush_s"] = stats.get("hflush_s", 0.0) + th1 - th0
+                            st_all = None
+                            if dec_st:
+                                hf_, parts_ = hash_records_async(self, recs, need, scan=True)
+                                hpend.append((hf_, slot))
+                                th2 = time.time()
+                                stats["hsubmit_s"] = stats.get("hsubmit_s", 0.0) + th2 - th1
+                                st_all = [x.result() for x in parts_]
+                                stats["scan_wait_s"] = stats.get("scan_wait_s", 0.0) + time.time() - th2
+                                st_all = np.concatenate(st_all) if st_all else np.empty((0, 5), np.uint32)
+                                if dec_x:
+                                    fl_ = recs[:, 7]
+                                    ii_ = np.nonzero(fl_ & 3)[0]
+                                    ref_ = np.stack([ii_.astype(np.uint32), fl_[ii_], np.where(ii_ > 0, recs[ii_ - 1, 0],
+                                                    np.uint32(0xFFFFFFFF)).astype(np.uint32), recs[ii_, 5], recs[ii_, 6]],
+                                                    axis=1).astype(np.uint32)
+                                    assert np.array_equal(ref_, st_all), "the hash threads' record scan differs"
+                                    stats["dec_xcheck"] = stats.get("dec_xcheck", 0) + len(ii_)
+                            else:
+                                hpend.append((hash_records_async(self, recs, need), slot))
+                            slot_held = True
                         else:
                             hash_records(self, recs, need)
                         stats["hash_s"] += time.time() - tq
@@ -371,11 +614,15 @@ class PipelinedVerifier3(PipelinedVerifier2):
                         td = time.time()
                         dec = (lambda a, b: host_records(host, recs[a // F:b // F])) if hostdec == "records" else \
                               (lambda a, b: host_frames_native(host, toks[a:b]))
+                        if hasync and dec_st and toks is None and st_all is not None:
+                            dec = lambda a, b, st_all=st_all: host_records_st(host, recs, st_all, a // F, b // F)
                         o = 0
                         for s_, add, i0 in cdreqs:
                             req = dec(o, s_ + 1)
                             assert req is not None, "request framing differs from the draft's"
+                            tdq = time.time()
                             nfx[0] += dreq_host(req, (n + s_, add, i0))
+                            stats["dreq_s"] = stats.get("dreq_s", 0.0) + time.time() - tdq
                             o = s_ + 1
                             if herr:
                                 break
@@ -389,7 +636,9 @@ class PipelinedVerifier3(PipelinedVerifier2):
                             if kind == "req":
                                 self._req = req
                             elif kind == "dreq":
+                                tdq = time.time()
                                 nfx[0] += dreq_host(req, dreq)
+                                stats["dreq_s"] = stats.get("dreq_s", 0.0) + time.time() - tdq
                         stats["dec_s"] += time.time() - td
                         if len(getattr(host.tool, "frames", ())) != nf + nfx[0]:
                             herr.append(AssertionError("a frame was detected outside a request"))
@@ -397,8 +646,13 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 except BaseException as e:
                     herr.append(e)
                 S["host_s"] += time.time() - th
-                if slot is not None:
+                if slot is not None and not slot_held:
                     dp.release(slot)
+                if hasync and hq.empty():
+                    try:
+                        hflush(True)             # (nothing queued: the chain is current before the main thread reads it)
+                    except BaseException as e:   # noqa: BLE001
+                        herr.append(e)
                 with hdone:
                     pending[0] -= 1
                     hdone.notify_all()
@@ -486,6 +740,48 @@ class PipelinedVerifier3(PipelinedVerifier2):
 
         lazy = v13 and rec11 and hasattr(G, "feed_records_lazy")
         lazyq = []                      # (v13) launched records chunks whose premise flags were not yet read
+        mlazy = lazy and hasattr(G, "feed_records_merged_lazy") and os.environ.get("NS14_MLAZY", "1") == "1"
+
+        def expand_dd(rd_, t_, info_):
+            """the chunk's tokens D = [prev, tokens...(, HALT)] on the device (cuda/fdx.cu)"""
+            Dd_ = torch.empty(t_ + 2, dtype=torch.int16, device=dev)
+            Dd_[:1].fill_(info_["prev"])
+            ex.expand(rd_, Dd_, 1, idl)
+            if info_["halted"]:
+                Dd_[t_ + 1:t_ + 2].fill_(C.L_HALT)
+            return Dd_
+
+        def eager_merged(inp_, heads_, n_ready_, cd_):
+            """a merged chunk through the evaluator's eager merged path (v12: fast, MergeViolation -> the serial feeds);
+            returns (preds, nskip)"""
+            itok_ = np.concatenate([h[0] for h in heads_])
+            ipos_ = np.concatenate([h[1] for h in heads_])
+            ns_ = len(itok_)
+            reqs_ = [(self.pin + 1 + i0, self.pin + 1 + i0 + len(add), ns_ + s_ + 1) for s_, add, i0 in cd_]
+            try:
+                with torch.cuda.device(dev):
+                    toks_ = torch.cat([to_dev(itok_), inp_])
+                return G.feed_chunk(toks_, positions=MergedPositions(ipos_, G.next_pos, ns_ + len(inp_), reqs_, n_ready_),
+                                    commit=False), ns_
+            except MergeViolation:
+                S["merge_fallbacks"] = S.get("merge_fallbacks", 0) + 1
+                cuts = [0] + [s_ + 1 for s_, _, _ in cd_] + [len(inp_)]
+                hs = ([heads_[0]] if n_ready_ else [None]) + heads_[1 if n_ready_ else 0:]
+                parts = []
+                for k in range(len(cuts) - 1):
+                    rows = inp_[cuts[k]:cuts[k + 1]]
+                    h = hs[k]
+                    if k:
+                        G.commit_pending()
+                    if h is not None:
+                        with torch.cuda.device(dev):
+                            tk = torch.cat([to_dev(h[0]), rows])
+                        pk = G.feed_chunk(tk, positions=MergedPositions(h[1], G.next_pos, len(h[0]) + len(rows)),
+                                          commit=False)
+                        parts.append(pk[len(h[0]):])
+                    else:
+                        parts.append(G.feed_chunk(rows, commit=False))
+                return torch.cat(parts), 0
 
         def put_item(it):
             with hdone:
@@ -509,7 +805,26 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 G.rollback13(tok)
                 redo = list(lazyq)
                 lazyq.clear()
-                for _, (rd_, prc_, nrec_, halted_, t_), it_ in redo:
+                for _, lza_, it_ in redo:
+                    if isinstance(lza_[0], str):             # (v14) a merged chunk: the eager merged path
+                        _, rd_, t_, info_, heads_, nr_, cd_ = lza_
+                        with torch.cuda.device(dev):
+                            Dd_ = expand_dd(rd_, t_, info_)
+                        p_, ns_ = eager_merged(Dd_[:t_ + 1], heads_, nr_, cd_)
+                        with torch.cuda.device(dev):
+                            m_ = torch.full((1,), t_ + 1, dtype=torch.int64, device=dev)
+                            pv_ = p_[ns_:ns_ + t_ + 1]
+                            if pv_.shape[0] != t_ + 1:
+                                m_.fill_(min(pv_.shape[0], t_ + 1) if pv_.shape[0] < t_ + 1 else 0)
+                            else:
+                                ex.mismatch(pv_.contiguous(), Dd_[1:t_ + 2], m_)
+                            mmpin[it_[4]].copy_(m_, non_blocking=True)
+                            e_ = torch.cuda.Event()
+                            e_.record(torch.cuda.current_stream(dev))
+                        G.commit_pending()
+                        put_item(it_[:5] + (e_,) + it_[6:8] + (ns_,) + it_[9:11] + ((p_, Dd_),))
+                        continue
+                    rd_, prc_, nrec_, halted_, t_ = lza_
                     with torch.cuda.device(dev):
                         if G._ctl13.get("redo_safe"):          # (check) the redo through the safe retry, in pieces
                             G.force_retry = True
@@ -561,6 +876,10 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 # to the evaluator as its records -- no token tensor; the comparison is the kernels' own (mm11)
                 use_rec = (rec11 and prc11[0] is not None and not dreqs and pend_in is None
                            and len(recs) * F == t + (0 if info["halted"] else 1))
+                # (v14) a merged chunk whose stream rows are whole records: one lazy records chunk with the input rows'
+                # entries in its overlay (feed_records_merged_lazy); else / on refusal the eager merged path below
+                mrec = (mlazy and prc11[0] is not None and (bool(dreqs) or (pend_in is not None and merge))
+                        and len(recs) >= 1 and len(recs) * F == t + (0 if info["halted"] else 1))
                 sdx = None
                 if SD and S["chunks"] in SD:
                     import contextlib
@@ -581,14 +900,10 @@ class PipelinedVerifier3(PipelinedVerifier2):
                         rd.record_stream(torch.cuda.current_stream(dev))
                     else:
                         rd = torch.from_numpy(recs.view(np.int32)).to(dev, non_blocking=True)
-                    if use_rec:
+                    if use_rec or mrec:
                         Dd = None
                     else:
-                        Dd = torch.empty(t + 2, dtype=torch.int16, device=dev)
-                        Dd[:1].fill_(info["prev"])
-                        ex.expand(rd, Dd, 1, idl)
-                        if info["halted"]:
-                            Dd[t + 1:t + 2].fill_(C.L_HALT)
+                        Dd = expand_dd(rd, t, info)
                 stats["upload_bytes"] += recs.nbytes
                 tpl = lp("upload", tpl)
                 inp = Dd[:t + 1] if Dd is not None else None
@@ -601,51 +916,35 @@ class PipelinedVerifier3(PipelinedVerifier2):
                     cd.append((s_, add, n_in))
                     n_in += len(add)
                 ltok = None
-                if lazy and not use_rec:
+                if lazy and not use_rec and not mrec:
                     resolve_all()
-                if cd:
+                mdone = False
+                if cd or (pend_in is not None and merge):
                     heads = [] if pend_in is None else [pend_in]
                     n_ready = 0 if pend_in is None else len(pend_in[0])
                     pend_in = None
                     for s_, add, i0 in cd:
                         heads.append((np.asarray([C.L_IS0 + b for b in add], np.uint16),
                                       np.asarray([self.pin + 1 + i0 + k for k in range(len(add))], np.int64)))
-                    itok = np.concatenate([h[0] for h in heads])
-                    ipos = np.concatenate([h[1] for h in heads])
-                    nskip = len(itok)
-                    reqs = [(self.pin + 1 + i0, self.pin + 1 + i0 + len(add), nskip + s_ + 1) for s_, add, i0 in cd]
-                    try:
+                    if mrec:
+                        itok = np.concatenate([h[0] for h in heads])
+                        ipos = np.concatenate([h[1] for h in heads])
+                        reqs = [(self.pin + 1 + i0, self.pin + 1 + i0 + len(add), len(itok) + s_ + 1) for s_, add, i0 in cd]
                         with torch.cuda.device(dev):
-                            toks = torch.cat([to_dev(itok), inp])
-                        preds = G.feed_chunk(toks, positions=MergedPositions(ipos, G.next_pos, nskip + len(inp), reqs, n_ready),
-                                             commit=False)
-                    except MergeViolation:
-                        S["merge_fallbacks"] = S.get("merge_fallbacks", 0) + 1
-                        nskip = 0
-                        cuts = [0] + [s_ + 1 for s_, _, _ in cd] + [len(inp)]
-                        hs = ([heads[0]] if n_ready else [None]) + heads[1 if n_ready else 0:]
-                        parts = []
-                        for k in range(len(cuts) - 1):
-                            rows = inp[cuts[k]:cuts[k + 1]]
-                            h = hs[k]
-                            if k:
-                                G.commit_pending()
-                            if h is not None:
-                                with torch.cuda.device(dev):
-                                    tk = torch.cat([to_dev(h[0]), rows])
-                                pk = G.feed_chunk(tk, positions=MergedPositions(h[1], G.next_pos, len(h[0]) + len(rows)),
-                                                  commit=False)
-                                parts.append(pk[len(h[0]):])
-                            else:
-                                parts.append(G.feed_chunk(rows, commit=False))
-                        preds = torch.cat(parts)
-                elif pend_in is not None and merge:
-                    itok, ipos = pend_in
-                    pend_in = None
-                    nskip = len(itok)
-                    with torch.cuda.device(dev):
-                        toks = torch.cat([to_dev(itok), inp])
-                    preds = G.feed_chunk(toks, positions=MergedPositions(ipos, G.next_pos, nskip + len(inp)), commit=False)
+                            lz = G.feed_records_merged_lazy(rd, prc11[0], len(recs), bool(info["halted"]), to_dev(itok),
+                                                            ipos, reqs, n_ready)
+                        if lz is not None:
+                            preds, mm11, ltok = lz
+                            lzargs = ("merged", rd, t, info, heads, n_ready, list(cd))
+                            mdone = True
+                            stats["v14_mlazy_chunks"] = stats.get("v14_mlazy_chunks", 0) + 1
+                        else:
+                            resolve_all()
+                            with torch.cuda.device(dev):
+                                Dd = expand_dd(rd, t, info)
+                            inp, exp_d = Dd[:t + 1], Dd[1:t + 2]
+                    if not mdone:
+                        preds, nskip = eager_merged(inp, heads, n_ready, cd)
                 elif use_rec:
                     lz = G.feed_records_lazy(rd, prc11[0], len(recs), bool(info["halted"])) if lazy else None
                     if lz is not None:
@@ -667,10 +966,10 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 else:
                     feed_pending()
                     preds = G.feed_chunk(inp, commit=False)
-                tpl = lp("feed_rec" if mm11 is not None else ("feed_merged" if nskip else "feed_tok"), tpl)
+                lpk = "mlazy" if mdone else ("rec" if mm11 is not None else ("merged" if nskip else "tok"))
+                tpl = lp("feed_" + lpk, tpl)
                 if LP is not None:
-                    LP["n_" + ("rec" if mm11 is not None else ("merged" if nskip else "tok"))] = LP.get(
-                        "n_" + ("rec" if mm11 is not None else ("merged" if nskip else "tok")), 0) + 1
+                    LP["n_" + lpk] = LP.get("n_" + lpk, 0) + 1
                 if rec11 and len(recs):
                     prc11[0] = rd[-1].clone()
                 slots.acquire()
@@ -678,7 +977,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 pin = free_pins.pop()
                 with torch.cuda.device(dev):
                     mm = torch.full((1,), t + 1, dtype=torch.int64, device=dev)
-                    pv = preds[nskip:nskip + t + 1]
+                    pv = preds[nskip:nskip + t + 1] if preds is not None else None
                     if mm11 is not None:
                         mm = mm11
                     elif pv.shape[0] != t + 1:

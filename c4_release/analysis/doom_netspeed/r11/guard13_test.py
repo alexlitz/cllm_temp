@@ -38,7 +38,7 @@ def main():
     toks = np.load(tf).astype(np.uint16)
     assert len(toks) >= 4 * a.chunk + 1
     spec, net = build_net("fp32")
-    G = make_runner(net, a.dev, ev="v13")
+    G = make_runner(net, a.dev, ev=os.environ.get("GUARD_EV", "v13"))     # (round 12: GUARD_EV=v14)
     dev = G.dev
     assert getattr(G, "_v13", False)
 
