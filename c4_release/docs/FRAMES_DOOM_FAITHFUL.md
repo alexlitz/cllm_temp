@@ -2762,7 +2762,7 @@ per GPU on `e8d9b910`; 35 fps on two GPUs needs (a) itself ~10–25% lower as we
 * *Assumed*: nothing new. The drafter is untrusted as before (its records and answers are checked by the network
   comparison and the host's own tool).
 
-**7. Gates** (queue; `r11/submit11.py`; frozen copy `~/c4_runs/wave11_netspeed13/frozen_d699ca87b`; records
+**7. Gates** (queue; `r11/submit11.py`; frozen copy `~/c4_runs/wave11_netspeed13/frozen_d699ca87b` — later commits change only diagnostics (`seam_s`, a SIGUSR1 stack dump) and docs; records
 `results11/gates/`):
 
 | job(s) | verdict | what it showed |
