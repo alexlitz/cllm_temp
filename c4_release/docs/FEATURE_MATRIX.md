@@ -167,7 +167,7 @@ host copy of the reference checkpoint's memory, fed in as store frames).
 | Doom title boot → HALT (3,568,231,241 tokens, evaluator v2) | 3.10M tok/s, 1,153 s decode [^fdf] | 3.07M tok/s, 1,161 s [^fdf] | 1.56M tok/s, 2,294 s (plan, shared GPU) [^mixP] | **not done** (boot stopped by owner decision) |
 | Faithful E1M1 image `b0737433`, at the start (evaluator v2, 2026-12-18/19) | 0.0067 verified fps (script 1–25; 139–160 s per frame); walk_7 / combat_7 0.0096–0.0101 [^fdf] [^fdx] | 0.0081–0.0104 [^fdf32] [^fdx] | 0.0072–0.0084 [^mixW8] [^fdc] | — |
 | Faithful image, best now | 0.165 verified fps one GPU (script 1–25, the v10 runner's v9 path) [^fns8] | **3.46** verified fps one GPU (script 1–25, evaluator v13, loop v4) [^fns11] | 0.158 (v9 path) [^fns8] | — |
-| **Fewer-steps images (opt-in, not canonical), best now** — `e8d9b910` 3.61M / `ff751b71` 3.24M steps per walk_7 frame | 0.693 one GPU (v9, `e8d9b910` scripted); 0.985 two GPUs (v8, decode) [^fns6] [^fns7] | **one GPU 13.52 / 14.99; two GPUs 24.44 / 26.83 by decode wall, 22.63 / 24.67 with start-up** (walk_7 1–110, v13) [^fns11] | 0.641 one GPU (v9); 1.053 two GPUs (v9, decode, contended) [^fns7] | — |
+| **Fewer-steps images (opt-in, not canonical), best now** — `e8d9b910` 3.61M / `ff751b71` 3.24M steps per walk_7 frame | 0.693 one GPU (v9, `e8d9b910` scripted); 0.985 two GPUs (v8, decode) [^fns6] [^fns7] | **one GPU 21.46 / 23.75; two GPUs 38.1–38.5 / 40.6–41.8 by decode wall, 33.7–34.2 / 35.9–36.5 with warm-worker start-up** (walk_7 1–110, v14, `FRAMES_DOOM_FAITHFUL.md` §3.26; v13: 13.52 / 14.99 and 24.44 / 26.83 [^fns11]) | 0.641 one GPU (v9); 1.053 two GPUs (v9, decode, contended) [^fns7] | — |
 | self-host L2 (compiler compiles itself, ~0.9–1.05G tokens) | 314K tok/s (3,341 s); host-free 361–380K [^shf] [^shhf] | 301K; selfio 488K; host-free 340–351K [^shf] [^shhf] | 519K (1,737.6 s) [^mixW8] | — |
 | other | chunked CPU verify 29–41× the plain loop [^fspeed] | — | GPU teacher-forced 0.89–1.57M tok/s per chunk (`ec3f93d1`) [^mixF] | speculation B=1 515–1,096 tok/s; 3,893–7,939 tok/s at 64 lanes [^tp05]; v5 runner with eviction + speculation 712–840 tok/s (CPU, 1 thread) [^v5] |
 
@@ -188,7 +188,7 @@ built (≤ ~1.15×, [^fps7]).
 
 Per-round history, fp32 one GPU, verified fps (image changes marked): v2 ~0.01 (faithful) → v3 0.021 (faithful) →
 v4 0.0865 (`dd7124e4`) → v5 0.208 → v6 0.563 (`e8d9b910`) → v7 0.800 → v8 1.286 → v9 1.538 → v10 1.754 → v11 5.172 →
-v12 10.34 → v13 12.5 (scripted 1–10) / 13.52 (walk_7) [^fns] … [^fns11].
+v12 10.34 → v13 12.5 (scripted 1–10) / 13.52 (walk_7) [^fns] … [^fns11] → v14 21.46 (walk_7, §3.26).
 
 **(3) A ported step function re-checks every step — not the network.**
 
@@ -257,9 +257,10 @@ cells (or parts of cells) that are **pending** or **not done**, nothing else. "D
   attempt ran out of GPU memory); walk_7 past frame 80 under the plan.
 * **Faithful E1M1 on the frame networks:** unseeded streams for combat_7 and the script (walk_7 0–110 unseeded done
   on fp64 F / fp32 F); frames past 110 (walk_7) / 100 (combat_7); live keyboard input (all runs replay key traces).
-* **Network Doom speed (§3.1 (2)):** 35 fps through the network is not reached (fp32, two GPUs, fewer-steps image:
-  24.44 / 26.83 by decode wall, 1.43× / 1.30× short); evaluators v10–v13 not built for fp64 / mixed (sink cells,
-  two-part plan); the input-row kernel for request chunks (~10 ms per frame, needs its own static proof) not built;
+* **Network Doom speed (§3.1 (2)):** 35 fps through the network is reached by decode wall with evaluator v14
+  (fp32, two GPUs, fewer-steps images: 38.1–38.5 / 40.6–41.8; `FRAMES_DOOM_FAITHFUL.md` §3.26) but not on `e8d9b910`
+  once warm-worker start-up is counted (33.7–34.2; `ff751b71` 35.9–36.5); one GPU 21.46 / 23.75; evaluators v10–v14
+  not built for fp64 / mixed (sink cells, two-part plan); v14's record-mode paths are tested, not proven;
   the faithful image through v13 is 3.46 verified fps on one GPU, not measured on two.
 * **fp64 R:** a literal forward of the R step itself (for a stricter L5b on R).
 * **fp32 R:** a literal forward of the R step; browser demo; combat_7 on the faithful image.
