@@ -449,9 +449,16 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
                      chunk, c0 == 0: record k + floor((off - 1) / 35), field (off - 1) mod 35 -- tokv11's own division
                      done at generation time; proofs/check_in14.py T1);
             "fcarry" M's fetch lookup is P's: P stores the winner's value row and weight per step, M forms the same
-                     products w * v[j] (the query is the same lanes at the same sublayer: check_v11 S5 for P and M)"""
+                     products w * v[j] (the query is the same lanes at the same sublayer: check_v11 S5 for P and M);
+            "pm"     a row's position modulo POS_MOD from the thread's step row: pm0 = (p0 + s) mod POS_MOD once, row
+                     s + off -> pm0 + off wrapped once (|off| < POS_MOD, p0 + s + off >= 0): the same integer as
+                     (p0 + s + off) % POS_MOD (check_in14 T2);
+            "ftab"   (needs fcarry) P's fetch lookup finds the base part's group by a hash-table probe (FTH / FTG, built
+                     from the part's sorted unique group hashes and verified on the host) instead of the binary search
+                     gfind10: the same index (the unique i with gh[i] == h, else -1; check_in14 T3)"""
     opt = frozenset(opt)
-    assert opt <= {"tok", "fcarry"}, opt
+    assert opt <= {"tok", "fcarry", "pm", "ftab"}, opt
+    assert "ftab" not in opt or "fcarry" in opt
     ctl = ctl or {}
     R, spec, T, dt = P.R, P.spec, P.T, P.dt
     lit = lambda v: _lit(v, dt)
@@ -740,8 +747,12 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
                 G.L(f"  v{tg}_{j} = {src}[{j}];")
         else:
             assert token_only(n, Lw), f"{n}: the V of local {Lw} is not a function of its token ({kern})"
-            G.L(f"  {{ const int tw_ = {tokx(Lw)}; int64_t pmw_ = p0 + s + ({Lw}); "
-                + (f"pmw_ = pmw_ % {pmod};" if pmod else "") + " (void)pmw_;")
+            if "pm" in opt and pmod:
+                G.L(f"  {{ const int tw_ = {tokx(Lw)}; int64_t pmw_ = pm0_ + ({Lw}); if (pmw_ < 0) pmw_ += {pmod}; "
+                    f"else if (pmw_ >= {pmod}) pmw_ -= {pmod}; (void)pmw_;")
+            else:
+                G.L(f"  {{ const int tw_ = {tokx(Lw)}; int64_t pmw_ = p0 + s + ({Lw}); "
+                    + (f"pmw_ = pmw_ % {pmod};" if pmod else "") + " (void)pmw_;")
             ex = kv_from_token(n, "V4", "tw_", "pmw_")
             for j in dims:
                 G.L(f"    v{tg}_{j} = {ex[j]};")
@@ -800,7 +811,8 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
             G.L(f"const {T}* fve_ = nullptr; {T} fw_ = ({T})0;")
         G.L(f"{T} o{tg}[{dv}]; const int s{tg} = {fn}<{T}, {dk}, {dv}, {len(cq)}>(LS + {blk * NLS}, q{tg}, qa{tg}, "
             f"c_camd_{'_'.join(map(str, camd))}, ri, {lit(hd['rho'])}, (int64_t){int(hd['cache'].dcap or 0)}, {lit(U)}, "
-            f"o{tg}, fail, coll" + (", &fve_, &fw_" if fn == "lsm10x" else "") + ");")
+            f"o{tg}, fail, coll" + (", &fve_, &fw_" if fn == "lsm10x" else "")
+            + (", FTH, FTG, FTM" if (fn == "lsm10x" and "ftab" in opt) else "") + ");")
         if fn == "lsm10x":
             G.L(f"FCV[k] = s{tg} > 0 ? (int64_t)fve_ : (int64_t)0; FCW[k] = fw_;")
         if ctl.get("drophead") == (kern, 0, n):
@@ -908,7 +920,10 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
         G.L(f"if (s + {L} >= 0 && s + {L} < N) {{")
         G.ind += "  "
         G.L(f"const int64_t rr = s + {L}; const int t = {tokx(L) if 'tok' in opt else 'TOKV(rr)'}; const int64_t ri = p0 + rr;")
-        G.L("int64_t pm = ri; " + (f"pm = pm % {pmod};" if pmod else "") + " (void)pm;")
+        if "pm" in opt and pmod:
+            G.L(f"int64_t pm = pm0_ + {L}; if (pm >= {pmod}) pm -= {pmod}; (void)pm;")
+        else:
+            G.L("int64_t pm = ri; " + (f"pm = pm % {pmod};" if pmod else "") + " (void)pm;")
 
     def row_close(G):
         G.ind = G.ind[:-2]
@@ -1076,12 +1091,14 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
               f"const int64_t* __restrict__ LS, const int64_t* __restrict__ LR, {T}* __restrict__ WB, int64_t WBW, "
               f"const {T}* __restrict__ WT, "
               f"int32_t* __restrict__ fail, int32_t* __restrict__ coll"
-              + (f", int64_t* __restrict__ FCV, {T}* __restrict__ FCW" if "fcarry" in opt else ""))
+              + (f", int64_t* __restrict__ FCV, {T}* __restrict__ FCW" if "fcarry" in opt else "")
+              + (", const int64_t* __restrict__ FTH, const int32_t* __restrict__ FTG, int64_t FTM" if "ftab" in opt else ""))
     kp = ([f"__global__ void __launch_bounds__(128) k11_pre({common}, uint8_t* __restrict__ CLS, int64_t* __restrict__ OVP, "
            f"{T}* __restrict__ OVK, {T}* __restrict__ OVV, uint8_t* __restrict__ OVF, {T}* __restrict__ RECP) {{",
            "  const int64_t k = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;", "  if (k >= NT) return;",
            "  const int64_t s = c0 + 35 * k;", f"  CLS[k] = (uint8_t){GENERIC};"]
           + (["  if (RMODE && c0 != 0) { atomicOr(fail, 1); return; }"] if "tok" in opt else [])
+          + (["  const int64_t pm0_ = (((p0 + s) % (int64_t)PMODV) + (int64_t)PMODV) % (int64_t)PMODV;".replace("PMODV", str(pmod))] if ("pm" in opt and pmod) else [])
           + (["  FCV[k] = 0; FCW[k] = 0;"] if "fcarry" in opt else []) + pk_pre + pk + ["}", ""])
 
     # ================================================================== kernel M
@@ -1095,7 +1112,8 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
         st = P.MT_step[oc["id"]]
         G = _Row(P, st["incM"], st["needM"], P.consts(P.end), "    ", pack_all=True)
         G.L(f"const int64_t rr = s; const int t = {tokx(0) if 'tok' in opt else 'TOKV(rr)'}; const int64_t ri = p0 + rr;")
-        G.L("int64_t pm = ri; " + (f"pm = pm % {pmod};" if pmod else "") + " (void)pm;")
+        G.L("int64_t pm = pm0_; (void)pm;" if ("pm" in opt and pmod) else
+            "int64_t pm = ri; " + (f"pm = pm % {pmod};" if pmod else "") + " (void)pm;")
         for li in range(0, P.Be):
             Lr = R.L[li]
             if Lr is not None and Lr["kind"] == "attn":
@@ -1214,7 +1232,8 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
            f"unsigned long long* __restrict__ MM, int EXPv, {T}* __restrict__ RECM) {{",
            "  const int64_t j0 = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;", "  if (j0 >= NT) return;",
            "  const int64_t k = ORD[j0];", "  const int64_t s = c0 + 35 * k;"]
-          + (["  if (RMODE && c0 != 0) { atomicOr(fail, 1); return; }"] if "tok" in opt else []) + mk_ + ["}", ""])
+          + (["  if (RMODE && c0 != 0) { atomicOr(fail, 1); return; }"] if "tok" in opt else [])
+          + (["  const int64_t pm0_ = (((p0 + s) % (int64_t)PMODV) + (int64_t)PMODV) % (int64_t)PMODV;".replace("PMODV", str(pmod))] if ("pm" in opt and pmod) else []) + mk_ + ["}", ""])
 
     # ================================================================== kernel T
     tk = []
@@ -1223,7 +1242,8 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
         st = P.MT_step[oc["id"]]
         G = _Row(P, st["incT"], st["needT"], P.consts(P.end), "    ", pack_all=True)
         G.L(f"const int64_t rr = s; const int t = {tokx(0) if 'tok' in opt else 'TOKV(rr)'}; const int64_t ri = p0 + rr;")
-        G.L("int64_t pm = ri; " + (f"pm = pm % {pmod};" if pmod else "") + " (void)pm;")
+        G.L("int64_t pm = pm0_; (void)pm;" if ("pm" in opt and pmod) else
+            "int64_t pm = ri; " + (f"pm = pm % {pmod};" if pmod else "") + " (void)pm;")
         for g in st["carry"]:
             gl = spec.lanes[g]
             G.decl.add(gl)
@@ -1259,7 +1279,8 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
            f"unsigned long long* __restrict__ MM, int EXPv, {T}* __restrict__ RECM) {{",
            "  const int64_t j0 = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;", "  if (j0 >= NT) return;",
            "  const int64_t k = ORD[j0];", "  const int64_t s = c0 + 35 * k;"]
-          + (["  if (RMODE && c0 != 0) { atomicOr(fail, 1); return; }"] if "tok" in opt else []) + tk + ["}", ""])
+          + (["  if (RMODE && c0 != 0) { atomicOr(fail, 1); return; }"] if "tok" in opt else [])
+          + (["  const int64_t pm0_ = (((p0 + s) % (int64_t)PMODV) + (int64_t)PMODV) % (int64_t)PMODV;".replace("PMODV", str(pmod))] if ("pm" in opt and pmod) else []) + tk + ["}", ""])
 
     # ================================================================== kernel I (v14: input rows, own module)
     if in14:
@@ -1405,6 +1426,22 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
         body[j_] = body[j_].replace("int32_t* coll) {", "int32_t* coll, const T** vep, T* wp) {")
         j_ = next(i for i, x in enumerate(body) if "for (int j = 0; j < DV; j++) o[j] = w * ve[j];" in x)
         body.insert(j_ + 1, "    *vep = ve; *wp = w;")
+        if "ftab" in opt:
+            j_ = next(i for i, x in enumerate(body) if "int32_t* coll, const T** vep, T* wp) {" in x)
+            body[j_] = body[j_].replace("T* wp) {", "T* wp, const int64_t* __restrict__ FTH, const int32_t* __restrict__ FTG, int64_t FTM) {")
+            j_ = next(i for i, x in enumerate(body) if "gb = gfind10((const int64_t*)Bs[3], BG, h);" in x)
+            body[j_] = body[j_].replace("gb = gfind10((const int64_t*)Bs[3], BG, h);",
+                                        "gb = (FTM >= 0 && h != (int64_t)-1) ? ftfind14(FTH, FTG, FTM, h) : "
+                                        "gfind10((const int64_t*)Bs[3], BG, h);")
+            body = [
+                "// (opt ftab) the index of hash h among the base part's group hashes through an open-addressing table",
+                "// (FTH: hash or -1 = empty, FTG: its group index; built and verified on the host): gfind10's result",
+                "__device__ __forceinline__ int64_t ftfind14(const int64_t* __restrict__ H, const int32_t* __restrict__ G, "
+                "int64_t mask, int64_t h) {",
+                "    int64_t i = h & mask;",
+                "    for (int64_t c = 0; c <= mask; c++) { const int64_t v = H[i]; if (v == h) return (int64_t)G[i]; "
+                "if (v == (int64_t)-1) return -1; i = (i + 1) & mask; }",
+                "    return -1;", "}"] + body
         helpers = helpers + body
     out += [""] + helpers + ks_ + kw + kp + km + kb + kt
     out += [
@@ -1418,16 +1455,17 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
         "(const uint32_t*)PRC.data_ptr<int32_t>(), NREC, (int)RMODE, N, NT, c0, p0, ETe.data_ptr<" + T + ">(), FD.data_ptr<int64_t>(), SC.data_ptr<" + T +
         ">(), SCc.data_ptr<uint8_t>(), LS.data_ptr<int64_t>(), LR.data_ptr<int64_t>(), WB.data_ptr<" + T +
         ">(), WBW, WT.data_ptr<" + T + ">(), fail.data_ptr<int32_t>(), coll.data_ptr<int32_t>()"
-        + (", FCV.data_ptr<int64_t>(), FCW.data_ptr<" + T + ">()" if "fcarry" in opt else ""),
+        + (", FCV.data_ptr<int64_t>(), FCW.data_ptr<" + T + ">()" if "fcarry" in opt else "")
+        + (", FTH.data_ptr<int64_t>(), FTG.data_ptr<int32_t>(), FTM" if "ftab" in opt else ""),
         f"#define OPT11(x) ((x).has_value() && (x)->numel() ? (x)->data_ptr<{T}>() : nullptr)",
         "void pre(torch::Tensor CTX, torch::Tensor TD, torch::Tensor RC, torch::Tensor PRC, int64_t NREC, int64_t RMODE, int64_t N, int64_t NT, int64_t c0, int64_t p0, torch::Tensor ETe, torch::Tensor FD, torch::Tensor SC, "
-        "torch::Tensor SCc, torch::Tensor LS, torch::Tensor LR, torch::Tensor WB, int64_t WBW, torch::Tensor WT, torch::Tensor fail, torch::Tensor coll, " + ("torch::Tensor FCV, torch::Tensor FCW, " if "fcarry" in opt else "") + ""
+        "torch::Tensor SCc, torch::Tensor LS, torch::Tensor LR, torch::Tensor WB, int64_t WBW, torch::Tensor WT, torch::Tensor fail, torch::Tensor coll, " + ("torch::Tensor FCV, torch::Tensor FCW, " if "fcarry" in opt else "") + ("torch::Tensor FTH, torch::Tensor FTG, int64_t FTM, " if "ftab" in opt else "") + ""
         "torch::Tensor CLS, torch::Tensor OVP, torch::Tensor OVK, torch::Tensor OVV, torch::Tensor OVF, c10::optional<torch::Tensor> RECP) {",
         "  const c10::cuda::CUDAGuard guard(CTX.device()); if (NT == 0) return;",
         "  k11_pre<<<(unsigned)((NT + 127) / 128), 128, 0, at::cuda::getCurrentCUDAStream()>>>(COMMON11, CLS.data_ptr<uint8_t>(), "
         f"OVP.data_ptr<int64_t>(), OVK.data_ptr<{T}>(), OVV.data_ptr<{T}>(), OVF.data_ptr<uint8_t>(), OPT11(RECP));", "}", "",
         "void main_(torch::Tensor CTX, torch::Tensor TD, torch::Tensor RC, torch::Tensor PRC, int64_t NREC, int64_t RMODE, int64_t N, int64_t NT, int64_t c0, int64_t p0, torch::Tensor ETe, torch::Tensor FD, torch::Tensor SC, "
-        "torch::Tensor SCc, torch::Tensor LS, torch::Tensor LR, torch::Tensor WB, int64_t WBW, torch::Tensor WT, torch::Tensor fail, torch::Tensor coll, " + ("torch::Tensor FCV, torch::Tensor FCW, " if "fcarry" in opt else "") + ""
+        "torch::Tensor SCc, torch::Tensor LS, torch::Tensor LR, torch::Tensor WB, int64_t WBW, torch::Tensor WT, torch::Tensor fail, torch::Tensor coll, " + ("torch::Tensor FCV, torch::Tensor FCW, " if "fcarry" in opt else "") + ("torch::Tensor FTH, torch::Tensor FTG, int64_t FTM, " if "ftab" in opt else "") + ""
         "torch::Tensor CLS, torch::Tensor ORD, torch::Tensor CY, torch::Tensor HV, c10::optional<torch::Tensor> PRED, torch::Tensor MM, "
         "int64_t EXPv, c10::optional<torch::Tensor> RECM, int64_t which) {",
         "  const c10::cuda::CUDAGuard guard(CTX.device()); if (NT == 0) return;",

@@ -44,8 +44,59 @@ def in_plan(P):
 
 
 def kopts():
-    """the kernel options of v14's P / M / T module (NS14_KOPT, default all; "" = v12's kernels)"""
+    """the kernel options of v14's P / M / T module (NS14_KOPT, default tok,fcarry; "" = v12's kernels; pm and ftab were measured and not adopted)"""
     return tuple(sorted(x for x in os.environ.get("NS14_KOPT", "tok,fcarry").split(",") if x))
+
+
+def fetch_table(gh):
+    """(opt ftab) the open-addressing table of a part's group hashes gh (numpy int64, sorted, unique): (FTH int64[cap],
+    FTG int32[cap], mask), or None if it cannot be used (a hash equal to the empty marker, hashes not strictly
+    increasing).  Verified here: every hash probes back to its own index, and the table keeps empty slots (cap >= 2 n)."""
+    import numpy as np
+    gh = np.ascontiguousarray(gh, np.int64)
+    n = int(gh.shape[0])
+    if n == 0 or bool((gh == -1).any()) or (n > 1 and not bool((gh[1:] > gh[:-1]).all())):
+        return None
+    cap = 1 << 16
+    while cap < 2 * n:
+        cap <<= 1
+    mask = cap - 1
+    H = np.full(cap, -1, np.int64)
+    Gi = np.full(cap, -1, np.int32)
+    todo = np.arange(n, dtype=np.int64)
+    slot = gh & mask
+    for _ in range(cap):
+        if todo.size == 0:
+            break
+        free = H[slot] == -1
+        # among the entries aiming at the same free slot, the first one takes it
+        cand = todo[free]
+        cs = slot[free]
+        first = np.unique(cs, return_index=True)[1]
+        H[cs[first]] = gh[cand[first]]
+        Gi[cs[first]] = cand[first].astype(np.int32)
+        placed = np.zeros(todo.size, bool)
+        placed[np.nonzero(free)[0][first]] = True
+        todo = todo[~placed]
+        slot = (slot[~placed] + 1) & mask
+    assert todo.size == 0
+    # verification: the device probe (ftfind14) of every hash, vectorised
+    idx = gh & mask
+    res = np.full(n, -2, np.int64)
+    live = np.ones(n, bool)
+    for _ in range(cap):
+        if not live.any():
+            break
+        v = H[idx]
+        hit = live & (v == gh)
+        res[hit] = Gi[idx[hit]]
+        miss = live & (v == -1)
+        res[miss] = -1
+        live &= ~(hit | miss)
+        idx = (idx + 1) & mask
+    assert not live.any() and bool((res == np.arange(n)).all()), "fetch table: a hash does not probe back to its index"
+    assert int((H == -1).sum()) >= cap // 2
+    return H, Gi, mask
 
 
 def build(P, record=False, ctl=None, msplit=0, opt=None):

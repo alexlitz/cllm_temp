@@ -35,6 +35,14 @@ B. KERNEL OPTIONS.
   T1 "tok": tokv11's record index and field of chunk row X = 35 k + off (c0 == 0) are g = k + floor((off - 1) / 35),
      j = (off - 1) mod 35 -- checked against a model of tokv11's C arithmetic (truncating division, its negative
      branch) for off in [-140, 140], k in [0, 64); linear in k beyond.
+  T2 "pm": for a step row at absolute position b >= 0 and an offset off in [-105, 35) with b + off >= 0,
+     pm0 = b mod POS_MOD, pm0 + off wrapped once into [0, POS_MOD) == (b + off) % POS_MOD (C arithmetic) -- checked for
+     the build's POS_MOD on every b within 140 of a multiple of POS_MOD (three periods) and every such off; any other
+     b: no wrap, both sides are b mod POS_MOD + off.
+  T3 "ftab": gen14.fetch_table (the real builder) + a model of the device probe ftfind14 return gfind10's index (the
+     unique i with gh[i] == h, else -1) -- exhaustively for every subset of up to 4 hashes of a 14-hash universe built
+     to collide in the table (equal low bits, negative values) and every query of the universe; the builder itself
+     verifies every hash of the real part at run time and refuses a part containing the empty marker.
   F1 "fcarry": the fetch head is evaluated by P's step row and by M's step row of every opcode class, at the same
      sublayer F, with every lane of its query map held by both (check_v11 S5 (R)/(W), re-run on the same commit, proves
      each kernel's held lanes are v2's values: the two queries are the same bits, so P's lookup is M's).
@@ -42,7 +50,7 @@ B. KERNEL OPTIONS.
 Negative controls (--negative), each must be REFUTED: N1 an evaluated cell removed (I1), N2 a read lane dropped from the
 held set (I1), N3 a head's flag row made to read INROW (I2), N4 a non-zero flag bias (I2), N5 a step-scoped head put in
 the closure (I3), N6 an embedding value -0.0 (I5), N7 the field formula shifted by one (T1), N8 the fetch head missing
-from one class's M closure (F1).
+from one class's M closure (F1), N9 the position wrap dropped (T2), N10 the probe stopping at the first occupied slot (T3).
 
     python check_in14.py --kind fp32 [--negative] [--out rec.json]
 """
@@ -88,6 +96,31 @@ def tokv_model(X):
     else:
         g = -(((-q) + 34) // 35)
     return g, q - g * 35
+
+
+def gfind_model(gh, h):
+    """gfind10: binary search of h in the sorted group hashes"""
+    L, R = 0, len(gh)
+    while L < R:
+        mid = L + (R - L) // 2
+        if gh[mid] < h:
+            L = mid + 1
+        else:
+            R = mid
+    return L if (L < len(gh) and gh[L] == h) else -1
+
+
+def ftfind_model(H, G, mask, h, first_only=False):
+    """ftfind14 (gen11, opt ftab)"""
+    i = h & mask
+    for _ in range(mask + 1):
+        v = int(H[i])
+        if v == h:
+            return int(G[i])
+        if v == -1 or first_only:
+            return -1
+        i = (i + 1) & mask
+    return -1
 
 
 def run(spec, plan, P, neg=None):
@@ -229,6 +262,48 @@ def run(spec, plan, P, neg=None):
             if (g, j) != (k + G_, J_):
                 bad.append(f"T1 off {off}, k {k}: tokv11 ({g}, {j}) vs static ({k + G_}, {J_})")
                 break
+    # ---- T2
+    M = int(getattr(spec, "pos_mod", 0) or 0)
+    npm = 0
+    if M:
+        for m in range(3):
+            for d in range(-140, 141):
+                b = m * M + d
+                if b < 0:
+                    continue
+                pm0 = ((b % M) + M) % M
+                for off in range(-105, 35):
+                    if b + off < 0:
+                        continue
+                    v = pm0 + off
+                    if not (neg and neg[0] == "N9"):
+                        if v < 0:
+                            v += M
+                        elif v >= M:
+                            v -= M
+                    npm += 1
+                    if v != (b + off) % M:
+                        bad.append(f"T2 b {b}, off {off}: {v} vs {(b + off) % M}")
+                        break
+    # ---- T3
+    import itertools
+    from c4_min.minparam_frames.gen14 import fetch_table
+    uni = sorted({lo + (hi_ << 16) for lo in (0, 1, 65535) for hi_ in (0, 1, 5)} | {-2, -65536, -65537, 7, 70000})
+    nft = 0
+    for r in range(1, 5):
+        for sub_ in itertools.combinations(uni, r):
+            tb = fetch_table(np.asarray(sub_, np.int64))
+            if tb is None:
+                bad.append(f"T3 no table for {sub_}")
+                continue
+            for h in uni:
+                nft += 1
+                a_ = ftfind_model(tb[0], tb[1], tb[2], h, first_only=bool(neg and neg[0] == "N10"))
+                if a_ != gfind_model(list(sub_), h):
+                    bad.append(f"T3 hashes {sub_}, query {h}: table {a_} vs gfind {gfind_model(list(sub_), h)}")
+                    break
+    if fetch_table(np.asarray([-1, 5], np.int64)) is not None or fetch_table(np.asarray([5, 5], np.int64)) is not None:
+        bad.append("T3 a part with the empty marker / repeated hashes was given a table")
     # ---- F1
     if P.front_mode != "reduced":
         bad.append("F1 front mode is not 'reduced'")
@@ -244,7 +319,7 @@ def run(spec, plan, P, neg=None):
         if P.fetch not in incM or not fq <= (set(st["needM"]) | set(P.consts(P.end))):
             bad.append(f"F1 M step class {cid}: the fetch head is not evaluated with its query lanes held")
     info = dict(hi=hi, cells=len(inc), required=len(req), heads=iheads, lanes_read=len(readat), flag_heads=nflag, W=W,
-                Wstep=Wstep, uflow=U, tok_cases=nt, classes=len(P.MT_step))
+                Wstep=Wstep, uflow=U, tok_cases=nt, pm_cases=npm, ftab_cases=nft, pos_mod=M, classes=len(P.MT_step))
     return bad, info
 
 
@@ -276,7 +351,7 @@ def main():
         sh = next(x.name for L in spec.sub for x in L if isinstance(x, Head) and x.step and x.support == "flag")
         some_cls = sorted(P.MT_step)[0]
         controls = [("N1", victim), ("N2", lane), ("N3", fh), ("N4", fh), ("N5", sh), ("N6", (C.L_IS0 + 7, "X")),
-                    ("N7", 1), ("N8", some_cls)]
+                    ("N7", 1), ("N8", some_cls), ("N9", 1), ("N10", 1)]
         for ctl in controls:
             b, _ = run(spec, plan, P, neg=ctl)
             neg[f"{ctl[0]} {ctl[1]}"] = bool(b)
@@ -288,13 +363,14 @@ def main():
         a.out.write_text(json.dumps(rec, indent=1, default=str))
     ok = not bad and all(neg.values())
     print(json.dumps({k: rec[k] for k in ("hi", "cells", "required", "heads", "lanes_read", "flag_heads", "W", "Wstep",
-                                           "uflow", "tok_cases", "classes")}))
+                                           "uflow", "tok_cases", "pm_cases", "ftab_cases", "pos_mod", "classes")}))
     print(("PROOF_RESULT: PROVEN" if ok else "PROOF_RESULT: REFUTED") +
           f" v14 static claims on {a.kind} {spec.fingerprint()[:8]}: I1 input-row closure ({info['cells']} cells, "
           f"{info['lanes_read']} lanes, no zero claims), I2 no other support flag ({info['flag_heads']} heads), I3 "
           f"{len(info['heads'])} constant-query heads, I4 step / role lanes final (W = {info['W']} < {info['hi']}), I5 no "
-          f"-0 embedding and Uflow {info['uflow']:.2f}, T1 static record fields ({info['tok_cases']} cases), F1 fetch "
-          f"carried P -> M ({info['classes']} classes)"
+          f"-0 embedding and Uflow {info['uflow']:.2f}, T1 static record fields ({info['tok_cases']} cases), T2 position wrap "
+          f"({info['pm_cases']} cases, POS_MOD {info['pos_mod']}), T3 fetch table == binary search ({info['ftab_cases']} "
+          f"cases), F1 fetch carried P -> M ({info['classes']} classes)"
           + ("; negative controls refuted: " + ", ".join(k for k, v in neg.items() if v) if neg else "")
           + (f"; {bad[:3]}" if not ok else ""))
     return 0 if ok else 1

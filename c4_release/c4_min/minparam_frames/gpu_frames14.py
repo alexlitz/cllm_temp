@@ -65,10 +65,36 @@ class V14Runner(V13Runner):
             got = self._mods12[key] = m
         return got
 
+    def _ftab14(self):
+        """(opt ftab) the fetch cache's base part's group-hash table on the device, rebuilt when the part changes"""
+        from . import gen14
+        P = self._p11
+        B = P.heads[P.fetch][1]["cache"].B
+        gh = B.args()[3]
+        key = (gh.data_ptr() if gh.numel() else 0, int(B.G))
+        got = getattr(self, "_ft14", None)
+        if got is not None and got[0] == key:
+            return got[1]
+        tb = gen14.fetch_table(gh.detach().cpu().numpy()) if int(B.G) else None
+        if tb is None:              # (no table: the kernel's binary search, FTM = -1)
+            z = (torch.full((1,), -1, dtype=torch.int64, device=self.dev), torch.zeros(1, dtype=torch.int32, device=self.dev), -1)
+            self.stats["v14_ftab_off"] = self.stats.get("v14_ftab_off", 0) + 1
+        else:
+            z = (torch.as_tensor(tb[0], device=self.dev), torch.as_tensor(tb[1], device=self.dev), int(tb[2]))
+            self.stats["v14_ftab_builds"] = self.stats.get("v14_ftab_builds", 0) + 1
+        self._ft14 = (key, z, gh)
+        return z
+
     def _xargs12(self, NT):
         from . import gen14
-        if "fcarry" not in gen14.kopts():
+        opt = gen14.kopts()
+        if "fcarry" not in opt:
             return ()
+        if "ftab" in opt:
+            return self._fcbuf14(NT) + self._ftab14()
+        return self._fcbuf14(NT)
+
+    def _fcbuf14(self, NT):
         b = getattr(self, "_fc14", None)
         if b is None or b[0].shape[0] < max(NT, 1):
             n = max(int(NT * 1.25), 1)
@@ -78,6 +104,79 @@ class V14Runner(V13Runner):
             b[1].fill_(float("nan"))
             b[0].fill_(1)                 # (an invalid address: a read before P's write faults or differs)
         return b
+
+    # ------------------------------------------------------------------ a merged chunk as a lazy records chunk
+    @torch.no_grad()
+    def feed_records_merged_lazy(self, rd, prc, nrec, halted, itok, ipos, reqs, n_ready):
+        """a merged (request) chunk whose stream rows are whole records, as ONE lazy records chunk: v12's merged
+        evaluation (_feed_merged12, NS12_ONE_DENSE: every input row evaluated first -- here by k14_in -- uncommitted,
+        their memory entries ahead of the stream's in the overlay, ht12's visibility check for the requests inside the
+        chunk) with the stream rows fed as records (v13's feed_records_lazy: the same kernels in record mode, the
+        comparison in the kernels) and NO premise read: the input kernel's flag and the visibility flag are OR-ed into
+        the chunk's premise flag on the device, which the lazy commit guards the store write with (v13) and the host
+        reads later (resolve13); a failure -> the caller's rollback and v12's own eager merged path.
+        itok: device int16 input tokens; ipos: host int64 positions (ready rows first); reqs: [(plo, phi, b)], b the
+        boundary row in merged-row indices (len(ipos) + stream row).  Returns (preds [stream rows], mm, token) or None
+        (not available: the caller's eager path; nothing was changed)."""
+        import os as _os
+        if not (self.lazy_ok() and self._in14on and _os.environ.get("NS12_MERGED", "1") == "1"
+                and _os.environ.get("NS12_ONE_DENSE", "1") == "1"):
+            return None
+        ipos = np.asarray(ipos, np.int64)
+        k = int(ipos.shape[0])
+        if k == 0 or int(ipos.max()) >= self.next_pos or nrec < 1:
+            return None
+        P = self._p11
+        mc = P.memcache
+        if not mc.ensure_table(extra=k + 4 * (int(nrec) + 1)):
+            return None
+        snap = self._snap13()
+        self._anchor = self.next_pos
+        self._rec_args = (rd.contiguous(), prc.contiguous(), int(nrec), 2 if halted else 1)
+        self._mm11 = None
+        ok = False
+        try:
+            with self._hp:
+                self._sel = None
+                self._graph_done = False
+                self._adv = 0
+                self._mtab = None
+                self._pmin = self.next_pos
+                self._in_feed(itok, ipos, False)
+                pend, self._pend, self._lsmC = self._pend, {}, {}
+                inf, self._infail = self._infail, None
+                ent = pend[id(mc)]
+                o = torch.argsort(ent[1], stable=True)
+                tab = self._h2d(np.asarray(reqs, np.int64).reshape(-1, 3).T.copy())
+                viol = torch.zeros(1, dtype=torch.int32, device=self.dev)
+                self._ov_in = dict(pos=ent[1][o].contiguous(), K=ent[2][o].contiguous(), V=ent[3][o].contiguous(), tab=tab,
+                                   start=self.next_pos, nskip=k, viol=viol)
+                self._fail = torch.zeros(1, dtype=torch.int32, device=self.dev)
+                try:
+                    preds = self._feed(None, None, False)
+                finally:
+                    self._ov_in = None
+                self._lazy_n += 1
+                self._fail.bitwise_or_(inf)
+                self._fail.bitwise_or_(viol)
+                if self._ctl13.get("fail") == self._lazy_n:      # (negative control) a failed premise in this chunk
+                    self._fail.fill_(1)
+                ok = self._ht_pend is not None and self._mm11 is not None
+        finally:
+            self._rec_args = None
+            if not ok:                     # (not the store path, or an exception: nothing of it is kept)
+                self._restore13(snap)
+        if not ok:
+            return None
+        self._xdone = True
+        self._after_chunk(None, None)
+        self._ctx_from_records(rd, prc, nrec, halted)
+        tok = dict(snap=snap, pin=torch.zeros(2, dtype=torch.int32).pin_memory(), ev=None, i=self._lazy_n)
+        self._lazy_tok = tok
+        self.stats["v13_lazy_chunks"] = self.stats.get("v13_lazy_chunks", 0) + 1
+        self.stats["v14_merged_lazy"] = self.stats.get("v14_merged_lazy", 0) + 1
+        self.stats["v12_merged_chunks"] = self.stats.get("v12_merged_chunks", 0) + 1
+        return preds, self._mm11, tok
 
     def _in_feed(self, toks, pre, record):
         """a merged chunk's input rows through k14_in: their memory entries (the only cache entries an input row has:

@@ -590,6 +590,48 @@ class PipelinedVerifier3(PipelinedVerifier2):
 
         lazy = v13 and rec11 and hasattr(G, "feed_records_lazy")
         lazyq = []                      # (v13) launched records chunks whose premise flags were not yet read
+        mlazy = lazy and hasattr(G, "feed_records_merged_lazy") and os.environ.get("NS14_MLAZY", "1") == "1"
+
+        def expand_dd(rd_, t_, info_):
+            """the chunk's tokens D = [prev, tokens...(, HALT)] on the device (cuda/fdx.cu)"""
+            Dd_ = torch.empty(t_ + 2, dtype=torch.int16, device=dev)
+            Dd_[:1].fill_(info_["prev"])
+            ex.expand(rd_, Dd_, 1, idl)
+            if info_["halted"]:
+                Dd_[t_ + 1:t_ + 2].fill_(C.L_HALT)
+            return Dd_
+
+        def eager_merged(inp_, heads_, n_ready_, cd_):
+            """a merged chunk through the evaluator's eager merged path (v12: fast, MergeViolation -> the serial feeds);
+            returns (preds, nskip)"""
+            itok_ = np.concatenate([h[0] for h in heads_])
+            ipos_ = np.concatenate([h[1] for h in heads_])
+            ns_ = len(itok_)
+            reqs_ = [(self.pin + 1 + i0, self.pin + 1 + i0 + len(add), ns_ + s_ + 1) for s_, add, i0 in cd_]
+            try:
+                with torch.cuda.device(dev):
+                    toks_ = torch.cat([to_dev(itok_), inp_])
+                return G.feed_chunk(toks_, positions=MergedPositions(ipos_, G.next_pos, ns_ + len(inp_), reqs_, n_ready_),
+                                    commit=False), ns_
+            except MergeViolation:
+                S["merge_fallbacks"] = S.get("merge_fallbacks", 0) + 1
+                cuts = [0] + [s_ + 1 for s_, _, _ in cd_] + [len(inp_)]
+                hs = ([heads_[0]] if n_ready_ else [None]) + heads_[1 if n_ready_ else 0:]
+                parts = []
+                for k in range(len(cuts) - 1):
+                    rows = inp_[cuts[k]:cuts[k + 1]]
+                    h = hs[k]
+                    if k:
+                        G.commit_pending()
+                    if h is not None:
+                        with torch.cuda.device(dev):
+                            tk = torch.cat([to_dev(h[0]), rows])
+                        pk = G.feed_chunk(tk, positions=MergedPositions(h[1], G.next_pos, len(h[0]) + len(rows)),
+                                          commit=False)
+                        parts.append(pk[len(h[0]):])
+                    else:
+                        parts.append(G.feed_chunk(rows, commit=False))
+                return torch.cat(parts), 0
 
         def put_item(it):
             with hdone:
@@ -613,7 +655,26 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 G.rollback13(tok)
                 redo = list(lazyq)
                 lazyq.clear()
-                for _, (rd_, prc_, nrec_, halted_, t_), it_ in redo:
+                for _, lza_, it_ in redo:
+                    if isinstance(lza_[0], str):             # (v14) a merged chunk: the eager merged path
+                        _, rd_, t_, info_, heads_, nr_, cd_ = lza_
+                        with torch.cuda.device(dev):
+                            Dd_ = expand_dd(rd_, t_, info_)
+                        p_, ns_ = eager_merged(Dd_[:t_ + 1], heads_, nr_, cd_)
+                        with torch.cuda.device(dev):
+                            m_ = torch.full((1,), t_ + 1, dtype=torch.int64, device=dev)
+                            pv_ = p_[ns_:ns_ + t_ + 1]
+                            if pv_.shape[0] != t_ + 1:
+                                m_.fill_(min(pv_.shape[0], t_ + 1) if pv_.shape[0] < t_ + 1 else 0)
+                            else:
+                                ex.mismatch(pv_.contiguous(), Dd_[1:t_ + 2], m_)
+                            mmpin[it_[4]].copy_(m_, non_blocking=True)
+                            e_ = torch.cuda.Event()
+                            e_.record(torch.cuda.current_stream(dev))
+                        G.commit_pending()
+                        put_item(it_[:5] + (e_,) + it_[6:8] + (ns_,) + it_[9:11] + ((p_, Dd_),))
+                        continue
+                    rd_, prc_, nrec_, halted_, t_ = lza_
                     with torch.cuda.device(dev):
                         if G._ctl13.get("redo_safe"):          # (check) the redo through the safe retry, in pieces
                             G.force_retry = True
@@ -665,6 +726,10 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 # to the evaluator as its records -- no token tensor; the comparison is the kernels' own (mm11)
                 use_rec = (rec11 and prc11[0] is not None and not dreqs and pend_in is None
                            and len(recs) * F == t + (0 if info["halted"] else 1))
+                # (v14) a merged chunk whose stream rows are whole records: one lazy records chunk with the input rows'
+                # entries in its overlay (feed_records_merged_lazy); else / on refusal the eager merged path below
+                mrec = (mlazy and prc11[0] is not None and (bool(dreqs) or (pend_in is not None and merge))
+                        and len(recs) >= 1 and len(recs) * F == t + (0 if info["halted"] else 1))
                 sdx = None
                 if SD and S["chunks"] in SD:
                     import contextlib
@@ -685,14 +750,10 @@ class PipelinedVerifier3(PipelinedVerifier2):
                         rd.record_stream(torch.cuda.current_stream(dev))
                     else:
                         rd = torch.from_numpy(recs.view(np.int32)).to(dev, non_blocking=True)
-                    if use_rec:
+                    if use_rec or mrec:
                         Dd = None
                     else:
-                        Dd = torch.empty(t + 2, dtype=torch.int16, device=dev)
-                        Dd[:1].fill_(info["prev"])
-                        ex.expand(rd, Dd, 1, idl)
-                        if info["halted"]:
-                            Dd[t + 1:t + 2].fill_(C.L_HALT)
+                        Dd = expand_dd(rd, t, info)
                 stats["upload_bytes"] += recs.nbytes
                 tpl = lp("upload", tpl)
                 inp = Dd[:t + 1] if Dd is not None else None
@@ -705,51 +766,35 @@ class PipelinedVerifier3(PipelinedVerifier2):
                     cd.append((s_, add, n_in))
                     n_in += len(add)
                 ltok = None
-                if lazy and not use_rec:
+                if lazy and not use_rec and not mrec:
                     resolve_all()
-                if cd:
+                mdone = False
+                if cd or (pend_in is not None and merge):
                     heads = [] if pend_in is None else [pend_in]
                     n_ready = 0 if pend_in is None else len(pend_in[0])
                     pend_in = None
                     for s_, add, i0 in cd:
                         heads.append((np.asarray([C.L_IS0 + b for b in add], np.uint16),
                                       np.asarray([self.pin + 1 + i0 + k for k in range(len(add))], np.int64)))
-                    itok = np.concatenate([h[0] for h in heads])
-                    ipos = np.concatenate([h[1] for h in heads])
-                    nskip = len(itok)
-                    reqs = [(self.pin + 1 + i0, self.pin + 1 + i0 + len(add), nskip + s_ + 1) for s_, add, i0 in cd]
-                    try:
+                    if mrec:
+                        itok = np.concatenate([h[0] for h in heads])
+                        ipos = np.concatenate([h[1] for h in heads])
+                        reqs = [(self.pin + 1 + i0, self.pin + 1 + i0 + len(add), len(itok) + s_ + 1) for s_, add, i0 in cd]
                         with torch.cuda.device(dev):
-                            toks = torch.cat([to_dev(itok), inp])
-                        preds = G.feed_chunk(toks, positions=MergedPositions(ipos, G.next_pos, nskip + len(inp), reqs, n_ready),
-                                             commit=False)
-                    except MergeViolation:
-                        S["merge_fallbacks"] = S.get("merge_fallbacks", 0) + 1
-                        nskip = 0
-                        cuts = [0] + [s_ + 1 for s_, _, _ in cd] + [len(inp)]
-                        hs = ([heads[0]] if n_ready else [None]) + heads[1 if n_ready else 0:]
-                        parts = []
-                        for k in range(len(cuts) - 1):
-                            rows = inp[cuts[k]:cuts[k + 1]]
-                            h = hs[k]
-                            if k:
-                                G.commit_pending()
-                            if h is not None:
-                                with torch.cuda.device(dev):
-                                    tk = torch.cat([to_dev(h[0]), rows])
-                                pk = G.feed_chunk(tk, positions=MergedPositions(h[1], G.next_pos, len(h[0]) + len(rows)),
-                                                  commit=False)
-                                parts.append(pk[len(h[0]):])
-                            else:
-                                parts.append(G.feed_chunk(rows, commit=False))
-                        preds = torch.cat(parts)
-                elif pend_in is not None and merge:
-                    itok, ipos = pend_in
-                    pend_in = None
-                    nskip = len(itok)
-                    with torch.cuda.device(dev):
-                        toks = torch.cat([to_dev(itok), inp])
-                    preds = G.feed_chunk(toks, positions=MergedPositions(ipos, G.next_pos, nskip + len(inp)), commit=False)
+                            lz = G.feed_records_merged_lazy(rd, prc11[0], len(recs), bool(info["halted"]), to_dev(itok),
+                                                            ipos, reqs, n_ready)
+                        if lz is not None:
+                            preds, mm11, ltok = lz
+                            lzargs = ("merged", rd, t, info, heads, n_ready, list(cd))
+                            mdone = True
+                            stats["v14_mlazy_chunks"] = stats.get("v14_mlazy_chunks", 0) + 1
+                        else:
+                            resolve_all()
+                            with torch.cuda.device(dev):
+                                Dd = expand_dd(rd, t, info)
+                            inp, exp_d = Dd[:t + 1], Dd[1:t + 2]
+                    if not mdone:
+                        preds, nskip = eager_merged(inp, heads, n_ready, cd)
                 elif use_rec:
                     lz = G.feed_records_lazy(rd, prc11[0], len(recs), bool(info["halted"])) if lazy else None
                     if lz is not None:
@@ -771,10 +816,10 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 else:
                     feed_pending()
                     preds = G.feed_chunk(inp, commit=False)
-                tpl = lp("feed_rec" if mm11 is not None else ("feed_merged" if nskip else "feed_tok"), tpl)
+                lpk = "mlazy" if mdone else ("rec" if mm11 is not None else ("merged" if nskip else "tok"))
+                tpl = lp("feed_" + lpk, tpl)
                 if LP is not None:
-                    LP["n_" + ("rec" if mm11 is not None else ("merged" if nskip else "tok"))] = LP.get(
-                        "n_" + ("rec" if mm11 is not None else ("merged" if nskip else "tok")), 0) + 1
+                    LP["n_" + lpk] = LP.get("n_" + lpk, 0) + 1
                 if rec11 and len(recs):
                     prc11[0] = rd[-1].clone()
                 slots.acquire()

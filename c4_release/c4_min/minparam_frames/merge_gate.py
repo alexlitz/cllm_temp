@@ -54,6 +54,34 @@ def v10_lanes(XA, XB, r):
     r["residual_equal"] = bool(same and r["v10_b_only_nan"] == 0)
 
 
+def v14_in(XA, XB, PA, PB, nb, r):
+    """(round 12, MERGE_V14_IN=1, evaluator v14) B's first nb rows are the merged chunk's INPUT rows, evaluated by the
+    input-row kernel k14_in: it records the lanes it holds with their final values (NaN elsewhere, by design: no later
+    row reads anything of an input row but its memory entry -- proofs/check_in14.py I2 -- and that entry is compared
+    through the caches) and computes no prediction (-1).  On those rows: every lane B records must be bit-identical to
+    A's (the serial feed's dense rows, every lane), and B must record at least the memory entry's lanes; NaN in A only
+    fails.  Returns (XA, XB, PA, PB) with the input rows' unrecorded lanes and predictions taken from A, so that the
+    gate's own comparisons then cover the stream rows and the recorded input lanes."""
+    if os.environ.get("MERGE_V14_IN") != "1" or XA.shape != XB.shape:
+        return XA, XB, PA, PB
+    xa, xb = XA[:, :nb], XB[:, :nb]
+    na, nb_ = np.isnan(xa), np.isnan(xb)
+    rec = ~nb_
+    r["v14_in_recorded"] = int(rec.sum())
+    r["v14_in_recorded_lanes"] = int(rec.any(axis=1).sum())
+    r["v14_in_a_nan_b_not"] = int((na & rec).sum())
+    r["v14_in_equal"] = bool(np.array_equal(xa[rec].view(np.uint8), xb[rec].view(np.uint8)))
+    r["v14_in_preds_none"] = bool((PB[:nb] == -1).all())
+    r["v14_in_ok"] = bool(r["v14_in_equal"] and r["v14_in_recorded"] > 0 and r["v14_in_a_nan_b_not"] == 0
+                          and r["v14_in_preds_none"])
+    XB = XB.copy()
+    PB = PB.copy()
+    if r["v14_in_ok"]:
+        XB[:, :nb] = np.where(nb_, xa, xb)
+        PB[:nb] = PA[:nb]
+    return XA, XB, PA, PB
+
+
 def cross_case(a, GA, GB, inp, d, s, n, pin, n_input, C, MergedPositions, rep):
     """A: the chunk up to the request, its input rows, the next stream rows (serial); B: ONE chunk = the input
     rows + all those stream rows, with the request's boundary declared.  Every residual lane and prediction
@@ -90,11 +118,14 @@ def cross_case(a, GA, GB, inp, d, s, n, pin, n_input, C, MergedPositions, rep):
     XB = GB.last_X.cpu().numpy()
     XA = np.concatenate([XA1, XA0, XA2], axis=1)     # B's row order: input rows, then the stream rows
     PA = np.concatenate([pa1, pa0, pa2])
+    r_in = {}
+    XA, XB, PA, pb = v14_in(XA, XB, PA, pb, nb, r_in)
     r = dict(index=nb_tool, input_rows=nb, rows_before=len(inp), stream_rows_after=len(sin),
              residual_equal=bool(XA.shape == XB.shape and np.array_equal(XA.view(np.uint8), XB.view(np.uint8))),
              preds_equal=bool(np.array_equal(PA, pb)),
              stream_preds_ref=bool(np.array_equal(pb[nb:nb + len(inp)], d) and np.array_equal(pb[nb + len(inp):], nxt)),
              next_pos_equal=GA.next_pos == GB.next_pos, caches_equal_info=cache_digest(GA) == cache_digest(GB))
+    r.update(r_in)
     if XA.shape == XB.shape and not r["residual_equal"]:
         v10_lanes(XA, XB, r)
     if XA.shape == XB.shape and not r["residual_equal"]:
@@ -220,6 +251,8 @@ def main():
         XB = GB.last_X.cpu().numpy()
         XA = np.concatenate([XA1, XA2], axis=1)
         r = dict(index=n - 1, input_rows=nb, stream_rows=len(sin), shape_equal=XA.shape == XB.shape)
+        PA_ = np.concatenate([pa1, pa2])
+        XA, XB, PA_, pbm = v14_in(XA, XB, PA_, pbm, nb, r)
         r["residual_equal"] = bool(r["shape_equal"] and np.array_equal(XA.view(np.uint8), XB.view(np.uint8)))
         if r["shape_equal"] and not r["residual_equal"]:
             v10_lanes(XA, XB, r)
@@ -228,7 +261,7 @@ def main():
                                      XB.view(np.uint8).reshape(XB.shape[0], XB.shape[1], -1), axis=(0, 2)))[0]
             r["first_diff_row"] = int(diff[0]) if len(diff) else None
             r["n_diff_rows"] = int(len(diff))
-        r["preds_equal"] = bool(np.array_equal(np.concatenate([pa1, pa2]), pbm))
+        r["preds_equal"] = bool(np.array_equal(PA_, pbm))
         r["stream_preds_ref"] = bool(np.array_equal(pbm[nb:], nxt))
         r["next_pos_equal"] = GA.next_pos == GB.next_pos
         r["caches_equal"] = cache_digest(GA) == cache_digest(GB)
