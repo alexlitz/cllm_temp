@@ -309,6 +309,54 @@ def native_sha256():
     return fn
 
 
+class StreamHashStale(RuntimeError):
+    """the asynchronous stream hash did not fold every accepted chunk (a hash-pool task raised, or the host thread did
+    not finish its last fold): S["H"] must not be reported"""
+
+
+def fold_digests(S, hpend, release, block):
+    """(NS14_HASH_ASYNC) fold the finished block digests into S["H"] in chain order (hash_records' fold) and release
+    their chunks' draft slots (the records stay valid until their digests are done).  hpend: deque of (futures in chain
+    order, slot or None).  A task that raised re-raises here, with S["H"] and hpend left at the last whole chunk."""
+    import hashlib
+    while hpend:
+        futs, sl = hpend[0]
+        if not block and len(hpend) <= 3 and not all(f.done() for f in futs):
+            return
+        if futs:
+            H = bytes.fromhex(S["H"])
+            for f in futs:
+                dg = f.result()
+                assert len(dg) % 32 == 0 and len(dg) >= 32
+                for q in range(0, len(dg), 32):          # (a group of blocks: its digests in block order)
+                    H = hashlib.sha256(H + dg[q:q + 32]).digest()
+            S["H"] = H.hex()
+        hpend.popleft()
+        if sl is not None:
+            release(sl)
+
+
+def hash_exit_flush(hflush, herr, hexit):
+    """the host thread's last act: the blocking fold of every pending digest.  An exception (a hash-pool task raised)
+    must not die with the thread: it is recorded in herr and hexit, and the loop raises StreamHashStale"""
+    try:
+        hflush(True)
+    except BaseException as e:           # noqa: BLE001
+        herr.append(e)
+        hexit.append(e)
+
+
+def hash_stale_reason(thread_alive, npend, hexit):
+    """None iff the stream hash covers every chunk handed to the host thread; else why it does not"""
+    if hexit:
+        return f"stream hash stale: the final fold raised {type(hexit[0]).__name__}: {hexit[0]}"
+    if thread_alive:
+        return "stream hash stale: the host thread did not finish its final fold"
+    if npend:
+        return f"stream hash stale: {npend} chunk(s) of block digests were never folded"
+    return None
+
+
 def hash_records_async(V, recs, ntok, scan=False):
     """(round 12, NS14_HASH_ASYNC=1) hash_records with the block digests as FUTURES on the hash pool: returns the
     futures in chain order; the caller folds them into V.S["H"] in that order (H = sha256(H + digest) per block --
@@ -515,31 +563,16 @@ class PipelinedVerifier3(PipelinedVerifier2):
         dec_st = hasync and os.environ.get("NS14_DEC_ST", "0") == "1"
         dec_x = os.environ.get("NS14_DEC_XCHECK") == "1"                # (check) the scan == a direct scan of the records
 
+        hexit = []                       # an error of the host thread's last fold (the stream hash would be stale)
+
         def hflush(block):
-            """fold the finished block digests into S["H"] in chain order (hash_records' fold) and release their
-            chunks' draft slots (the records stay valid until their digests are done)"""
-            import hashlib
-            while hpend:
-                futs, sl = hpend[0]
-                if not block and len(hpend) <= 3 and not all(f.done() for f in futs):
-                    return
-                if futs:
-                    H = bytes.fromhex(S["H"])
-                    for f in futs:
-                        dg = f.result()
-                        assert len(dg) % 32 == 0 and len(dg) >= 32
-                        for q in range(0, len(dg), 32):          # (a group of blocks: its digests in block order)
-                            H = hashlib.sha256(H + dg[q:q + 32]).digest()
-                    S["H"] = H.hex()
-                hpend.popleft()
-                if sl is not None:
-                    dp.release(sl)
+            fold_digests(S, hpend, lambda sl: dp.release(sl), block)
 
         def hoster():
             while True:
                 item = hq.get()
                 if item is None:
-                    hflush(True)
+                    hash_exit_flush(hflush, herr, hexit)
                     return
                 th = time.time()
                 slot_held = False
@@ -1088,6 +1121,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
         finally:
             hq.put(None)
             ht.join(timeout=60)
+            hstale = hash_stale_reason(ht.is_alive(), len(hpend), hexit)
             if hp is not None:
                 hp.restore()
                 stats.update(host_printf_native=hp.n_native, host_printf_python=hp.n_python,
@@ -1112,6 +1146,10 @@ class PipelinedVerifier3(PipelinedVerifier2):
                     dp.close()
                 if "TT" in locals():
                     TT.append(("close", time.time()))
+        if hstale is not None:
+            # the chained stream hash S["H"] does not cover every accepted chunk: never report it (hard error)
+            S["hash_stale"] = hstale
+            raise StreamHashStale(hstale) from (hexit[0] if hexit else None)
         if S["bad"] is not None:
             S["n_em"] = min(S["n_em"], acc[0])
         S["wall"] = wall0 + (time.time() - t_seg)
