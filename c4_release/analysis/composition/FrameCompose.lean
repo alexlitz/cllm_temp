@@ -2,7 +2,7 @@
   Whole-run composition theorem for the 35-token frame networks (llmvm-fp64-frames).
   docs/COMPOSITION_THEOREM.md.  Lean 4 core only (no Mathlib).  [draft -- AI-written, pending review]
 
-  What this file proves.  Given the ROW-INTERFACE FACTS `Facts` about a network (six named
+  What this file proves.  Given the ROW-INTERFACE FACTS `Facts` about a network (eight named
   statements, each the conclusion of existing per-component proofs on the real weights plus the
   glue checks of check_compose.py; see the doc for the record of each), the autoregressive token
   stream of the network equals the reference VM's frame stream for N steps, for every program
