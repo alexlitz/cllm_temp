@@ -1,0 +1,1915 @@
+{
+ "npz": "/home/alexlitz/c4_runs/v5_mul/v5i_mulcmp.sparse.npz",
+ "weights_sha256": "7621d7b1787d249b6ea6f3a0825904b1ee24eaf54f8f4693740279bca865e2c7",
+ "nonzero": 892162,
+ "execution": "LeanVM (CSR, CPU float32) + BoundedVM eviction, plain one-token loop",
+ "battery": "corpus88",
+ "programs": 88,
+ "exact": 88,
+ "tokens": 130218,
+ "seconds": 1479.3,
+ "heads": {
+  "memcam": {
+   "layer": 22,
+   "q_head": 7
+  },
+  "fetch_readout": {
+   "layer": 1,
+   "q_head": 6
+  },
+  "memory_readout": {
+   "layer": 9,
+   "q_head": 0
+  }
+ },
+ "stats": {
+  "memcam_hit": {
+   "rows": 12868,
+   "min_margin": 23378.5,
+   "min_margin_over_sink": 23378.5,
+   "min_margin_over_other_keys": 46034.5,
+   "min_top_weight": 1.0,
+   "max_off_mass": 0.0,
+   "max_cached_rows": 343.0,
+   "max_cached_keys": 266.0,
+   "at": {
+    "margin": {
+     "spec": "corpus88:450",
+     "token": 15892,
+     "frame_offset": 6
+    },
+    "margin_over_sink": {
+     "spec": "corpus88:450",
+     "token": 15892,
+     "frame_offset": 6
+    },
+    "margin_over_other_keys": {
+     "spec": "corpus88:450",
+     "token": 15976,
+     "frame_offset": 20
+    },
+    "top_weight": {
+     "spec": "corpus88:1046",
+     "token": 423,
+     "frame_offset": 20
+    },
+    "max_off_mass": {
+     "spec": "corpus88:1046",
+     "token": 423,
+     "frame_offset": 20
+    },
+    "max_cached_rows": {
+     "spec": "corpus88:750",
+     "token": 9055,
+     "frame_offset": 23
+    },
+    "max_cached_keys": {
+     "spec": "corpus88:750",
+     "token": 9052,
+     "frame_offset": 20
+    }
+   },
+   "by_frame_offset": {
+    "0": {
+     "rows": 71,
+     "min_margin": 23405.5,
+     "max_off_mass": 0.0
+    },
+    "1": {
+     "rows": 71,
+     "min_margin": 23402.0,
+     "max_off_mass": 0.0
+    },
+    "2": {
+     "rows": 71,
+     "min_margin": 23405.0,
+     "max_off_mass": 0.0
+    },
+    "3": {
+     "rows": 71,
+     "min_margin": 23402.5,
+     "max_off_mass": 0.0
+    },
+    "5": {
+     "rows": 503,
+     "min_margin": 23382.0,
+     "max_off_mass": 0.0
+    },
+    "6": {
+     "rows": 503,
+     "min_margin": 23378.5,
+     "max_off_mass": 0.0
+    },
+    "7": {
+     "rows": 503,
+     "min_margin": 23382.5,
+     "max_off_mass": 0.0
+    },
+    "8": {
+     "rows": 503,
+     "min_margin": 23384.5,
+     "max_off_mass": 0.0
+    },
+    "15": {
+     "rows": 71,
+     "min_margin": 23407.0,
+     "max_off_mass": 0.0
+    },
+    "16": {
+     "rows": 71,
+     "min_margin": 23407.5,
+     "max_off_mass": 0.0
+    },
+    "17": {
+     "rows": 71,
+     "min_margin": 23407.5,
+     "max_off_mass": 0.0
+    },
+    "18": {
+     "rows": 71,
+     "min_margin": 23408.5,
+     "max_off_mass": 0.0
+    },
+    "20": {
+     "rows": 2572,
+     "min_margin": 23387.0,
+     "max_off_mass": 0.0
+    },
+    "21": {
+     "rows": 2572,
+     "min_margin": 23387.5,
+     "max_off_mass": 0.0
+    },
+    "22": {
+     "rows": 2572,
+     "min_margin": 23383.5,
+     "max_off_mass": 0.0
+    },
+    "23": {
+     "rows": 2572,
+     "min_margin": 23388.0,
+     "max_off_mass": 0.0
+    }
+   }
+  },
+  "memcam_sink": {
+   "rows": 117262,
+   "min_margin": 22623.0,
+   "max_off_mass": 0.0,
+   "max_cached_rows": 432.0,
+   "max_cached_keys": 269.0,
+   "at": {
+    "margin": {
+     "spec": "corpus88:425",
+     "token": 306,
+     "frame_offset": 23
+    },
+    "max_off_mass": {
+     "spec": "corpus88:1046",
+     "token": 333,
+     "frame_offset": 0
+    },
+    "max_cached_rows": {
+     "spec": "corpus88:900",
+     "token": 431,
+     "frame_offset": 34
+    },
+    "max_cached_keys": {
+     "spec": "corpus88:750",
+     "token": 9064,
+     "frame_offset": 32
+    }
+   },
+   "by_frame_offset": {
+    "0": {
+     "rows": 3647,
+     "min_margin": 4816972.5,
+     "max_off_mass": 0.0
+    },
+    "1": {
+     "rows": 3647,
+     "min_margin": 4816972.5,
+     "max_off_mass": 0.0
+    },
+    "2": {
+     "rows": 3647,
+     "min_margin": 4816973.0,
+     "max_off_mass": 0.0
+    },
+    "3": {
+     "rows": 3647,
+     "min_margin": 4816972.5,
+     "max_off_mass": 0.0
+    },
+    "4": {
+     "rows": 3718,
+     "min_margin": 4816972.5,
+     "max_off_mass": 0.0
+    },
+    "5": {
+     "rows": 3215,
+     "min_margin": 4816972.0,
+     "max_off_mass": 0.0
+    },
+    "6": {
+     "rows": 3215,
+     "min_margin": 4816972.0,
+     "max_off_mass": 0.0
+    },
+    "7": {
+     "rows": 3215,
+     "min_margin": 4816972.0,
+     "max_off_mass": 0.0
+    },
+    "8": {
+     "rows": 3215,
+     "min_margin": 4816971.5,
+     "max_off_mass": 0.0
+    },
+    "9": {
+     "rows": 3718,
+     "min_margin": 4816971.5,
+     "max_off_mass": 0.0
+    },
+    "10": {
+     "rows": 3718,
+     "min_margin": 4816971.0,
+     "max_off_mass": 0.0
+    },
+    "11": {
+     "rows": 3718,
+     "min_margin": 4816971.0,
+     "max_off_mass": 0.0
+    },
+    "12": {
+     "rows": 3718,
+     "min_margin": 4816970.5,
+     "max_off_mass": 0.0
+    },
+    "13": {
+     "rows": 3718,
+     "min_margin": 4816970.0,
+     "max_off_mass": 0.0
+    },
+    "14": {
+     "rows": 3718,
+     "min_margin": 4816969.5,
+     "max_off_mass": 0.0
+    },
+    "15": {
+     "rows": 3647,
+     "min_margin": 4816969.0,
+     "max_off_mass": 0.0
+    },
+    "16": {
+     "rows": 3647,
+     "min_margin": 4816969.0,
+     "max_off_mass": 0.0
+    },
+    "17": {
+     "rows": 3647,
+     "min_margin": 4816968.0,
+     "max_off_mass": 0.0
+    },
+    "18": {
+     "rows": 3647,
+     "min_margin": 4816968.0,
+     "max_off_mass": 0.0
+    },
+    "19": {
+     "rows": 3718,
+     "min_margin": 4816967.5,
+     "max_off_mass": 0.0
+    },
+    "20": {
+     "rows": 1146,
+     "min_margin": 22626.5,
+     "max_off_mass": 0.0
+    },
+    "21": {
+     "rows": 1146,
+     "min_margin": 22624.5,
+     "max_off_mass": 0.0
+    },
+    "22": {
+     "rows": 1146,
+     "min_margin": 22624.0,
+     "max_off_mass": 0.0
+    },
+    "23": {
+     "rows": 1146,
+     "min_margin": 22623.0,
+     "max_off_mass": 0.0
+    },
+    "24": {
+     "rows": 3718,
+     "min_margin": 4816964.0,
+     "max_off_mass": 0.0
+    },
+    "25": {
+     "rows": 3718,
+     "min_margin": 4816963.5,
+     "max_off_mass": 0.0
+    },
+    "26": {
+     "rows": 3718,
+     "min_margin": 4816963.0,
+     "max_off_mass": 0.0
+    },
+    "27": {
+     "rows": 3718,
+     "min_margin": 4816962.0,
+     "max_off_mass": 0.0
+    },
+    "28": {
+     "rows": 3718,
+     "min_margin": 4816961.5,
+     "max_off_mass": 0.0
+    },
+    "29": {
+     "rows": 3718,
+     "min_margin": 4816960.5,
+     "max_off_mass": 0.0
+    },
+    "30": {
+     "rows": 3718,
+     "min_margin": 4816959.5,
+     "max_off_mass": 0.0
+    },
+    "31": {
+     "rows": 3718,
+     "min_margin": 4816959.0,
+     "max_off_mass": 0.0
+    },
+    "32": {
+     "rows": 3718,
+     "min_margin": 4816958.0,
+     "max_off_mass": 0.0
+    },
+    "33": {
+     "rows": 3718,
+     "min_margin": 4816957.0,
+     "max_off_mass": 0.0
+    },
+    "34": {
+     "rows": 3718,
+     "min_margin": 4816972.5,
+     "max_off_mass": 0.0
+    }
+   }
+  },
+  "memcam_other": {
+   "rows": 0,
+   "at": {},
+   "by_frame_offset": {}
+  },
+  "fetch_readout_generated": {
+   "rows": 130130,
+   "min_header_rows_visible": 32.0,
+   "max_off_mass": 0.0,
+   "max_other_rows": 399.0,
+   "at": {
+    "header_rows_visible": {
+     "spec": "corpus88:1046",
+     "token": 438,
+     "frame_offset": 0
+    },
+    "max_off_mass": {
+     "spec": "corpus88:1046",
+     "token": 333,
+     "frame_offset": 0
+    },
+    "max_other_rows": {
+     "spec": "corpus88:900",
+     "token": 431,
+     "frame_offset": 34
+    }
+   },
+   "by_frame_offset": {}
+  },
+  "fetch_readout_prompt": {
+   "rows": 18488,
+   "min_header_rows_visible": 1.0,
+   "max_off_mass": 0.0,
+   "max_other_rows": 364.0,
+   "at": {
+    "header_rows_visible": {
+     "spec": "corpus88:1046",
+     "token": 0,
+     "frame_offset": null
+    },
+    "max_off_mass": {
+     "spec": "corpus88:1046",
+     "token": 0,
+     "frame_offset": null
+    },
+    "max_other_rows": {
+     "spec": "corpus88:900",
+     "token": 396,
+     "frame_offset": null
+    }
+   },
+   "by_frame_offset": {}
+  },
+  "memory_readout_generated": {
+   "rows": 130130,
+   "min_header_rows_visible": 32.0,
+   "max_off_mass": 0.0,
+   "max_other_rows": 399.0,
+   "at": {
+    "header_rows_visible": {
+     "spec": "corpus88:1046",
+     "token": 368,
+     "frame_offset": 0
+    },
+    "max_off_mass": {
+     "spec": "corpus88:1046",
+     "token": 333,
+     "frame_offset": 0
+    },
+    "max_other_rows": {
+     "spec": "corpus88:900",
+     "token": 431,
+     "frame_offset": 34
+    }
+   },
+   "by_frame_offset": {}
+  },
+  "memory_readout_prompt": {
+   "rows": 18488,
+   "min_header_rows_visible": 1.0,
+   "max_off_mass": 0.0,
+   "max_other_rows": 364.0,
+   "at": {
+    "header_rows_visible": {
+     "spec": "corpus88:1046",
+     "token": 0,
+     "frame_offset": null
+    },
+    "max_off_mass": {
+     "spec": "corpus88:1046",
+     "token": 0,
+     "frame_offset": null
+    },
+    "max_other_rows": {
+     "spec": "corpus88:900",
+     "token": 396,
+     "frame_offset": null
+    }
+   },
+   "by_frame_offset": {}
+  }
+ },
+ "rows": [
+  {
+   "spec": "corpus88:1046",
+   "tokens": 841,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADJ",
+    "BZ",
+    "ENT",
+    "GT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "NOP",
+    "PSH",
+    "SUB"
+   ]
+  },
+  {
+   "spec": "corpus88:1047",
+   "tokens": 841,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADJ",
+    "BZ",
+    "ENT",
+    "GT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "NOP",
+    "PSH",
+    "SUB"
+   ]
+  },
+  {
+   "spec": "corpus88:0",
+   "tokens": 176,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "HALT",
+    "IMM",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:1",
+   "tokens": 176,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "HALT",
+    "IMM",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:1071",
+   "tokens": 246,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "BZ",
+    "GT",
+    "HALT",
+    "IMM",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:1072",
+   "tokens": 246,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "BZ",
+    "GT",
+    "HALT",
+    "IMM",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:150",
+   "tokens": 176,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "DIV",
+    "HALT",
+    "IMM",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:151",
+   "tokens": 176,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "DIV",
+    "HALT",
+    "IMM",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:1008",
+   "tokens": 176,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "HALT",
+    "IMM",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:1009",
+   "tokens": 176,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "HALT",
+    "IMM",
+    "PSH",
+    "SUB"
+   ]
+  },
+  {
+   "spec": "corpus88:1005",
+   "tokens": 176,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "HALT",
+    "IMM",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:1007",
+   "tokens": 176,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "DIV",
+    "HALT",
+    "IMM",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:1026",
+   "tokens": 141,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "BZ",
+    "HALT",
+    "IMM"
+   ]
+  },
+  {
+   "spec": "corpus88:1027",
+   "tokens": 141,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "BZ",
+    "HALT",
+    "IMM"
+   ]
+  },
+  {
+   "spec": "corpus88:1031",
+   "tokens": 71,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "HALT",
+    "IMM"
+   ]
+  },
+  {
+   "spec": "corpus88:1032",
+   "tokens": 71,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "HALT",
+    "IMM"
+   ]
+  },
+  {
+   "spec": "corpus88:1029",
+   "tokens": 526,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "BZ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JMP",
+    "JSR",
+    "LEA",
+    "LI",
+    "LT",
+    "NOP",
+    "PSH",
+    "SI"
+   ]
+  },
+  {
+   "spec": "corpus88:1030",
+   "tokens": 526,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "BZ",
+    "ENT",
+    "GT",
+    "HALT",
+    "IMM",
+    "JMP",
+    "JSR",
+    "LEA",
+    "LI",
+    "NOP",
+    "PSH",
+    "SI",
+    "SUB"
+   ]
+  },
+  {
+   "spec": "corpus88:1002",
+   "tokens": 176,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "HALT",
+    "IMM",
+    "MUL",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:1006",
+   "tokens": 176,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "HALT",
+    "IMM",
+    "MUL",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:1012",
+   "tokens": 71,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "HALT",
+    "IMM"
+   ]
+  },
+  {
+   "spec": "corpus88:1013",
+   "tokens": 71,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "HALT",
+    "IMM"
+   ]
+  },
+  {
+   "spec": "corpus88:1000",
+   "tokens": 176,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "HALT",
+    "IMM",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:1001",
+   "tokens": 176,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "HALT",
+    "IMM",
+    "MUL",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:800",
+   "tokens": 281,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "HALT",
+    "IMM",
+    "MUL",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:801",
+   "tokens": 281,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "HALT",
+    "IMM",
+    "MUL",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:875",
+   "tokens": 281,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "HALT",
+    "IMM",
+    "MOD",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:876",
+   "tokens": 281,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "HALT",
+    "IMM",
+    "MOD",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:850",
+   "tokens": 281,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "DIV",
+    "HALT",
+    "IMM",
+    "MUL",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:851",
+   "tokens": 281,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "DIV",
+    "HALT",
+    "IMM",
+    "MUL",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:825",
+   "tokens": 281,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "HALT",
+    "IMM",
+    "MUL",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:826",
+   "tokens": 281,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "HALT",
+    "IMM",
+    "MUL",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:575",
+   "tokens": 596,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "ADJ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "NOP",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:576",
+   "tokens": 596,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "ADJ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "NOP",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:550",
+   "tokens": 386,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADJ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "NOP",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:551",
+   "tokens": 386,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADJ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "NOP",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:650",
+   "tokens": 701,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADJ",
+    "BZ",
+    "ENT",
+    "GT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "NOP",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:651",
+   "tokens": 701,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADJ",
+    "BZ",
+    "ENT",
+    "GT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "NOP",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:675",
+   "tokens": 701,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADJ",
+    "BZ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "LT",
+    "NOP",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:676",
+   "tokens": 701,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADJ",
+    "BZ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "LT",
+    "NOP",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:600",
+   "tokens": 596,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADJ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "MUL",
+    "NOP",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:601",
+   "tokens": 596,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADJ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "MUL",
+    "NOP",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:625",
+   "tokens": 526,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADJ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "MUL",
+    "NOP",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:626",
+   "tokens": 526,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADJ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "MUL",
+    "NOP",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:900",
+   "tokens": 5216,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADJ",
+    "BZ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JMP",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "MOD",
+    "NE",
+    "NOP",
+    "PSH",
+    "SI"
+   ]
+  },
+  {
+   "spec": "corpus88:901",
+   "tokens": 2486,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADJ",
+    "BZ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JMP",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "MOD",
+    "NE",
+    "NOP",
+    "PSH",
+    "SI"
+   ]
+  },
+  {
+   "spec": "corpus88:400",
+   "tokens": 246,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "BZ",
+    "EQ",
+    "HALT",
+    "IMM",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:401",
+   "tokens": 246,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "BZ",
+    "EQ",
+    "HALT",
+    "IMM",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:350",
+   "tokens": 246,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "BZ",
+    "GT",
+    "HALT",
+    "IMM",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:351",
+   "tokens": 246,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "BZ",
+    "GT",
+    "HALT",
+    "IMM",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:375",
+   "tokens": 246,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "BZ",
+    "HALT",
+    "IMM",
+    "LT",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:376",
+   "tokens": 246,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "BZ",
+    "HALT",
+    "IMM",
+    "LT",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:425",
+   "tokens": 491,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "BZ",
+    "ENT",
+    "GT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LI",
+    "NOP",
+    "PSH",
+    "SI"
+   ]
+  },
+  {
+   "spec": "corpus88:426",
+   "tokens": 491,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "BZ",
+    "ENT",
+    "GT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LI",
+    "NOP",
+    "PSH",
+    "SI"
+   ]
+  },
+  {
+   "spec": "corpus88:475",
+   "tokens": 5776,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "BZ",
+    "ENT",
+    "GT",
+    "HALT",
+    "IMM",
+    "JMP",
+    "JSR",
+    "LEA",
+    "LI",
+    "NOP",
+    "PSH",
+    "SI",
+    "SUB"
+   ]
+  },
+  {
+   "spec": "corpus88:476",
+   "tokens": 2626,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "BZ",
+    "ENT",
+    "GT",
+    "HALT",
+    "IMM",
+    "JMP",
+    "JSR",
+    "LEA",
+    "LI",
+    "NOP",
+    "PSH",
+    "SI",
+    "SUB"
+   ]
+  },
+  {
+   "spec": "corpus88:500",
+   "tokens": 8716,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "BZ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JMP",
+    "JSR",
+    "LEA",
+    "LI",
+    "LT",
+    "NOP",
+    "PSH",
+    "SI"
+   ]
+  },
+  {
+   "spec": "corpus88:501",
+   "tokens": 7106,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "BZ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JMP",
+    "JSR",
+    "LEA",
+    "LI",
+    "LT",
+    "NOP",
+    "PSH",
+    "SI"
+   ]
+  },
+  {
+   "spec": "corpus88:525",
+   "tokens": 2276,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "BZ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JMP",
+    "JSR",
+    "LEA",
+    "LI",
+    "LT",
+    "MUL",
+    "NOP",
+    "PSH",
+    "SI"
+   ]
+  },
+  {
+   "spec": "corpus88:526",
+   "tokens": 7106,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "BZ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JMP",
+    "JSR",
+    "LEA",
+    "LI",
+    "LT",
+    "MUL",
+    "NOP",
+    "PSH",
+    "SI"
+   ]
+  },
+  {
+   "spec": "corpus88:450",
+   "tokens": 15786,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "BZ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JMP",
+    "JSR",
+    "LE",
+    "LEA",
+    "LI",
+    "NOP",
+    "PSH",
+    "SI"
+   ]
+  },
+  {
+   "spec": "corpus88:451",
+   "tokens": 14946,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "BZ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JMP",
+    "JSR",
+    "LE",
+    "LEA",
+    "LI",
+    "NOP",
+    "PSH",
+    "SI"
+   ]
+  },
+  {
+   "spec": "corpus88:200",
+   "tokens": 176,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "HALT",
+    "IMM",
+    "MOD",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:201",
+   "tokens": 176,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "HALT",
+    "IMM",
+    "MOD",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:100",
+   "tokens": 176,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "HALT",
+    "IMM",
+    "MUL",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:101",
+   "tokens": 176,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "HALT",
+    "IMM",
+    "MUL",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:950",
+   "tokens": 1086,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADJ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "MUL",
+    "NOP",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:951",
+   "tokens": 1086,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADJ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "MUL",
+    "NOP",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:975",
+   "tokens": 1366,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "ADJ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "MUL",
+    "NOP",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:976",
+   "tokens": 1366,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "ADJ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "MUL",
+    "NOP",
+    "PSH"
+   ]
+  },
+  {
+   "spec": "corpus88:700",
+   "tokens": 561,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADJ",
+    "BZ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "LT",
+    "MUL",
+    "NOP",
+    "PSH",
+    "SUB"
+   ]
+  },
+  {
+   "spec": "corpus88:701",
+   "tokens": 561,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADJ",
+    "BZ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "LT",
+    "MUL",
+    "NOP",
+    "PSH",
+    "SUB"
+   ]
+  },
+  {
+   "spec": "corpus88:725",
+   "tokens": 1856,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "ADJ",
+    "BZ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "LT",
+    "NOP",
+    "PSH",
+    "SUB"
+   ]
+  },
+  {
+   "spec": "corpus88:726",
+   "tokens": 3116,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "ADJ",
+    "BZ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "LT",
+    "NOP",
+    "PSH",
+    "SUB"
+   ]
+  },
+  {
+   "spec": "corpus88:775",
+   "tokens": 3851,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADJ",
+    "BZ",
+    "ENT",
+    "EQ",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "MUL",
+    "NOP",
+    "PSH",
+    "SUB"
+   ]
+  },
+  {
+   "spec": "corpus88:776",
+   "tokens": 5461,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADJ",
+    "BZ",
+    "ENT",
+    "EQ",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LEV",
+    "LI",
+    "MUL",
+    "NOP",
+    "PSH",
+    "SUB"
+   ]
+  },
+  {
+   "spec": "corpus88:750",
+   "tokens": 10361,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "ADJ",
+    "BZ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LE",
+    "LEA",
+    "LEV",
+    "LI",
+    "NOP",
+    "PSH",
+    "SUB"
+   ]
+  },
+  {
+   "spec": "corpus88:751",
+   "tokens": 4061,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "ADJ",
+    "BZ",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LE",
+    "LEA",
+    "LEV",
+    "LI",
+    "NOP",
+    "PSH",
+    "SUB"
+   ]
+  },
+  {
+   "spec": "corpus88:50",
+   "tokens": 176,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "HALT",
+    "IMM",
+    "PSH",
+    "SUB"
+   ]
+  },
+  {
+   "spec": "corpus88:51",
+   "tokens": 176,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "HALT",
+    "IMM",
+    "PSH",
+    "SUB"
+   ]
+  },
+  {
+   "spec": "corpus88:275",
+   "tokens": 596,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LI",
+    "MUL",
+    "NOP",
+    "PSH",
+    "SI"
+   ]
+  },
+  {
+   "spec": "corpus88:276",
+   "tokens": 596,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LI",
+    "MUL",
+    "NOP",
+    "PSH",
+    "SI"
+   ]
+  },
+  {
+   "spec": "corpus88:250",
+   "tokens": 316,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LI",
+    "NOP",
+    "PSH",
+    "SI"
+   ]
+  },
+  {
+   "spec": "corpus88:251",
+   "tokens": 316,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LI",
+    "NOP",
+    "PSH",
+    "SI"
+   ]
+  },
+  {
+   "spec": "corpus88:300",
+   "tokens": 876,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LI",
+    "NOP",
+    "PSH",
+    "SI"
+   ]
+  },
+  {
+   "spec": "corpus88:301",
+   "tokens": 876,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LI",
+    "NOP",
+    "PSH",
+    "SI"
+   ]
+  },
+  {
+   "spec": "corpus88:325",
+   "tokens": 596,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LI",
+    "NOP",
+    "PSH",
+    "SI"
+   ]
+  },
+  {
+   "spec": "corpus88:326",
+   "tokens": 596,
+   "exact": true,
+   "first_bad": null,
+   "ops": [
+    "ADD",
+    "ENT",
+    "HALT",
+    "IMM",
+    "JSR",
+    "LEA",
+    "LI",
+    "NOP",
+    "PSH",
+    "SI"
+   ]
+  }
+ ]
+}

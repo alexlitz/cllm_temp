@@ -1,0 +1,71 @@
+{
+ "prog": "eliza",
+ "source": "old/eliza_simple.c",
+ "source_sha256": "aa25badbd70bc734986d86f580d5afbc289d3f5e9f7ded47e580aae1d0115dda",
+ "argv": null,
+ "stdin": "hello\ni feel sad today\nmy mother never listens\nno\ni had a dream about a computer\nbye\n",
+ "interactive": true,
+ "kind": "fp32",
+ "fingerprint": "b0b4387dc7e464ee3941b21cf3bc890403e880f32c394769974cd5f0f9541ce6",
+ "signed_divmod": false,
+ "unbounded": true,
+ "evict": true,
+ "evaluator": "gpu_frames2.GpuFrameRunner2 (teacher-forced causal chunks; draft = reference stream)",
+ "dev": "cuda:0",
+ "gpu_name": "NVIDIA RTX A5000",
+ "chunk": 350000,
+ "instructions": 729,
+ "input_rows_start": 753,
+ "input_rows_end": 844,
+ "prompt_tokens_end": 6713,
+ "emitted_tokens": 3628836,
+ "reference_steps": 103681,
+ "exit": 0,
+ "exact": true,
+ "first_bad": null,
+ "termination": "halt",
+ "stream_sha256_u32le": "1e116cf1a1682b3c27aead106f8664646d7712163603c64dabde4e09cba8b133",
+ "requests": [
+  {
+   "frame": 5431,
+   "appended": 7
+  },
+  {
+   "frame": 8696,
+   "appended": 18
+  },
+  {
+   "frame": 20434,
+   "appended": 25
+  },
+  {
+   "frame": 44671,
+   "appended": 4
+  },
+  {
+   "frame": 51246,
+   "appended": 32
+  },
+  {
+   "frame": 100348,
+   "appended": 5
+  }
+ ],
+ "prefills": 7,
+ "replay_inconsistent": [],
+ "stdout_equals_reference": true,
+ "gcc": {
+  "stdout_equal": true,
+  "exit_equal": true,
+  "error": null
+ },
+ "wall_s": 13.8,
+ "prefill_s": 5.7,
+ "decode_gpu_s": 2.4,
+ "reference_s": 5.7,
+ "tok_per_s_decode": 1521123,
+ "cache_rows": 1576,
+ "peak_gpu_gib": 2.23,
+ "stdout": "=================================\n  ELIZA - Neural MoE Chatbot\n=================================\nHello! I am ELIZA. How can I help?\n(Type 'bye' to exit)\n\nELIZA: Hello! How are you feeling today?\nELIZA: I'm sorry to hear that. Why do you feel sad?\nELIZA: Tell me more about your mother.\nELIZA: Why not?\nELIZA: What do your dreams mean to you?\nELIZA: Goodbye. It was nice talking to you.\n=================================\n",
+ "pass": true
+}

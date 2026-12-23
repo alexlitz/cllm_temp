@@ -1,0 +1,387 @@
+{
+ "npz": "/home/alexlitz/c4_runs/v5_mul/v5i_mulcmp.sparse.npz",
+ "weights_sha256": "7621d7b1787d249b6ea6f3a0825904b1ee24eaf54f8f4693740279bca865e2c7",
+ "signed_divmod_reference": "1",
+ "nonzero_stored": 892162,
+ "programs": 34,
+ "unperturbed_passed": 34,
+ "unperturbed_failed": [],
+ "execution": "LeanVM (CSR, CPU float32) + BoundedVM eviction, plain one-token loop",
+ "perturbation": "each stored non-zero weight moved by one float32 ulp (random direction) with probability f",
+ "seconds": 1282.9,
+ "summary": [
+  {
+   "fraction": 1e-05,
+   "weights_moved": [
+    4,
+    10
+   ],
+   "mean_passed": 34.0,
+   "min_passed": 34,
+   "seeds_all_pass": 5,
+   "seeds": 5
+  },
+  {
+   "fraction": 0.0001,
+   "weights_moved": [
+    70,
+    99
+   ],
+   "mean_passed": 33.2,
+   "min_passed": 30,
+   "seeds_all_pass": 4,
+   "seeds": 5
+  },
+  {
+   "fraction": 0.001,
+   "weights_moved": [
+    855,
+    917
+   ],
+   "mean_passed": 27.4,
+   "min_passed": 21,
+   "seeds_all_pass": 1,
+   "seeds": 5
+  },
+  {
+   "fraction": 0.01,
+   "weights_moved": [
+    8757,
+    8977
+   ],
+   "mean_passed": 10.0,
+   "min_passed": 0,
+   "seeds_all_pass": 0,
+   "seeds": 5
+  }
+ ],
+ "trials": [
+  {
+   "fraction": 1e-05,
+   "seed": 0,
+   "weights_moved": 6,
+   "passed": 34,
+   "of": 34,
+   "failed": []
+  },
+  {
+   "fraction": 1e-05,
+   "seed": 1,
+   "weights_moved": 4,
+   "passed": 34,
+   "of": 34,
+   "failed": []
+  },
+  {
+   "fraction": 1e-05,
+   "seed": 2,
+   "weights_moved": 10,
+   "passed": 34,
+   "of": 34,
+   "failed": []
+  },
+  {
+   "fraction": 1e-05,
+   "seed": 3,
+   "weights_moved": 7,
+   "passed": 34,
+   "of": 34,
+   "failed": []
+  },
+  {
+   "fraction": 1e-05,
+   "seed": 4,
+   "weights_moved": 9,
+   "passed": 34,
+   "of": 34,
+   "failed": []
+  },
+  {
+   "fraction": 0.0001,
+   "seed": 0,
+   "weights_moved": 86,
+   "passed": 34,
+   "of": 34,
+   "failed": []
+  },
+  {
+   "fraction": 0.0001,
+   "seed": 1,
+   "weights_moved": 97,
+   "passed": 34,
+   "of": 34,
+   "failed": []
+  },
+  {
+   "fraction": 0.0001,
+   "seed": 2,
+   "weights_moved": 99,
+   "passed": 34,
+   "of": 34,
+   "failed": []
+  },
+  {
+   "fraction": 0.0001,
+   "seed": 3,
+   "weights_moved": 70,
+   "passed": 34,
+   "of": 34,
+   "failed": []
+  },
+  {
+   "fraction": 0.0001,
+   "seed": 4,
+   "weights_moved": 79,
+   "passed": 30,
+   "of": 34,
+   "failed": [
+    "mod_boundary256",
+    "div_mixed",
+    "mod_mixed",
+    "mod_near_third"
+   ]
+  },
+  {
+   "fraction": 0.001,
+   "seed": 0,
+   "weights_moved": 881,
+   "passed": 21,
+   "of": 34,
+   "failed": [
+    "div_small3",
+    "mod_small3",
+    "div_small15",
+    "mod_small15",
+    "div_sixteen",
+    "mod_sixteen",
+    "div_small255",
+    "mod_small255",
+    "mod_boundary256",
+    "div_seventeen",
+    "mod_seventeen",
+    "mod_mixed",
+    "chained"
+   ]
+  },
+  {
+   "fraction": 0.001,
+   "seed": 1,
+   "weights_moved": 855,
+   "passed": 26,
+   "of": 34,
+   "failed": [
+    "mod_small15",
+    "mod_sixteen",
+    "mod_small255",
+    "mod_boundary256",
+    "mod_seventeen",
+    "div_mixed",
+    "mod_mixed",
+    "mod_near_third"
+   ]
+  },
+  {
+   "fraction": 0.001,
+   "seed": 2,
+   "weights_moved": 858,
+   "passed": 34,
+   "of": 34,
+   "failed": []
+  },
+  {
+   "fraction": 0.001,
+   "seed": 3,
+   "weights_moved": 864,
+   "passed": 33,
+   "of": 34,
+   "failed": [
+    "mod_boundary256"
+   ]
+  },
+  {
+   "fraction": 0.001,
+   "seed": 4,
+   "weights_moved": 917,
+   "passed": 23,
+   "of": 34,
+   "failed": [
+    "mod_small3",
+    "div_small15",
+    "mod_small15",
+    "div_sixteen",
+    "mod_sixteen",
+    "mod_small255",
+    "mod_boundary256",
+    "div_seventeen",
+    "mod_seventeen",
+    "mod_carry",
+    "chained"
+   ]
+  },
+  {
+   "fraction": 0.01,
+   "seed": 0,
+   "weights_moved": 8914,
+   "passed": 4,
+   "of": 34,
+   "failed": [
+    "div_zero",
+    "mod_zero",
+    "div_one",
+    "mod_one",
+    "div_small3",
+    "mod_small3",
+    "div_small15",
+    "mod_small15",
+    "div_sixteen",
+    "mod_sixteen",
+    "div_small255",
+    "mod_small255",
+    "div_boundary256",
+    "mod_boundary256",
+    "div_seventeen",
+    "mod_seventeen",
+    "div_carry",
+    "mod_carry",
+    "div_below",
+    "mod_below",
+    "div_equal",
+    "mod_equal",
+    "div_mixed",
+    "mod_mixed",
+    "div_near_third",
+    "mod_near_third",
+    "mod_remainder_byte2",
+    "mul_wrap",
+    "shr_sign",
+    "chained"
+   ]
+  },
+  {
+   "fraction": 0.01,
+   "seed": 1,
+   "weights_moved": 8820,
+   "passed": 10,
+   "of": 34,
+   "failed": [
+    "div_small3",
+    "mod_small3",
+    "div_small15",
+    "mod_small15",
+    "div_sixteen",
+    "mod_sixteen",
+    "mod_small255",
+    "div_boundary256",
+    "mod_boundary256",
+    "div_seventeen",
+    "mod_seventeen",
+    "div_carry",
+    "mod_carry",
+    "div_high",
+    "mod_high",
+    "div_below",
+    "div_equal",
+    "div_mixed",
+    "mod_mixed",
+    "div_near_third",
+    "mod_near_third",
+    "div_remainder_byte2",
+    "mod_remainder_byte2",
+    "chained"
+   ]
+  },
+  {
+   "fraction": 0.01,
+   "seed": 2,
+   "weights_moved": 8977,
+   "passed": 17,
+   "of": 34,
+   "failed": [
+    "div_one",
+    "div_small3",
+    "mod_small15",
+    "mod_sixteen",
+    "mod_small255",
+    "div_boundary256",
+    "mod_boundary256",
+    "mod_seventeen",
+    "mod_carry",
+    "mod_high",
+    "div_below",
+    "div_equal",
+    "div_mixed",
+    "mod_mixed",
+    "mod_near_third",
+    "mod_remainder_byte2",
+    "chained"
+   ]
+  },
+  {
+   "fraction": 0.01,
+   "seed": 3,
+   "weights_moved": 8869,
+   "passed": 0,
+   "of": 34,
+   "failed": [
+    "div_zero",
+    "mod_zero",
+    "div_one",
+    "mod_one",
+    "div_small3",
+    "mod_small3",
+    "div_small15",
+    "mod_small15",
+    "div_sixteen",
+    "mod_sixteen",
+    "div_small255",
+    "mod_small255",
+    "div_boundary256",
+    "mod_boundary256",
+    "div_seventeen",
+    "mod_seventeen",
+    "div_carry",
+    "mod_carry",
+    "div_high",
+    "mod_high",
+    "div_below",
+    "mod_below",
+    "div_equal",
+    "mod_equal",
+    "div_mixed",
+    "mod_mixed",
+    "div_near_third",
+    "mod_near_third",
+    "div_remainder_byte2",
+    "mod_remainder_byte2",
+    "mul_wrap",
+    "shr_sign",
+    "cmp_signed",
+    "chained"
+   ]
+  },
+  {
+   "fraction": 0.01,
+   "seed": 4,
+   "weights_moved": 8757,
+   "passed": 19,
+   "of": 34,
+   "failed": [
+    "mod_small3",
+    "mod_small15",
+    "mod_sixteen",
+    "mod_small255",
+    "mod_boundary256",
+    "mod_seventeen",
+    "mod_carry",
+    "mod_high",
+    "div_below",
+    "div_equal",
+    "div_mixed",
+    "mod_mixed",
+    "mod_near_third",
+    "mod_remainder_byte2",
+    "chained"
+   ]
+  }
+ ]
+}
