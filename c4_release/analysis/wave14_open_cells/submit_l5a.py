@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 Q = os.path.expanduser("~/c4_runs/proof_queue/pending")
 PY = os.path.expanduser("~/.pyenv/versions/3.12.6/bin/python3")
-TO = dict(pshli=900, addsi=1200, cnt2=1800, cnt3=1800, cnt5=3600, sum=14400)
+TO = dict(pshli=300, addsi=600, cnt2=900, cnt3=900, cnt5=1100, sum=7000)
 for spec in sys.argv[1:]:
     p = spec.split(":")
     kind, target, tamper = p[0], p[1], len(p) > 2

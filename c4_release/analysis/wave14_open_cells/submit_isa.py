@@ -30,7 +30,7 @@ for spec in sys.argv[1:]:
         "cmd": f"{PY} analysis/wave14_open_cells/selfemu_unbounded.py --kind {kind} --depth {depth} "
                f"--out analysis/wave14_open_cells/results/{name}.json --ckpt {CK}/{name}.ckpt.pkl"
                + (" --tamper 300000" if tamper else ""),
-        "threads": 2, "timeout_s": 1200 if depth == 2 else 10800, "mem_gb": 4.0, "author": "wave14-open-cells-gpu",
+        "threads": 2, "timeout_s": 300 if depth == 2 else 3500, "mem_gb": 4.0, "author": "wave14-open-cells-gpu",
     }
     tmp = os.path.join(Q, f".{j['id']}.tmp")
     with open(tmp, "w") as fh:
