@@ -1,0 +1,107 @@
+{
+ "kind": "fp32",
+ "variant": "doom-moe",
+ "fingerprint": "3adb06f6c2dc5525",
+ "export": {
+  "nodes": 3843,
+  "initializers": 2030,
+  "op_types": [
+   "Add",
+   "ArgMax",
+   "Cast",
+   "Concat",
+   "Div",
+   "Equal",
+   "Exp",
+   "Gather",
+   "GreaterOrEqual",
+   "Identity",
+   "MatMul",
+   "Max",
+   "Min",
+   "Mod",
+   "Mul",
+   "Neg",
+   "ReduceMax",
+   "ReduceSum",
+   "Relu",
+   "Sigmoid",
+   "Sub",
+   "Transpose",
+   "Unsqueeze",
+   "Where"
+  ],
+  "opset": 17,
+  "ir_version": 8,
+  "moe_layers_in_graph": 105,
+  "kv_heads": 56,
+  "sha256": "b047f1ccb71750fe0955a0ff3b732f4a6d3076bbfb7b02e38d4b270aa9bb0f63",
+  "bytes": 31921773,
+  "export_s": 0.4,
+  "dtypes_in_graph": {
+   "initializers": {
+    "FLOAT": [
+     1137,
+     7920318
+    ],
+    "INT64": [
+     788,
+     2332
+    ],
+    "BOOL": [
+     105,
+     10272
+    ]
+   },
+   "cast_to": {
+    "FLOAT": 57
+   }
+  }
+ },
+ "start_pos": 0,
+ "corpus": "1096",
+ "every": 300,
+ "passed": 0,
+ "failed": 4,
+ "skipped_long": 0,
+ "tokens_checked": 6864,
+ "rows": {
+  "100000": {
+   "verdict": "token_mismatch",
+   "first_bad": 6,
+   "tokens": 176,
+   "s": 0.11,
+   "peak_cache_rows": 76
+  },
+  "100300": {
+   "verdict": "token_mismatch",
+   "first_bad": 11,
+   "tokens": 876,
+   "s": 0.44,
+   "peak_cache_rows": 162
+  },
+  "100600": {
+   "verdict": "token_mismatch",
+   "first_bad": 11,
+   "tokens": 596,
+   "s": 0.38,
+   "peak_cache_rows": 186
+  },
+  "100900": {
+   "verdict": "token_mismatch",
+   "first_bad": 11,
+   "tokens": 5216,
+   "s": 2.55,
+   "peak_cache_rows": 256
+  }
+ },
+ "stream": true,
+ "chunk": 512,
+ "min_tokens": 0,
+ "shard": "0/1",
+ "moe_routing_in_graph": 105,
+ "route_mutant": true,
+ "resumed_rows": 0,
+ "onnxruntime": "1.23.2",
+ "optimisation": "ORT_DISABLE_ALL"
+}

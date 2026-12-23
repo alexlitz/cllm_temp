@@ -1,0 +1,112 @@
+{
+ "kind": "mixed-plan",
+ "variant": "doom-moe",
+ "fingerprint": "d90059195c948df5",
+ "export": {
+  "nodes": 2365,
+  "initializers": 937,
+  "op_types": [
+   "Add",
+   "ArgMax",
+   "Cast",
+   "Concat",
+   "Div",
+   "Equal",
+   "Exp",
+   "Gather",
+   "GreaterOrEqual",
+   "Identity",
+   "MatMul",
+   "Max",
+   "Min",
+   "Mod",
+   "Mul",
+   "Neg",
+   "ReduceMax",
+   "ReduceSum",
+   "Relu",
+   "Sigmoid",
+   "Sub",
+   "Transpose",
+   "Unsqueeze",
+   "Where"
+  ],
+  "opset": 17,
+  "ir_version": 8,
+  "moe_layers_in_graph": 16,
+  "kv_heads": 56,
+  "sha256": "4c5113d93fe1efe02b3ca6545026e77a683149f23d95a61aa676a017886e244b",
+  "bytes": 34863289,
+  "export_s": 0.4,
+  "dtypes_in_graph": {
+   "initializers": {
+    "DOUBLE": [
+     529,
+     3182078
+    ],
+    "INT64": [
+     302,
+     1734
+    ],
+    "FLOAT": [
+     80,
+     2314698
+    ],
+    "BOOL": [
+     26,
+     7992
+    ]
+   },
+   "cast_to": {
+    "DOUBLE": 73,
+    "FLOAT": 16
+   }
+  }
+ },
+ "start_pos": 0,
+ "corpus": "1096",
+ "every": 300,
+ "passed": 4,
+ "failed": 0,
+ "skipped_long": 0,
+ "tokens_checked": 6864,
+ "rows": {
+  "100000": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 176,
+   "s": 0.18,
+   "peak_cache_rows": 76
+  },
+  "100300": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 876,
+   "s": 0.84,
+   "peak_cache_rows": 162
+  },
+  "100600": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 596,
+   "s": 0.58,
+   "peak_cache_rows": 186
+  },
+  "100900": {
+   "verdict": "pass",
+   "first_bad": null,
+   "tokens": 5216,
+   "s": 3.41,
+   "peak_cache_rows": 256
+  }
+ },
+ "stream": true,
+ "chunk": 512,
+ "min_tokens": 0,
+ "shard": "0/1",
+ "moe_routing_in_graph": 16,
+ "route_mutant": false,
+ "resumed_rows": 0,
+ "onnxruntime": "1.23.2",
+ "optimisation": "ORT_DISABLE_ALL"
+}
