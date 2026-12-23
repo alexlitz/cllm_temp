@@ -9,4 +9,4 @@ if [ $RC -ne 0 ] || echo "$OUT" | grep -q -E "error|sorryAx|declaration uses 'so
   echo "PROOF_RESULT: REFUTED FrameCompose.lean did not compile cleanly"; exit 1
 fi
 N=$(echo "$OUT" | grep -c "depends on axioms\|does not depend on any axioms")
-echo "PROOF_RESULT: PROVEN FrameCompose.lean compiled (Lean 4.36.0-rc2 core): whole_run, halts, mem_log, out_eq, step_frame, fp64_base_horizon; $N '#print axioms' lines, no sorryAx (only propext, Classical.choice, Quot.sound)"
+echo "PROOF_RESULT: PROVEN FrameCompose.lean compiled (Lean 4.36.0-rc2 core): whole_run, halts, mem_log, regs_inv, out_eq, step_frame, horizon arithmetic, Model.model_facts (Facts satisfiable); $N '#print axioms' lines, no sorryAx (only propext, Classical.choice, Quot.sound)"

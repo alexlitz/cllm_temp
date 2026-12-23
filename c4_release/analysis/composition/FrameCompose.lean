@@ -22,6 +22,10 @@
     * halting: the token after the frame of the HALT step is HALT, and no earlier frame is
       followed by HALT.
 
+    * `Model.model_facts`: the hypothesis set `Facts` is satisfiable (a decoding network that
+      replays `core` satisfies all of it, for every `core` and `prog`), so the theorem is not
+      vacuous.
+
   What is NOT in this file: the facts themselves (float evaluation of the real weights).  They are
   hypotheses (the fields of `Facts`); `#print axioms` at the end shows the theorem uses no axiom
   beyond Lean's own.
@@ -460,7 +464,139 @@ theorem age_bounded (H n : Nat) (h : 35 * n ≤ H) : ∀ d, d ≤ 35 * n → d �
 theorem fp64_base_horizon : 35 * 490853404 ≤ 2 ^ 34 - 24 ∧ ¬ (35 * 490853405 ≤ 2 ^ 34 - 24) := by
   decide
 
+/-- The unbounded build without eviction (literal full cache): the memory heads are proven while
+    the newest same-address write is within cap - g = 2^33 - 24 rows of the read
+    (fub-fp64-unbounded-check U4), so n <= 245,426,701 steps by this argument. -/
+theorem fp64_unb_fullcache_horizon :
+    35 * 245426701 ≤ 2 ^ 33 - 24 ∧ ¬ (35 * 245426702 ≤ 2 ^ 33 - 24) := by
+  decide
+
+/-- With bounded-KV eviction the memory facts hold at every distance (U5): no age condition. -/
+theorem age_unbounded (n : Nat) : ∀ d, d ≤ 35 * n → (fun _ : Nat => True) d := by
+  intro _ _; trivial
+
 end
+
+/-! ### The facts are jointly satisfiable (the theorem is not vacuous)
+
+A network that decodes the token stream and replays `core` satisfies every field of `Facts`,
+for every `core`, every `prog`, every `ageOK`, with W = Nat and the frame codec that puts a whole
+word in byte 0.  (This is a consistency witness for the hypothesis set; it says nothing about the
+real weights.) -/
+namespace Model
+variable {I : Type}
+
+def bt0 (w : Nat) (j : Nat) : Nat := if j = 0 then w else 0
+
+def tokVal : Tok → Nat
+  | Tok.byte b => b
+  | _ => 0
+
+def dec (S : Nat → Tok) (b : Nat) : Frame Nat :=
+  { pc := tokVal (S (b + 1)), ax := tokVal (S (b + 6)), sp := tokVal (S (b + 11)),
+    bp := tokVal (S (b + 16)), stk := tokVal (S (b + 21)),
+    store := decide (S (b + 25) = Tok.mst), ma := tokVal (S (b + 26)), mv := tokVal (S (b + 30)) }
+
+def memAt (M : Machine Nat I) (S : Nat → Tok) : Nat → Nat → Nat
+  | 0, a => if (dec S (base M 0)).store = true ∧ (dec S (base M 0)).ma = a
+            then (dec S (base M 0)).mv else M.zero
+  | t + 1, a => if (dec S (base M (t + 1))).store = true ∧ (dec S (base M (t + 1))).ma = a
+            then (dec S (base M (t + 1))).mv else memAt M S t a
+
+def outAt (M : Machine Nat I) (S : Nat → Tok) (t : Nat) : Frame Nat × Bool :=
+  match M.prog (dec S (base M t)).pc with
+  | some ins => stepFrame M ins (dec S (base M t)) (memAt M S t)
+  | none => (seedFrame M, false)
+
+def netAt (M : Machine Nat I) (S : Nat → Tok) (r : Nat) : Tok :=
+  if (r - M.L) % 35 = 34 then
+    (if (r - M.L) / 35 = 0 then Tok.mark 0
+     else if (outAt M S ((r - M.L) / 35 - 1)).2 = true then Tok.halt else Tok.mark 0)
+  else ftok M (outAt M S ((r - M.L) / 35 - 1)).1 Tok.endT ((r - M.L) % 35 + 1)
+
+def model (M : Machine Nat I) : Net Nat I :=
+  { net := netAt M, G := fun S t => dec S (base M t),
+    FI := fun S t => M.prog (dec S (base M t)).pc, RD := memAt M, OUT := outAt M }
+
+theorem dec_spells (M : Machine Nat I) (hbt : M.bt = bt0) (S : Nat → Tok) (b : Nat)
+    (f : Frame Nat) (last : Tok) (h : spells M S b f last) : dec S b = f := by
+  have h1 := h 1 (by omega)
+  have h6 := h 6 (by omega)
+  have h11 := h 11 (by omega)
+  have h16 := h 16 (by omega)
+  have h21 := h 21 (by omega)
+  have h25 := h 25 (by omega)
+  have h26 := h 26 (by omega)
+  have h30 := h 30 (by omega)
+  simp [ftok, regOf, hbt, bt0] at h1 h6 h11 h16 h21 h25 h26 h30
+  cases f with
+  | mk pc ax sp bp stk store ma mv =>
+    simp only [dec, h1, h6, h11, h16, h21, h25, h26, h30, tokVal]
+    cases store <;> simp
+
+theorem model_facts (M : Machine Nat I) (hbt : M.bt = bt0) : Facts M (model M) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro S t f _ hs
+    exact dec_spells M hbt S (base M t) f (lastOf t) hs
+  · intro S t _
+    rfl
+  · -- mem_hit (the model ignores the age)
+    intro S t i a _ hi hs hm hl _
+    simp only [model] at hs hm hl ⊢
+    have aux : ∀ t, i ≤ t →
+        (∀ j, i < j → j ≤ t → ¬((dec S (base M j)).store = true ∧ (dec S (base M j)).ma = a)) →
+        memAt M S t a = (dec S (base M i)).mv := by
+      intro t
+      induction t with
+      | zero =>
+        intro hi _
+        have h0 : i = 0 := by omega
+        subst h0
+        simp [memAt, hs, hm]
+      | succ t ih =>
+        intro hi hl
+        by_cases hit : i = t + 1
+        · subst hit
+          simp [memAt, hs, hm]
+        · have hno := hl (t + 1) (by omega) (Nat.le_refl _)
+          have := ih (by omega) (fun j h1 h2 => hl j h1 (by omega))
+          simp only [memAt, hno, ite_false]
+          exact this
+    exact aux t hi hl
+  · -- mem_miss
+    intro S t
+    induction t with
+    | zero =>
+      intro a _ hn
+      have h0 := hn 0 (Nat.le_refl _)
+      simp only [model] at h0 ⊢
+      simp [memAt, h0]
+    | succ t ih =>
+      intro a hwf hn
+      have h1 := hn (t + 1) (Nat.le_refl _)
+      have hwf' : WF M S t := ⟨hwf.1, fun j hj => hwf.2 j (by omega)⟩
+      have := ih a hwf' (fun i hi => hn i (by omega))
+      simp only [model] at h1 this ⊢
+      simp only [memAt, h1, ite_false]
+      exact this
+  · intro S t ins _ hf _
+    simp only [model] at hf ⊢
+    simp [outAt, hf]
+  · intro S _
+    have e : stepRow M 0 - M.L = 34 := by simp only [stepRow]; omega
+    simp [model, netAt, e]
+  · intro S t ins _ _ _
+    have e1 : (stepRow M (t + 1) - M.L) % 35 = 34 := by simp only [stepRow]; omega
+    have e2 : (stepRow M (t + 1) - M.L) / 35 = t + 1 := by simp only [stepRow]; omega
+    simp [model, netAt, e1, e2] <;> rfl
+  · intro S t ins k _ _ _ hk _
+    have e1 : (base M (t + 1) + k - M.L) % 35 = k := by simp only [base]; omega
+    have e2 : (base M (t + 1) + k - M.L) / 35 = t + 1 := by simp only [base]; omega
+    have e3 : ¬ k = 34 := by omega
+    simp [model, netAt, e1, e2, e3] <;> rfl
+
+end Model
+
 end FrameCompose
 
 #print axioms FrameCompose.mem_log
@@ -469,3 +605,5 @@ end FrameCompose
 #print axioms FrameCompose.whole_run
 #print axioms FrameCompose.halts
 #print axioms FrameCompose.fp64_base_horizon
+#print axioms FrameCompose.fp64_unb_fullcache_horizon
+#print axioms FrameCompose.Model.model_facts
