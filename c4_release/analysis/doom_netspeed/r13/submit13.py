@@ -67,16 +67,18 @@ def static(kind, full=True):
         f"{ENVP}{PY} c4_min/minparam_frames/proofs/check_in14.py --kind {kind} --negative --out {out_dir}/in14_static_{k}.json",
         gpu=False, timeout=900, domain="the input-row class (256 tokens), every head, the bounded index domains named in "
         "the script", method="EXH", mem=4)
-    for i in (range(8) if full else range(1)):
-        add(f"{T}-store12-{k}-s{i}of8", f"the memory store's model in {kind}'s float type (commit {commit})",
-            f"EXH (shard {i}/8 of the domain of check_store12; {w}: its memory head's cam dims, dominance gap and rule (Z), "
-            "keys / values in the build's float type): C1 the table's canonical state == v2's Cache.evict_merge (the real "
-            "code) bit for bit after every accepted chunk, C2 a refused chunk writes nothing, C3 the store's lookup "
-            "selection == lsm10's; negative controls N1-N5 refuted",
-            f"{ENVP}{PY} c4_min/minparam_frames/proofs/check_store12.py --kind {kind} --shard {i}/8 --negative "
-            f"--out {out_dir}/store12_{k}_s{i}of8.json", gpu=False, timeout=1100,
-            domain=f"shard {i}/8: one hash group, two chunks of 30 positions, <= 3 entries per chunk at 5 offsets, 2 keys, "
-            "2 values, every query row", method="EXH", mem=4)
+    ns = 16 if kind != "fp32" else 8          # (g = 24: chunks of 48 positions, 1.6x the lookups per case)
+    for i in (range(ns) if full else range(1)):
+        add(f"{T}-store12-{k}-s{i}of{ns}", f"the memory store's model in {kind}'s float type (commit {commit})",
+            f"EXH (shard {i}/{ns} of the domain of check_store12; {w}: its memory head's cam dims, dominance gap g and rule "
+            "(Z), keys / values in the build's float type; entry offsets {0, g/2, g-1, g, 2g-1}, chunks of 2g positions): "
+            "C1 the table's canonical state == v2's Cache.evict_merge (the real code) bit for bit after every accepted "
+            "chunk, C2 a refused chunk writes nothing, C3 the store's lookup selection == lsm10's; negative controls N1-N5 "
+            "refuted",
+            f"{ENVP}{PY} c4_min/minparam_frames/proofs/check_store12.py --kind {kind} --shard {i}/{ns} --negative "
+            f"--out {out_dir}/store12_{k}_s{i}of{ns}.json", gpu=False, timeout=1150,
+            domain=f"shard {i}/{ns}: one hash group, two chunks of 2g positions, <= 3 entries per chunk at 5 offsets, 2 "
+            "keys, 2 values, every query row", method="EXH", mem=4)
 
 
 GCLAIM = ("TEST (shard {i}/4 of corpus88 + operand battery (2 random pairs per op) + micro programs incl. byte ops, on {dev};"
