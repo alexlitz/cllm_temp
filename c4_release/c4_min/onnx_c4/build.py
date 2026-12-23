@@ -116,7 +116,10 @@ def head_meta(net):
 
 
 def payload(onnx_bytes: bytes, code, flags: int, max_tokens: int, data: bytes = b"",
-            stdin: bytes = b"", meta=None) -> bytes:
+            stdin: bytes = b"", meta=None, q5x=None) -> bytes:
+    """q5x (0.5B driver only): dict(page=int, input=[local token ids], blocks=[[local token ids], ...]) written
+    as the trailing "Q5X1" block (code paging page size, the prompt's input section, the stdin deliveries that
+    answer the READ requests in order)."""
     out = [b"C4OB", struct.pack("<III", 1, flags, max_tokens), struct.pack("<I", len(onnx_bytes)),
            onnx_bytes, struct.pack("<I", len(code))]
     for ins in code:
@@ -126,6 +129,13 @@ def payload(onnx_bytes: bytes, code, flags: int, max_tokens: int, data: bytes = 
     out.append(struct.pack("<I", len(meta)))
     for f, g in meta:
         out.append(struct.pack("<ii", f, g))
+    if q5x is not None:
+        inp = [int(t) for t in q5x.get("input", [])]
+        blocks = [[int(t) for t in b] for b in q5x.get("blocks", [])]
+        out.append(b"Q5X1" + struct.pack("<II", int(q5x.get("page", 0)), len(inp)) + struct.pack(f"<{len(inp)}I", *inp))
+        out.append(struct.pack("<I", len(blocks)))
+        for b in blocks:
+            out.append(struct.pack("<I", len(b)) + struct.pack(f"<{len(b)}I", *b))
     return b"".join(out)
 
 
