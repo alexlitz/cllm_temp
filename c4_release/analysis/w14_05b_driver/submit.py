@@ -1,7 +1,7 @@
 """Queue jobs of wave14 item 2 (the 0.5B C4-C driver's I/O input section and code paging; the C4-C bundler on
 the reference c4 VM).  *[draft — AI-written, pending review]*
     python analysis/w14_05b_driver/submit.py GROUP [--dry]
-GROUP: io_small | io_print | io_stdin | paging | regress | bundler_identity | bundler_refvm"""
+GROUP: io_small | io_print | io_stdin | paging | regress | bundler_identity | bundler_refvm | refvm_probe"""
 import json
 import os
 import sys
@@ -73,6 +73,11 @@ if grp == "bundler_refvm":
         "runner unchanged) bundles the whole 0.5B graph 7621d7b1 + program 100000: output == bundler.py byte for byte (== the native build)",
         "program 100000, whole container",
         f"{PY} analysis/w14_05b_driver/bundler_refvm.py --model {M} --npz {N} --idx 0 --out {R}/gates/bundler05b_refvm_100000.json", 21600, 6)
+if grp == "refvm_probe":
+    job("w14-c4onnx05b-refvm-probe512", "TEST: c4onnx.c (wave 14) as compiler32 bytecode on the reference c4 VM, 0.5B graph 7621d7b1, debug flag 512 "
+        "(prompt + one graph run + a hash of every node output + next token): stdout == the native gcc build, for corpus program 100000 and "
+        "for the I/O case asm:request (input section in the prompt)", "2 payloads, one graph run each",
+        f"{PY} analysis/w14_05b_driver/refvm_probe512.py --model {M} --npz {N} --out {R}/gates/refvm_probe512.json", 5400, 4)
 dry = "--dry" in sys.argv
 for j in jobs:
     if dry:
