@@ -15,10 +15,10 @@ CK = os.path.expanduser("~/c4_runs/wave14_open_cells")
 
 ap = argparse.ArgumentParser()
 ap.add_argument("machines", nargs="*", default=["mixed", "fp32"])
-ap.add_argument("--frames", type=int, default=101)
+ap.add_argument("--frames", type=int, default=61)
 ap.add_argument("--tag", default="")
 a = ap.parse_args()
-TO = {"mixed": 64800, "fp32": 93600}
+TO = {"mixed": 36000, "fp32": 57600}
 for m in a.machines:
     j = {
         "id": f"w14oc-faithful-combat7-{m}{a.tag}",
