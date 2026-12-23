@@ -51,7 +51,8 @@ two() {   # NAME REFCK PREFIX BOUNDS ARGS...
   done
   rm -rf $S/seg_$n
   DL=$(IFS=,; echo "${devs[*]}"); SL=$(IFS=,; echo "${sds[*]}")
-  NS_PREFIX_MEMO=1 NS_NO_FINAL_CKPT=1 flock $LOCK $PY -m c4_min.minparam_frames.fast_segments --kind $KIND --bounds $bd \
+  # (two GPUs: cuda:1 is also the GPU of other agents' long correctness runs -- its lock is taken as well)
+  NS_PREFIX_MEMO=1 NS_NO_FINAL_CKPT=1 flock ${LOCK1:-/home/alexlitz/c4_runs/gpu1_long.lock} flock $LOCK $PY -m c4_min.minparam_frames.fast_segments --kind $KIND --bounds $bd \
       --devs $DL --ev $EV --chunk $CHUNK "$@" --refck $rc --prefix-cache $px --out $S/seg_$n --serve $SL > $W/seg_$n.out 2>&1
   cp $S/seg_$n/result.json $O/segments_$n.json
   for f in $S/seg_$n/seg*/result.json; do i=$(basename $(dirname $f)); cp $f $O/segments_${n}_$i.json; done
