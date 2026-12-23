@@ -23,7 +23,7 @@ commands are given with each result. Nothing was pushed or uploaded.
 | 2g2 memory read about 900 times faster | corrected: toy-harness figure against a block-sparse read; sorting alone 6.7× |
 | 2h September mirror 0.732 ms | confirmed with caveats (render-only span, quoted native time) |
 | 3a 0.5B memory margins | corrected to: gap ≥ 13,168 nats proven on `7621d7b1`; smallest measured on corpus88 22,623 nats; off-slot weight exactly 0 (the "16" is the retired host-driven build) |
-| 3b 0.5B one-ulp basin | ITEM3B_VERDICT |
+| 3b 0.5B one-ulp basin | confirmed on `7621d7b1` (re-measured with a lean-load re-implementation of the one-ulp stage): ~10 one-ulp changes always pass; ~890 fail in 4 of 5 seeds |
 | 4 range-check figure | done: `docs/figures/range_check.svg` / `.png`; the draft's three error figures confirmed |
 
 ## 1. Example programs on a current frame network
@@ -51,7 +51,7 @@ current float64 and float32 frame networks.
   token is the network's own argmax given the emitted prefix. A mismatch anywhere is a failure.
   This is the token-level computation by the network; it is **not** the plain one-token-per-forward
   loop (that loop runs these networks at 245-358 tokens/s on a CPU, `FEATURE_MATRIX.md` §3.1, which
-  would be about 3.5 days for the Mandelbrot below; not run);
+  would be 3.5 to 5 days for the Mandelbrot below, *derived*; not run);
 * reference: `io05b_oracle.Machine` (the reference VM the I/O builds are gated against); stdout is
   read from the network's own output tokens and compared with the reference VM's stdout and with
   gcc (`gcc -std=gnu89`, same source).
@@ -443,7 +443,49 @@ half-ulp at 1, so a gap of 16 would not by itself make the selection exact.
 
 ### 3b. One-ulp basin of `7621d7b1`
 
-ITEM3B_BODY
+**Finding.** Re-measured on the current build: the basin is the same as on the November build. About
+ten one-ulp weight changes always pass; at 70-99 one seed in five loses programs; at about 890 four
+seeds in five fail.
+
+The existing tool (`c4_min/_agent_a5_canonical_basin.py`) could **not** be run on this build: it
+builds the dense pre-v5 module and gates it with `validate_divmod_integrated.run_batch`, while a v5
+build needs the anchor-header prompt and the eviction runner. `analysis/blog_evidence/basin_ulp_v5.py`
+(new) repeats only that tool's one-ulp stage on the lean sparse execution: same perturbation rule
+(each stored non-zero weight moved by exactly one float32 ulp, random direction, with probability
+f; zeros and all other weights bit-identical), same 34 programs (`validate_divmod_integrated.cases()`),
+a program passes only if its whole emitted stream equals the reference (signed-divide reference,
+as the build's manifest says), `LeanVM` (CSR, CPU float32) + `BoundedVM` with eviction, plain
+one-token loop, 5 seeds per fraction.
+
+```
+python analysis/blog_evidence/basin_ulp_v5.py --npz ~/c4_runs/v5_mul/v5i_mulcmp.sparse.npz \
+    --out analysis/blog_evidence/results/basin_ulp_7621d7b1.json
+```
+
+Unperturbed: 34/34. 1283 s on 2 CPU threads.
+
+| fraction f | weights moved (of 892,162) | programs exact (mean of 5 seeds) | min | seeds at 34/34 |
+|---|---|---|---|---|
+| 1e-05 | 4–10 | 34.0/34 | 34 | 5 of 5 |
+| 0.0001 | 70–99 | 33.2/34 | 30 | 4 of 5 |
+| 0.001 | 855–917 | 27.4/34 | 21 | 1 of 5 |
+| 0.01 | 8,757–8,977 | 10.0/34 | 0 | 0 of 5 |
+
+For comparison, the November build (`docs/A5_CANONICAL_05B_BASIN.md`, 881,546 non-zero, the tool's
+CSR execution): 34.0 / 33.8 / 28.6 / 11.0 of 34 at the same four fractions, with 5, 4, 0 and 0 seeds
+at 34/34.
+
+Limits: five seeds per point, one execution order (CSR on CPU; the old doc shows dense and CUDA
+executions of the same perturbed weights can score differently), only the 34-program divide gate,
+only the one-ulp stage (no per-family or per-layer attribution, no σ grid, no COO-order test on
+this build). The draft's "at about 890 every seed fails" is true of the November build; on this
+build one seed of five passed at 858 moved weights.
+
+**Recommended wording** (body 791): "On a 34-program divide gate, about ten weights moved by one
+float32 ulp still pass in every seed; at about 90, one seed in five fails; at about 890 most
+seeds fail (four of five on the current build, all five on the November one). The current build
+was re-measured and its basin is the same ten-or-so weights." Keep the COO-order sentence as a
+statement about the earlier version; it was not re-run.
 
 ## 4. Range-check figure
 
