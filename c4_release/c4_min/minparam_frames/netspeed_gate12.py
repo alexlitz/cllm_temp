@@ -60,14 +60,16 @@ def run_one(G, G2, spec, P, seq, first, chunk, cov, tamper=None):
     return p, ok, info
 
 
-def controls(G, G2, spec, net, todo, chunk, RR, C, dev):
+def control_list(G, spec, net):
+    """the negative controls of this build: [(tag, how)] (also read by analysis/doom_netspeed/r13/precompile13.py)"""
     from c4_min.minparam_frames.core import Head
     from c4_min.minparam_frames.proofs import check_roles as CR
     P = G._p11
     imm = next(m for m in P.classes10 if m["name"] == "IMM")
     cells = {x.name: x for L in spec.sub for x in L if not isinstance(x, Head)}
-    imm_cell = next(n for n in sorted(P.MT_step[imm["id"]]["incM"]) if n in cells and "AXN_lo" in CR.writes(cells[n])
-                    and "OPC_1" in CR.reads(cells[n]))
+    # (the IMM dispatch cell: writes the next AX -- lane AXN_lo on fp32 / mixed, AXN on fp64 -- and reads OPC_1)
+    imm_cell = next(n for n in sorted(P.MT_step[imm["id"]]["incM"]) if n in cells
+                    and ("AXN_lo" in CR.writes(cells[n]) or "AXN" in CR.writes(cells[n])) and "OPC_1" in CR.reads(cells[n]))
     li = next(m for m in P.classes10 if m["name"] == "LI")
     mem_head = next(n for n in sorted(P.MT_step[li["id"]]["incM"]) if n.startswith("memory"))
     sel = next(n for n in sorted(P.M_rows[6]["inc"]) if n.startswith("emit_select"))
@@ -79,15 +81,33 @@ def controls(G, G2, spec, net, todo, chunk, RR, C, dev):
             ("memory_key_cell_removed_P", dict(ctl=dict(dropcell=("P:31", front)))),
             ("imm_class_cell_removed", dict(ctl=dict(dropcell=("step:IMM", imm_cell)))),
             ("li_memory_head_pruned", dict(ctl=dict(drophead=("M:LI", 0, mem_head)))),
-            ("stale_cache_descriptor", dict(env=dict(NS11_CTL_STALE="emit#1983"))),
+            ("stale_cache_descriptor", dict(env=dict(NS11_CTL_STALE=P.emis))),      # (fp32: emit#1983)
             ("wrong_draft_token", dict(tamper=True)),
             ("weight_flip_emission_value", dict(flip=True))]
     if getattr(G, "_v14", False):            # (round 12) the fetch value carried P -> M with its weight halved
         ctls.append(("fetch_carry_weight_halved", dict(ctl=dict(fc_bad=1))))
         ctls.append(("fetch_carry_imm_plus_one", dict(ctl=dict(fc_imm=1))))
+    sinks = [x.name for L in spec.sub for x in L if not isinstance(x, Head) and x.kind == "sink"]
+    if sinks:                                # (round 13, fp64 / mixed) the sink cell of the log-sink reciprocal
+        dv = next(m for m in P.classes10 if m["name"] == "DIVMOD")
+        assert sinks[0] in P.MT_step[dv["id"]]["incM"], "the sink cell is not evaluated on the DIVMOD class"
+        ctls.append(("sink_cell_removed_divmod", dict(ctl=dict(dropcell=("step:DIVMOD", sinks[0])))))
+        ctls.append(("sink_sum_left_to_right", dict(ctl=dict(sink_order="seq"))))
+    plan = getattr(net, "plan", None)
+    if plan is not None:                     # (round 13, mixed) a float32 cell of a CTRL class / of a byte row removed
+        f32m = next((n for n in sorted(P.MT_step[imm["id"]]["incM"]) if plan.get(n) == "fp32" and cells[n].step), None)
+        if f32m is not None:
+            ctls.append(("fp32_part_cell_removed_imm", dict(ctl=dict(dropcell=("step:IMM", f32m)))))
+        ctls.append(("fp32_part_round_constant_doubled", dict(ctl=dict(c32_bad=1))))
     only = os.environ.get("NS12_GATE_CTLS")
     if only:
         ctls = [c for c in ctls if c[0] in only.split(",")]
+    return ctls
+
+
+def controls(G, G2, spec, net, todo, chunk, RR, C, dev):
+    P = G._p11
+    ctls = control_list(G, spec, net)
     out = {}
     prog = [(n, c) for n, c in todo if not n.startswith("c88:")] + [(n, c) for n, c in todo if n.startswith("c88:")]
     for tag, how in ctls:
@@ -150,7 +170,7 @@ def controls(G, G2, spec, net, todo, chunk, RR, C, dev):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", choices=["fp32"], default="fp32")
+    ap.add_argument("--kind", choices=["fp32", "fp64", "mixed-plan"], default="fp32")
     ap.add_argument("--what", choices=["corpus", "battery", "both"], default="both")
     ap.add_argument("--n-battery", type=int, default=2)
     ap.add_argument("--shard", default="0/1")
@@ -242,7 +262,8 @@ def main():
     rep["store_stats"] = dict(P.memcache.stats_ht)
     rows = list(rep["rows"].values())
     keys = ("rows", "v11_rows", "v11_steps", "lanes_compared", "lanes_zero_checked", "other_rows_lanes", "cache_states",
-            "v11_chunks", "safe_chunks", "store_table_states")
+            "v11_chunks", "safe_chunks", "store_table_states", "v9_rows_classified", "sink_order_values",
+            "sink_order_values_differing_in_v2")
     tot = {k: sum(r.get(k, 0) for r in rows) for k in keys}
     rep["totals"] = tot
     G8M._save(rep, a.out)
@@ -260,6 +281,10 @@ def main():
             f"v2's ({tot['store_table_states']} read from the store's table); coverage: layout classes "
             f"{len(need_layout) - len(zero_layout)}/{len(need_layout)}, opcode classes {len(need_opc) - len(zero_opc)}/"
             f"{len(need_opc)} {json.dumps(cov['opcode'], sort_keys=True)}; store {json.dumps(rep['store_stats'])}"
+            + ("" if a.kind == "fp32" else f"; non-kernel chunks on v9's fast path ({tot['v9_rows_classified']} role- / "
+               f"class-specialised rows compared on their live lanes); sink-order lanes of single-step-row chunks: "
+               f"{tot['sink_order_values']} values referenced to v2 with a multi-step chunk "
+               f"({tot['sink_order_values_differing_in_v2']} of them differ between v2's two chunkings)")
             + ("" if not a.controls else f"; negative controls caught: {ctl_ok}"))
     ok = not bad and ctl_ok and cov_ok and store_ok
     print(("PROOF_RESULT: PROVEN " if ok else "PROOF_RESULT: REFUTED ") + line + (f"; failing {bad[:5]}" if bad else "")

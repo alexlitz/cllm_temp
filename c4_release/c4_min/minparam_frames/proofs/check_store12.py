@@ -56,12 +56,15 @@ def chunk_choices():
 
 
 # ------------------------------------------------------------------ the store's model (ht12.cu / gen12.ht12)
+FT, UT = np.float32, np.uint32            # the build's key / value type (--kind fp64 / mixed-plan: float64, uint64)
+
+
 def bits(a):
-    return np.asarray(a, np.float32).view(np.uint32).tobytes()
+    return np.asarray(a, FT).view(UT).tobytes()
 
 
 def same(a, b):
-    return bits(a) == bits(b) and bool(np.all(np.asarray(a, np.float32) == np.asarray(b, np.float32)))
+    return bits(a) == bits(b) and bool(np.all(np.asarray(a, FT) == np.asarray(b, FT)))
 
 
 def store_commit(table, ent, g, zero, mut):
@@ -196,6 +199,8 @@ def lsm_lookup(cache, Cp, h, ri):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--shard", default="0/1")
+    ap.add_argument("--kind", choices=["fp32", "fp64", "mixed-plan"], default="fp32",
+                    help="the build whose memory head (eviction parameters) and key / value type the model uses")
     ap.add_argument("--negative", action="store_true")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--out", type=Path, default=None)
@@ -206,20 +211,23 @@ def main():
     from c4_min.minparam_frames.core import Head
     from c4_min.minparam_frames.gpu_frames import Cache
     from c4_min.minparam_frames.lsm import Part, _sort_hp
-    spec, net = get("fp32", "doom")
+    global FT, UT
+    spec, net = get(a.kind, "doom")
+    tdt = torch.float64 if spec.dtype == np.float64 else torch.float32
+    FT, UT = (np.float64, np.uint64) if spec.dtype == np.float64 else (np.float32, np.uint32)
     h = next(x for L in spec.sub for x in L if isinstance(x, Head) and x.role == "memory")
     dk = 10
     cam = list(h.cam_dims)
-    proto = Cache(h, dk, 1, "cpu", evict=True, dtype=torch.float32)
+    proto = Cache(h, dk, 1, "cpu", evict=True, dtype=tdt)
     g, zero = proto.g, proto.zero
-    KA = np.arange(1, dk + 1, dtype=np.float32)
+    KA = np.arange(1, dk + 1, dtype=FT)
     KB = KA.copy()
     nc = [j for j in range(dk) if j not in cam]
     KB[nc[0]] += 1.0                                # same cam dims (same hash), another full key
     hA = int(proto.key_hash(torch.as_tensor(KA[None]))[0])
     assert hA == int(proto.key_hash(torch.as_tensor(KB[None]))[0])
     keys = {"A": KA, "B": KB}
-    vals = {0: np.zeros(1, np.float32), 1: np.full(1, 3.0, np.float32)}
+    vals = {0: np.zeros(1, FT), 1: np.full(1, 3.0, FT)}
     choices = chunk_choices()
     si, sn = (int(x) for x in a.shard.split("/"))
     first = [c for i, c in enumerate(choices) if i % sn == si]
@@ -232,7 +240,7 @@ def main():
                 st["cases"] += 1
                 if a.limit and st["cases"] > a.limit:
                     return st, bad
-                ref = Cache(h, dk, 1, "cpu", evict=True, dtype=torch.float32)
+                ref = Cache(h, dk, 1, "cpu", evict=True, dtype=tdt)
                 table = {}
                 live = True
                 for ci, ch in enumerate((c1, c2)):
@@ -245,8 +253,8 @@ def main():
                         cV = torch.as_tensor(np.stack([e[2] for e in ent]))
                         Cp = Part(*_sort_hp(cpos, cK, cV, proto.key_hash(cK)))
                     else:
-                        Cp = Part(torch.zeros(0, dtype=torch.int64), torch.zeros((0, dk)), torch.zeros((0, 1)),
-                                  torch.zeros(0, dtype=torch.int64))
+                        Cp = Part(torch.zeros(0, dtype=torch.int64), torch.zeros((0, dk), dtype=tdt),
+                                  torch.zeros((0, 1), dtype=tdt), torch.zeros(0, dtype=torch.int64))
                     for ri in range(CL * ci, CL * (ci + 1)):          # C3: every query row of the chunk
                         x = lsm_lookup(ref, Cp, hA, ri)
                         y = store_lookup(table, ent, hA, ri, mut)
@@ -279,7 +287,7 @@ def main():
 
     t0 = time.time()
     st, bad = run(None)
-    rec = dict(shard=a.shard, g=g, zero=zero, cam_dims=cam, stats=st, counterexample=bad, seconds=round(time.time() - t0, 1))
+    rec = dict(shard=a.shard, kind=a.kind, dtype=FT.__name__, fingerprint=spec.fingerprint()[:16], g=g, zero=zero, cam_dims=cam, stats=st, counterexample=bad, seconds=round(time.time() - t0, 1))
     ok = bad is None and st["chunks_ok"] > 0 and st["refused"] > 0 and st["kept2"] > 0 and st["zero_drops"] > 0
     if a.negative:
         neg = {}
@@ -292,7 +300,7 @@ def main():
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)
         a.out.write_text(json.dumps(rec, indent=1, default=str))
-    line = (f"memory store model (ht12 commit / lookup) == v2's Cache.evict_merge (real code, real memory head g={g}, "
+    line = (f"memory store model (ht12 commit / lookup) == v2's Cache.evict_merge (real code, {a.kind} {spec.fingerprint()[:8]} {FT.__name__}, real memory head g={g}, "
             f"(Z)={zero}) and lsm10's selection: shard {a.shard}, {st['cases']} cases, {st['chunks_ok']} accepted "
             f"chunks (state == v2 bit for bit), {st['refused']} refused (safe mode), {st['lookups']} lookups equal, "
             f"{st['kept2']} two-entry slots, {st['zero_drops']} (Z) drops"

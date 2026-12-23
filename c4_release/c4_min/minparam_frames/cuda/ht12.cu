@@ -1,4 +1,5 @@
-// Device-resident memory store for evaluator v12 (round 10).  *[draft -- AI-written, pending review]*
+// Device-resident memory store for evaluator v12 (round 10; round 13: float64 builds as well -- every kernel is
+// instantiated for float and double, the float instantiations are the operations of rounds 10-12).  *[draft -- AI-written, pending review]*
 // docs/FRAMES_DOOM_FAITHFUL.md §3.24
 //
 // The memory cache's committed state (v2's Cache after (D) and (Z), the same entry set lsm.LSMCache holds) as an
@@ -251,37 +252,47 @@ __device__ __forceinline__ int64_t latest_le12(const int64_t* __restrict__ pos, 
 }
 __device__ __forceinline__ int lsb12(float x) { int e; float m = frexpf(fabsf(x), &e);
     unsigned int mi = (unsigned int)ldexpf(m, 24); return e - 24 + (__ffs((int)mi) - 1); }
-__device__ __forceinline__ bool exact_dot12f(const float* k, const float* q, int dk, float& s) {
+// (float64 builds: gen10's lsb10 / fma10 / MantBits10<double>, ns5.cu exact_dot at 53 bits)
+__device__ __forceinline__ int lsb12(double x) { int e; double m = frexp(fabs(x), &e);
+    unsigned long long mi = (unsigned long long)ldexp(m, 53); return e - 53 + (__ffsll((long long)mi) - 1); }
+__device__ __forceinline__ float fma12(float a, float b, float c) { return __fmaf_rn(a, b, c); }
+__device__ __forceinline__ double fma12(double a, double b, double c) { return __fma_rn(a, b, c); }
+template <typename T> struct MantBits12;
+template <> struct MantBits12<float> { static constexpr int v = 24; };
+template <> struct MantBits12<double> { static constexpr int v = 53; };
+template <typename T>
+__device__ __forceinline__ bool exact_dot12(const T* k, const T* q, int dk, T& s) {
     bool ok = true; int emin = 1 << 20; double sabs = 0.0;
     s = k[0] * q[0];
     for (int j = 0; j < dk; j++) {
-        float p = k[j] * q[j];
+        T p = k[j] * q[j];
         if (j > 0) s = s + p;
         if (!isfinite((double)p)) ok = false;
-        else if (p != 0.0f) {
-            if (__fmaf_rn(k[j], q[j], -p) != 0.0f) ok = false;
+        else if (p != (T)0) {
+            if (fma12(k[j], q[j], -p) != (T)0) ok = false;
             int e = lsb12(p); emin = e < emin ? e : emin; sabs += fabs((double)p);
         }
     }
     if (!ok) return false;
     if (emin == (1 << 20)) return true;
-    return sabs * (1.0 + 1e-9) < ldexp(1.0, emin + 24);
+    return sabs * (1.0 + 1e-9) < ldexp(1.0, emin + MantBits12<T>::v);
 }
 
-__global__ void k_lookup_ht(const int64_t* __restrict__ Cpos, const float* __restrict__ CK, const float* __restrict__ CV,
+template <typename T>
+__global__ void k_lookup_ht(const int64_t* __restrict__ Cpos, const T* __restrict__ CK, const T* __restrict__ CV,
                             const int64_t* __restrict__ Cgh, const int64_t* __restrict__ Cgst, const int64_t* __restrict__ Cgen,
-                            const float* __restrict__ Ckr, const float* __restrict__ Cdm, int64_t CG,
+                            const T* __restrict__ Ckr, const T* __restrict__ Cdm, int64_t CG,
                             const int64_t* __restrict__ Hh, const int8_t* __restrict__ Hn, const int64_t* __restrict__ Hp,
-                            const float* __restrict__ HK, const float* __restrict__ HV, int64_t hmask,
-                            const int64_t* __restrict__ qh, const float* __restrict__ q, const int64_t* __restrict__ r,
-                            const float* __restrict__ qa, const int64_t* __restrict__ camd, int ncam, int dk, int dv,
-                            float rho, int64_t cap, float U, int64_t nq, float* __restrict__ out, uint8_t* __restrict__ okv,
+                            const T* __restrict__ HK, const T* __restrict__ HV, int64_t hmask,
+                            const int64_t* __restrict__ qh, const T* __restrict__ q, const int64_t* __restrict__ r,
+                            const T* __restrict__ qa, const int64_t* __restrict__ camd, int ncam, int dk, int dv,
+                            T rho, int64_t cap, T U, int64_t nq, T* __restrict__ out, uint8_t* __restrict__ okv,
                             int32_t* __restrict__ fail, int32_t* __restrict__ coll) {
     int64_t i = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;
     if (i >= nq) return;
     int64_t h = qh[i], ri = r[i];
-    float* o = out + i * dv;
-    int64_t gc = CG ? gfind12<float>(Cgh, CG, h) : -1;
+    T* o = out + i * dv;
+    int64_t gc = CG ? gfind12<T>(Cgh, CG, h) : -1;
     int64_t go = probe12(Hh, hmask, h);
     const int no = go >= 0 ? (int)Hn[go] : 0;
     if (no == 0) go = -1;
@@ -293,13 +304,13 @@ __global__ void k_lookup_ht(const int64_t* __restrict__ Cpos, const float* __res
     bool hc = gc >= 0 && ec >= ca, ho = go >= 0 && eo >= 0;
     if (!hc && !ho) {
         okv[i] = 0;
-        for (int j = 0; j < dv; j++) o[j] = 0.0f;
+        for (int j = 0; j < dv; j++) o[j] = (T)0;
         return;
     }
     okv[i] = 1;
     const int64_t po = ho ? Hp[2 * go + (no - 1 - eo)] : 0;
     bool fromC = hc && (!ho || Cpos[ec] > po);
-    const float* ke; const float* ve; int64_t pe; int64_t p2 = -1; bool has2 = false;
+    const T* ke; const T* ve; int64_t pe; int64_t p2 = -1; bool has2 = false;
     if (fromC) {
         ke = CK + ec * dk; ve = CV + ec * dv; pe = Cpos[ec];
         if (ec - 1 >= ca) { p2 = Cpos[ec - 1]; has2 = true; }
@@ -311,34 +322,34 @@ __global__ void k_lookup_ht(const int64_t* __restrict__ Cpos, const float* __res
     }
     for (int j = 0; j < ncam; j++)
         if (ke[camd[j]] != qa[i * ncam + j]) { atomicOr(coll, 1); break; }
-    const float* qi = q + i * dk;
-    float s;
-    bool c = exact_dot12f(ke, qi, dk, s);
+    const T* qi = q + i * dk;
+    T s;
+    bool c = exact_dot12<T>(ke, qi, dk, s);
     int64_t d0 = ri - pe;
     if (cap > 0 && d0 > cap) d0 = cap;
-    float l0 = s - rho * (float)d0;
-    float m = l0 > 0.0f ? l0 : 0.0f;
-    float ee = exp(l0 - m);
-    float den = exp(-m) + ee;
-    float w = ee / den;
+    T l0 = s - rho * (T)d0;
+    T m = l0 > (T)0 ? l0 : (T)0;
+    T ee = exp(l0 - m);
+    T den = exp(-m) + ee;
+    T w = ee / den;
     for (int j = 0; j < dv; j++) o[j] = w * ve[j];
     if (c && has2) {
         bool mixed = false;
-        const float* kr = nullptr;
+        const T* kr = nullptr;
         if (gc >= 0) {
-            const float* dm = Cdm + gc * dk;
-            for (int j = 0; j < dk; j++) mixed = mixed || (dm[j] != 0.0f);
+            const T* dm = Cdm + gc * dk;
+            for (int j = 0; j < dk; j++) mixed = mixed || (dm[j] != (T)0);
             kr = Ckr + gc * dk;
         }
         if (go >= 0) {
-            const float* ko = HK + go * dk;
+            const T* ko = HK + go * dk;
             for (int j = 0; j < dk; j++) mixed = mixed || (kr && kr[j] != ko[j]);
         }
         if (!mixed) {
             int64_t d1 = ri - p2;
             if (cap > 0 && d1 > cap) d1 = cap;
-            float l1 = s - rho * (float)d1;
-            float tt = l1 - m;
+            T l1 = s - rho * (T)d1;
+            T tt = l1 - m;
             c = tt <= -U;
         } else {
             c = false;
@@ -360,13 +371,23 @@ void overlay(torch::Tensor OVK, torch::Tensor OVF, int64_t NE, torch::Tensor cam
     const int dk = (int)(OVK.numel() / std::max<int64_t>(OVF.numel(), 1));
     int bits = 1;
     while ((1LL << bits) <= cmask + 1) bits++;
-    TORCH_CHECK(OVK.scalar_type() == torch::kFloat32, "fp32 only");
+    const bool f64 = OVK.scalar_type() == torch::kFloat64;
+    TORCH_CHECK(f64 || OVK.scalar_type() == torch::kFloat32, "float32 / float64 keys");
+    if (f64)
+        k_ovins<double><<<G1(NE)>>>(OVK.data_ptr<double>(), OVF.data_ptr<uint8_t>(), NE, dk, camd.data_ptr<int32_t>(),
+                                    (int)camd.numel(), Ch.data_ptr<int64_t>(), cmask, sid.data_ptr<int32_t>(),
+                                    idx.data_ptr<int32_t>(), fail.data_ptr<int32_t>());
+    else
     k_ovins<float><<<G1(NE)>>>(OVK.data_ptr<float>(), OVF.data_ptr<uint8_t>(), NE, dk, camd.data_ptr<int32_t>(),
                                (int)camd.numel(), Ch.data_ptr<int64_t>(), cmask, sid.data_ptr<int32_t>(),
                                idx.data_ptr<int32_t>(), fail.data_ptr<int32_t>());
     at::cuda::cub::radix_sort_pairs<int32_t, int32_t>(sid.data_ptr<int32_t>(), sk.data_ptr<int32_t>(),
                                                       idx.data_ptr<int32_t>(), ord.data_ptr<int32_t>(), NE, false, 0, bits);
     k_ovseg<<<G1(NE)>>>(sk.data_ptr<int32_t>(), NE, cmask, Cst.data_ptr<int32_t>(), Cen.data_ptr<int32_t>());
+    if (f64)
+        k_ovmix<double><<<G1(NE)>>>(sk.data_ptr<int32_t>(), ord.data_ptr<int32_t>(), NE, cmask, Cst.data_ptr<int32_t>(),
+                                    OVK.data_ptr<double>(), dk, Cmx.data_ptr<uint8_t>());
+    else
     k_ovmix<float><<<G1(NE)>>>(sk.data_ptr<int32_t>(), ord.data_ptr<int32_t>(), NE, cmask, Cst.data_ptr<int32_t>(),
                                OVK.data_ptr<float>(), dk, Cmx.data_ptr<uint8_t>());
 }
@@ -380,6 +401,17 @@ void commit(int64_t check, torch::Tensor sk, torch::Tensor ord, int64_t NE, torc
     if (NE == 0) return;
     TORCH_CHECK(dv <= 8, "dv <= 8");
     int32_t* cp = ctl.has_value() && ctl->numel() ? ctl->data_ptr<int32_t>() : nullptr;
+    const bool f64 = OVK.scalar_type() == torch::kFloat64;
+    TORCH_CHECK((f64 || OVK.scalar_type() == torch::kFloat32) && OVV.scalar_type() == OVK.scalar_type()
+                && HK.scalar_type() == OVK.scalar_type() && HV.scalar_type() == OVK.scalar_type(), "one float type");
+    if (f64)
+        k_commit<double><<<G1(NE)>>>((int)check, sk.data_ptr<int32_t>(), ord.data_ptr<int32_t>(), NE, Ch.size(0) - 1,
+                                Ch.data_ptr<int64_t>(), Cen.data_ptr<int32_t>(), Cmx.data_ptr<uint8_t>(), OVP.data_ptr<int64_t>(),
+                                OVK.data_ptr<double>(), OVV.data_ptr<double>(), (int)dk, (int)dv, Hh.data_ptr<int64_t>(),
+                                Hn.data_ptr<int8_t>(), Hp.data_ptr<int64_t>(), HK.data_ptr<double>(), HV.data_ptr<double>(),
+                                Hh.size(0) - 1, g, (int)zero, (unsigned long long*)occ.data_ptr<int64_t>(),
+                                fail.data_ptr<int32_t>(), cp);
+    else
     k_commit<float><<<G1(NE)>>>((int)check, sk.data_ptr<int32_t>(), ord.data_ptr<int32_t>(), NE, Ch.size(0) - 1,
                                 Ch.data_ptr<int64_t>(), Cen.data_ptr<int32_t>(), Cmx.data_ptr<uint8_t>(), OVP.data_ptr<int64_t>(),
                                 OVK.data_ptr<float>(), OVV.data_ptr<float>(), (int)dk, (int)dv, Hh.data_ptr<int64_t>(),
@@ -394,6 +426,16 @@ void build(torch::Tensor pos, torch::Tensor K, torch::Tensor V, torch::Tensor hk
     const c10::cuda::CUDAGuard guard(Hh.device());
     const int64_t G = gst.size(0);
     if (G == 0) return;
+    const bool f64 = K.scalar_type() == torch::kFloat64;
+    TORCH_CHECK((f64 || K.scalar_type() == torch::kFloat32) && V.scalar_type() == K.scalar_type()
+                && HK.scalar_type() == K.scalar_type() && HV.scalar_type() == K.scalar_type(), "one float type");
+    if (f64)
+        k_build<double><<<G1(G)>>>(pos.data_ptr<int64_t>(), K.data_ptr<double>(), V.data_ptr<double>(), hk.data_ptr<int64_t>(),
+                              gst.data_ptr<int64_t>(), gn.data_ptr<int64_t>(), G, (int)K.size(1), (int)V.size(1),
+                              Hh.data_ptr<int64_t>(), Hn.data_ptr<int8_t>(), Hp.data_ptr<int64_t>(), HK.data_ptr<double>(),
+                              HV.data_ptr<double>(), Hh.size(0) - 1, (unsigned long long*)occ.data_ptr<int64_t>(),
+                              fail.data_ptr<int32_t>());
+    else
     k_build<float><<<G1(G)>>>(pos.data_ptr<int64_t>(), K.data_ptr<float>(), V.data_ptr<float>(), hk.data_ptr<int64_t>(),
                               gst.data_ptr<int64_t>(), gn.data_ptr<int64_t>(), G, (int)K.size(1), (int)V.size(1),
                               Hh.data_ptr<int64_t>(), Hn.data_ptr<int8_t>(), Hp.data_ptr<int64_t>(), HK.data_ptr<float>(),
@@ -412,11 +454,23 @@ std::vector<torch::Tensor> lookup_ht(std::vector<torch::Tensor> C, torch::Tensor
     auto out = torch::empty({nq, dv}, q.options());
     auto okv = torch::empty({nq}, q.options().dtype(torch::kUInt8));
     if (nq == 0) return {out, okv};
-    TORCH_CHECK(q.scalar_type() == torch::kFloat32 && C.size() == 9);
+    const bool f64 = q.scalar_type() == torch::kFloat64;
+    TORCH_CHECK((f64 || q.scalar_type() == torch::kFloat32) && C.size() == 9);
+    TORCH_CHECK(C[1].scalar_type() == q.scalar_type() && C[2].scalar_type() == q.scalar_type()
+                && HK.scalar_type() == q.scalar_type() && HV.scalar_type() == q.scalar_type()
+                && qa.scalar_type() == q.scalar_type(), "one float type");
     for (auto& t : C) TORCH_CHECK(t.is_contiguous());
     TORCH_CHECK(q.is_contiguous() && qa.is_contiguous() && q.size(1) == dk && qa.size(1) == camd.size(0));
     TORCH_CHECK(HK.numel() == Hh.numel() * dk && HV.numel() == 2 * Hh.numel() * dv);
-    k_lookup_ht<<<G1(nq)>>>(C[0].data_ptr<int64_t>(), C[1].data_ptr<float>(), C[2].data_ptr<float>(), C[3].data_ptr<int64_t>(),
+    if (f64)
+        k_lookup_ht<double><<<G1(nq)>>>(C[0].data_ptr<int64_t>(), C[1].data_ptr<double>(), C[2].data_ptr<double>(), C[3].data_ptr<int64_t>(),
+        C[4].data_ptr<int64_t>(), C[5].data_ptr<int64_t>(), C[6].data_ptr<double>(), C[7].data_ptr<double>(), C[3].size(0),
+        Hh.data_ptr<int64_t>(), Hn.data_ptr<int8_t>(), Hp.data_ptr<int64_t>(), HK.data_ptr<double>(), HV.data_ptr<double>(),
+        Hh.size(0) - 1, qh.data_ptr<int64_t>(), q.data_ptr<double>(), r.data_ptr<int64_t>(), qa.data_ptr<double>(),
+        camd.data_ptr<int64_t>(), (int)camd.size(0), dk, dv, rho, cap, U, nq, out.data_ptr<double>(),
+        okv.data_ptr<uint8_t>(), fail.data_ptr<int32_t>(), coll.data_ptr<int32_t>());
+    else
+    k_lookup_ht<float><<<G1(nq)>>>(C[0].data_ptr<int64_t>(), C[1].data_ptr<float>(), C[2].data_ptr<float>(), C[3].data_ptr<int64_t>(),
         C[4].data_ptr<int64_t>(), C[5].data_ptr<int64_t>(), C[6].data_ptr<float>(), C[7].data_ptr<float>(), C[3].size(0),
         Hh.data_ptr<int64_t>(), Hn.data_ptr<int8_t>(), Hp.data_ptr<int64_t>(), HK.data_ptr<float>(), HV.data_ptr<float>(),
         Hh.size(0) - 1, qh.data_ptr<int64_t>(), q.data_ptr<float>(), r.data_ptr<int64_t>(), qa.data_ptr<float>(),

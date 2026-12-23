@@ -33,8 +33,23 @@ class V11Runner(V10Runner):
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
-        self._v11on = (os.environ.get("NS11", "1") == "1" and getattr(self, "_v10on", False)
-                       and self.net.spec.dtype == np.float32)
+        # fp32: on v10's classes (as rounds 9-12).  fp64 / mixed (round 13, wide11): v10's generator does not cover
+        # them (gen10.unsupported: a sink cell / two-precision parts), v11's does; the opcode classes are then built
+        # here with no forced sublayer (step_classes10(noforce=True)) and every non-v11 chunk runs v9's path.
+        wide = None
+        if (not getattr(self, "_v10on", False) and os.environ.get("NS11_WIDE", "1") == "1"
+                and os.environ.get("NS10", "1") == "1" and self._opc is not None and self._v8on
+                and self.stats.get("v10_off")):
+            wide = self.stats.get("v10_off")
+        self._v11on = os.environ.get("NS11", "1") == "1" and (
+            (getattr(self, "_v10on", False) and self.net.spec.dtype == np.float32) or wide is not None)
+        self._dt11 = torch.float64 if self.net.spec.dtype == np.float64 else torch.float32
+        if self._v11on and wide is not None:
+            from .gpu_frames10 import step_classes10
+            self._cls10, _F10, forced = step_classes10(self.net.spec, getattr(self.net, "plan", None),
+                                                       split=os.environ.get("NS10_SPLIT", "1") == "1", noforce=True)
+            assert not forced and int(_F10) == int(self._opc[3])
+            self.stats.update(v11_wide=wide, v10_classes=len(self._cls10))
         self._mods11 = {}
         self._ctx = None             # device int16[35]: the 35 tokens before next_pos
         self._anchor = None          # absolute position of some step row (the frame structure's phase)
@@ -64,12 +79,12 @@ class V11Runner(V10Runner):
         qc, qo, dk = [], [], []
         for n in P.sheads:
             hd = P.heads[n][1]
-            q = hd["odesc5"][1].detach().to(torch.float32).reshape(-1).cpu().numpy()
+            q = hd["odesc5"][1].detach().to(self._dt11).reshape(-1).cpu().numpy()
             qo.append(sum(len(x) for x in qc))
             qc.append(q)
             dk.append(int(hd["K4"].out))
             assert len(q) == dk[-1]
-        self._qc11 = torch.as_tensor(np.concatenate(qc).astype(np.float32), device=dev)
+        self._qc11 = torch.as_tensor(np.concatenate(qc), dtype=self._dt11, device=dev)
         self._qo11 = torch.as_tensor(np.asarray(qo, np.int64), device=dev)
         self._dk11 = torch.as_tensor(np.asarray(dk, np.int32), device=dev)
         self._wbw = max(int(P.heads[n][1]["V4"].out) for n in P.sheads)
@@ -250,7 +265,7 @@ class V11Runner(V10Runner):
     def _run11(self, mod, N, c0, src, record, expv):
         P = self._p11
         dev = self.dev
-        dt = torch.float32
+        dt = self._dt11
         A = self.next_pos
         NT = (N - c0 + F35 - 1) // F35
         prof = self._prof11

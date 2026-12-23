@@ -285,7 +285,7 @@ class V12Runner(V11Runner):
         if b is not None and b["NE"] >= NE:
             return b
         NE = max(NE, int(b["NE"] * 1.25) if b else 0)
-        dev, dt = self.dev, torch.float32
+        dev, dt = self.dev, self._dt11
         if self._buf12 is not None:
             self._buf12 = None
         cc = 1
@@ -329,7 +329,7 @@ class V12Runner(V11Runner):
     def _run12(self, mod, N, c0, src, record, expv):
         P = self._p11
         dev = self.dev
-        dt = torch.float32
+        dt = self._dt11
         A = self.next_pos
         NT = (N - c0 + F35 - 1) // F35
         prof = self._prof11

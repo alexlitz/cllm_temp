@@ -83,6 +83,8 @@ def run_seq(G, seq, first, chunk, cache_log=None, tamper=None):
         if b <= a:
             continue
         G.last_v11 = None
+        G.last_cls = None
+        G.last_dense_opc = None
         part = np.asarray(seq[a:b], np.int64)
         if tamper is not None and a <= tamper < b:
             part = part.copy()
@@ -98,15 +100,60 @@ def run_seq(G, seq, first, chunk, cache_log=None, tamper=None):
         else:
             info = None
             X = G.last_X.T.cpu().numpy()
+            # (round 13, fp64 / mixed: v10 is off, a non-v11 chunk runs v9's FAST path -- role-classified rows hold only
+            #  their live lanes, class-sorted step rows their class's; fp32: such a chunk is re-run in safe mode, no classes)
+            c = getattr(G, "last_cls", None)
+            if c is not None and not safe:
+                c = c.cpu().numpy()
+                o = np.full(len(p), 255, np.uint8)
+                do = getattr(G, "last_dense_opc", None)
+                if do is not None:
+                    o[np.nonzero(c == 255)[0]] = do.cpu().numpy()
+                info = dict(v9=(c, o))
         out.append((a, b, p, X, info, safe))
         if cache_log is not None:
             cache_log.append(G9M.caches_state(G))
     return out
 
 
-def compare(spec, P, r11, r2, cov):
-    """-> (ok, info)"""
+def _bits(a):
+    """the array's values as unsigned integers of the same width (float32 -> uint32, float64 -> uint64)"""
+    return a.view(np.uint64 if a.dtype == np.float64 else np.uint32)
+
+
+def order_lanes(spec):
+    """(fp64 / mixed) the lanes whose bits depend on the summation ORDER of the sink cell (the log-sink reciprocal):
+    the sink cell's output lanes and, transitively, the output lanes of every non-round cell that reads one of them
+    (a round cell ends the chain: proofs/check_recip.py proves the rounded quotient for any order).  v2 itself has two
+    orders: torch's CUDA reduction over the 8 keys differs between a chunk with ONE step row and a chunk with more."""
+    from c4_min.minparam_frames.core import Head
+    from c4_min.minparam_frames.proofs import check_roles as CR
+    S = set()
+    for L in spec.sub:
+        for x in L:
+            if not isinstance(x, Head) and x.kind == "sink":
+                S |= set(CR.writes(x))
+    if not S:
+        return S
+    changed = True
+    while changed:
+        changed = False
+        for L in spec.sub:
+            for x in L:
+                if isinstance(x, Head):
+                    assert not (set(CR.reads(x)) & S), f"head {x.name} reads an order-sensitive lane"
+                    continue
+                if x.kind != "round" and x.kind != "sink" and (set(CR.reads(x)) & S) and not set(CR.writes(x)) <= S:
+                    S |= set(CR.writes(x))
+                    changed = True
+    return S
+
+
+def compare(spec, P, r11, r2, cov, alt=None):
+    """-> (ok, info).  alt: () -> v2's residual of every row with the whole stream as ONE chunk (the reference of the
+    order-sensitive lanes on a kernel chunk that holds a single step row, see order_lanes)"""
     lanes = spec.lanes
+    S_idx = sorted(lanes[l] for l in order_lanes(spec))
     inv = {v: k for k, v in lanes.items()}
     roles = sorted(l for l in lanes if l.startswith("ROLE_"))
     info = dict(rows=0, v11_rows=0, v11_steps=0, lanes_compared=0, lanes_zero_checked=0, other_rows_lanes=0, diff=[])
@@ -117,19 +164,47 @@ def compare(spec, P, r11, r2, cov):
             j = int(np.argmax(p11 != p2))
             info["diff"].append(f"prediction differs at row {a + j}: v11 {int(p11[j])} v2 {int(p2[j])}")
             ok = False
+        if inf is not None and "v9" in inf:
+            # v9's fast path: netspeed_gate9's comparison (dense rows: every lane; role-classified rows: the class's live
+            # lanes + its proven-zero lanes +0 in v2; class-sorted step rows: the opcode class's live lanes)
+            cls9, opc9 = inf["v9"]
+            ok9, i9 = G9M.compare(spec, P.R._P8, P.R._opc[2], X11, X2, cls9, opc9, p11, p2)
+            info["other_rows_lanes"] += int(((cls9 == 255) & (opc9 == 255)).sum()) * X2.shape[1] + i9["lanes_compared"] \
+                + i9["step_lanes_compared"]
+            info["v9_rows_classified"] = info.get("v9_rows_classified", 0) + i9["classified"] + i9["step_rows_classed"]
+            info["lanes_zero_checked"] += i9["lanes_zero_checked"]
+            if not ok9:
+                info["diff"].append(f"rows {a}..{b} (v9 fast path): " + "; ".join(i9["diff"][:2]))
+                ok = False
+            continue
         if inf is None:
             A, B = np.ascontiguousarray(X11), np.ascontiguousarray(X2)
             info["other_rows_lanes"] += int(A.size)
-            if not np.array_equal(A.view(np.uint32), B.view(np.uint32)):
+            if A.dtype != B.dtype or not np.array_equal(_bits(A), _bits(B)):
                 info["diff"].append(f"rows {a}..{b} (non-v11 path): lanes differ")
                 ok = False
             continue
         c0 = inf["c0"]
         N = b - a
+        if S_idx and sum(1 for r in range(N) if (r - c0) % 35 == 0) == 1:
+            # one step row in this chunk: v2's torch reduction of the sink sum takes its single-output order here; the
+            # kernels implement the order of every chunk with >= 2 step rows.  Reference for the order-sensitive lanes
+            # of these rows: v2 with the whole stream as one chunk (>= 2 step rows, asserted in run_one).
+            X2a = alt()[a:b]
+            info["sink_order_values"] = info.get("sink_order_values", 0) + N * len(S_idx)
+            info["sink_order_values_differing_in_v2"] = info.get("sink_order_values_differing_in_v2", 0) + int(
+                (_bits(np.ascontiguousarray(X2[:, S_idx])) != _bits(np.ascontiguousarray(X2a[:, S_idx]))).sum())
+            oth = [j for j in range(X2.shape[1]) if j not in set(S_idx)]
+            if not np.array_equal(_bits(np.ascontiguousarray(X2[:, oth])), _bits(np.ascontiguousarray(X2a[:, oth]))):
+                info["diff"].append(f"rows {a}..{b}: v2 differs between two chunkings on an order-robust lane")
+                ok = False
+            X2 = X2.copy()
+            X2[:, S_idx] = X2a[:, S_idx]
         for rec, nm in ((inf["recP"], "P"), (inf["recM"], "M")):
             m = ~np.isnan(rec)
             info["lanes_compared"] += int(m.sum())
-            d = m & (rec.view(np.uint32) != X2.view(np.uint32))
+            assert rec.dtype == X2.dtype, (rec.dtype, X2.dtype)
+            d = m & (_bits(np.ascontiguousarray(rec)) != _bits(np.ascontiguousarray(X2)))
             if d.any():
                 r = int(np.nonzero(d.any(axis=1))[0][0])
                 ls = [inv[j] for j in np.nonzero(d[r])[0][:5]]
@@ -164,11 +239,20 @@ def run_one(G, G2, spec, P, seq, first, chunk, cov, tamper=None):
     c11, c2 = [], []
     r11 = run_seq(G, seq, first, chunk, c11, tamper=tamper)
     r2 = run_seq(G2, seq, first, chunk, c2)
-    ok, info = compare(spec, P, r11, r2, cov)
+    altm = {}
+
+    def alt():
+        if "X" not in altm:
+            ra = run_seq(G2, seq, first, len(seq))
+            stp = set(int(t) for t in P.end["tokens"])
+            assert sum(1 for t in seq[first:] if int(t) in stp) >= 2, "the stream holds fewer than two step rows"
+            altm["X"] = np.concatenate([x[3] for x in ra])
+        return altm["X"]
+    ok, info = compare(spec, P, r11, r2, cov, alt=alt)
     csame = len(c11) == len(c2) and all(len(x) == len(y) and all(u.shape == v.shape and np.array_equal(
         u.view(np.uint8), v.view(np.uint8)) for s, t in zip(x, y) for u, v in zip(s, t)) for x, y in zip(c11, c2))
     info["cache_states"] = len(c11)
-    info["v11_chunks"] = sum(1 for x in r11 if x[4] is not None)
+    info["v11_chunks"] = sum(1 for x in r11 if x[4] is not None and "v9" not in x[4])
     info["safe_chunks"] = sum(1 for x in r11 if x[5])
     # (the prompt chunk -- chunk 0 -- is always re-run in safe mode: v10's role check rejects prompt rows by design;
     #  a control is caught by a run-time premise only if a STREAM chunk was re-run)

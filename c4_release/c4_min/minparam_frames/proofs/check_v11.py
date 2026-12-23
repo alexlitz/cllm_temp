@@ -116,7 +116,7 @@ def run(spec, plan_obj, cl, cm, F, per, neg=None):
         if not locs:
             continue
         gaps = [(locs[(i + 1) % len(locs)] - locs[i]) % 35 or 35 for i in range(len(locs))]
-        g = dominance_gap(heads[n][1], np.float32)
+        g = dominance_gap(heads[n][1], np.float64 if spec.dtype == np.float64 else np.float32)
         if g > min(gaps):
             bad.append(f"S3 {n}: dominance gap {g} > support spacing {min(gaps)}: more than one entry survives")
     # ---- S4: the step row's previous-frame winners (P and M recompute their V from the token)
@@ -306,7 +306,7 @@ def run(spec, plan_obj, cl, cm, F, per, neg=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", choices=["fp32"], default="fp32")
+    ap.add_argument("--kind", choices=sorted(CR.FPS), default="fp32")
     ap.add_argument("--negative", action="store_true")
     ap.add_argument("--out", type=Path, default=None)
     a = ap.parse_args()
@@ -317,9 +317,11 @@ def main():
     from c4_min.minparam_frames.gpu_frames10 import step_classes10
     from c4_min.minparam_frames.proofs import check_premise_h as PH
     cl, _ = role_classes(spec, plan)
-    cm, F, forced = step_classes10(spec, plan)
+    # fp64 / mixed (round 13): the opcode classes with no forced sublayer (gen11 emits sink cells and any pack size);
+    # class_mask / verify_class ran inside step_classes10 with that same empty list
+    cm, F, forced = step_classes10(spec, plan, noforce=(a.kind != "fp32"))
     assert not forced
-    P = Plan11(spec_info=(spec, cl, cm, F))
+    P = Plan11(spec_info=(spec, cl, cm, F, plan))
     fails = []
     hb, _, _ = CR.head_bounds(spec, plan, PH.skip_fn(spec)[0], fails)
     toks = CR.token_sets(spec)[("END", 0)]

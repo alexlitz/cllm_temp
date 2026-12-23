@@ -242,16 +242,22 @@ def run(spec, plan, P, neg=None):
                 if l in emb_is or l == spec.pos_lane or writers_ns.get(l, 10 ** 9) < s:
                     bad.append(f"I2 {h.name} (sublayer {s}): flag reads {l}, not provably 0 on an input row")
     # ---- I5
+    from c4_min.minparam_frames.gen11 import IN_FAR
+    f64 = spec.dtype == np.float64
+    ft, pk = (np.float64, "<d") if f64 else (np.float32, "<f")
     for t in is_tok:
         for l, w in spec.embed.get(int(t), []):
-            v = np.float32(w)
+            v = ft(w)
             if (t, l) in embed_neg0:
-                v = np.float32(-0.0)
-            if struct.pack("<f", float(v)) == struct.pack("<f", -0.0):
+                v = ft(-0.0)
+            if struct.pack(pk, float(v)) == struct.pack(pk, -0.0):
                 bad.append(f"I5 token {t}: embedding lane {l} is -0.0")
-    U = underflow(np.float32)
-    if not (U > 103.9 and float(np.exp(np.float32(-U))) == 0.0):
-        bad.append(f"I5 Uflow(float32) = {U}")
+    # the kernel's far bound IN_FAR (gen11) against v2's skip threshold Uflow of the build's residual type, with the
+    # margin of round 12 (float32: 100 against 103.9) or more (float64: 700 against 740)
+    U = underflow(ft)
+    far, need = IN_FAR["double" if f64 else "float"], (740.0 if f64 else 103.9)
+    if not (U > need and need >= far + 3.9 and float(np.exp(ft(-U))) == 0.0):
+        bad.append(f"I5 Uflow({ft.__name__}) = {U} (far bound {far})")
     # ---- T1
     nt = 0
     for off in range(-140, 141):
@@ -325,7 +331,7 @@ def run(spec, plan, P, neg=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", choices=["fp32"], default="fp32")
+    ap.add_argument("--kind", choices=sorted(CR.FPS), default="fp32")
     ap.add_argument("--negative", action="store_true")
     ap.add_argument("--out", type=Path, default=None)
     a = ap.parse_args()
@@ -335,9 +341,9 @@ def main():
     from c4_min.minparam_frames.gpu_frames8 import role_classes
     from c4_min.minparam_frames.gpu_frames10 import step_classes10
     cl, _ = role_classes(spec, plan)
-    cm, F, forced = step_classes10(spec, plan)
+    cm, F, forced = step_classes10(spec, plan, noforce=(a.kind != "fp32"))
     assert not forced
-    P = Plan11(spec_info=(spec, cl, cm, F))
+    P = Plan11(spec_info=(spec, cl, cm, F, plan))
     bad, info = run(spec, plan, P)
     rec = dict(kind=a.kind, fingerprint=spec.fingerprint()[:16], **info, bad=bad[:30])
     neg = {}

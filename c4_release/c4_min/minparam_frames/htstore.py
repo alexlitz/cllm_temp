@@ -123,7 +123,7 @@ class HTCache(LSMCache):
         write.  False: refused, nothing written (the caller commits through the LSM parts)"""
         cpos, cK, cV, chk = C
         n = int(cpos.shape[0])
-        if cK.dtype != torch.float32 or not self.ensure_table(extra=n) or self._mode not in ("ht", "both"):
+        if cK.dtype not in (torch.float32, torch.float64) or not self.ensure_table(extra=n) or self._mode not in ("ht", "both"):
             return False
         ht = self._ht
         dev = cpos.device
@@ -194,7 +194,7 @@ class HTCache(LSMCache):
         dev = pos.device
         n = int(pos.shape[0])
         dk, dv = int(K.shape[1]), int(V.shape[1])
-        if K.dtype != torch.float32 or dv > 8:
+        if K.dtype not in (torch.float32, torch.float64) or dv > 8:
             self.stats_ht["unrepresentable"] += 1
             return False
         if n:
@@ -204,7 +204,7 @@ class HTCache(LSMCache):
             gn = torch.diff(torch.cat([gst, torch.full((1,), n, dtype=torch.int64, device=dev)]))
             two = gn == 2
             a = gst[two]
-            kb = K.view(torch.int32)
+            kb = K.view(torch.int64 if K.dtype == torch.float64 else torch.int32)      # (the keys' bits)
             ok = torch.stack([(gn > 2).any(), (hk == -1).any(),
                               (two.any() & ~((kb[a] == kb[a + 1]) & (K[a] == K[a])).all())
                               if bool(two.any()) else torch.zeros((), dtype=torch.bool, device=dev),

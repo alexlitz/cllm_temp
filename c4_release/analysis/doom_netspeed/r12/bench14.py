@@ -49,6 +49,7 @@ def main():
     ap.add_argument("--repeat", type=int, default=3)
     ap.add_argument("--out", type=Path, default=None)
     ap.add_argument("--build-only", action="store_true", help="build / load the runner's kernels and exit")
+    ap.add_argument("--kind", default="fp32", choices=["fp32", "fp64", "mixed-plan"])
     a = ap.parse_args()
     import numpy as np
     import torch
@@ -61,7 +62,7 @@ def main():
     recs = records_of(toks[:a.chunks * a.chunk])
     chk = expand_host(recs[:200000], np.empty(35 * 200000 + 64, np.uint16))[:35 * 200000]
     assert np.array_equal(chk, toks[:35 * 200000]), "records_of is not the inverse of the expansion"
-    spec, net = build_net("fp32")
+    spec, net = build_net(a.kind)
     G = make_runner(net, a.dev, ev=a.ev)
     dev = G.dev
     if a.build_only:
