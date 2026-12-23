@@ -39,6 +39,9 @@ closes the cells that no existing proof covers:
     to the one before are measured at every consuming row and compared with check_heads' family
     table (dmax, gap).  The layout is periodic (35-row frames, 8-row entries), so the measured
     extremes are the extremes of every stream (argued, not proven here).
+ K7 SEED ROW.  HALT_NEXT == AND(OPC_HALT, VALID) on {0,1}^2; VALID is the (PC,0)-role gather of
+    TY_PC and no other cell reads it (so check_alu's VALID = 1 assumption only affects HALT_NEXT,
+    and the prompt's first SEED row, where VALID = 0, never raises the HALT flag).
  K6 POSITION.  The dist detectors read P - PM with weights +-1 and integer biases: exact while
     rows < 2^52 (bounded build); the unbounded build's P is < 2^22 (check_unbounded U3).
 
@@ -492,6 +495,34 @@ def k6_position(spec, fails, rep):
         fails.append(("K6", "bias"))
 
 
+# ------------------------------------------------------------------ K7 --
+def k7_seed(spec, fails, rep):
+    """The prompt's first SEED row is a step row with no frame before it.  Its HALT flag must be
+    0 whatever instruction 0 is: HALT_NEXT == AND(OPC_HALT, VALID), and VALID is the output of a
+    gather head keyed on the (PC, 0) role with value TY_PC (exactly 0 when no PC-marker row exists
+    yet, exactly 1 at every later step row)."""
+    W = S.writers(spec)
+    (_, u), = W["HALT_NEXT"]
+    op = f"OPC_{M64.OPS['HALT']}"
+    if isinstance(u, Head) or sorted(l for l, _ in u.w) != sorted([op, "VALID"]):
+        fails.append(("K7", "HALT_NEXT writer"))
+        return
+    for a in (0.0, 1.0):
+        for b in (0.0, 1.0):
+            o = eval_unit(u, {op: dt(a), "VALID": dt(b)}, spec.round_c) * dt(u.out[0][1])
+            if o != (1.0 if a == b == 1.0 else 0.0):
+                fails.append(("K7", "HALT_NEXT", a, b))
+    (_, h), = W["VALID"]
+    ok = isinstance(h, Head) and [l for l, _ in h.k[h.flag_dim][0]] == [F.role("PC", 0)] and \
+        h.v == [[("TY_PC", 1.0)]]
+    if not ok:
+        fails.append(("K7", "VALID writer"))
+    readers = [c.name for L in spec.sub for c in L if not isinstance(c, Head) and "VALID" in ureads(c)]
+    if readers != [u.name]:
+        fails.append(("K7", "VALID readers", readers))
+    rep["k7"] = dict(halt_next=u.name, valid_head=h.name)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--unbounded", action="store_true")
@@ -523,6 +554,8 @@ def main():
     print("K5 layout:", rep["k5"], "fails", len(fails), flush=True)
     k6_position(spec, fails, rep)
     print("K6 position:", rep["k6"], "fails", len(fails), flush=True)
+    k7_seed(spec, fails, rep)
+    print("K7 seed row:", rep.get("k7"), "fails", len(fails), flush=True)
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(json.dumps(rep, indent=1, default=str))
@@ -541,7 +574,8 @@ def main():
            f"a fractional non-entry row <= {rep['k4b']['logit_bound']:.1f} over {rep['k4b']['cases']} "
            f"cases, all lanes finite on every row (max {rep['k4c']['lane_max']:.3g}); K5 layout on "
            f"{rep['k5']['rows']} rows within every family's dmax / gap; K6 dist detectors exact for rows "
-           f"< {rep['k6']['exact_rows_below']}")
+           f"< {rep['k6']['exact_rows_below']}; K7 HALT_NEXT == AND(OPC_HALT, VALID), VALID read by no "
+           f"other cell")
     if args.nib_by_identity:
         assert args.unbounded and not args.nib_exh
         sig = lambda sp: sorted((u.kind, tuple(u.w), u.b, tuple(u.out)) for L in sp.sub[1::2] for u in L
