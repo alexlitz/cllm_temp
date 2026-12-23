@@ -122,10 +122,14 @@ def _bits(a):
 
 
 def order_lanes(spec):
-    """(fp64 / mixed) the lanes whose bits depend on the summation ORDER of the sink cell (the log-sink reciprocal):
-    the sink cell's output lanes and, transitively, the output lanes of every non-round cell that reads one of them
-    (a round cell ends the chain: proofs/check_recip.py proves the rounded quotient for any order).  v2 itself has two
-    orders: torch's CUDA reduction over the 8 keys differs between a chunk with ONE step row and a chunk with more."""
+    """(fp64 / mixed) the lanes whose bits depend on the summation ORDER of the sink cell (the log-sink reciprocal).
+    The divide is  RECIP (sink) -> QY = A * RECIP -> Q0 = round(QY - 0.5) -> the +-1 corrector (C1, OVER, C1P, Q1,
+    UNDER) -> QV, RV.  proofs/check_recip.py proves Q0 in floor(a/b) + {-1, 0, 1} for ANY order and check_alu the
+    corrector's results QV / RV exact given that; so every lane from the sink's output up to, not including, QV and RV
+    can differ between two orders (Q0 by 1 when QY falls within the rounding error of a half-integer), and QV, RV and
+    everything after them cannot.  Returned: the transitive closure of the sink's output lanes through every cell,
+    stopped at the lanes QV and RV.  v2 itself has two orders: torch's CUDA reduction over the 8 keys differs between
+    a chunk with ONE step row and a chunk with more (analysis/doom_netspeed/r13/sink_order.py)."""
     from c4_min.minparam_frames.core import Head
     from c4_min.minparam_frames.proofs import check_roles as CR
     S = set()
@@ -135,6 +139,8 @@ def order_lanes(spec):
                 S |= set(CR.writes(x))
     if not S:
         return S
+    exact = {"QV", "RV"}
+    assert exact <= set(spec.lanes), "the corrector's result lanes QV / RV are not in this build"
     changed = True
     while changed:
         changed = False
@@ -143,9 +149,11 @@ def order_lanes(spec):
                 if isinstance(x, Head):
                     assert not (set(CR.reads(x)) & S), f"head {x.name} reads an order-sensitive lane"
                     continue
-                if x.kind != "round" and x.kind != "sink" and (set(CR.reads(x)) & S) and not set(CR.writes(x)) <= S:
-                    S |= set(CR.writes(x))
-                    changed = True
+                if x.kind != "sink" and (set(CR.reads(x)) & S):
+                    w = set(CR.writes(x)) - exact
+                    if not w <= S:
+                        S |= w
+                        changed = True
     return S
 
 

@@ -32,8 +32,15 @@ for tag, how in G12.control_list(G, spec, net):
     elif how.get("flip"):
         jobs.append(("weight flip", None, True, True))
 jobs.append(("ctl tok_bad (records mode)", dict(tok_bad=2), False, False))
+jobs.append(("production, v12's kernels (v13; NS14_KOPT empty)", "v12", False, False))
+only = os.environ.get("PRE13_ONLY")
 for j, (name, ctl, record, flip) in enumerate(jobs):
-    if j % sn != si:
+    if j % sn != si or (only and only not in name):
+        continue
+    if ctl == "v12":
+        from c4_min.minparam_frames import gen12
+        gen12.build(P, record=False, ctl=None, msplit=G.msplit)
+        print("built", name, flush=True)
         continue
     G.ctl11 = ctl
     saved = None
@@ -48,7 +55,7 @@ for j, (name, ctl, record, flip) in enumerate(jobs):
         G._mods12 = {}
     print("built", name, flush=True)
 G.ctl11 = None
-if si == 0:
+if si == 0 and not only:
     NM = in_names(kind)
     for c14 in (None, dict(in_w=NM["instart"]), dict(in_drophead=NM["instart"]), dict(dropcell=("IN", NM["in_addr"])),
                 dict(dropcell=("IN", NM["square"]))):
