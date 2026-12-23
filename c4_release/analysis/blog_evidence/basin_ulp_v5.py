@@ -27,6 +27,15 @@ import sys
 import time
 from pathlib import Path
 
+def _npz_arg():
+    return os.path.expanduser(sys.argv[sys.argv.index("--npz") + 1])
+
+
+# the reference VM must divide the way the build does: the manifest says which (signed builds
+# are gated with LLMVM_SIGNED_DIVMOD=1, read at import time by the oracle modules)
+if "--npz" in sys.argv and os.path.exists(_npz_arg() + ".json"):
+    import json as _json
+    os.environ["LLMVM_SIGNED_DIVMOD"] = str(_json.load(open(_npz_arg() + ".json")).get("signed_divmod", "0"))
 if os.environ.get("PYTHONHASHSEED") != "0":
     os.execve(sys.executable, [sys.executable] + sys.argv, {**os.environ, "PYTHONHASHSEED": "0"})
 for _k, _v in [("USE_TF", "0"), ("USE_FLAX", "0"), ("HF_HUB_OFFLINE", "1")]:
@@ -115,7 +124,7 @@ def main():
         summary.append(dict(fraction=f, weights_moved=[min(t["weights_moved"] for t in tr), max(t["weights_moved"] for t in tr)],
                             mean_passed=sum(t["passed"] for t in tr) / len(tr), min_passed=min(t["passed"] for t in tr),
                             seeds_all_pass=sum(t["passed"] == len(progs) for t in tr), seeds=len(tr)))
-    rep = dict(npz=a.npz, weights_sha256=meta["sha256"], nonzero_stored=total, programs=len(progs),
+    rep = dict(npz=a.npz, weights_sha256=meta["sha256"], signed_divmod_reference=os.environ["LLMVM_SIGNED_DIVMOD"], nonzero_stored=total, programs=len(progs),
                unperturbed_passed=base_ok, unperturbed_failed=base_failed,
                execution="LeanVM (CSR, CPU float32) + BoundedVM eviction, plain one-token loop",
                perturbation="each stored non-zero weight moved by one float32 ulp (random direction) with probability f",

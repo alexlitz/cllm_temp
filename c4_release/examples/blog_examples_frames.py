@@ -61,6 +61,7 @@ def main():
     ap.add_argument("--chunk", type=int, default=350_000)
     ap.add_argument("--need-gib", type=float, default=8.0)
     ap.add_argument("--threads", type=int, default=2)
+    ap.add_argument("--progress", type=int, default=20_000_000)
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
@@ -119,7 +120,9 @@ def main():
             elif st["event"] and st["event"][0] == "request":
                 ref_done[0] = "request"
 
-    emitted_np = np.zeros(0, np.int64)   # local ids, the network's output
+    chunks = []            # the network's output (local ids), one array per accepted chunk
+    n_emitted = 0
+    next_prog = a.progress
     h = hashlib.sha256()
     bad = None
     events, replay_bad = [], []
@@ -133,7 +136,7 @@ def main():
         G.reset()
         prompt = build_prompt_any(lk["code"], inp)
         P = np.asarray([t - VB for t in prompt], np.int64)
-        ctx = np.concatenate([P, emitted_np])
+        ctx = np.concatenate([P] + chunks)
         for i in range(0, len(ctx) - 1, a.chunk):
             j = min(i + a.chunk, len(ctx) - 1)
             preds = G.feed_chunk(ctx[i:j]).cpu().numpy()
@@ -161,7 +164,7 @@ def main():
             mm = np.nonzero(preds[:len(d)] != d)[0]
             if len(mm):
                 j = int(mm[0])
-                n0 = len(emitted_np)
+                n0 = n_emitted
                 bad = dict(index=n0 + j, step=(n0 + j) // F, offset=(n0 + j) % F,
                            got=int(preds[j]) + VB, expected=int(d[j]) + VB)
                 break
@@ -172,14 +175,19 @@ def main():
                 new = np.concatenate([d, preds[len(d):len(d) + 1]])
                 ref_fill(len(d) + 1)
                 if len(ref_buf) <= len(d) or ref_buf[len(d)] != int(new[-1]):
-                    bad = dict(index=len(emitted_np) + len(d), got=int(new[-1]) + VB,
+                    bad = dict(index=n_emitted + len(d), got=int(new[-1]) + VB,
                                expected=(ref_buf[len(d)] + VB) if len(ref_buf) > len(d) else None)
                     break
             G.commit_pending()
             torch.cuda.synchronize(G.dev)
             decode_s += time.perf_counter() - tg
             del ref_buf[:len(new)]
-            emitted_np = np.concatenate([emitted_np, new])
+            chunks.append(new)
+            n_emitted += len(new)
+            if n_emitted >= next_prog:
+                next_prog += a.progress
+                print(json.dumps(dict(tokens=n_emitted, steps=ref_steps[0], wall_s=round(time.perf_counter() - t_all, 1),
+                                      gpu_s=round(decode_s, 1), ref_s=round(ref_s, 1), cache_rows=G.cache_rows())), flush=True)
             h.update((new + VB).astype("<u4").tobytes())
             last = int(new[-1])
             if last + VB == IO.EP.T_HALT:
@@ -191,10 +199,11 @@ def main():
                 m.deliver(add)
                 ref_done[0] = False
                 ref_requests.append(ref_steps[0])
-                events.append(dict(frame=len(emitted_np) // F, appended=len(add)))
+                events.append(dict(frame=n_emitted // F, appended=len(add)))
                 inp = inp + list(add)
                 break
     wall = time.perf_counter() - t_all
+    emitted_np = np.concatenate(chunks) if chunks else np.zeros(0, np.int64)
     g = emitted_np + VB
     sel = np.nonzero(g[:-1] == IO.T_THINK_END)[0]
     net_stdout = bytes(((g[sel + 1] - VB) & 0xFF).astype(np.uint8).tolist())
