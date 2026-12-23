@@ -1,0 +1,1899 @@
+{
+ "build": "67c15c67",
+ "unbounded": false,
+ "k1_reads": 1178,
+ "k2": {
+  "units": 532,
+  "core": 273,
+  "front": 69,
+  "emission": 32,
+  "reciprocal": 123,
+  "uncovered": {
+   "square": 24,
+   "nib_q": 8,
+   "and": 1,
+   "nib_id": 1,
+   "word": 1
+  },
+  "heads": 45,
+  "core_inputs": {
+   "gather_byte": 20,
+   "fetch": 34,
+   "memory": 4,
+   "gather_flag": 1
+  }
+ },
+ "heads": [
+  {
+   "sub": 0,
+   "name": "marker#1",
+   "role": "marker",
+   "step": false,
+   "rho": 1024.0,
+   "dcap": 0,
+   "flag": [
+    "TY_PC",
+    "TY_AX",
+    "TY_SP",
+    "TY_BP",
+    "TY_STK",
+    "TY_MEM",
+    "TY_END",
+    "TY_MIN",
+    "TY_BOS"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "P",
+    "TY_AX",
+    "TY_BP",
+    "TY_END",
+    "TY_MEM",
+    "TY_MIN",
+    "TY_PC",
+    "TY_SP",
+    "TY_STK"
+   ],
+   "out": [
+    "LT_AX",
+    "LT_BP",
+    "LT_END",
+    "LT_MEM",
+    "LT_MIN",
+    "LT_PC",
+    "LT_SP",
+    "LT_STK",
+    "PM"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#71",
+   "role": "gather_byte",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_PC_1"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GPC_b0"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#72",
+   "role": "gather_byte",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_PC_2"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GPC_b1"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#73",
+   "role": "gather_byte",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_PC_3"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GPC_b2"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#74",
+   "role": "gather_byte",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_PC_4"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GPC_b3"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#75",
+   "role": "gather_byte",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_AX_1"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GAX_b0"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#76",
+   "role": "gather_byte",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_AX_2"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GAX_b1"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#77",
+   "role": "gather_byte",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_AX_3"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GAX_b2"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#78",
+   "role": "gather_byte",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_AX_4"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GAX_b3"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#79",
+   "role": "gather_byte",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_SP_1"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GSP_b0"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#80",
+   "role": "gather_byte",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_SP_2"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GSP_b1"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#81",
+   "role": "gather_byte",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_SP_3"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GSP_b2"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#82",
+   "role": "gather_byte",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_SP_4"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GSP_b3"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#83",
+   "role": "gather_byte",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_BP_1"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GBP_b0"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#84",
+   "role": "gather_byte",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_BP_2"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GBP_b1"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#85",
+   "role": "gather_byte",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_BP_3"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GBP_b2"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#86",
+   "role": "gather_byte",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_BP_4"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GBP_b3"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#87",
+   "role": "gather_byte",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_STK_1"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GSTK_b0"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#88",
+   "role": "gather_byte",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_STK_2"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GSTK_b1"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#89",
+   "role": "gather_byte",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_STK_3"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GSTK_b2"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#90",
+   "role": "gather_byte",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_STK_4"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GSTK_b3"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_flag#91",
+   "role": "gather_flag",
+   "step": false,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_MEM_0"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "MSTF"
+   ],
+   "out": [
+    "STORE_PREV"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#92",
+   "role": "gather_byte",
+   "step": false,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_MEM_1"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GA_b0"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#93",
+   "role": "gather_byte",
+   "step": false,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_MEM_5"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GV_b0"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#94",
+   "role": "gather_byte",
+   "step": false,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_MEM_2"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GA_b1"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#95",
+   "role": "gather_byte",
+   "step": false,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_MEM_6"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GV_b1"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#96",
+   "role": "gather_byte",
+   "step": false,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_MEM_3"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GA_b2"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#97",
+   "role": "gather_byte",
+   "step": false,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_MEM_7"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GV_b2"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#98",
+   "role": "gather_byte",
+   "step": false,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_MEM_4"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GA_b3"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_byte#99",
+   "role": "gather_byte",
+   "step": false,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_MEM_8"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "GV_b3"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "gather_flag#100",
+   "role": "gather_flag",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_PC_0"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "TY_PC"
+   ],
+   "out": [
+    "VALID"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "prog_byte#101",
+   "role": "prog_byte",
+   "step": false,
+   "rho": 128.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_MIN_1"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "I0"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "prog_byte#102",
+   "role": "prog_byte",
+   "step": false,
+   "rho": 128.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_MIN_2"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "I1"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "prog_op#103",
+   "role": "prog_op",
+   "step": false,
+   "rho": 128.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_MIN_3"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "OP_0",
+    "OP_1",
+    "OP_10",
+    "OP_11",
+    "OP_12",
+    "OP_13",
+    "OP_14",
+    "OP_15",
+    "OP_16",
+    "OP_17",
+    "OP_18",
+    "OP_19",
+    "OP_2",
+    "OP_20",
+    "OP_21",
+    "OP_22",
+    "OP_23",
+    "OP_24",
+    "OP_25",
+    "OP_26",
+    "OP_27",
+    "OP_28",
+    "OP_29",
+    "OP_3",
+    "OP_30",
+    "OP_31",
+    "OP_32",
+    "OP_33",
+    "OP_34",
+    "OP_35",
+    "OP_36",
+    "OP_37",
+    "OP_38",
+    "OP_39",
+    "OP_4",
+    "OP_5",
+    "OP_6",
+    "OP_7",
+    "OP_8",
+    "OP_9"
+   ],
+   "out": [
+    "IOP_0",
+    "IOP_1",
+    "IOP_10",
+    "IOP_11",
+    "IOP_12",
+    "IOP_13",
+    "IOP_14",
+    "IOP_15",
+    "IOP_16",
+    "IOP_17",
+    "IOP_18",
+    "IOP_19",
+    "IOP_2",
+    "IOP_20",
+    "IOP_21",
+    "IOP_22",
+    "IOP_23",
+    "IOP_24",
+    "IOP_25",
+    "IOP_26",
+    "IOP_27",
+    "IOP_28",
+    "IOP_29",
+    "IOP_3",
+    "IOP_30",
+    "IOP_31",
+    "IOP_32",
+    "IOP_33",
+    "IOP_34",
+    "IOP_35",
+    "IOP_36",
+    "IOP_37",
+    "IOP_38",
+    "IOP_39",
+    "IOP_4",
+    "IOP_5",
+    "IOP_6",
+    "IOP_7",
+    "IOP_8",
+    "IOP_9"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "prog_byte#104",
+   "role": "prog_byte",
+   "step": false,
+   "rho": 128.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_MIN_4"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "IM_b0"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "prog_byte#105",
+   "role": "prog_byte",
+   "step": false,
+   "rho": 128.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_MIN_5"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "IM_b1"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "prog_byte#106",
+   "role": "prog_byte",
+   "step": false,
+   "rho": 128.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_MIN_6"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "IM_b2"
+   ]
+  },
+  {
+   "sub": 4,
+   "name": "prog_byte#107",
+   "role": "prog_byte",
+   "step": false,
+   "rho": 128.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_MIN_7"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "X"
+   ],
+   "out": [
+    "IM_b3"
+   ]
+  },
+  {
+   "sub": 6,
+   "name": "fetch#123",
+   "role": "fetch",
+   "step": true,
+   "rho": 0.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_MIN_7"
+   ],
+   "k": [
+    "I0",
+    "I0SQ",
+    "I1",
+    "I1SQ"
+   ],
+   "q": [
+    "GPC_b0",
+    "GPC_b1",
+    "GPC_b2",
+    "GPC_b3",
+    "PCSQ0",
+    "PCSQ1"
+   ],
+   "v": [
+    "IM_b0",
+    "IM_b1",
+    "IM_b2",
+    "IM_b3",
+    "IOP_0",
+    "IOP_1",
+    "IOP_10",
+    "IOP_11",
+    "IOP_12",
+    "IOP_13",
+    "IOP_14",
+    "IOP_15",
+    "IOP_16",
+    "IOP_17",
+    "IOP_18",
+    "IOP_19",
+    "IOP_2",
+    "IOP_20",
+    "IOP_21",
+    "IOP_22",
+    "IOP_23",
+    "IOP_24",
+    "IOP_25",
+    "IOP_26",
+    "IOP_27",
+    "IOP_28",
+    "IOP_29",
+    "IOP_3",
+    "IOP_30",
+    "IOP_31",
+    "IOP_32",
+    "IOP_33",
+    "IOP_34",
+    "IOP_35",
+    "IOP_36",
+    "IOP_37",
+    "IOP_38",
+    "IOP_39",
+    "IOP_4",
+    "IOP_5",
+    "IOP_6",
+    "IOP_7",
+    "IOP_8",
+    "IOP_9"
+   ],
+   "out": [
+    "IMM_b0",
+    "IMM_b1",
+    "IMM_b2",
+    "IMM_b3",
+    "OPC_0",
+    "OPC_1",
+    "OPC_10",
+    "OPC_11",
+    "OPC_12",
+    "OPC_13",
+    "OPC_14",
+    "OPC_15",
+    "OPC_16",
+    "OPC_17",
+    "OPC_18",
+    "OPC_19",
+    "OPC_2",
+    "OPC_20",
+    "OPC_21",
+    "OPC_22",
+    "OPC_23",
+    "OPC_24",
+    "OPC_25",
+    "OPC_26",
+    "OPC_27",
+    "OPC_28",
+    "OPC_29",
+    "OPC_3",
+    "OPC_30",
+    "OPC_31",
+    "OPC_32",
+    "OPC_33",
+    "OPC_34",
+    "OPC_35",
+    "OPC_36",
+    "OPC_37",
+    "OPC_38",
+    "OPC_39",
+    "OPC_4",
+    "OPC_5",
+    "OPC_6",
+    "OPC_7",
+    "OPC_8",
+    "OPC_9"
+   ]
+  },
+  {
+   "sub": 6,
+   "name": "memory#129",
+   "role": "memory",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "CAMFLAG"
+   ],
+   "k": [
+    "GA_b0",
+    "GA_b1",
+    "GA_b2",
+    "GA_b3",
+    "GA_sq0",
+    "GA_sq1",
+    "GA_sq2",
+    "GA_sq3"
+   ],
+   "q": [
+    "GAX_b0",
+    "GAX_b1",
+    "GAX_b2",
+    "GAX_b3",
+    "qax_sq0",
+    "qax_sq1",
+    "qax_sq2",
+    "qax_sq3"
+   ],
+   "v": [
+    "W_GV"
+   ],
+   "out": [
+    "RD_AX"
+   ]
+  },
+  {
+   "sub": 6,
+   "name": "memory#134",
+   "role": "memory",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "CAMFLAG"
+   ],
+   "k": [
+    "GA_b0",
+    "GA_b1",
+    "GA_b2",
+    "GA_b3",
+    "GA_sq0",
+    "GA_sq1",
+    "GA_sq2",
+    "GA_sq3"
+   ],
+   "q": [
+    "GBP_b0",
+    "GBP_b1",
+    "GBP_b2",
+    "GBP_b3",
+    "qbp_sq0",
+    "qbp_sq1",
+    "qbp_sq2",
+    "qbp_sq3"
+   ],
+   "v": [
+    "W_GV"
+   ],
+   "out": [
+    "RD_BP"
+   ]
+  },
+  {
+   "sub": 10,
+   "name": "memory#144",
+   "role": "memory",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "CAMFLAG"
+   ],
+   "k": [
+    "GA_b0",
+    "GA_b1",
+    "GA_b2",
+    "GA_b3",
+    "GA_sq0",
+    "GA_sq1",
+    "GA_sq2",
+    "GA_sq3"
+   ],
+   "q": [
+    "BP4_b0",
+    "BP4_b1",
+    "BP4_b2",
+    "BP4_b3",
+    "qbp4_sq0",
+    "qbp4_sq1",
+    "qbp4_sq2",
+    "qbp4_sq3"
+   ],
+   "v": [
+    "W_GV"
+   ],
+   "out": [
+    "RD_BP4"
+   ]
+  },
+  {
+   "sub": 16,
+   "name": "memory#506",
+   "role": "memory",
+   "step": true,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "CAMFLAG"
+   ],
+   "k": [
+    "GA_b0",
+    "GA_b1",
+    "GA_b2",
+    "GA_b3",
+    "GA_sq0",
+    "GA_sq1",
+    "GA_sq2",
+    "GA_sq3"
+   ],
+   "q": [
+    "NB_SP_0",
+    "NB_SP_1",
+    "NB_SP_2",
+    "NB_SP_3",
+    "qsp_sq0",
+    "qsp_sq1",
+    "qsp_sq2",
+    "qsp_sq3"
+   ],
+   "v": [
+    "W_GV"
+   ],
+   "out": [
+    "RD_SP"
+   ]
+  },
+  {
+   "sub": 32,
+   "name": "emit#544",
+   "role": "emit",
+   "step": false,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_END_0"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "HALT_NEXT",
+    "NB_AX_0",
+    "NB_AX_1",
+    "NB_AX_2",
+    "NB_AX_3",
+    "NB_BP_0",
+    "NB_BP_1",
+    "NB_BP_2",
+    "NB_BP_3",
+    "NB_MA_0",
+    "NB_MA_1",
+    "NB_MA_2",
+    "NB_MA_3",
+    "NB_MV_0",
+    "NB_MV_1",
+    "NB_MV_2",
+    "NB_MV_3",
+    "NB_PC_0",
+    "NB_PC_1",
+    "NB_PC_2",
+    "NB_PC_3",
+    "NB_SP_0",
+    "NB_SP_1",
+    "NB_SP_2",
+    "NB_SP_3",
+    "NB_STK_0",
+    "NB_STK_1",
+    "NB_STK_2",
+    "NB_STK_3",
+    "STORE"
+   ],
+   "out": [
+    "EB_AX_0",
+    "EB_AX_1",
+    "EB_AX_2",
+    "EB_AX_3",
+    "EB_BP_0",
+    "EB_BP_1",
+    "EB_BP_2",
+    "EB_BP_3",
+    "EB_MA_0",
+    "EB_MA_1",
+    "EB_MA_2",
+    "EB_MA_3",
+    "EB_MV_0",
+    "EB_MV_1",
+    "EB_MV_2",
+    "EB_MV_3",
+    "EB_PC_0",
+    "EB_PC_1",
+    "EB_PC_2",
+    "EB_PC_3",
+    "EB_SP_0",
+    "EB_SP_1",
+    "EB_SP_2",
+    "EB_SP_3",
+    "EB_STK_0",
+    "EB_STK_1",
+    "EB_STK_2",
+    "EB_STK_3",
+    "HALTF",
+    "STOREF"
+   ]
+  },
+  {
+   "sub": 34,
+   "name": "gather_flag#545",
+   "role": "gather_flag",
+   "step": false,
+   "rho": 32.0,
+   "dcap": 0,
+   "flag": [
+    "ROLE_MEM_8"
+   ],
+   "k": [],
+   "q": [],
+   "v": [
+    "HALTF"
+   ],
+   "out": [
+    "HALT_IN"
+   ]
+  }
+ ],
+ "k3": {
+  "squares": 24,
+  "square_cases": 6144,
+  "nibble_cells": 9,
+  "nibble_inputs": 268435456,
+  "nibble_exhaustive": true,
+  "nibble_shard": [
+   10,
+   16
+  ]
+ },
+ "k4a": [
+  {
+   "role": "marker",
+   "T": 32768.0,
+   "rho": 1024.0,
+   "protocol_dmax": 8,
+   "gap": 1,
+   "exact_one_upto": 15,
+   "exact_zero_from": 17,
+   "fractional": [
+    [
+     16,
+     [
+      0.5
+     ]
+    ]
+   ]
+  },
+  {
+   "role": "gather_byte",
+   "T": 8192.0,
+   "rho": 32.0,
+   "protocol_dmax": 34,
+   "gap": 35,
+   "exact_one_upto": 126,
+   "exact_zero_from": 152,
+   "fractional": [
+    [
+     127,
+     [
+      0.9999999999999873
+     ]
+    ],
+    [
+     128,
+     [
+      0.5
+     ]
+    ],
+    [
+     129,
+     [
+      1.2664165549094015e-14
+     ]
+    ],
+    [
+     130,
+     [
+      1.603810890548638e-28
+     ]
+    ],
+    [
+     131,
+     [
+      2.031092662734811e-42
+     ]
+    ],
+    [
+     132,
+     [
+      2.572209372642415e-56
+     ]
+    ],
+    [
+     133,
+     [
+      3.257488532207521e-70
+     ]
+    ],
+    [
+     134,
+     [
+      4.125337404615185e-84
+     ]
+    ],
+    [
+     135,
+     [
+      5.22439558379172e-98
+     ]
+    ],
+    [
+     136,
+     [
+      6.616261056709485e-112
+     ]
+    ],
+    [
+     137,
+     [
+      8.378942533819369e-126
+     ]
+    ],
+    [
+     138,
+     [
+      1.0611231537463512e-139
+     ]
+    ],
+    [
+     139,
+     [
+      1.3438239287020702e-153
+     ]
+    ],
+    [
+     140,
+     [
+      1.7018408701917146e-167
+     ]
+    ],
+    [
+     141,
+     [
+      2.1552394518322364e-181
+     ]
+    ],
+    [
+     142,
+     [
+      2.7294309215942424e-195
+     ]
+    ],
+    [
+     143,
+     [
+      3.4565965045886174e-209
+     ]
+    ],
+    [
+     144,
+     [
+      4.377491037053051e-223
+     ]
+    ],
+    [
+     145,
+     [
+      5.543727118291579e-237
+     ]
+    ],
+    [
+     146,
+     [
+      7.020667798504735e-251
+     ]
+    ],
+    [
+     147,
+     [
+      8.891089926545851e-265
+     ]
+    ],
+    [
+     148,
+     [
+      1.1259823474166023e-278
+     ]
+    ],
+    [
+     149,
+     [
+      1.4259626853041525e-292
+     ]
+    ],
+    [
+     150,
+     [
+      1.8058627513522668e-306
+     ]
+    ],
+    [
+     151,
+     [
+      2.287e-320
+     ]
+    ]
+   ]
+  },
+  {
+   "role": "gather_flag",
+   "T": 8192.0,
+   "rho": 32.0,
+   "protocol_dmax": 34,
+   "gap": 35,
+   "exact_one_upto": 126,
+   "exact_zero_from": 152,
+   "fractional": [
+    [
+     127,
+     [
+      0.9999999999999873
+     ]
+    ],
+    [
+     128,
+     [
+      0.5
+     ]
+    ],
+    [
+     129,
+     [
+      1.2664165549094015e-14
+     ]
+    ],
+    [
+     130,
+     [
+      1.603810890548638e-28
+     ]
+    ],
+    [
+     131,
+     [
+      2.031092662734811e-42
+     ]
+    ],
+    [
+     132,
+     [
+      2.572209372642415e-56
+     ]
+    ],
+    [
+     133,
+     [
+      3.257488532207521e-70
+     ]
+    ],
+    [
+     134,
+     [
+      4.125337404615185e-84
+     ]
+    ],
+    [
+     135,
+     [
+      5.22439558379172e-98
+     ]
+    ],
+    [
+     136,
+     [
+      6.616261056709485e-112
+     ]
+    ],
+    [
+     137,
+     [
+      8.378942533819369e-126
+     ]
+    ],
+    [
+     138,
+     [
+      1.0611231537463512e-139
+     ]
+    ],
+    [
+     139,
+     [
+      1.3438239287020702e-153
+     ]
+    ],
+    [
+     140,
+     [
+      1.7018408701917146e-167
+     ]
+    ],
+    [
+     141,
+     [
+      2.1552394518322364e-181
+     ]
+    ],
+    [
+     142,
+     [
+      2.7294309215942424e-195
+     ]
+    ],
+    [
+     143,
+     [
+      3.4565965045886174e-209
+     ]
+    ],
+    [
+     144,
+     [
+      4.377491037053051e-223
+     ]
+    ],
+    [
+     145,
+     [
+      5.543727118291579e-237
+     ]
+    ],
+    [
+     146,
+     [
+      7.020667798504735e-251
+     ]
+    ],
+    [
+     147,
+     [
+      8.891089926545851e-265
+     ]
+    ],
+    [
+     148,
+     [
+      1.1259823474166023e-278
+     ]
+    ],
+    [
+     149,
+     [
+      1.4259626853041525e-292
+     ]
+    ],
+    [
+     150,
+     [
+      1.8058627513522668e-306
+     ]
+    ],
+    [
+     151,
+     [
+      2.287e-320
+     ]
+    ]
+   ]
+  },
+  {
+   "role": "prog_byte",
+   "T": 4096.0,
+   "rho": 128.0,
+   "protocol_dmax": 6,
+   "gap": 8,
+   "exact_one_upto": 15,
+   "exact_zero_from": 22,
+   "fractional": [
+    [
+     16,
+     [
+      0.5
+     ]
+    ],
+    [
+     17,
+     [
+      2.572209372642415e-56
+     ]
+    ],
+    [
+     18,
+     [
+      6.616261056709485e-112
+     ]
+    ],
+    [
+     19,
+     [
+      1.7018408701917146e-167
+     ]
+    ],
+    [
+     20,
+     [
+      4.377491037053051e-223
+     ]
+    ],
+    [
+     21,
+     [
+      1.1259823474166023e-278
+     ]
+    ]
+   ]
+  },
+  {
+   "role": "prog_op",
+   "T": 4096.0,
+   "rho": 128.0,
+   "protocol_dmax": 6,
+   "gap": 8,
+   "exact_one_upto": 15,
+   "exact_zero_from": 22,
+   "fractional": [
+    [
+     16,
+     [
+      0.5
+     ]
+    ],
+    [
+     17,
+     [
+      2.572209372642415e-56
+     ]
+    ],
+    [
+     18,
+     [
+      6.616261056709485e-112
+     ]
+    ],
+    [
+     19,
+     [
+      1.7018408701917146e-167
+     ]
+    ],
+    [
+     20,
+     [
+      4.377491037053051e-223
+     ]
+    ],
+    [
+     21,
+     [
+      1.1259823474166023e-278
+     ]
+    ]
+   ]
+  },
+  {
+   "role": "emit",
+   "T": 8192.0,
+   "rho": 32.0,
+   "protocol_dmax": 34,
+   "gap": 35,
+   "exact_one_upto": 126,
+   "exact_zero_from": 152,
+   "fractional": [
+    [
+     127,
+     [
+      0.9999999999999873
+     ]
+    ],
+    [
+     128,
+     [
+      0.5
+     ]
+    ],
+    [
+     129,
+     [
+      1.2664165549094015e-14
+     ]
+    ],
+    [
+     130,
+     [
+      1.603810890548638e-28
+     ]
+    ],
+    [
+     131,
+     [
+      2.031092662734811e-42
+     ]
+    ],
+    [
+     132,
+     [
+      2.572209372642415e-56
+     ]
+    ],
+    [
+     133,
+     [
+      3.257488532207521e-70
+     ]
+    ],
+    [
+     134,
+     [
+      4.125337404615185e-84
+     ]
+    ],
+    [
+     135,
+     [
+      5.22439558379172e-98
+     ]
+    ],
+    [
+     136,
+     [
+      6.616261056709485e-112
+     ]
+    ],
+    [
+     137,
+     [
+      8.378942533819369e-126
+     ]
+    ],
+    [
+     138,
+     [
+      1.0611231537463512e-139
+     ]
+    ],
+    [
+     139,
+     [
+      1.3438239287020702e-153
+     ]
+    ],
+    [
+     140,
+     [
+      1.7018408701917146e-167
+     ]
+    ],
+    [
+     141,
+     [
+      2.1552394518322364e-181
+     ]
+    ],
+    [
+     142,
+     [
+      2.7294309215942424e-195
+     ]
+    ],
+    [
+     143,
+     [
+      3.4565965045886174e-209
+     ]
+    ],
+    [
+     144,
+     [
+      4.377491037053051e-223
+     ]
+    ],
+    [
+     145,
+     [
+      5.543727118291579e-237
+     ]
+    ],
+    [
+     146,
+     [
+      7.020667798504735e-251
+     ]
+    ],
+    [
+     147,
+     [
+      8.891089926545851e-265
+     ]
+    ],
+    [
+     148,
+     [
+      1.1259823474166023e-278
+     ]
+    ],
+    [
+     149,
+     [
+      1.4259626853041525e-292
+     ]
+    ],
+    [
+     150,
+     [
+      1.8058627513522668e-306
+     ]
+    ],
+    [
+     151,
+     [
+      2.287e-320
+     ]
+    ]
+   ]
+  }
+ ],
+ "k4b": {
+  "fractional_weights": 6,
+  "cases": 786432,
+  "worst_byte_term": 0.0,
+  "logit_bound": -2047.9999924300937,
+  "underflow": 747.6762155559767
+ },
+ "k4c": {
+  "lane_max": 3.4161680749613334e+38
+ },
+ "k5": {
+  "rows": 1388,
+  "stats": {
+   "marker": {
+    "dmax": 8,
+    "gap": 1,
+    "all_dmax": 8,
+    "misses": 0
+   },
+   "gather_byte": {
+    "dmax": 34,
+    "gap": 35,
+    "all_dmax": 34,
+    "misses": 2292
+   },
+   "gather_flag": {
+    "dmax": 34,
+    "gap": 35,
+    "all_dmax": 34,
+    "misses": 570
+   },
+   "prog_byte": {
+    "dmax": 6,
+    "gap": 8,
+    "all_dmax": 602,
+    "misses": 0
+   },
+   "prog_op": {
+    "dmax": 4,
+    "gap": 8,
+    "all_dmax": 600,
+    "misses": 0
+   },
+   "fetch": {
+    "dmax": 596,
+    "gap": 8,
+    "all_dmax": 596,
+    "misses": 0
+   },
+   "memory": {
+    "dmax": 140,
+    "gap": 35,
+    "all_dmax": 140,
+    "misses": 24
+   },
+   "emit": {
+    "dmax": 34,
+    "gap": 35,
+    "all_dmax": 34,
+    "misses": 195
+   }
+  },
+  "beyond_exact_range": [
+   "prog_byte",
+   "prog_op"
+  ],
+  "prog_exact_upto": 15,
+  "prog_zero_from": 22
+ },
+ "k6": {
+  "detectors": 27,
+  "max_bias": 9,
+  "pos_mod": null,
+  "exact_rows_below": 4503599627370496
+ },
+ "k7": {
+  "halt_next": "and#513",
+  "valid_head": "gather_flag#100"
+ }
+}
