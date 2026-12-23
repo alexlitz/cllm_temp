@@ -233,6 +233,13 @@ def main():
     ap.add_argument("--max-steps", type=int, default=100000)
     ap.add_argument("--rdo", default="", help="lemma RDO: 'queue:<tag>' (PROVEN readout jobs) or 'eps:<E>' (exploration)")
     ap.add_argument("--rdo-online", type=int, default=0, help="A4 online-rescale count k per readout term (0 = exact-max tier)")
+    ap.add_argument("--stream", type=int, default=0, help="segment size S: streamed certifier (proof_complete_all/cif_stream.py), "
+                    "memory O(S + cached rows) instead of O(T)")
+    ap.add_argument("--ckpt-dir", default="", help="--stream: checkpoint directory (a run resumes its own checkpoint)")
+    ap.add_argument("--ckpt-every", type=float, default=600.0)
+    ap.add_argument("--budget-s", type=float, default=0, help="--stream: stop after this many seconds with a checkpoint (INCONCLUSIVE: resubmit to continue)")
+    ap.add_argument("--compare", action="store_true", help="--stream: also run the whole-stream certifier and compare per-position margins (TEST)")
+    ap.add_argument("--margins", default="", help="write per-position margins (npz) here")
     a = ap.parse_args()
     npz = str(Path(a.npz).expanduser().resolve())
     os.environ["LLMVM_05B_NPZ"] = npz
@@ -282,13 +289,43 @@ def main():
         C.VIS = None if a.no_evict else vis
         ids = list(p["prompt"]) + list(p["expected"])
         log = (lambda m: print("   ", m, flush=True)) if a.verbose else None
-        r = C.certify(cif, ids, len(p["prompt"]), log=log)
+        cmp_ = None
+        if a.stream:
+            import cif_stream as CS
+            ck = ""
+            if a.ckpt_dir:
+                Path(a.ckpt_dir).mkdir(parents=True, exist_ok=True)
+                ck = str(Path(a.ckpt_dir) / f"{PM.SHA[:8]}_{a.set}_{p['id']}_s{a.stream}.ckpt")
+            slog = lambda m: print("   ", m, flush=True)
+            r = CS.certify_stream(cif, ids, len(p["prompt"]), seg=a.stream, log=slog, ckpt=ck or None, ckpt_every=a.ckpt_every,
+                                  extra=f"rdo={a.rdo}|k={a.rdo_online}|evict={not a.no_evict}", budget_s=a.budget_s or None)
+            if not r["complete"]:
+                print(f"PROOF_RESULT: INCONCLUSIVE time budget reached: program {p['id']} rows done {r['rows_done']} of {len(ids)} "
+                      f"(checkpoint {ck}); resubmit the same command to continue")
+                sys.exit(2)
+            if a.compare:
+                r0 = C.certify(cif, ids, len(p["prompt"]), log=log)
+                m1, m0 = r["margins"], r0["margins"]
+                fin = np.isfinite(m0) & np.isfinite(m1)
+                rel = float(np.max(np.abs(m1[fin] - m0[fin]) / np.maximum(1.0, np.abs(m0[fin])))) if fin.any() else 0.0
+                cmp_ = dict(same_bad=r["bad"] == r0["bad"], max_rel_margin_diff=rel,
+                            n_nonfinite_mismatch=int((np.isfinite(m0) != np.isfinite(m1)).sum()),
+                            whole_min_margin=r0["min_margin"], whole_bad=r0["bad"][:20], whole_snap=r0["stats"].get("snap"),
+                            whole_gen=r0["stats"].get("gen"), whole_rdo={k: v for k, v in r0["stats"].items() if k.startswith("rdo")})
+        else:
+            r = C.certify(cif, ids, len(p["prompt"]), log=log)
+        if a.margins:
+            np.savez_compressed(a.margins + f".{p['id']}.npz", margins=r["margins"])
         row = dict(id=p["id"], desc=p["desc"], tokens=len(ids), prompt=len(p["prompt"]), positions=r["positions"],
                    n_bad=r["n_bad"], bad=r["bad"], min_margin=r["min_margin"], max_head_radius=r["max_head_radius"],
                    seconds=round(time.time() - t, 1), max_cached=vinfo["max_cached"], live_bytes=vinfo["live_bytes"],
                    attn={k: v for k, v in r["stats"].items() if k.startswith("attn")},
                    snap=r["stats"].get("snap"), gen=r["stats"].get("gen"),
                    rdo={k: v for k, v in r["stats"].items() if k.startswith("rdo")})
+        if a.stream:
+            row.update(stream=a.stream, max_keys=r["max_keys"], resumed_from=r["resumed_from"], seconds_all_runs=round(r["seconds"], 1))
+        if cmp_ is not None:
+            row["compare"] = cmp_
         rows.append(row)
         print(json.dumps({k: v for k, v in row.items() if k != "attn"}, default=float), flush=True)
         if r["n_bad"]:
@@ -296,13 +333,20 @@ def main():
         if a.out:   # checkpoint after every program
             Path(a.out).write_text(json.dumps(dict(weights_sha256=PM.SHA, rows=rows, partial=True), indent=1, default=float))
     res = dict(weights_sha256=PM.SHA, npz_sha256=npz_sha, set=a.set, shard=a.shard, max_tokens=a.max_tokens,
-               min_tokens=a.min_tokens, evict=not a.no_evict, rdo=rdo_src, ids=[p["id"] for p in progs], rows=rows,
+               min_tokens=a.min_tokens, evict=not a.no_evict, rdo=rdo_src, ids=[p["id"] for p in progs], rows=rows, stream=a.stream,
                seconds=round(time.time() - t0, 1),
                eps=dict(EPS_RS=C.EPS_RS, EPS_EXP=C.EPS_EXP, EPS_SILU=C.EPS_SILU, EPS_TRIG=C.EPS_TRIG, HARD_TINY=C.HARD_TINY))
     if a.out:
         Path(a.out).parent.mkdir(parents=True, exist_ok=True)
         Path(a.out).write_text(json.dumps(res, indent=1, default=float))
     pos = sum(r["positions"] for r in rows)
+    if a.compare:
+        cm = [r["compare"] for r in rows]
+        okc = all(c["same_bad"] and c["n_nonfinite_mismatch"] == 0 and c["max_rel_margin_diff"] <= 1e-6 for c in cm)
+        print(f"PROOF_RESULT: {'PROVEN TEST PASS' if okc else 'REFUTED'} streamed (segment {a.stream}) vs whole-stream certifier on weights {PM.SHA[:8]}, "
+              f"{len(rows)} programs ({' '.join(r['id'] for r in rows)}), {pos} positions: same uncertified sets {all(c['same_bad'] for c in cm)}, "
+              f"non-finite mismatches {sum(c['n_nonfinite_mismatch'] for c in cm)}, max relative margin difference {max(c['max_rel_margin_diff'] for c in cm):.3g}")
+        sys.exit(0 if okc else 1)
     if bad:
         b = bad[0]
         print(f"PROOF_RESULT: INCONCLUSIVE certification fails at {sum(r['n_bad'] for r in bad)} of {pos} positions in "
@@ -315,7 +359,7 @@ def main():
               f"{min(r['min_margin'] for r in rows) if rows else None:.4g}")
         sys.exit(2)
     print(f"PROOF_RESULT: PROVEN set {a.set} shard {a.shard} (max_tokens {a.max_tokens}, min_tokens {a.min_tokens}, "
-          f"bounded KV {not a.no_evict}): {len(progs)} programs, {pos} emitted tokens, every token certified for every "
+          f"bounded KV {not a.no_evict}{f', streamed in segments of {a.stream} rows' if a.stream else ''}): {len(progs)} programs, {pos} emitted tokens, every token certified for every "
           f"execution in F(A1-A8) with the v5 eviction policy (lemma RDO: {rdo_src}) on weights {PM.SHA[:8]}; min logit margin "
           f"{min(r['min_margin'] for r in rows) if rows else None:.4g}")
 
