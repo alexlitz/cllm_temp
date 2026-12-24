@@ -100,12 +100,21 @@ exercised by this gate).
   before); `s5_psh` **caught by the comparison** ("prediction differs at row 117: v11 1 v2 2", fired 1); `s7_psh` caught by
   a run-time premise but reported VACUOUS with fired 0 — a defect of the probe (it skipped the rows of the re-run chunk,
   which are exactly the rows a premise catch is about); `s9_psh` crashed the probe (the swiglu gate pack indexed by the
-  pack's unit index instead of the swiglu index). Both fixed (01:50); re-run pending.
+  pack's unit index instead of the swiglu index). Both fixed (01:50).
+* 02:05, after the fixes: `s7_psh` caught by a run-time premise, **fired 1** (the cell fires; its lane `SPM4_lo` feeds a
+  checked value, so the premise fires before the comparison sees the lane). The 14 existing controls with the probe:
+  unchanged catches; `byte_row_cell_removed_M` fired 5, `memory_key_cell_removed_P` fired 1, `imm_class_cell_removed`
+  fired 1, `sink_cell_removed_divmod` fired 1.
+* The gate's verdict line now ends with how each control was caught: `(N: a by the lane / token comparison, b by the
+  draft-token check, c by a run-time premise only, d vacuous, e not caught)`.
+* 02:10: `r14/pre_fp32.sh` prebuilds the 16 new control modules (one nvcc at a time, ~3.5 min each, cuda:0 idle in
+  between). 02:12: the 16 gate shards of commit `675e1bc2b` queued (`w14nsm-gate-{mixed-plan-cuda0,mixed-plan-cuda1,
+  fp64-cuda1,fp32-cuda1}-s{0..3}of4`, frozen copy `~/c4_runs/wave14_netspeed_mixed_control/frozen_675e1bc2b`, records to
+  `results14/gates/`); they run no controls and do not need the new modules.
 
 ## 4. To do
 
-1. Re-run the 16 new controls on cuda:0; read catch type (comparison / premise) and `fired` per control.
-2. Final records: controls for mixed on cuda:0 and cuda:1 through the proof queue (`w14nsc-controls-mixed-cuda{0,1}`
-   again, same command, new commit); since the gate changed, the whole gate for mixed on both devices (4 shards each) and
-   for fp64 and fp32 on one device.
+1. When the prebuild ends: run the 16 new controls on cuda:0; read catch type (comparison / premise) and `fired` per
+   control (`s43_tail_psh` is the one to watch: T's step-row lanes are not recorded, so it is caught only if a token flips).
+2. Final records: controls for mixed on cuda:0 and cuda:1 through the proof queue (`w14nsm-controls-mixed-cuda{0,1}`).
 3. docs §3.29; FEATURE_MATRIX (the fewer-steps row's mixed cell, §5 "Network Doom speed"); TODO_2026_12_21 known limits.
