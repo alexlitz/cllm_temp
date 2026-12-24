@@ -1,0 +1,669 @@
+{
+ "kind": "mixed-plan",
+ "what": "both",
+ "shard": "0/4",
+ "fingerprint": "1b63ba6770c464a7",
+ "dev": "cuda:0",
+ "chunk": 280,
+ "msplit": 0,
+ "ev": "v14+fcarry+tok+poison",
+ "rows": {},
+ "coverage_zero": {
+  "layout": [
+   "ROLE_AX_0",
+   "ROLE_AX_1",
+   "ROLE_AX_2",
+   "ROLE_AX_3",
+   "ROLE_AX_4",
+   "ROLE_BP_0",
+   "ROLE_BP_1",
+   "ROLE_BP_2",
+   "ROLE_BP_3",
+   "ROLE_BP_4",
+   "ROLE_END_0",
+   "ROLE_MEM_0",
+   "ROLE_MEM_1",
+   "ROLE_MEM_2",
+   "ROLE_MEM_3",
+   "ROLE_MEM_4",
+   "ROLE_MEM_5",
+   "ROLE_MEM_6",
+   "ROLE_MEM_7",
+   "ROLE_MEM_8",
+   "ROLE_PC_0",
+   "ROLE_PC_1",
+   "ROLE_PC_2",
+   "ROLE_PC_3",
+   "ROLE_PC_4",
+   "ROLE_SP_0",
+   "ROLE_SP_1",
+   "ROLE_SP_2",
+   "ROLE_SP_3",
+   "ROLE_SP_4",
+   "ROLE_STK_0",
+   "ROLE_STK_1",
+   "ROLE_STK_2",
+   "ROLE_STK_3",
+   "ROLE_STK_4"
+  ],
+  "opcode": [
+   "ADDSUB",
+   "BIT",
+   "CMP",
+   "CTRL_O",
+   "DIVMOD",
+   "IMM",
+   "LC",
+   "LEA",
+   "LEV",
+   "LI",
+   "MUL",
+   "PSH",
+   "SI"
+  ]
+ },
+ "controls": {
+  "stale_store_slot": {
+   "programs": [
+    "bat:ADD(0x0,0x0)",
+    "bat:ADD(0x1f,0x21)"
+   ],
+   "n_programs": 2,
+   "caught": true,
+   "by": "gate comparison: cache states differ from v2's"
+  },
+  "wrong_step_tag": {
+   "programs": [
+    "bat:ADD(0x0,0x0)",
+    "bat:ADD(0x1f,0x21)"
+   ],
+   "n_programs": 2,
+   "caught": true,
+   "by": "gate comparison: prediction differs at row 172: v11 0 v2 31"
+  },
+  "overlay_entry_dropped": {
+   "programs": [
+    "bat:ADD(0x0,0x0)",
+    "bat:ADD(0x1f,0x21)"
+   ],
+   "n_programs": 2,
+   "caught": true,
+   "by": "gate comparison: prediction differs at row 172: v11 0 v2 31"
+  },
+  "byte_row_cell_removed_M": {
+   "programs": [
+    "bat:ADD(0x0,0x0)",
+    "bat:ADD(0x1f,0x21)"
+   ],
+   "n_programs": 2,
+   "caught": true,
+   "by": "gate comparison: prediction differs at row 87: v11 0 v2 31",
+   "fired": 5
+  },
+  "memory_key_cell_removed_P": {
+   "programs": [
+    "bat:ADD(0x0,0x0)"
+   ],
+   "n_programs": 1,
+   "caught": true,
+   "by": "gate comparison: P row 147 (local 31): lanes ['KF', 'MKFLAG', 'MKW_lo', 'MK_b0', 'MK_b1'] differ from v2",
+   "fired": 1
+  },
+  "imm_class_cell_removed": {
+   "programs": [
+    "bat:ADD(0x0,0x0)",
+    "bat:ADD(0x1f,0x21)"
+   ],
+   "n_programs": 2,
+   "caught": true,
+   "by": "gate comparison: prediction differs at row 157: v11 0 v2 33",
+   "fired": 1
+  },
+  "li_memory_head_pruned": {
+   "programs": [
+    "bat:ADD(0x0,0x0)",
+    "bat:ADD(0x1f,0x21)",
+    "bat:ADD(0x7fff,0x7fffffff)",
+    "bat:ADD(0xdeadbeef,0x0)",
+    "bat:ADD(0xa6a3a450,0x1)",
+    "bat:SUB(0x1f,0x0)",
+    "bat:SUB(0x7fff,0x21)",
+    "bat:SUB(0x80000000,0x7fffffff)",
+    "bat:SUB(0xd23f0824,0x2e)",
+    "bat:MUL(0x0,0x7fffffff)",
+    "bat:MUL(0x7fff,0x0)",
+    "bat:MUL(0x80000000,0x21)",
+    "bat:MUL(0xdeadbeef,0x7fffffff)",
+    "bat:DIV(0x0,0x21)",
+    "bat:DIV(0x1f,0x7fffffff)",
+    "bat:DIV(0x80000000,0x0)",
+    "bat:DIV(0xdeadbeef,0x21)",
+    "bat:MOD(0x0,0x0)",
+    "bat:MOD(0x1f,0x21)",
+    "bat:MOD(0x7fff,0x7fffffff)",
+    "bat:MOD(0xdeadbeef,0x0)",
+    "bat:MOD(0x39263059,0x9)",
+    "bat:OR(0x1f,0x0)",
+    "bat:OR(0x7fff,0x21)",
+    "bat:OR(0x80000000,0x7fffffff)",
+    "bat:OR(0x95e60af5,0x32c78a)",
+    "bat:XOR(0x0,0x7fffffff)",
+    "bat:XOR(0x7fff,0x0)",
+    "bat:XOR(0x80000000,0x21)",
+    "bat:XOR(0xdeadbeef,0x7fffffff)",
+    "bat:AND(0x0,0x21)",
+    "bat:AND(0x1f,0x7fffffff)",
+    "bat:AND(0x80000000,0x0)",
+    "bat:AND(0xdeadbeef,0x21)",
+    "bat:EQ(0x0,0x0)",
+    "bat:EQ(0x1f,0x21)",
+    "bat:EQ(0x7fff,0x7fffffff)",
+    "bat:EQ(0xdeadbeef,0x0)",
+    "bat:EQ(0x18f135d2,0x12)",
+    "bat:NE(0x1f,0x0)",
+    "bat:NE(0x7fff,0x21)",
+    "bat:NE(0x80000000,0x7fffffff)",
+    "bat:NE(0xf4205b4,0x1fc5)",
+    "bat:LT(0x0,0x7fffffff)",
+    "bat:LT(0x7fff,0x0)",
+    "bat:LT(0x80000000,0x21)",
+    "bat:LT(0xdeadbeef,0x7fffffff)",
+    "bat:GT(0x0,0x21)",
+    "bat:GT(0x1f,0x7fffffff)",
+    "bat:GT(0x80000000,0x0)",
+    "bat:GT(0xdeadbeef,0x21)",
+    "bat:LE(0x0,0x0)",
+    "bat:LE(0x1f,0x21)",
+    "bat:LE(0x7fff,0x7fffffff)",
+    "bat:LE(0xdeadbeef,0x0)",
+    "bat:LE(0x7ebff206,0x2eaf3b)",
+    "bat:GE(0x1f,0x0)",
+    "bat:GE(0x7fff,0x21)",
+    "bat:GE(0x80000000,0x7fffffff)",
+    "bat:GE(0x72e6cc3a,0x4df25)",
+    "bat:SHL(0x0,0x7fffffff)",
+    "bat:SHL(0x7fff,0x0)",
+    "bat:SHL(0x80000000,0x21)",
+    "bat:SHL(0xdeadbeef,0x7fffffff)",
+    "bat:SHR(0x0,0x21)",
+    "bat:SHR(0x1f,0x7fffffff)",
+    "bat:SHR(0x80000000,0x0)",
+    "bat:SHR(0xdeadbeef,0x21)",
+    "bat:si_li",
+    "bat:call",
+    "mic:sc_lc",
+    "mic:si_sc_lc_li",
+    "mic:lc_miss",
+    "c88:1046"
+   ],
+   "n_programs": 74,
+   "caught": true,
+   "by": "gate comparison: prediction differs at row 669: v11 0 v2 248"
+  },
+  "stale_cache_descriptor": {
+   "programs": [
+    "bat:ADD(0x0,0x0)",
+    "bat:ADD(0x1f,0x21)"
+   ],
+   "n_programs": 2,
+   "caught": true,
+   "by": "gate comparison: prediction differs at row 87: v11 0 v2 31"
+  },
+  "wrong_draft_token": {
+   "programs": [
+    "bat:ADD(0x0,0x0)"
+   ],
+   "n_programs": 1,
+   "caught": true,
+   "by": "prediction of row 121 != the fed (wrong) draft token"
+  },
+  "weight_flip_emission_value": {
+   "programs": [
+    "bat:ADD(0x0,0x0)"
+   ],
+   "n_programs": 1,
+   "caught": true,
+   "by": "gate comparison: prediction differs at row 47: v11 3 v2 1"
+  },
+  "fetch_carry_weight_halved": {
+   "programs": [
+    "bat:ADD(0x0,0x0)"
+   ],
+   "n_programs": 1,
+   "caught": true,
+   "by": "run-time premise (1 stream chunks re-run in safe mode)"
+  },
+  "fetch_carry_imm_plus_one": {
+   "programs": [
+    "bat:ADD(0x0,0x0)"
+   ],
+   "n_programs": 1,
+   "caught": true,
+   "by": "gate comparison: prediction differs at row 157: v11 1 v2 0"
+  },
+  "sink_cell_removed_divmod": {
+   "programs": [
+    "bat:ADD(0x0,0x0)",
+    "bat:ADD(0x1f,0x21)",
+    "bat:ADD(0x7fff,0x7fffffff)",
+    "bat:ADD(0xdeadbeef,0x0)",
+    "bat:ADD(0xa6a3a450,0x1)",
+    "bat:SUB(0x1f,0x0)",
+    "bat:SUB(0x7fff,0x21)",
+    "bat:SUB(0x80000000,0x7fffffff)",
+    "bat:SUB(0xd23f0824,0x2e)",
+    "bat:MUL(0x0,0x7fffffff)",
+    "bat:MUL(0x7fff,0x0)",
+    "bat:MUL(0x80000000,0x21)",
+    "bat:MUL(0xdeadbeef,0x7fffffff)",
+    "bat:DIV(0x0,0x21)"
+   ],
+   "n_programs": 14,
+   "caught": true,
+   "by": "gate comparison: M row 186 (local 0): lanes ['RECIP'] differ from v2",
+   "fired": 1
+  },
+  "sink_sum_left_to_right": {
+   "programs": [
+    "bat:ADD(0x0,0x0)",
+    "bat:ADD(0x1f,0x21)",
+    "bat:ADD(0x7fff,0x7fffffff)",
+    "bat:ADD(0xdeadbeef,0x0)",
+    "bat:ADD(0xa6a3a450,0x1)",
+    "bat:SUB(0x1f,0x0)",
+    "bat:SUB(0x7fff,0x21)",
+    "bat:SUB(0x80000000,0x7fffffff)",
+    "bat:SUB(0xd23f0824,0x2e)",
+    "bat:MUL(0x0,0x7fffffff)",
+    "bat:MUL(0x7fff,0x0)",
+    "bat:MUL(0x80000000,0x21)",
+    "bat:MUL(0xdeadbeef,0x7fffffff)"
+   ],
+   "n_programs": 13,
+   "caught": true,
+   "by": "gate comparison: M row 256 (local 0): lanes ['RECIP'] differ from v2"
+  },
+  "fp32_part_round_constant_doubled": {
+   "programs": [
+    "bat:ADD(0x0,0x0)"
+   ],
+   "n_programs": 1,
+   "caught": true,
+   "by": "run-time premise (1 stream chunks re-run in safe mode)"
+  },
+  "fp32_part_cell_removed_s5_psh": {
+   "programs": [
+    "bat:ADD(0x0,0x0)"
+   ],
+   "n_programs": 1,
+   "caught": true,
+   "by": "gate comparison: prediction differs at row 117: v11 1 v2 2",
+   "note": {
+    "sublayer": 5,
+    "tag": "step:PSH",
+    "cell": "half#136",
+    "kind": "lin",
+    "lanes": [
+     "PC_lo"
+    ]
+   },
+   "fired": 1
+  },
+  "fp32_part_cell_removed_s7_psh": {
+   "programs": [
+    "bat:ADD(0x0,0x0)"
+   ],
+   "n_programs": 1,
+   "caught": true,
+   "by": "run-time premise (1 stream chunks re-run in safe mode)",
+   "note": {
+    "sublayer": 7,
+    "tag": "step:PSH",
+    "cell": "norm_id#1364",
+    "kind": "lin",
+    "lanes": [
+     "SPM4_lo"
+    ]
+   },
+   "fired": 1
+  },
+  "fp32_part_cell_removed_s9_psh": {
+   "programs": [
+    "bat:ADD(0x0,0x0)"
+   ],
+   "n_programs": 1,
+   "caught": true,
+   "by": "gate comparison: prediction differs at row 127: v11 0 v2 252",
+   "note": {
+    "sublayer": 9,
+    "tag": "step:PSH",
+    "cell": "dispatch#1393",
+    "kind": "swiglu",
+    "lanes": [
+     "SPN_lo"
+    ]
+   },
+   "fired": 1
+  },
+  "fp32_part_cell_removed_s11_psh": {
+   "programs": [
+    "bat:ADD(0x0,0x0)"
+   ],
+   "n_programs": 1,
+   "caught": true,
+   "by": "run-time premise (1 stream chunks re-run in safe mode)",
+   "note": {
+    "sublayer": 11,
+    "tag": "step:PSH",
+    "cell": "bytes_id#1605",
+    "kind": "lin",
+    "lanes": [
+     "NB_MA_0"
+    ]
+   },
+   "fired": 1
+  },
+  "fp32_part_cell_removed_s13_psh": {
+   "programs": [
+    "bat:ADD(0x0,0x0)"
+   ],
+   "n_programs": 1,
+   "caught": true,
+   "by": "run-time premise (1 stream chunks re-run in safe mode)",
+   "note": {
+    "sublayer": 13,
+    "tag": "step:PSH",
+    "cell": "bytes_id#1441",
+    "kind": "lin",
+    "lanes": [
+     "NB_SP_0"
+    ]
+   },
+   "fired": 1
+  },
+  "fp32_part_cell_removed_s15_psh": {
+   "programs": [
+    "bat:ADD(0x0,0x0)"
+   ],
+   "n_programs": 1,
+   "caught": true,
+   "by": "gate comparison: M row 116 (local 0): lanes ['QSP1_b0', 'qsp1_sq0'] differ from v2",
+   "note": {
+    "sublayer": 15,
+    "tag": "step:PSH",
+    "cell": "bytes_id#1460",
+    "kind": "lin",
+    "lanes": [
+     "QSP1_b0"
+    ]
+   },
+   "fired": 1
+  },
+  "fp32_part_cell_removed_s17_ctrl_o": {
+   "programs": [
+    "bat:ADD(0x0,0x0)"
+   ],
+   "n_programs": 1,
+   "caught": true,
+   "by": "gate comparison: M row 221 (local 0): lanes ['D0_hi', 'DEQH_0', 'DEQ_0', 'DEQH_1', 'DEQH_2'] differ from v2",
+   "note": {
+    "sublayer": 17,
+    "tag": "step:CTRL_O",
+    "cell": "norm_id#1503",
+    "kind": "lin",
+    "lanes": [
+     "D0_hi"
+    ]
+   },
+   "fired": 1
+  },
+  "fp32_part_cell_removed_s19_psh": {
+   "programs": [
+    "bat:ADD(0x0,0x0)"
+   ],
+   "n_programs": 1,
+   "caught": true,
+   "by": "gate comparison: M row 116 (local 0): lanes ['DEQH_0', 'DEQ_0', 'HIT_0_0', 'HIT_1_1', 'HIT_2_2'] differ from v2",
+   "note": {
+    "sublayer": 19,
+    "tag": "step:PSH",
+    "cell": "eqdeta#1508",
+    "kind": "relu",
+    "lanes": [
+     "DEQH_0"
+    ]
+   },
+   "fired": 1
+  },
+  "fp32_part_cell_removed_s21_psh": {
+   "programs": [
+    "bat:ADD(0x0,0x0)"
+   ],
+   "n_programs": 1,
+   "caught": true,
+   "by": "gate comparison: M row 116 (local 0): lanes ['DEQ_0', 'HIT_0_0', 'HIT_1_1', 'HIT_2_2', 'HIT_3_3'] differ from v2",
+   "note": {
+    "sublayer": 21,
+    "tag": "step:PSH",
+    "cell": "and#1511",
+    "kind": "relu",
+    "lanes": [
+     "DEQ_0"
+    ]
+   },
+   "fired": 1
+  },
+  "fp32_part_cell_removed_s23_psh": {
+   "programs": [
+    "bat:ADD(0x0,0x0)"
+   ],
+   "n_programs": 1,
+   "caught": true,
+   "by": "gate comparison: M row 116 (local 0): lanes ['HIT_0_0'] differ from v2",
+   "note": {
+    "sublayer": 23,
+    "tag": "step:PSH",
+    "cell": "and#1556",
+    "kind": "relu",
+    "lanes": [
+     "HIT_0_0"
+    ]
+   },
+   "fired": 1
+  },
+  "fp32_part_cell_removed_s25_psh": {
+   "programs": [
+    "bat:ADD(0x0,0x0)"
+   ],
+   "n_programs": 1,
+   "caught": true,
+   "by": "gate comparison: prediction differs at row 117: v11 0 v2 2",
+   "note": {
+    "sublayer": 25,
+    "tag": "step:PSH",
+    "cell": "bytes_id#1593",
+    "kind": "lin",
+    "lanes": [
+     "NB_PC_0"
+    ]
+   },
+   "fired": 1
+  },
+  "fp32_part_cell_removed_s37_divmod": {
+   "programs": [
+    "bat:ADD(0x0,0x0)",
+    "bat:ADD(0x1f,0x21)",
+    "bat:ADD(0x7fff,0x7fffffff)",
+    "bat:ADD(0xdeadbeef,0x0)",
+    "bat:ADD(0xa6a3a450,0x1)",
+    "bat:SUB(0x1f,0x0)",
+    "bat:SUB(0x7fff,0x21)",
+    "bat:SUB(0x80000000,0x7fffffff)",
+    "bat:SUB(0xd23f0824,0x2e)",
+    "bat:MUL(0x0,0x7fffffff)",
+    "bat:MUL(0x7fff,0x0)",
+    "bat:MUL(0x80000000,0x21)",
+    "bat:MUL(0xdeadbeef,0x7fffffff)",
+    "bat:DIV(0x0,0x21)",
+    "bat:DIV(0x1f,0x7fffffff)",
+    "bat:DIV(0x80000000,0x0)",
+    "bat:DIV(0xdeadbeef,0x21)",
+    "bat:MOD(0x0,0x0)",
+    "bat:MOD(0x1f,0x21)"
+   ],
+   "n_programs": 19,
+   "caught": true,
+   "by": "gate comparison: prediction differs at row 192: v11 0 v2 31",
+   "note": {
+    "sublayer": 37,
+    "tag": "step:DIVMOD",
+    "cell": "dispatch#1331",
+    "kind": "swiglu",
+    "lanes": [
+     "AXN_lo"
+    ]
+   },
+   "fired": 1
+  },
+  "fp32_part_cell_removed_s39_psh": {
+   "programs": [
+    "bat:ADD(0x0,0x0)",
+    "bat:ADD(0x1f,0x21)"
+   ],
+   "n_programs": 2,
+   "caught": true,
+   "by": "gate comparison: prediction differs at row 122: v11 0 v2 31",
+   "note": {
+    "sublayer": 39,
+    "tag": "step:PSH",
+    "cell": "bytes_id#1597",
+    "kind": "lin",
+    "lanes": [
+     "NB_AX_0"
+    ]
+   },
+   "fired": 1
+  },
+  "fp32_part_cell_removed_s41_m34": {
+   "programs": [
+    "bat:ADD(0x0,0x0)"
+   ],
+   "n_programs": 1,
+   "caught": true,
+   "by": "gate comparison: prediction differs at row 115: v11 0 v2 257",
+   "note": {
+    "sublayer": 41,
+    "tag": "M:34",
+    "cell": "andn#1643",
+    "kind": "relu",
+    "lanes": [
+     "G_END"
+    ]
+   },
+   "fired": 5
+  },
+  "fp32_part_cell_removed_s43_tail_psh": {
+   "programs": [
+    "bat:ADD(0x0,0x0)"
+   ],
+   "n_programs": 1,
+   "caught": true,
+   "by": "gate comparison: prediction differs at row 116: v11 0 v2 258",
+   "note": {
+    "sublayer": 43,
+    "tag": "tail:PSH",
+    "cell": "andn#1646",
+    "kind": "relu",
+    "lanes": [
+     "G_PCM"
+    ]
+   },
+   "fired": 1
+  },
+  "fp32_part_cell_removed_p32": {
+   "programs": [
+    "bat:ADD(0x0,0x0)"
+   ],
+   "n_programs": 1,
+   "caught": true,
+   "by": "run-time premise (1 stream chunks re-run in safe mode)",
+   "note": {
+    "sublayer": 5,
+    "tag": "P:32",
+    "cell": "joff#157",
+    "kind": "lin",
+    "lanes": [
+     "JOFF"
+    ]
+   },
+   "fired": 5
+  }
+ },
+ "seconds": 65.3,
+ "stats": {
+  "cert_fail": 0,
+  "lanes_A": 283,
+  "lanes_B": 793,
+  "fused_ffn": 12,
+  "fused_runs": 6,
+  "fused_step_ffn": 19,
+  "fused_step_runs": 8,
+  "fused_heads": 39,
+  "generated": true,
+  "lsm_caches": 2,
+  "gen6_runs": 4,
+  "gen7_unembed": true,
+  "store_first_ns": 89,
+  "store_first_rows": 100,
+  "zero_fill_lanes": 34,
+  "v8_classes": 34,
+  "v8_bounds": 5,
+  "v8_ny": 3,
+  "opc_classes": 6,
+  "v10": false,
+  "v10_classes": 13,
+  "v11": true,
+  "v12": true,
+  "v14": true,
+  "v8_dense_rows": 7851,
+  "v8_rows": 13087,
+  "opc_rows_CTRL": 308,
+  "v12_chunks": 158,
+  "store_builds": 154,
+  "store_lsm_syncs": 0,
+  "store_grows": 0,
+  "store_commits": 157,
+  "store_unrepresentable": 0,
+  "v11_chunks": 158,
+  "v11_steps": 969,
+  "v11_rows": 28385,
+  "store_materialize": 157,
+  "safe_retries": 7,
+  "far_skips": 56,
+  "store_side_commits": 6
+ },
+ "store_stats": {
+  "builds": 154,
+  "lsm_syncs": 0,
+  "grows": 0,
+  "commits": 158,
+  "unrepresentable": 0,
+  "materialize": 158,
+  "side_commits": 7
+ },
+ "totals": {
+  "rows": 0,
+  "v11_rows": 0,
+  "v11_steps": 0,
+  "lanes_compared": 0,
+  "lanes_zero_checked": 0,
+  "other_rows_lanes": 0,
+  "cache_states": 0,
+  "v11_chunks": 0,
+  "safe_chunks": 0,
+  "store_table_states": 0,
+  "v9_rows_classified": 0,
+  "sink_order_values": 0,
+  "sink_order_values_differing_in_v2": 0
+ }
+}
