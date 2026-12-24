@@ -140,7 +140,9 @@ def divmod_logsink_batched(a: torch.Tensor, b: torch.Tensor
     # applied to the batched tensor.)
     q = q.round()
     # ±1 remainder correction (ONE round) — with a genuine fp64 softmax1 sink the
-    # reciprocal is ~48.8 correct bits (max rel-err 2.04e-15), so floor(a·recip) is
+    # reciprocal is ~48.8 correct bits (max rel-err |r·b − 1| = 2.109e-15, exhausted over
+    # every divisor by the minparam-div64-s0..s7 records; the sample below gave 2.04e-15),
+    # so floor(a·recip) is
     # already within ±1 of the true quotient for the FULL 32-bit range; a SINGLE ±1
     # step then makes it exact.  Measured byte-exact over 2,041,370 cases (all small
     # divisors 1..4096 × max dividends + all byte-boundary divisors + all pow-2 + 2M

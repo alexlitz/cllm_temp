@@ -39,7 +39,7 @@ task asks for the "unrolled single-forward" number, so both are given:
 
 | Depth model | What "depth" counts | Source | ADD | MUL | DIV |
 |---|---|---|---|---|---|
-| **(A) fp64-whole in-model op depth** (MEASURED, corrected) | sequential DEPENDENT in-model stages of the fp64-whole candidate function (the depth convention above) | `clever_fp64_machine_census.py:86` `_UNROLLED_DEPTHS` | **2** | **4** | **7** (log-sink) |
+| **(A) fp64-whole in-model op depth** (MEASURED, corrected) | sequential DEPENDENT in-model stages of the fp64-whole candidate function (the depth convention above) | `clever_fp64_machine_census.py:86` `_UNROLLED_DEPTHS` | **2** | **4** | **6** (log-sink) |
 | **(B) radix-4096 whole-step depth** | framing (4 ADD-class passes) + 1 execute op, in radix-4096 limbs | `clever_shallow_radix_realtime.py:96` `summed_isa_depth(4096)` | **15** (add-step) | **18** (mul-step) | **15** (div-step) |
 
 Model (A) is the *per-op fp64-whole in-model* depth (how many sequential dependent
@@ -49,7 +49,7 @@ above). Model (B) is the *whole-step* depth the min-flop TiedStepCell actually u
 `clever_minflop_layerspec.py:236`). The **tied cell is applied 15× per step**.
 
 The **deepest op** sets the single-forward layer count:
-- Under model (A): **DIV/MOD = 7** is the deepest fp64-whole op → 7 layers. (The
+- Under model (A): **DIV/MOD = 6** is the deepest fp64-whole op → 6 layers. (The
   OLD table said MUL=20 — that was the fp32-limb radix-256 schoolbook depth
   mis-applied; the fp64-whole DIRECT half-product MUL is 4.)
 - Under model (B) whole-step: **mul-step = 18** is the deepest execute-step.
@@ -72,8 +72,8 @@ Cited to the code that produces it. "cell positions" = the op cell's
 | **ADD** | arith | **2** | `_UNROLLED_DEPTHS["add"]`; §591 whole-value add(1) + mask(1), `swiglu_add`+`fp_mask`. (Old 11 was the fp32-limb 8-nibble carry chain.) |
 | **SUB** | arith | **2** | same cell as ADD (add of 2's-complement), `clever_vm_runtime.py:278` |
 | **MUL** | mul | **4** | `_UNROLLED_DEPTHS["mul"]`; 3 PARALLEL §593 half-products(1) + 2-stage place-value combine `(p_lh+p_hl)*H+p_ll`(2) + mask(1), `mul_direct_halves` `clever_fp64_whole_runtime.py:130-142`. (Old 20 was the fp32-limb 8-column radix-256 schoolbook — NOT this direct half-product.) |
-| **DIV** | div | **7** | `_UNROLLED_DEPTHS["div"]`; §653 LOG-SINK: recip-sink(2) + qf §593(1) + §555 magic-floor(1) + ±1 correct ×2 rounds(2) + rem&mask(1), `divmod_logsink_batched` `clever_fp64_whole_runtime.py:84-121`. The DEEPEST fp64-whole op. (Old 1 left div at the op-family "one reused cell = 1", inconsistent with the in-model count applied to mul/add.) |
-| **MOD** | div | **7** | same log-sink cell (returns `r` alongside `q`), `clever_fp64_whole_runtime.py:117` |
+| **DIV** | div | **6** | `_UNROLLED_DEPTHS["div"]`; §653 LOG-SINK: recip-sink(2) + qf §593(1) + §555 magic-floor(1) + ±1 correct ×1 round(1) + rem&mask(1), `divmod_logsink_batched` `clever_fp64_whole_runtime.py:84-121`. The DEEPEST fp64-whole op. (Old 1 left div at the op-family "one reused cell = 1", inconsistent with the in-model count applied to mul/add; an earlier version of this table counted two ±1 rounds, 7.) |
+| **MOD** | div | **6** | same log-sink cell (returns `r` alongside `q`), `clever_fp64_whole_runtime.py:117` |
 | **OR / AND / XOR** | bitwise | **3** | bit-EXPLOSION §593 per-bit product batched over `(B,32)`(1) + per-bit combine(1) + place-value recombine&mask(1), NOT a 32-round loop. `_bitwise_candidates` `clever_fp64_whole_runtime.py:258-276`. (Old 1 undercounted the recombine+combine.) |
 | **EQ/NE/LT/GT/LE/GE** | cmp | **2** | §574 signed fold(1) + order predicates from one Δ(1), `clever_fp64_whole_runtime.py:294-305` |
 | **SHL / SHR** | shift | **2** | §597 place-value scale `v·2^n` / `⌊v/2^n⌋`(1) + mask/fold(1), `ShiftCell` §597 |
@@ -87,16 +87,16 @@ Cited to the code that produces it. "cell positions" = the op cell's
 | **EXIT / HALT** | halt | **1** | freeze lane, `clever_vm_runtime.py:337-339` |
 
 **DEEPEST OP → total unrolled single-forward layer count.**
-- Model (A) fp64-whole in-model: **DIV/MOD = 7** is deepest ⇒ a single-forward net
-  that must host the deepest op has **7 sequential layers**. (The old table's
+- Model (A) fp64-whole in-model: **DIV/MOD = 6** is deepest ⇒ a single-forward net
+  that must host the deepest op has **6 sequential layers**. (The old table's
   "MUL=20 deepest" was the mis-applied fp32-limb schoolbook depth.)
 - Model (B) whole-step (radix 4096): **mul-step = 18** is the deepest execute-step
   (`summed_isa_depth(4096)["mul_step_depth"] = 18`), and the min-flop tied cell
   runs the **add-step = 15** depth per step (`_make_tied`).
 
-DIV is depth **7** in fp64-whole (log-sink recip + Newton-free magic-floor + ±1),
+DIV is depth **6** in fp64-whole (log-sink recip + Newton-free magic-floor + ±1),
 still << the fp32-limb 32-round long division (see §5) — the log-sink is the depth
-lever, but counted consistently in-model it is 7, not the op-family shorthand "1".
+lever, but counted consistently in-model it is 6, not the op-family shorthand "1".
 
 ---
 
@@ -134,7 +134,7 @@ built at the min-flop config (d_model=64, inter=`compact_inter(4096,"direct")=32
 ## 3. TOTAL UNROLLED (single-forward full-ISA net)
 
 **Total distinct layers** = the deepest op's depth (§1):
-- **7** (model A, DIV/MOD cell — the MEASURED deepest fp64-whole op) — the binding
+- **6** (model A, DIV/MOD cell — the MEASURED deepest fp64-whole op) — the binding
   depth a vanilla dense transformer must replicate to host every op's chain.
   (Was mis-stated as 20 under the stale fp32-limb MUL schoolbook depth.)
 - **15** (model B, the min-flop whole-step add-depth the tied cell actually runs);
@@ -151,16 +151,16 @@ With `vocab=276, d=64`:
 
 | Depth | hidden=32 total | hidden=64 total |
 |---|---:|---:|
-| **7 (DIV/MOD cell — MEASURED deepest, binding)** | **178,688** | **207,360** |
+| **6 (DIV/MOD cell — MEASURED deepest, binding)** | **158,208** | **182,784** |
 | 15 (add-step, min-flop) | 342,528 | 403,968 |
 | 18 (mul-step) | 403,968 | 477,696 |
 | 20 (stale MUL-schoolbook depth, for contrast) | 444,928 | 526,848 |
 | 48 (div long-division ref, for contrast) | 1,018,368 | 1,214,976 |
 
-So the **binding single-forward full-ISA net** (depth 7, hidden 32) densifies to
-**≈179K params** (`embed 17,664 + 7·20,480 + unembed 17,664`); at hidden=64
-**207,360** (== the census tool's `N-unrolled`). All well under Pythia-14M's
-14.07M (≈68–79× headroom). (The old ≈445K used the stale depth 20.)
+So the **binding single-forward full-ISA net** (depth 6, hidden 32) densifies to
+**≈158K params** (`embed 17,664 + 6·20,480 + unembed 17,664`); at hidden=64
+**182,784** (== the census tool's `N-unrolled`). All well under Pythia-14M's
+14.07M (≈77–89× headroom). (The old ≈445K used the stale depth 20.)
 
 **SUM-of-all-op-depths (fully-expanded ISA — every op its own dedicated layers),
 for reference.** Using the MEASURED model-(A) family depths ×(number of ops in that
@@ -173,18 +173,18 @@ family):
 | LI/LC/SI/SC (mem) | 1 | 4 | 4 |
 | ADD, SUB | 2 | 2 | 4 |
 | MUL | 4 | 1 | 4 |
-| DIV, MOD | 7 | 2 | 14 |
+| DIV, MOD | 6 | 2 | 12 |
 | OR/AND/XOR | 3 | 3 | 9 |
 | EQ/NE/LT/GT/LE/GE | 2 | 6 | 12 |
 | SHL/SHR | 2 | 2 | 4 |
 | I/O syscalls (OPEN/READ/CLOS/PRTF) | 1 | 4 | 4 |
-| **TOTAL fully-expanded ISA depth** | | **36 ops** | **≈67 layers** |
+| **TOTAL fully-expanded ISA depth** | | **36 ops** | **≈65 layers** |
 
 (The 4 library syscalls MALC/FREE/MSET/MCMP add no dedicated layers — they are
 inlined bytecode over the base ops.) Densified at hidden=32:
-`17,664 + 67·20,480 + 17,664 ≈ 1.41M params`. This fully-expanded form is the
+`17,664 + 65·20,480 + 17,664 ≈ 1.37M params`. This fully-expanded form is the
 *reference upper bound*; the real machine is **weight-tied** (§4), so it never
-stores 67 distinct layers. (The old ≈75-layer / 1.57M figure used the stale
+stores 65 distinct layers. (The old ≈75-layer / 1.57M figure used the stale
 add=11/mul=20 depths.)
 
 ---
@@ -220,17 +220,17 @@ The single most important structural difference is DIV depth.
 | | fp64-whole (this machine) | fp32-limb (deployed `Fp32LimbFullISAVM`) |
 |---|---|---|
 | value representation | ONE fp64 scalar per 32-bit value (2^53 mantissa holds a 32-bit int exactly) | TWO fp32 16-bit halves |
-| DIV/MOD method | **§653 LOG-SINK**: softmax1 reciprocal sink `1/(1+Σe^{log 16^j d_j}) = 1/b` → `q=a·(1/b)` → §555 MAGIC floor `((qf−0.5)+2^52)−2^52` → 2-round ±1 remainder correction | **32-round bit-serial LONG DIVISION** |
-| **DIV DEPTH** | **7** in-model layers (recip-sink 2 + qf §593 1 + §555 magic-floor 1 + ±1 correct ×2 rounds 2 + rem&mask 1) — the deepest fp64-whole op, still << 32 | **32** (`for i in range(31,-1,-1)` — one round per dividend bit) |
+| DIV/MOD method | **§653 LOG-SINK**: softmax1 reciprocal sink `1/(1+Σe^{log 16^j d_j}) = 1/b` → `q=a·(1/b)` → §555 MAGIC floor `((qf−0.5)+2^52)−2^52` → 1-round ±1 remainder correction | **32-round bit-serial LONG DIVISION** |
+| **DIV DEPTH** | **6** in-model layers (recip-sink 2 + qf §593 1 + §555 magic-floor 1 + ±1 correct ×1 round 1 + rem&mask 1) — the deepest fp64-whole op, still << 32 | **32** (`for i in range(31,-1,-1)` — one round per dividend bit) |
 | code | `divmod_logsink_batched` `clever_fp64_whole_runtime.py:95-121`; `_divmod_candidates` `:233` | `_divmod_halves` `clever_minflop_fp32_runtime.py:708-744` (loop `:723`) and base `_divmod_candidates` `clever_vm_fullisa.py:642-670` (loop `:655`) |
 | verified round count | log-sink 56,514/56,514 byte-exact (`nibble_logsink_blocks.py:4`); in-model neural realization = **~10–14 blocks** (bm1/log-query/recip-attn/2×Newton/qf/q-seed/qb-schoolbook/rem/correct/finalize, `nibble_logsink_blocks.py:1-26, 700-759`) | 32 (both `range(31,-1,-1)` loops confirmed) |
 
-So the fp64-whole trades **32 serial long-division rounds → 7 in-model layers** (the
+So the fp64-whole trades **32 serial long-division rounds → 6 in-model layers** (the
 recip-sink + magic-floor + ±1 datapath; the fully-faithful nibble-decompose neural
 realization is ~127 FFN blocks + 1 sink head, but under the census's floor/mask=1
-convention the whole-value batched `divmod_logsink_batched` is 7 dependent stages) —
+convention the whole-value batched `divmod_logsink_batched` is 6 dependent stages) —
 still << 32, and constant-depth per divide rather than per-bit. This is the depth
-lever the census records as `_UNROLLED_DEPTHS["div"] = 7` (`:86`) vs the fp32-limb
+lever the census records as `_UNROLLED_DEPTHS["div"] = 6` (`:86`) vs the fp32-limb
 32-round loop, and it is why the fp64-whole's densified "div long-division ref"
 depth (48) is only a *comparison* row, not its real DIV cost.
 
