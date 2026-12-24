@@ -1358,7 +1358,7 @@ def _wire(model, B: Bands, ffn: FFN):
     nib_decode(21, B.B_BITS[0], B.BNIB[0])
     nib_decode(21, B.B_BITS[0] + 4, B.BNIB[0] + 16)
 
-    # ---- nibble adder LUTs (L5 lo, L6 hi) ----------------------------------
+    # ---- nibble adder LUTs (L22 lo, L23 hi) --------------------------------
     for x in range(16):                  # LO nibble LUT (slots 0..15)
         for y in range(16):
             for c in (0, 1):
