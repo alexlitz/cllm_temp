@@ -3380,10 +3380,10 @@ The choice was unlucky in a way the static claims cannot see: with v2's `_ffn` w
 |---|---|---|---|---|
 | `fp32_part_cell_removed_s5_psh` | step:PSH `half#136` | lin; `PC_lo` | 355 | program 1 |
 | `…_s7_psh` | step:PSH `norm_id#1364` | lin; `SPM4_lo` | 355 | program 1 |
-| `…_s9_psh` | step:PSH `dispatch#1393` | swiglu | 355 | program 1 |
+| `…_s9_psh` | step:PSH `dispatch#1393` | swiglu; `SPN_lo` | 355 | program 1 |
 | `…_s11_psh` | step:PSH `bytes_id#1605` | lin; `NB_MA_0` | 355 | program 1 |
 | `…_s13_psh` | step:PSH `bytes_id#1441` | lin; `NB_SP_0` | 355 | program 1 |
-| `…_s15_psh` | step:PSH `bytes_id#1460` | | 355 | program 1 |
+| `…_s15_psh` | step:PSH `bytes_id#1460` | lin; `QSP1_b0` | 355 | program 1 |
 | `…_s17_ctrl_o` | step:CTRL_O `norm_id#1503` | lin; `D0_hi` | 93 | program 1 |
 | `…_s19_psh` | step:PSH `eqdeta#1508` | relu; `DEQH_0` | 355 | program 1 |
 | `…_s21_psh` | step:PSH `and#1511` (the old control's cell, where it fires) | relu; `DEQ_0` | 355 | program 1 |
