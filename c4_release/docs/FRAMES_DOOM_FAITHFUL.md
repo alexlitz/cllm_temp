@@ -3343,6 +3343,62 @@ why two workers do not hurt them: two GPUs give 1.9× one on fp64 and 1.9× on m
 caught.** That is one of the two controls written for the float32-part generator, so until it is understood the mixed
 figures above stand on the gate comparison and the other controls only (§3.27 says what that means).
 
+### 3.29 The mixed network's uncaught control (2026-12-24)
+
+*[draft — AI-written, pending review]* Branch `wave14-netspeed-mixed-control` (off `minflop-canonical` `f88e6bda1`). Changed:
+`c4_min/minparam_frames/netspeed_gate12.py` (the control list of a mixed-precision plan, a run-time count for every control that drops a cell, the verdict line's summary); tools and records `analysis/doom_netspeed/r14/`, `results14/`. No kernel, generator, build or fingerprint changed; the comparison the gate makes is the same code as §3.24–§3.28's.
+
+**1. It was (a): a vacuous control.** `control_list` took, for a plan, the first float32 *step* cell of the IMM class's M closure in name order — `and#1511` (sublayer 21, float32 part, ReLU) — and removed it on the IMM step row. The cell is a store-hit address flag. From the spec on CPU (`r14/tools/which_cell.py`, `chain.py`):
+
+```
+DEQL_0 = relu(D0_lo + 1) - 2 relu(D0_lo) + relu(D0_lo - 1)  = [D0_lo == 0]   (eqdeta/b/c#1505–1507, sublayer 15, float32)
+DEQH_0 = relu(D0_hi + 1) - 2 relu(D0_hi) + relu(D0_hi - 1)  = [D0_hi == 0]   (eqdeta/b/c#1508–1510, sublayer 19, float32)
+DEQ_0  = relu(DEQL_0 + DEQH_0 - 1)                           = [D0 == 0]      (and#1511, sublayer 21, float32)
+D0 = SPN - MADDR (16-bit halves)                             (norm_id#1500, norm_q#1502, norm_id#1503, norm_q#1504)
+```
+
+The static claims all hold for it: `DEQ_0` is held (IMM's needM, live, `and#1511` in IMM's `computed` set), and its lane reaches the token — `DEQ_0` → `and#1556/1566/1576/1586` (sublayer 23, `HIT_i_i`) → `dispatch#1560…1591` (sublayer 25, `NB_STK_i`) → the emission head's V map. What fails is the premise of any removed-cell control, that the cell's output is not zero on the rows run. **Measured with the control itself (`compare` wrapped to read v2's residual; `results14/probe_fp32_part_cell_removed_imm_cuda0.json`):** 263 kernel chunks, 95 non-kernel chunks (the prompts), 0 stream chunks in safe mode, step rows through the v14 kernels by class PSH 355, LEA 292, CTRL_O 286, IMM 229, LI 211, ADDSUB 104, GENERIC 93, CMP 86, SI 85, LEV 27, BIT 20, DIVMOD 15, MUL 11, LC 5 — the shard's coverage, so the gate is not blind to the class (not (b)) — and **on all 229 IMM step rows v2's `DEQ_0` is exactly +0**: `(DEQL_0, DEQH_0)` is `(0, 1)` on 220 rows (`D0_lo = 65532`, `D0_hi = 0`) and `(1, 0)` on 9, never `(1, 1)`. A removed cell whose output is 0 on every row run removes nothing; "not caught" is the right outcome for it. Not (c): the kernel's value of the cell is the same 0 (every recorded lane bit-identical to v2 on 183,750 step rows per device, §3.27), and the controls that remove the IMM dispatch cell through the same rows are caught on the second program.
+
+The choice was unlucky in a way the static claims cannot see: with v2's `_ffn` wrapped to compute every float32 part's unit outputs at the sublayer input on the shard's 95 programs in the gate's order (`r14/tools/fire.py` → `results14/fire_mixed_shard0_cuda0.json`), **on IMM rows no float32 step cell of sublayers 21 and 23 fires at all**, and which classes make a part's cells fire differs by part:
+
+| float32 part (sublayer) | float32 units, step / non-step | classes whose step rows make its float32 step cells fire |
+|---|---|---|
+| 3 | 0 / 1 | in no kernel closure: never evaluated |
+| 5, 7, 13, 15, 19, 25, 39 | 82/4, 182/3, 83/3, 97/3, 31/0, 28/0, 4/0 | every class |
+| 9 | 151 / 5 | every class but LC |
+| 11 | 117 / 5 | every class; IMM only from the corpus programs |
+| 17 | 12 / 2 | every class but PSH and LEA |
+| 21 | 15 / 0 | PSH, LI, SI, LEV, CTRL_O, LC — not IMM, LEA, ADDSUB, CMP, BIT, DIVMOD, MUL |
+| 23 | 24 / 0 | PSH, LI, SI, LEV, CTRL_O, LC |
+| 37 | 4 / 0 | DIVMOD only (7 rows) |
+| 41 | 0 / 6 | byte rows of M (locals 25, 34) only |
+| 43 | 0 / 2 | the step rows of T (`tail:`), every class |
+
+**2. The new control set** (`netspeed_gate12.FP32_PART_CELLS`, `fp32_part_controls`). One removed cell per float32 part of the 16 FFN sublayers that have one (sublayer 3's single cell is in no closure, so no control is possible for it; asserted). For each part the cell is the one with the most rows of shard 0, among the part's cells the kernels evaluate on that row type, on which v2's own value of the cell is non-zero (ties: the earliest first firing, then the name); each choice is asserted against the static claims (float32 under the plan, in the part's "all" pack, in the closure of its row — the opcode class's step row in M or T, or the byte row of P or M — and for `step:` a step cell of M's range). The row types are the kernel call sites of the float32 generator: `step:<class>` the step row in M ("all" pack), `tail:<class>` the step row in T, `M:<L>` / `P:<L>` a byte row ("ns" pack with the cast: the gathered-lane index path).
+
+| control | tag, cell | kind; the lane it writes | rows it fires on (shard 0) | first firing |
+|---|---|---|---|---|
+| `fp32_part_cell_removed_s5_psh` | step:PSH `half#136` | lin; `PC_lo` | 355 | program 1 |
+| `…_s7_psh` | step:PSH `norm_id#1364` | lin; `SPM4_lo` | 355 | program 1 |
+| `…_s9_psh` | step:PSH `dispatch#1393` | swiglu | 355 | program 1 |
+| `…_s11_psh` | step:PSH `bytes_id#1605` | | 355 | program 1 |
+| `…_s13_psh` | step:PSH `bytes_id#1441` | | 355 | program 1 |
+| `…_s15_psh` | step:PSH `bytes_id#1460` | | 355 | program 1 |
+| `…_s17_ctrl_o` | step:CTRL_O `norm_id#1503` | | 93 | program 1 |
+| `…_s19_psh` | step:PSH `eqdeta#1508` | | 355 | program 1 |
+| `…_s21_psh` | step:PSH `and#1511` (the old control's cell, where it fires) | relu; `DEQ_0` | 355 | program 1 |
+| `…_s23_psh` | step:PSH `and#1556` | | 355 | program 1 |
+| `…_s25_psh` | step:PSH `bytes_id#1593` | | 355 | program 1 |
+| `…_s37_divmod` | step:DIVMOD `dispatch#1331` | | 7 | program 19 (bat:MOD(0x1f,0x21)) |
+| `…_s39_psh` | step:PSH `bytes_id#1597` | | 320 | program 2 |
+| `…_s41_m34` | M:34 `andn#1643` (byte row) | | 1,819 byte rows | program 1 |
+| `…_s43_tail_psh` | tail:PSH `andn#1646` (T's step row) | | 355 | program 1 |
+| `fp32_part_cell_removed_p32` | P:32 `joff#157` (sublayer 5's ns pack on a MEM_5..8 row) | | 1,819 | program 1 |
+
+`fp32_part_round_constant_doubled` stays. The gate's control set for the mixed build is therefore 31: round 12's twelve, the two sink controls, the round constant, and these sixteen.
+
+**3. `fired`: every dropped-cell control now counts the rows its cell fires on** (`_Fire`). For a control with `dropcell` the gate records how many rows, among those the kernels evaluate the dropped cell on, have v2's value of the cell non-zero (v2's `_ffn` arithmetic at the sublayer's input; a kernel chunk by the class the kernel assigned, a stream chunk the kernels took and re-ran in safe mode by v2's own OPC / role lanes; the prompt chunk and v9's chunks not counted). A catch with `fired == 0` is reported `VACUOUS` and does not count (nothing was there to catch); an uncaught control says whether it fired (a hole) or not (vacuous on these programs). The verdict line ends with the count per catch type.
+
 ## 4. Lean faithful image
 
 `analysis/frames_e1m1/lean/build_lean.py` gained `--src`: the lean patches applied to the
