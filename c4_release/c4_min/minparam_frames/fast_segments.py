@@ -90,6 +90,8 @@ def main():
     ap.add_argument("--serve", default=None, help="round 5 (opt-in): job dirs of running persistent workers "
                     "(e1m1_faithful gpu-serve), one per device in --devs order; segments as --long-lived")
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--job-timeout", type=float, default=900.0,
+                    help="seconds a served worker may take for its job(s); past it the job is reported failed (never an endless wait)")
     a = ap.parse_args()
     if a.wordhex:
         a.planar = "word"                       # as e1m1_faithful --wordhex
@@ -176,7 +178,15 @@ def main():
             say(dict(event="job_sent", dev=dev, segments=[x["i"] for x in mine], worker_pid=rd["pid"]))
         for df, mine, t0 in waits:
             while not df.exists():
+                if time.time() - t0 > a.job_timeout:
+                    say(dict(event="job_timeout", segments=[x["i"] for x in mine], after_s=round(time.time() - t0, 1),
+                             worker_pid=rd["pid"]))
+                    for x in mine:
+                        x["timeout"] = True
+                    break
                 time.sleep(0.05)
+            if not df.exists():
+                continue
             dj = json.loads(df.read_text())
             df.unlink()
             for x, r in zip(mine, dj["segments"]):
@@ -238,15 +248,21 @@ def main():
     # 4. seams and the verdict
     res, seams, frames = [], [], []
     for s in segs:
+        if not (s["dir"] / "result.json").exists():
+            # (round 15) no result at all (a worker died, or a job that timed out before writing one): a failed segment
+            (s["dir"] / "result.json").write_text(json.dumps(dict(
+                exact=False, first_bad={"where": "no_result" if not s.get("timeout") else "job_timeout"}, tokens=0, frames_verified=[],
+                frames_equal=0, stream_sha256=None, dev=s["dev"], wall_s=round(s["t1"] - s["t0"], 1))))
         r = json.loads((s["dir"] / "result.json").read_text())
-        res.append(dict(i=s["i"], dev=s["dev"], rc=s["rc"], exact=r["exact"], first_bad=r["first_bad"],
+        res.append(dict(i=s["i"], dev=s["dev"], rc=s["rc"], exact=r["exact"] and not s.get("timeout", False), first_bad=r["first_bad"],
                         tokens=r["tokens"], stream_sha256=r["stream_sha256"], decode_wall_s=r["wall_s"],
-                        gpu_s=r["gpu_s"], frames=[(f["k"], f.get("equal")) for f in r["frames_verified"]],
-                        seed=r.get("seed"), process_wall_s=round(s["t1"] - s["t0"], 1), run_t_abs=r.get("run_t_abs")))
+                        gpu_s=r.get("gpu_s"), frames=[(f["k"], f.get("equal")) for f in r["frames_verified"]],
+                       seed=r.get("seed"), process_wall_s=round(s["t1"] - s["t0"], 1), run_t_abs=r.get("run_t_abs"),
+                       timeout=s.get("timeout", False)))
         frames += [f for f in r["frames_verified"] if s["frames"][0] <= f["k"] <= s["frames"][1]]
     for s, t in zip(segs, segs[1:]):
         so = json.loads((s["dir"] / "seam_out.json").read_text()) if (s["dir"] / "seam_out.json").exists() else None
-        si = json.loads((t["dir"] / "seam_in.json").read_text())
+        si = json.loads((t["dir"] / "seam_in.json").read_text()) if (t["dir"] / "seam_in.json").exists() else dict(step=None)
         diff = None if so is None else sorted(k for k in si if so.get(k) != si[k])
         seams.append(dict(between=(s["i"], t["i"]), step=si["step"], equal=(so is not None and not diff),
                           differing=diff, seam_out=so is not None))

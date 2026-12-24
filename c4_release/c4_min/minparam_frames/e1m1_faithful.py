@@ -315,7 +315,8 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
     else:
         mark("verifier")
         if (pipe and os.environ.get("NS_LOOP") == "4" and hasattr(V, "prestart_draft")
-                and os.environ.get("NS12_DRAFT_EARLY", "1") == "1" and getattr(G, "_v12on", False)):
+                and os.environ.get("NS12_DRAFT_EARLY", "1") == "1" and getattr(G, "_v12on", False)
+                and os.environ.get("NS15_LIVE_DRAFT") != "1"):     # (round 15) a kept drafter is reset inside run(): no pre-start
             # (round 10) the drafter's start-up overlaps the seeding (its state: the stream at the segment start)
             V.prestart_draft(chunk, int(f[-1]), None if stop_step is None else F * (stop_step - S0),
                              frames=None if stop_step is not None else frames)
@@ -573,6 +574,7 @@ def main():
             """(round 14) whatever way this worker ends: its drafter processes are closed and every drafter block it created
             is page-unlocked and unlinked (the blocks had accumulated: 127 of them, 19 GB of /dev/shm)"""
             for fn in (lambda: __import__("c4_min.minparam_frames.fast_verify4", fromlist=["PipelinedVerifier3"]).PipelinedVerifier3.join_closing(),
+                       lambda: __import__("c4_min.minparam_frames.fastdraft", fromlist=["close_live_drafts"]).close_live_drafts(),
                        lambda: __import__("c4_min.minparam_frames.fastdraft", fromlist=["unlink_slot_pool"]).unlink_slot_pool(a.dev)):
                 try:
                     fn()
