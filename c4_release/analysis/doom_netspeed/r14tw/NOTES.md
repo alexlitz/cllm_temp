@@ -381,3 +381,24 @@ device copies) is the next item to cut.
   0.10–0.27 s under load; `memory_words` 0.03 s. Remaining start-up budget on a quiet machine (e8d9b910): poll ≤0.005 +
   pre-seed 0.13 + prefix copies 0.03 + seed feed 0.05 = run_start 0.24; first frame +0.13; 54 frames at 20.4 fps 2.65; seam
   0.05 → decode span ≈ 2.83 s (38.9 fps), with start-up ≈ 3.07 s (35.8 fps) — to be measured in the next window.
+
+## 18. Commands for the next quiet window (after the start-up fixes; defaults on the branch: pooled drafter slots primed at
+##     warm-up, drafter shutdown after the seam, next drafter prespawned by a thread, 5 ms job poll; the knobs of §10 off)
+
+Pause the queue first (the `w14ns2*` gate jobs take `gpu_bench.lock`). Every run must print `accepted: true`, `frames_equal == frames`
+and the recorded hashes (`21c76e45…` / `a9101f3f…`, `9aafb4a9…` / `1e9dc629…`, `f24ee2ee…`, `59079f2a…`). No probes: `NOCHASE=1 SAMPLER=0`.
+```
+cd ~/c4_runs/wave14_netspeed_two_workers
+# three consecutive runs per image (the target), knobs off
+for r in 1 2 3; do NOCHASE=1 SAMPLER=0 ./run.sh R_u$r walk2; NOCHASE=1 SAMPLER=0 ./run.sh R_uf$r walk2f; done
+# one warm worker per image (the start-up effect on the one-GPU rows)
+NOCHASE=1 SAMPLER=0 ./run.sh R_o1 walk1; NOCHASE=1 SAMPLER=0 ./run.sh R_o1f walk1f
+# the knobs, once per image (not expected to change the rate; kept opt-in)
+K="NS14_EARLY_HASH=1 NS14_DEC_ST=1 NS14_HASH_PIECE=65536 NS14_SPARE_CPUS=worker"
+env $K NOCHASE=1 SAMPLER=0 ./run.sh R_v1 walk2; env $K NOCHASE=1 SAMPLER=0 ./run.sh R_vf1 walk2f
+# the long run: walk_7 frames 1-1099, 550 + 549 per device, the seam at 550 (the tool makes the frame-550 reference checkpoints)
+WB=0,550,1099 NOCHASE=1 SAMPLER=0 ./run.sh R_L1 walk2; WB=0,550,1099 NOCHASE=1 SAMPLER=0 ./run.sh R_L1f walk2f
+python3 decomp.py "results/segments_walk2*_fp32_R_*.json"      # the decomposition per segment
+```
+Rates: `verified_fps_decode_span` and `verified_fps_wall_span` in each `results/segments_*.json`. Gates for the start-up commit:
+`r14tw/freeze14tw.sh HEAD` then `r14tw/submit14tw.py <frozen> <commit> b` (the same 16 jobs as for `4ee8f89a1`).

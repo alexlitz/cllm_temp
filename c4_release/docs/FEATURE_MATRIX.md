@@ -184,7 +184,10 @@ covered by the static proof (proven exactly +0 or never read), not computed. **R
 the emission head's value range, the certificates of the attention lookups, the store's visibility rule) are checked
 on every chunk, and a chunk whose premise fails is re-run on the safe path (since v13 in ≤ 2.1M-row pieces). 35 fps by decode wall is
 **reached on a quiet machine on 2026-12-24**: two GPUs give 37.8–40.8 fps on `ff751b71` in 8 of 8 runs and 35.1–37.5 on `e8d9b910` in 4 of 8
-(the others 32.2–34.7); with warm-worker start-up counted they give 29.9–34.7 (§3.28). The first quiet window (2026-12-23) gave
+(the others 32.2–34.7); with warm-worker start-up counted they give 29.9–34.7 (§3.28). Decomposed (§3.31): in steady state each device runs at
+94–97 % of its one-GPU rate (40–42 fps on two GPUs); the 110-frame span is longer than 55 frames at that rate because of the first frame at 0.21 s
+after the run start, the seam computation after the loop (0.03 s in some runs, 0.26–0.55 s in others) and the seed phase before the run
+(0.3–0.7 s) — not a stagger between the workers (0.00–0.04 s in 33 of 36 segments). The first quiet window (2026-12-23) gave
 31.4–35.2 and 38.1–41.8 was measured in three runs on 2026-12-22 and not reproduced in the 38 runs of that night. Program-specialised evaluation was evaluated and not
 built (≤ ~1.15×, [^fps7]).
 
@@ -277,11 +280,21 @@ cells (or parts of cells) that are **pending** or **not done**, nothing else. "D
 * **Network Doom speed (§3.1 (2)): 35 fps through the network is reached by decode wall in some quiet runs, not consistently.** fp32, two GPUs,
   fewer-steps images, 2026-12-24: `ff751b71` 37.8–40.8 fps in 8 of 8 runs, `e8d9b910` 35.1–37.5 in 4 of 8 (the others 32.2–34.7);
   29.9–31.3 / 30.8–34.7 with warm-worker start-up (`FRAMES_DOOM_FAITHFUL.md` §3.28). Per device the fast runs are at 94–97 % of
-  the one-GPU rate. What holds the rest down: the two workers' first frames staggered by 0.2–0.7 s over a 3 s run, and start-up.
+  the one-GPU rate. What holds the rest down (§3.31, `decomp.py` over every two-GPU run of both windows): not a stagger between
+  the workers (run starts 0.00–0.04 s apart in 33 of 36 segments) but what sits inside each segment's run — the first frame at 0.21 s
+  after the run start (the first chunk at 0.118 s: the next drafter's spawn sat on the main thread), the seam computation after the loop
+  (0.03–0.04 s in 11 probed runs, 0.26–0.55 s in 4 of 8 unprobed ones: the drafter's page-unlocking raced it), and the seed phase
+  before the run (0.3–0.7 s; a 150 MB page-lock registration in the drafter's pre-start blocked the process's CUDA calls for ~90 ms).
   The first quiet window (2026-12-23) gave 31.4–35.2 and the night's 38 runs never exceeded 35.2; 38.1–38.5 / 40.6–41.8
-  (33.7–34.2 / 35.9–36.5) in three runs on 2026-12-22 (§3.26). Measured cause of the two-worker slowdown (`wave14-netspeed-two-workers`,
-  not merged): memory-system congestion from the two workers' combined traffic (per frame per worker: record decode 16 → 27–41 ms,
-  hash 7 → 10–13 ms, drafter 3 → 14–19 ms on 2026-12-23); why the morning runs lose little of it is not yet explained. One GPU 21.46 / 23.75 (reproduces). fp64 and mixed have evaluators v11–v14 since round 13
+  (33.7–34.2 / 35.9–36.5) in three runs on 2026-12-22 (§3.26). Measured cause of the two-worker host slowdown (`wave14-netspeed-two-workers`):
+  memory-system congestion from the two workers' combined traffic (per frame per worker: record decode 16 → 27–41 ms, hash 7 → 10–13 ms,
+  drafter 3 → 14–19 ms on 2026-12-23; a dose–response with streaming readers on the other CCDs, 16 compute burners change nothing); that
+  night's lower figures were the second worker slot running 16.7–18.9 fps in every run (not the GPU's temperature, not which GPU it
+  drove), unexplained since. Start-up fixes (pooled page-locked drafter slots primed at the worker's warm-up, the drafter's shutdown after
+  the seam, the next drafter prespawned by a thread, a 5 ms job poll), measured on the loaded machine only: first chunk 0.118 → 0.025 s
+  after the run start, first frame 0.21 → 0.13, run start 0.305 → 0.24 s after the job; quiet-window numbers pending. A 1,100-frame
+  two-GPU run (550 per device, seam at 550 equal, both segments exact) ran at 46.9 fps by decode span on the loaded machine; the walk's
+  verifiable frames are 1–1099. One GPU 21.46 / 23.75 (reproduces). fp64 and mixed have evaluators v11–v14 since round 13
   (§3.27) but are not realtime: one GPU 7.7–8.6 / 9.3–10.4, two GPUs 14.5–16.3 / 17.5–19.6 by decode wall on the quiet machine, their
   kernels costing 2.1–2.5× fp32's per step (float32-exact lanes not evaluated in `float`); the mixed network's record-mode comparisons,
   loop controls and all 47 of its negative controls passed (its one uncaught control of §3.28 was vacuous — the removed cell's
