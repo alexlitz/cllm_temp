@@ -552,7 +552,9 @@ class PipelinedVerifier2(PipelinedVerifier):
                 pass
             ht.join(timeout=60)
             if dp is not None:
-                if S["bad"] is None and os.environ.get("NS_NO_FINAL_CKPT") != "1":
+                # (2026-12-23) dp.p.is_alive(): a child that raised in its first chunk has exited and sent
+                # "err"; asking it for a state here would hide that error (and before draft_proc._get it hung)
+                if S["bad"] is None and os.environ.get("NS_NO_FINAL_CKPT") != "1" and dp.p.is_alive():
                     self.stream.load(dp.state())   # (the child's stream covers S["n_em"]: for the final save)
                 dp.close()
             else:

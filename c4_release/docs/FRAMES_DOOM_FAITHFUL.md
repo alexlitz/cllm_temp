@@ -39,6 +39,7 @@ shared with another long run (L5b self-emulation) during every run below.
 | faithful image **further out** (§3.8, 2026-12-19; seeded at frame 0 except the boot run) | fp64: walk_7 **frames 1–110 110/110**, 55,526,343,075 tokens; **combat_7 frames 1–100 100/100** (first combat trace through a network: firing, two on-demand lump loads), 50,709,741,390 tokens; fp32: combat_7 1–60 60/60, stream == fp64; fp32: walk_7 frames 1–110 110/110, stream `e0ef359a…` == fp64; **boot from the program start, no seed (fp64): frames 0–1 == native**, 8,720,694,990 tokens; 0.0096–0.0101 verified fps |
 | **one unseeded stream, boot → walk_7 frames 0–110** (§3.9, 2026-12-19; no seed, no host copy of memory) | fp64 and fp32: **111/111 == refvm**, **63,699,955,200 tokens exact from step 0**, stream hashes equal (`1a0a35fd…`); frames 1–110 == the seeded runs' at the same token positions; 0.0091 / 0.0097 verified fps |
 | **combat_7 frames 1–100 on all three frame networks** (§3.8, §3.10; seeded at frame 0) | fp64, fp32 and mixed (plan): **100/100 == refvm** each, 50,709,741,390 tokens, stream hashes equal (`a55c4961…`); 0.0097 / 0.0099 / 0.0072 verified fps |
+| **open cells on the three frame networks** (§3.27, 2026-12-23; every run from the boot, no seed, unless said) *[draft — AI-written, pending review]* | combat_7 **0–200 on fp64 and mixed (201/201 == refvm each**, 102,822,262,025 tokens, stream `e65a75f5…` equal to fp32's) and **0–1099 on fp32 (1100/1100**, 475,168,855,175 tokens); script 0–25 on all three (26/26 == the native frame reference, stream `c364392d…` equal); **walk_7 0–1099 on fp64 (1100/1100 == refvm**, 453,886,236,720 tokens, stream `5fd4d128…` == the fp32 boot run's) and **walk_7 0–1099 on mixed (1100/1100 == refvm**, the same tokens and stream); mixed walk_7 1–110 seeded 110/110 and boot → walk_7 0–110 111/111; the old image boot → script 0–25 on all three (26/26); the seeded script through v14 25/25. A resume defect of verify loop v3 (drafter process) found and fixed (§3.27.6). Rates 0.14–0.21 verified fps (fp64 / mixed) and 2.7–4.0 (fp32) on a shared box: not speed measurements |
 | **faster network evaluation** (§3.11, 2026-12-20; GPU evaluator v3 + pipelined loop, no build change) | every residual lane == v2 on corpus88 + battery (3 builds, 12/12 queue gates); script 1–25 and lean 1–10 stream hashes == recorded on all three builds; same-session **1.84–2.2× per GPU** (fp32 46.6–48.4 s per faithful frame on a quiet GPU, 0.021 verified fps); **two GPUs by segments with checked VM-state seams: 0.042 verified fps** (fp32, frames 1–10); ~1,650× (one GPU) / ~830× (two) from 35 fps |
 | **faster network evaluation, round 3** (§3.14, 2026-12-20; evaluator v5: fused per-row kernels generated per build, exact certificate, two-level memory cache; no build change) | every residual lane == v2 on corpus88 + battery, 3 builds × cuda:0 and cuda:1 + forced safe retry (queue gates); script 1–25, lean 1–10 and steps-opt 1–10 stream hashes == recorded on all three builds; steps-opt image fp32 **0.208 verified fps on one GPU** (39.9M tok/s; v4 0.0865), fp64/mixed 0.116; **two GPUs by segments 0.345** (0.263 with start-up; v4 0.149 / 0.058); per-process start-up ~97 s → ~9 s (extension JIT 88 s → 0); ~170× (one GPU) / ~100× (two) from 35 fps |
 | **faster network evaluation, round 4** (§3.15, 2026-12-20; the fewer-steps image `e8d9b910` through v5, then evaluator v6 + verify loop v3: asynchronous prediction checks, request answers at the head of the next chunk, printf requests inside a chunk with a device visibility check, warp-split step kernels; no build change) | every residual lane == v2 on corpus88 + battery, 3 builds × cuda:0 and cuda:1 + forced safe retry (36/36 queue gates, controls caught); merged request chunks == serial feeds on the Doom stream (6/6 + 6/6 controls); script 1–25, lean 1–10 and steps-opt 1–10 stream hashes == recorded on all three builds; `e8d9b910` scripted 1–10 10/10 on all three builds (hash `e26b99eb…`); fp32 **0.563 verified fps on one GPU** (71.0M tok/s; v5 same session 0.283), **1.005 on two GPUs** (decode; 0.581 with start-up); walk_7 1–110 110/110 at 0.550 one GPU; fp64 0.227 / 0.413, mixed 0.229 / 0.351; ~62× (one GPU) / ~35× (two) from 35 fps (*derived*) |
@@ -3341,7 +3342,327 @@ why two workers do not hurt them: two GPUs give 1.9× one on fp64 and 1.9× on m
 `controls-mixed-cuda0` and `-cuda1` are REFUTED — 15 of 16 controls caught on each device, and `fp32_part_cell_removed_imm`
 (a float32-part cell removed from the IMM class) ran through all 95 programs of shard 0 on both devices without being
 caught.** That is one of the two controls written for the float32-part generator, so until it is understood the mixed
-figures above stand on the gate comparison and the other controls only (§3.27 says what that means).
+figures above stand on the gate comparison and the other controls only (§3.27 says what that means). *Resolved in §3.30: the
+control was vacuous (the removed cell's output is 0 on every IMM row); it is replaced by one removed cell per float32 part, 31/31
+caught on each device.*
+
+**Second quiet window (2026-12-24, 10:33:05–10:47:06).** *[draft — AI-written, pending review]* Run for the two-worker
+investigation through its `run.sh` (worker 0 on cuda:0, worker 1 on cuda:1; code = gated commit `4ee8f89a1` of
+`wave14-netspeed-two-workers` plus one statistics line; results `~/c4_runs/wave14_netspeed_two_workers/results/segments_*_Q*.json`),
+with the queue runner and its two running jobs frozen and nothing else on the machine. fp32, walk_7 1–110, every run 110/110
+frames == refvm, accepted, seams equal:
+
+| two GPUs, verified fps | host-side changes under test: off | on |
+|---|---|---|
+| `e8d9b910`, decode (4 runs) | **36.98 / 35.13 / 32.20 / 34.65** | 36.29 / 37.54 / 34.66 / 33.30 |
+| `e8d9b910`, with warm-worker start-up | 31.32 / 30.42 / 29.19 / 30.04 | 31.29 / 30.86 / 30.84 / 29.91 |
+| `ff751b71`, decode (4 runs) | **40.30 / 39.43 / 39.05 / 37.80** | 39.79 / 40.76 / 39.53 / 38.38 |
+| `ff751b71`, with warm-worker start-up | 32.72 / 34.72 / 34.13 / 33.23 | 31.72 / 31.73 / 32.62 / 30.83 |
+
+(The "changes under test" are three opt-in host-side settings of that investigation; they do not change the two-worker rate.
+One warm worker, off: 20.50 / 22.32 decode, 19.08 / 20.68 with start-up.) Per device, the fast two-GPU runs on `e8d9b910`
+ran at 20.1–20.8 fps — 94–97 % of one GPU's 21.46 — and on `ff751b71` at 21.8–23.4. **So in this window 35 fps by decode wall
+is reached on `ff751b71` in 8 of 8 runs and on `e8d9b910` in 4 of 8; with warm-worker start-up counted it is not (29.9–31.3 /
+30.8–34.7).** What holds the other `e8d9b910` runs below the sum of the two devices is not the steady-state rate: in the slow
+runs each device ran at about 20 fps for its 55 frames (about 2.7 s) while the span was 3.4 s, i.e. the two workers' decode
+periods did not coincide for 0.2–0.7 s, and start-up adds 0.4–0.6 s. Why the first window above gave less (31.4–35.2, per
+device 15.7–20.2) is not yet explained (candidates: the GPUs' thermal state during the night runs; which worker sits on which
+GPU). Open; the investigation continues, and no setting from it is a result until gated.
+
+### 3.29 Open cells on the three frame networks: unseeded streams, further frames, the old image (wave 14, 2026-12-23)
+
+*[draft — AI-written, pending review]* Branch `wave14-open-cells-gpu`. The cells listed in `FEATURE_MATRIX.md` §5
+under "Faithful E1M1 on the frame networks" and "mixed F", run with the drivers of §3.9/§3.10 and no build change:
+fp64 `cc937c27` and mixed `1b63ba67` (under the plan) through evaluator v9 with verify loop v3 (drafter in its own
+process, native draft and host decode, chunks of 4.2M rows); fp32 `8b5d4fe1` through evaluator v13 with loop v4
+(records, chunks of 16.8M rows). cuda:1, one run at a time under `~/c4_runs/gpu1_long.lock`, in resumable pieces
+(`analysis/wave14_open_cells/run_gpu.sh`, `chain2.sh`; results collected by `collect.sh`, cross-checked by
+`xcheck.py`, all in `analysis/wave14_open_cells/results/`). Every run here is **unseeded** (`--ckpt boot`: the run
+starts from the program prompt and decodes one causal stream from step 0; no host copy of memory) unless it says
+"seeded". The box was shared with other agents' jobs and no bench lock was held, so the rates are verification rates
+under contention, **not speed measurements**. Frames are compared with the file named in each table: walk_7 and
+combat_7 with the refvm traces (`~/c4_runs/frames_doom_faithful/traces/refvm_faithful_{walk_7,combat_7}.json`, 1,100
+frames each; the refvm walk_7 reference equals native linuxdoom up to frame 1,048 and the combat_7 reference except
+the UB-only frame 74, §3.5 and §3.10), the script with `analysis/doom_fidelity/results/fidelity_script26_ref.json`
+("reference VM == native linuxdoom-1.10", the file's own statement).
+
+**3.29.1 mixed F: walk_7 frames 1–110, and the unseeded boot → walk_7 frames 0–110.** This closes §6's "not run on
+mixed: walk_7 past frame 80" and "the unseeded boot past frame 1" (§3.9's mixed boot had stopped at frame 1).
+
+| | walk_7, seeded at frame 0 (`e1m1_walk7_mixedplan_110_v9_gpu.json`) | boot → walk_7, no seed (`e1m1_boot_walk7_mixedplan_v9_gpu.json`) |
+|---|---|---|
+| tokens, every one == reference | **55,526,343,075** (1,586,466,945 steps), no mismatch | **63,699,955,200** (1,819,998,720 steps), no mismatch |
+| frames == refvm | **1–110: 110/110** | **0–110: 111/111** |
+| first frame | 547,082,865 tokens after the seed | frame 0 at token 8,173,612,090 (step 233,531,774, == reference) |
+| requests / input rows during the run | 110 / 670 | 1,840 / 1,867,427 |
+| decode wall (GPU / host / draft) + prefill | 725 s (716 / 107 / 3) + 151 s | 951 s (931 / 197 / 5) + 269 s |
+| verified fps (frames after the first) | 0.153 | 0.139 |
+| live cache rows (end) / peak GPU memory | 3,046,593 / 3.59 GiB | 4,730,111 / 4.25 GiB |
+| stream hash | `e0ef359a…` **== the fp64 / fp32 seeded runs'** (§3.8) | `1a0a35fd…` **== the fp64 / fp32 boot runs'** (§3.9) |
+
+`compare_boot_vs_seeded_walk7_mixedplan.json`: the boot run's 111 frames are all equal to refvm, and the 110 frames
+1–110 have the same hash **and** the same token position as the seeded run's (the seeded run counts from step
+S0 = 233,531,775; the offset is 35·S0 = 8,173,612,125 tokens), no differing frame. `xcheck.py`: the boot run's frames
+0–110 have the same hashes and token positions as the fp32 boot run's (`e1m1_boot_walk7_fp32_v13_gpu.json`, 3.29.5).
+
+**3.29.2 combat_7 from the boot: frames 0–200 on all three networks, 0–1099 on fp32.** Unseeded, one stream each from
+step 0 through the level load and the trace (both FIRE bursts, the two on-demand lump loads, the UB-only frame 74).
+
+| | fp64 `cc937c27` | mixed `1b63ba67` | fp32 `8b5d4fe1` |
+|---|---|---|---|
+| boot → combat_7 frames 0–200, == refvm | **201/201** (`e1m1_boot_combat7_fp64_v9_gpu.json`) | **201/201** (`e1m1_boot_combat7_mixedplan_v9_gpu.json`) | **201/201** (`e1m1_boot_combat7_fp32_v13_gpu.json`) |
+| tokens, every one == reference | 102,822,262,025 (2,937,778,915 steps) | the same | the same |
+| requests / input rows | 1,934 / 1,876,243 | the same | the same |
+| decode wall (GPU / host / draft) + prefill | 1,280 s (1,263 / 186 / 4) + 108 s | 1,556 s (1,536 / 209 / 4) + 154 s | 127 s (105 / 109 / 2) + 209 s |
+| verified fps (frames after the first) | 0.173 | 0.143 | 2.05 |
+| live cache rows (end) / peak GPU memory | 4,743,983 / 3.87 GiB | 4,743,983 / 4.39 GiB | 4,743,983 / 5.23 GiB |
+| stream hash | `e65a75f5…` | `e65a75f5…` **== fp64** | `e65a75f5…` **== fp64** |
+
+fp32 in one piece from the boot: **frames 0–1099: 1100/1100 == refvm**, **475,168,855,175 tokens** (13,576,253,005
+steps), no mismatch, 2,833 requests / 1,881,993 input rows, stream hash `68823dde…`, decode 436 s (405 / 421 / 5) +
+167 s prefill, 2.68 verified fps, live cache 4,751,504 rows (`e1m1_boot_combat7_fp32_1100_v13_gpu.json`). Its frames
+0–200 have the same hashes and token positions as the three 0–200 runs (`xcheck.py`). The combat_7 trace has 1,100
+frames, so combat_7 is now verified end to end on fp32 F, from the boot, with no seed.
+
+**3.29.3 The script from the boot: frames 0–25 on all three networks; the seeded script 1–25 through evaluator v14.**
+
+| | fp64 `cc937c27` | mixed `1b63ba67` | fp32 `8b5d4fe1` |
+|---|---|---|---|
+| boot → script frames 0–25, == `fidelity_script26_ref.json` | **26/26** (`e1m1_boot_script_fp64_v9_gpu.json`) | **26/26** (`e1m1_boot_script_mixedplan_v9_gpu.json`) | **26/26** (`e1m1_boot_script_fp32_v13_gpu.json`) |
+| tokens, every one == reference | 21,322,423,430 (609,212,098 steps) | the same | the same |
+| requests / input rows | 1,759 / 1,875,131 | the same | the same |
+| decode wall (GPU / host / draft) + prefill | 349 s (334 / 63 / 2) + 147 s | 311 s (299 / 39 / 2) + 171 s | 26 s (16 / 16 / 0.2) + 140 s |
+| verified fps (frames after the first) | 0.134 | 0.148 | 2.94 |
+| live cache rows (end) / peak GPU memory | 4,741,763 / 3.87 GiB | 4,741,763 / 4.25 GiB | 4,741,763 / 5.23 GiB |
+| stream hash | `c364392d…` | `c364392d…` **== fp64** | `c364392d…` **== fp64** |
+
+Frame 0 at token 8,173,612,090 in all three (the boot of 3.29.1). The seeded script frames 1–25 through evaluator v14
+(`e1m1_script25_fp32_v14_gpu.json`, seed at frame 0 as in §3.5): **25/25**, 13,148,811,305 tokens (375,680,323 steps),
+stream hash `8c883187…` **== the recorded hash** of §3.5 (v13 and v14 alike), so v14's kernels apply unchanged to the
+faithful image (v14 had only been gated on the fewer-steps images, §3.26).
+
+**3.29.4 The old image `34e412e3…` (`analysis/browser_webgpu/web/doom_interactive_level32.c4img`, translation
+`2ae52471…`) from the boot: script frames 0–25 on all three networks.** The image the browser demo and the first E1M1
+runs used (`FRAMES_E1M1_MOE.md` §1); compared with the committed reference of that port
+(`doom_interactive_level32_ref.json`, 26 frames).
+
+| | fp64 `cc937c27` | mixed `1b63ba67` | fp32 `8b5d4fe1` |
+|---|---|---|---|
+| boot → script frames 0–25, == the committed reference | **26/26** (`old_boot_fp64`) | **26/26** (`old_boot_mixedplan`) | **26/26** (`e1m1_oldimage_boot_script_fp32_v13_gpu.json`) |
+| tokens, every one == reference | 24,826,200,350 (709,320,010 steps) | the same | the same |
+| frame 0 | token 8,117,166,680 (step 231,919,048) | the same | the same |
+| requests / input rows | 1,770 / 1,875,175 | the same | the same |
+| decode wall (GPU / host / draft) + prefill | 357 s (346 / 40 / 2) + 118 s | 403 s (388 / 68 / 2) + 166 s | 764 s (17 / 17 / 0.2) + 101 s |
+| verified fps (frames after the first) | 0.113 | 0.103 | 2.55 |
+| live cache rows (end) / peak GPU memory | 4,740,611 / 3.87 GiB | 4,740,611 / 4.25 GiB | 4,740,611 / 5.22 GiB |
+| stream hash | `7b69ca32…` | `7b69ca32…` **== fp64** | `7b69ca32…` **== fp64** |
+
+(The fp32 decode wall of 764 s against 17 s of GPU and 17 s of host time is loop v4's start-up on this image, not a
+per-frame cost: the `fastdraft` event came 735 s after the prefill, the first chunk 1 s later, and the 26 frames then
+took 0.4 s each.) This is the first time the old image is run through the fp32 and mixed networks (fp64 F had frames
+1–3, `FEATURE_MATRIX.md` §3). A reference-VM run of the same translation is 26/26 against the committed reference
+(`reference_oldimage_script26.json`).
+
+**3.29.5 fp32: walk_7 from the boot, frames 0–1099.** One piece from the boot: **1100/1100 == refvm**, **453,886,236,720
+tokens** (12,968,178,192 steps), no mismatch, 2,833 requests / 1,881,621 input rows, stream hash `5fd4d128…`, decode
+293 s (273 / 281 / 3) + 107 s prefill, 4.01 verified fps, live cache 4,754,713 rows
+(`e1m1_boot_walk7_fp32_v13_gpu.json`). Frames 0–110 have the same hashes and token positions as the fp64 / mixed
+boot runs (`xcheck.py`), frames 1–110 as the seeded runs. The walk_7 trace has 1,100 frames: frames 0–1,048 are in the
+range where the refvm reference equals native (§3.5), frames 1,049–1,099 are compared with refvm only.
+
+**3.29.6 A resume defect in the verify loop, found and fixed.** The mixed walk_7 past frame 110 (3.29.7) was first
+started by the previous agent at 17:14 and found hung at 22:45: the piece had logged `resume` at frame 111 and
+nothing since, the GPU idle, the cuda:1 long lock held for 5.6 h. Cause (commit `6dd508415`): a piece that stops at its
+frame count leaves the drafter child several slots ahead of the parent, and `dp.state()` saves all of that as the
+checkpoint's stream buffer (42,000,000 tokens for the 4.2M chunk; read from `boot_walk7_mixedplan/ckpt.pkl`); on resume
+the child's native path assigned the whole carry into one slot (capacity 4,200,074), raised `ValueError` inside its
+`try`, sent `("err", …)` and exited; the parent's `finally` block then asked the exited child for its state and
+blocked on the queue forever (the parent holds the queue's write end, so a dead child gives no EOF). No traceback,
+because the main thread never left `finally`. The drafter's draft is the reference stream's tokens either way and every
+token is still compared with the network's prediction, so the fix does not touch the exactness standard: (1) the child
+contributes only the first `ck` tokens of an oversized carry to a slot and carries the rest on; (2) `DraftProc`'s queue
+reads raise when the child has exited; (3) the `finally` block asks for the final state only if the child is alive. Test:
+the same checkpoint resumed on cuda:0, `--frames 113`: frames 111 and 112 == refvm (113/113), 64,604,106,105 tokens,
+1,845,831,603 steps, rc 0. Every resume of loop v3 with the drafter process before this commit would have hung the same
+way; none had been run (the fp32 v13/v14 runs resume through loop v4's records, a different path).
+
+**3.29.7 walk_7 past frame 110 on fp64 and mixed, from the boot to the end of the trace.** Both runs continue the
+unseeded streams of 3.29.1 (mixed) and of a new fp64 boot run, in resumable pieces of ≤ 45 minutes (`pieces_r2.sh`:
+the watchdog inside the lock, the first failing piece stops the series).
+
+| | fp64 `cc937c27` | mixed `1b63ba67` |
+|---|---|---|
+| tokens, every one == reference | **453,886,236,720** (12,968,178,192 steps), no mismatch | **453,886,236,720** (12,968,178,192 steps), no mismatch |
+| frames == refvm | **0–1099: 1100/1100** | **0–1099: 1100/1100** |
+| pieces | boot → 200 (98,693,556,395 tokens; decode 1,179 s + 101 s prefill; 0.188 verified fps), resumed 200 → 400 (piece wall 892 s), 400 → 800 (1,909 s), 800 → 1,100 (1,482 s); 3.8–9.6 s per frame | boot → 110 (3.29.1), resumed 111 → 400 (piece wall 1,334 s), , 700 → 1,000 (1,478 s), 1,000 → 1,100 (600 s); 4.2–7.7 s per frame |
+| requests / input rows (end of the run) | 2,833 / 1,881,621 (of 1,916,789 reserved) | the same |
+| live cache rows (end) / peak GPU memory | 4,754,713 / 3.87 GiB | 4,754,713 / 4.41 GiB |
+| stream hash | `5fd4d128…` **== the fp32 boot run's** (same span) | `5fd4d128…` **== fp64's == fp32's** (same span) |
+| result | `e1m1_boot_walk7_fp64_{200,400,800,1100}_v9_gpu.json` | `e1m1_boot_walk7_mixedplan_{400,700,1100}_v9_gpu.json` |
+
+The walk_7 trace has 1,100 frames: the whole trace is now verified from the boot, with no seed, on all three frame networks as one token stream (453,886,236,720 tokens, stream hash `5fd4d128…` on each; fp32 one piece, fp64 four, mixed five). `xcheck.py`: the fp64 run and the fp32 boot run
+(`e1m1_boot_walk7_fp32_v13_gpu.json`, 3.29.5) agree on all 1,100 frames (same hash, same token position, equal stream
+hashes), and the mixed run agrees with both on all 1,100 frames (equal stream hashes): one token stream through three networks. Frames 0–1,048 are in the range where the refvm walk_7 reference equals native (§3.5); frames
+1,049–1,099 are compared with refvm only. The mixed frames 111–112 are those of the resume test (3.29.6). The chain's
+fp64 200 → 400 piece was the first resume through loop v3 with the drafter process after the fix; it ran without a
+fault (00:10–00:25), as did the six later resumed pieces (fp64 400 → 800 and 800 → 1,100, mixed 111 → 400, 400 → 700,
+700 → 1,000 and 1,000 → 1,100).
+
+**3.29.8 combat_7 frames 0–60 on the fp32 R and mixed R runtime packages (the package verifiers, CPU, queue jobs).**
+Not the network: the shipped package under its own sound verifier, as the wave-8 package runs of
+`DOOM_PORT_FIDELITY.md` §5.5 (`analysis/runtime_w8/faithful_doom.py`, resumable checkpoints). Reference
+`analysis/frames_doom_faithful/reference_combat7_201.json` (refvm / frref; == native except the UB-only frame 74).
+
+| | mixed R (`c4-vm-minflop-mixed`, `MixedFullISAVM`) | fp32 R (`c4-vm-minflop-fp32`) |
+|---|---|---|
+| drafted steps accepted | **1,124,761,600 of 1,124,761,600** (`all_accepted` true) | running, not collected |
+| frames 0–60 == reference | **61/61** | running, not collected |
+| wall | 25,544 s (3 workers, 44,032 accepted steps/s; 318–388 s per frame after frame 0; 2026-12-23 23:57 → 12-24 07:03) | started 2026-12-24 00:16; at 10:04 draft frame 49 of 61 after 35,233 s (~1.8 h left, *derived*) |
+| record | `w14oc-faithful-combat7-mixed` **PROVEN** (TEST), 25,548.8 s queue wall; json `analysis/runtime_w8/results/faithful_e1m1_mixed_combat_7_61f_w3.json` | `w14oc-faithful-combat7-fp32` (queue, running at the time of writing) |
+
+Verbatim: `PROOF_RESULT: PROVEN faithful image b0737433 on the mixed runtime package (MixedFullISAVM, …/hf_release/c4-vm-minflop-mixed) under its sound verifier: accepted 1,124,761,600 of 1,124,761,600 drafted steps (all_accepted True); frames verified 61 (0..60), == reference 61 (keys combat_7; 0 without a reference); wall 25544 s, 44,032 accepted steps/s, 3 workers; resumes 0; per-frame wall after frame 0 318-388 s`.
+
+### 3.30 The mixed network's uncaught control (2026-12-24)
+
+*[draft — AI-written, pending review]* Branch `wave14-netspeed-mixed-control` (off `minflop-canonical` `f88e6bda1`). Changed:
+`c4_min/minparam_frames/netspeed_gate12.py` (the control list of a mixed-precision plan, a run-time count for every control that drops a cell, the verdict line's summary); tools and records `analysis/doom_netspeed/r14/`, `results14/`. No kernel, generator, build or fingerprint changed; the comparison the gate makes is the same code as §3.24–§3.28's.
+
+**1. It was (a): a vacuous control.** `control_list` took, for a plan, the first float32 *step* cell of the IMM class's M closure in name order — `and#1511` (sublayer 21, float32 part, ReLU) — and removed it on the IMM step row. The cell is a store-hit address flag. From the spec on CPU (`r14/tools/which_cell.py`, `chain.py`):
+
+```
+DEQL_0 = relu(D0_lo + 1) - 2 relu(D0_lo) + relu(D0_lo - 1)  = [D0_lo == 0]   (eqdeta/b/c#1505–1507, sublayer 15, float32)
+DEQH_0 = relu(D0_hi + 1) - 2 relu(D0_hi) + relu(D0_hi - 1)  = [D0_hi == 0]   (eqdeta/b/c#1508–1510, sublayer 19, float32)
+DEQ_0  = relu(DEQL_0 + DEQH_0 - 1)                           = [D0 == 0]      (and#1511, sublayer 21, float32)
+D0 = SPN - MADDR (16-bit halves)                             (norm_id#1500, norm_q#1502, norm_id#1503, norm_q#1504)
+```
+
+The static claims all hold for it: `DEQ_0` is held (IMM's needM, live, `and#1511` in IMM's `computed` set), and its lane reaches the token — `DEQ_0` → `and#1556/1566/1576/1586` (sublayer 23, `HIT_i_i`) → `dispatch#1560…1591` (sublayer 25, `NB_STK_i`) → the emission head's V map. What fails is the premise of any removed-cell control, that the cell's output is not zero on the rows run. **Measured with the control itself (`compare` wrapped to read v2's residual; `results14/probe_fp32_part_cell_removed_imm_cuda0.json`):** 263 kernel chunks, 95 non-kernel chunks (the prompts), 0 stream chunks in safe mode, step rows through the v14 kernels by class PSH 355, LEA 292, CTRL_O 286, IMM 229, LI 211, ADDSUB 104, GENERIC 93, CMP 86, SI 85, LEV 27, BIT 20, DIVMOD 15, MUL 11, LC 5 — the shard's coverage, so the gate is not blind to the class (not (b)) — and **on all 229 IMM step rows v2's `DEQ_0` is exactly +0**: `(DEQL_0, DEQH_0)` is `(0, 1)` on 220 rows (`D0_lo = 65532`, `D0_hi = 0`) and `(1, 0)` on 9, never `(1, 1)`. A removed cell whose output is 0 on every row run removes nothing; "not caught" is the right outcome for it. Not (c): the kernel's value of the cell is the same 0 (every recorded lane bit-identical to v2 on 183,750 step rows per device, §3.27), and the controls that remove the IMM dispatch cell through the same rows are caught on the second program.
+
+The choice was unlucky in a way the static claims cannot see: with v2's `_ffn` wrapped to compute every float32 part's unit outputs at the sublayer input on the shard's 95 programs in the gate's order (`r14/tools/fire.py` → `results14/fire_mixed_shard0_cuda0.json`), **on IMM rows no float32 step cell of sublayers 21 and 23 fires at all**, and which classes make a part's cells fire differs by part:
+
+| float32 part (sublayer) | float32 units, step / non-step | classes whose step rows make its float32 step cells fire |
+|---|---|---|
+| 3 | 0 / 1 | in no kernel closure: never evaluated |
+| 5, 7, 13, 15, 19, 25, 39 | 82/4, 182/3, 83/3, 97/3, 31/0, 28/0, 4/0 | every class |
+| 9 | 151 / 5 | every class but LC |
+| 11 | 117 / 5 | every class; IMM only from the corpus programs |
+| 17 | 12 / 2 | every class but PSH and LEA |
+| 21 | 15 / 0 | PSH, LI, SI, LEV, CTRL_O, LC — not IMM, LEA, ADDSUB, CMP, BIT, DIVMOD, MUL |
+| 23 | 24 / 0 | PSH, LI, SI, LEV, CTRL_O, LC |
+| 37 | 4 / 0 | DIVMOD only (7 rows) |
+| 41 | 0 / 6 | byte rows of M (locals 25, 34) only |
+| 43 | 0 / 2 | the step rows of T (`tail:`), every class |
+
+**2. The new control set** (`netspeed_gate12.FP32_PART_CELLS`, `fp32_part_controls`). One removed cell per float32 part of the 16 FFN sublayers that have one (sublayer 3's single cell is in no closure, so no control is possible for it; asserted). For each part the cell is the one with the most rows of shard 0, among the part's cells the kernels evaluate on that row type, on which v2's own value of the cell is non-zero (ties: the earliest first firing, then the name); each choice is asserted against the static claims (float32 under the plan, in the part's "all" pack, in the closure of its row — the opcode class's step row in M or T, or the byte row of P or M — and for `step:` a step cell of M's range). The row types are the kernel call sites of the float32 generator: `step:<class>` the step row in M ("all" pack), `tail:<class>` the step row in T, `M:<L>` / `P:<L>` a byte row ("ns" pack with the cast: the gathered-lane index path).
+
+| control | tag, cell | kind; the lane it writes | rows it fires on (shard 0) | first firing |
+|---|---|---|---|---|
+| `fp32_part_cell_removed_s5_psh` | step:PSH `half#136` | lin; `PC_lo` | 355 | program 1 |
+| `…_s7_psh` | step:PSH `norm_id#1364` | lin; `SPM4_lo` | 355 | program 1 |
+| `…_s9_psh` | step:PSH `dispatch#1393` | swiglu; `SPN_lo` | 355 | program 1 |
+| `…_s11_psh` | step:PSH `bytes_id#1605` | lin; `NB_MA_0` | 355 | program 1 |
+| `…_s13_psh` | step:PSH `bytes_id#1441` | lin; `NB_SP_0` | 355 | program 1 |
+| `…_s15_psh` | step:PSH `bytes_id#1460` | lin; `QSP1_b0` | 355 | program 1 |
+| `…_s17_ctrl_o` | step:CTRL_O `norm_id#1503` | lin; `D0_hi` | 93 | program 1 |
+| `…_s19_psh` | step:PSH `eqdeta#1508` | relu; `DEQH_0` | 355 | program 1 |
+| `…_s21_psh` | step:PSH `and#1511` (the old control's cell, where it fires) | relu; `DEQ_0` | 355 | program 1 |
+| `…_s23_psh` | step:PSH `and#1556` | relu; `HIT_0_0` | 355 | program 1 |
+| `…_s25_psh` | step:PSH `bytes_id#1593` | lin; `NB_PC_0` | 355 | program 1 |
+| `…_s37_divmod` | step:DIVMOD `dispatch#1331` | swiglu; `AXN_lo` | 7 | program 19 (bat:MOD(0x1f,0x21)) |
+| `…_s39_psh` | step:PSH `bytes_id#1597` | lin; `NB_AX_0` | 320 | program 2 |
+| `…_s41_m34` | M:34 `andn#1643` (byte row) | relu; `G_END` | 1,819 byte rows | program 1 |
+| `…_s43_tail_psh` | tail:PSH `andn#1646` (T's step row) | relu; `G_PCM` | 355 | program 1 |
+| `fp32_part_cell_removed_p32` | P:32 `joff#157` (sublayer 5's ns pack on a MEM_5..8 row) | lin; `JOFF` | 1,819 | program 1 |
+
+`fp32_part_round_constant_doubled` stays. The gate's control set for the mixed build is therefore 31: round 12's twelve, the two sink controls, the round constant, and these sixteen.
+
+**3. `fired`: every dropped-cell control now counts the rows its cell fires on** (`_Fire`). For a control with `dropcell` the gate records how many rows, among those the kernels evaluate the dropped cell on, have v2's value of the cell non-zero (v2's `_ffn` arithmetic at the sublayer's input; a kernel chunk by the class the kernel assigned, a stream chunk the kernels took and re-ran in safe mode by v2's own OPC / role lanes; the prompt chunk and v9's chunks not counted). A catch with `fired == 0` is reported `VACUOUS` and does not count (nothing was there to catch); an uncaught control says whether it fired (a hole) or not (vacuous on these programs). The verdict line ends with the count per catch type.
+
+**4. Results** (queue, frozen copy of `675e1bc2b` — whose `c4_min/` and `hf_release/` are identical to this branch's head — bench lock, 2026-12-24 10:07–10:09, 80 s each; records `results14/gates/controls_v14_mixed_cuda{0,1}.json`, `queue_records.json`): **31/31 controls caught on cuda:0 and 31/31 on cuda:1** — 24 by the lane / token comparison, 1 by the draft-token check, 6 by a run-time premise only, 0 vacuous, 0 not caught; the fifteen controls of rounds 9–13 exactly as in §3.27 (the four that drop a cell now with `fired` 5, 1, 1, 1). The sixteen float32-part controls, identical on both devices:
+
+| control | caught by | `fired` | programs run | where it differs (the cell's lane; the row) |
+|---|---|---|---|---|
+| `fp32_part_cell_removed_s5_psh` | comparison | 1 | 1 | `half#136` → `PC_lo`; the token of row 117, after the first PSH step row (116) |
+| `…_s7_psh` | premise only | 1 | 1 | `norm_id#1364` → `SPM4_lo`: a checked lane, the chunk is re-run before a lane is compared |
+| `…_s9_psh` | comparison | 1 | 1 | `dispatch#1393` → `SPN_lo`; the token of row 127 |
+| `…_s11_psh` | premise only | 1 | 1 | `bytes_id#1605` → `NB_MA_0` (an emission-entry lane) |
+| `…_s13_psh` | premise only | 1 | 1 | `bytes_id#1441` → `NB_SP_0` (an emission-entry lane) |
+| `…_s15_psh` | comparison | 1 | 1 | `bytes_id#1460` → `QSP1_b0`; M row 116, lanes `QSP1_b0`, `qsp1_sq0` |
+| `…_s17_ctrl_o` | comparison | 1 | 1 | `norm_id#1503` → `D0_hi`; M row 221 (the first CTRL_O step row), lanes `D0_hi`, `DEQH_0`, `DEQ_0`, … |
+| `…_s19_psh` | comparison | 1 | 1 | `eqdeta#1508` → `DEQH_0`; M row 116, lanes `DEQH_0`, `DEQ_0`, `HIT_0_0`, … |
+| `…_s21_psh` | comparison | 1 | 1 | `and#1511` → `DEQ_0` (the old control's cell): M row 116, lanes `DEQ_0`, `HIT_0_0`, `HIT_1_1`, … |
+| `…_s23_psh` | comparison | 1 | 1 | `and#1556` → `HIT_0_0`; M row 116 |
+| `…_s25_psh` | comparison | 1 | 1 | `bytes_id#1593` → `NB_PC_0`; the token of row 117 |
+| `…_s37_divmod` | comparison | 1 | 19 | `dispatch#1331` → `AXN_lo`; the token of row 192, after the first DIVMOD step row of bat:MOD(0x1f,0x21) (186) |
+| `…_s39_psh` | comparison | 1 | 2 | `bytes_id#1597` → `NB_AX_0`; the token of row 122 |
+| `…_s41_m34` | comparison | 5 | 1 | `andn#1643` → `G_END`; byte row 34 (MEM_8), the token of row 115 |
+| `…_s43_tail_psh` | comparison | 1 | 1 | `andn#1646` → `G_PCM`; T's step row 116, the token of row 116 |
+| `fp32_part_cell_removed_p32` | premise only | 5 | 1 | `joff#157` → `JOFF`; P byte row 32 (a MEM_5..8 key row): the key check fails, the chunk is re-run |
+| `fp32_part_round_constant_doubled` | premise only | — | 1 | (as §3.27) |
+
+So twelve of the sixteen are caught by the comparison, at the removed cell's own lane on the first row of the class where it fires or at the token that row's frame emits (the comparison reports the prediction before the lanes); four only by a premise, as is the round constant. The first difference is the first row where the cell is non-zero — in every case the first program's, but `s37` (the nineteenth) and `s39` (the second). Verbatim control lines and verdict lines:
+
+```
+# w14nsm-controls-mixed-cuda0.log
+control fp32_part_round_constant_doubled {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'run-time premise (1 stream chunks re-run in safe mode)'}
+control fp32_part_cell_removed_s5_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'gate comparison: prediction differs at row 117: v11 1 v2 2', 'note': {'sublayer': 5, 'tag': 'step:PSH', 'cell': 'half#136', 'kind': 'lin', 'lanes': ['PC_lo']}, 'fired': 1}
+control fp32_part_cell_removed_s7_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'run-time premise (1 stream chunks re-run in safe mode)', 'note': {'sublayer': 7, 'tag': 'step:PSH', 'cell': 'norm_id#1364', 'kind': 'lin', 'lanes': ['SPM4_lo']}, 'fired': 1}
+control fp32_part_cell_removed_s9_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'gate comparison: prediction differs at row 127: v11 0 v2 252', 'note': {'sublayer': 9, 'tag': 'step:PSH', 'cell': 'dispatch#1393', 'kind': 'swiglu', 'lanes': ['SPN_lo']}, 'fired': 1}
+control fp32_part_cell_removed_s11_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'run-time premise (1 stream chunks re-run in safe mode)', 'note': {'sublayer': 11, 'tag': 'step:PSH', 'cell': 'bytes_id#1605', 'kind': 'lin', 'lanes': ['NB_MA_0']}, 'fired': 1}
+control fp32_part_cell_removed_s13_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'run-time premise (1 stream chunks re-run in safe mode)', 'note': {'sublayer': 13, 'tag': 'step:PSH', 'cell': 'bytes_id#1441', 'kind': 'lin', 'lanes': ['NB_SP_0']}, 'fired': 1}
+control fp32_part_cell_removed_s15_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': "gate comparison: M row 116 (local 0): lanes ['QSP1_b0', 'qsp1_sq0'] differ from v2", 'note': {'sublayer': 15, 'tag': 'step:PSH', 'cell': 'bytes_id#1460', 'kind': 'lin', 'lanes': ['QSP1_b0']}, 'fired': 1}
+control fp32_part_cell_removed_s17_ctrl_o {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': "gate comparison: M row 221 (local 0): lanes ['D0_hi', 'DEQH_0', 'DEQ_0', 'DEQH_1', 'DEQH_2'] differ from v2", 'note': {'sublayer': 17, 'tag': 'step:CTRL_O', 'cell': 'norm_id#1503', 'kind': 'lin', 'lanes': ['D0_hi']}, 'fired': 1}
+control fp32_part_cell_removed_s19_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': "gate comparison: M row 116 (local 0): lanes ['DEQH_0', 'DEQ_0', 'HIT_0_0', 'HIT_1_1', 'HIT_2_2'] differ from v2", 'note': {'sublayer': 19, 'tag': 'step:PSH', 'cell': 'eqdeta#1508', 'kind': 'relu', 'lanes': ['DEQH_0']}, 'fired': 1}
+control fp32_part_cell_removed_s21_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': "gate comparison: M row 116 (local 0): lanes ['DEQ_0', 'HIT_0_0', 'HIT_1_1', 'HIT_2_2', 'HIT_3_3'] differ from v2", 'note': {'sublayer': 21, 'tag': 'step:PSH', 'cell': 'and#1511', 'kind': 'relu', 'lanes': ['DEQ_0']}, 'fired': 1}
+control fp32_part_cell_removed_s23_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': "gate comparison: M row 116 (local 0): lanes ['HIT_0_0'] differ from v2", 'note': {'sublayer': 23, 'tag': 'step:PSH', 'cell': 'and#1556', 'kind': 'relu', 'lanes': ['HIT_0_0']}, 'fired': 1}
+control fp32_part_cell_removed_s25_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'gate comparison: prediction differs at row 117: v11 0 v2 2', 'note': {'sublayer': 25, 'tag': 'step:PSH', 'cell': 'bytes_id#1593', 'kind': 'lin', 'lanes': ['NB_PC_0']}, 'fired': 1}
+control fp32_part_cell_removed_s37_divmod {'programs': ['bat:ADD(0x0,0x0)', 'bat:ADD(0x1f,0x21)', 'bat:ADD(0x7fff,0x7fffffff)', 'bat:ADD(0xdeadbeef,0x0)', 'bat:ADD(0xa6a3a450,0x1)', 'bat:SUB(0x1f,0x0)', 'bat:SUB(0x7fff,0x21)', 'bat:SUB(0x80000000,0x7fffffff)', 'bat:SUB(0xd23f0824,0x2e)', 'bat:MUL(0x0,0x7fffffff)', 'bat:MUL(0x7fff,0x0)', 'bat:MUL(0x80000000,0x21)', 'bat:MUL(0xdeadbeef,0x7fffffff)', 'bat:DIV(0x0,0x21)', 'bat:DIV(0x1f,0x7fffffff)', 'bat:DIV(0x80000000,0x0)', 'bat:DIV(0xdeadbeef,0x21)', 'bat:MOD(0x0,0x0)', 'bat:MOD(0x1f,0x21)'], 'n_programs': 19, 'caught': True, 'by': 'gate comparison: prediction differs at row 192: v11 0 v2 31', 'note': {'sublayer': 37, 'tag': 'step:DIVMOD', 'cell': 'dispatch#1331', 'kind': 'swiglu', 'lanes': ['AXN_lo']}, 'fired': 1}
+control fp32_part_cell_removed_s39_psh {'programs': ['bat:ADD(0x0,0x0)', 'bat:ADD(0x1f,0x21)'], 'n_programs': 2, 'caught': True, 'by': 'gate comparison: prediction differs at row 122: v11 0 v2 31', 'note': {'sublayer': 39, 'tag': 'step:PSH', 'cell': 'bytes_id#1597', 'kind': 'lin', 'lanes': ['NB_AX_0']}, 'fired': 1}
+control fp32_part_cell_removed_s41_m34 {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'gate comparison: prediction differs at row 115: v11 0 v2 257', 'note': {'sublayer': 41, 'tag': 'M:34', 'cell': 'andn#1643', 'kind': 'relu', 'lanes': ['G_END']}, 'fired': 5}
+control fp32_part_cell_removed_s43_tail_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'gate comparison: prediction differs at row 116: v11 0 v2 258', 'note': {'sublayer': 43, 'tag': 'tail:PSH', 'cell': 'andn#1646', 'kind': 'relu', 'lanes': ['G_PCM']}, 'fired': 1}
+control fp32_part_cell_removed_p32 {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'run-time premise (1 stream chunks re-run in safe mode)', 'note': {'sublayer': 5, 'tag': 'P:32', 'cell': 'joff#157', 'kind': 'lin', 'lanes': ['JOFF']}, 'fired': 5}
+# (17 float32-part control lines)
+PROOF_RESULT: PROVEN v14+fcarry+tok+poison evaluator (store; M split 0), mixed-plan 1b63ba67 (both shard 0/4, cuda:0): 0/0 programs, 0 rows (0 through v12's kernels, 0 steps, 0 v12 chunks, 0 re-run in safe mode): every prediction == reference == v2; 0 recorded (row, lane) values bit-identical to v2; 0 proven-zero values exactly +0 in v2; 0 values of non-v12 rows bit-identical; 0 cache states == v2's (0 read from the store's table); coverage: layout classes 0/35, opcode classes 0/13 {}; store {"builds": 154, "lsm_syncs": 0, "grows": 0, "commits": 158, "unrepresentable": 0, "materialize": 158, "side_commits": 7}; non-kernel chunks on v9's fast path (0 role- / class-specialised rows compared on their live lanes); sink-order lanes of single-step-row chunks: 0 values referenced to v2 with a multi-step chunk (0 of them differ between v2's two chunkings); negative controls caught: True (31: 24 by the lane / token comparison, 1 by the draft-token check, 6 by a run-time premise only, 0 vacuous, 0 not caught)
+
+# w14nsm-controls-mixed-cuda1.log
+control fp32_part_round_constant_doubled {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'run-time premise (1 stream chunks re-run in safe mode)'}
+control fp32_part_cell_removed_s5_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'gate comparison: prediction differs at row 117: v11 1 v2 2', 'note': {'sublayer': 5, 'tag': 'step:PSH', 'cell': 'half#136', 'kind': 'lin', 'lanes': ['PC_lo']}, 'fired': 1}
+control fp32_part_cell_removed_s7_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'run-time premise (1 stream chunks re-run in safe mode)', 'note': {'sublayer': 7, 'tag': 'step:PSH', 'cell': 'norm_id#1364', 'kind': 'lin', 'lanes': ['SPM4_lo']}, 'fired': 1}
+control fp32_part_cell_removed_s9_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'gate comparison: prediction differs at row 127: v11 0 v2 252', 'note': {'sublayer': 9, 'tag': 'step:PSH', 'cell': 'dispatch#1393', 'kind': 'swiglu', 'lanes': ['SPN_lo']}, 'fired': 1}
+control fp32_part_cell_removed_s11_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'run-time premise (1 stream chunks re-run in safe mode)', 'note': {'sublayer': 11, 'tag': 'step:PSH', 'cell': 'bytes_id#1605', 'kind': 'lin', 'lanes': ['NB_MA_0']}, 'fired': 1}
+control fp32_part_cell_removed_s13_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'run-time premise (1 stream chunks re-run in safe mode)', 'note': {'sublayer': 13, 'tag': 'step:PSH', 'cell': 'bytes_id#1441', 'kind': 'lin', 'lanes': ['NB_SP_0']}, 'fired': 1}
+control fp32_part_cell_removed_s15_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': "gate comparison: M row 116 (local 0): lanes ['QSP1_b0', 'qsp1_sq0'] differ from v2", 'note': {'sublayer': 15, 'tag': 'step:PSH', 'cell': 'bytes_id#1460', 'kind': 'lin', 'lanes': ['QSP1_b0']}, 'fired': 1}
+control fp32_part_cell_removed_s17_ctrl_o {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': "gate comparison: M row 221 (local 0): lanes ['D0_hi', 'DEQH_0', 'DEQ_0', 'DEQH_1', 'DEQH_2'] differ from v2", 'note': {'sublayer': 17, 'tag': 'step:CTRL_O', 'cell': 'norm_id#1503', 'kind': 'lin', 'lanes': ['D0_hi']}, 'fired': 1}
+control fp32_part_cell_removed_s19_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': "gate comparison: M row 116 (local 0): lanes ['DEQH_0', 'DEQ_0', 'HIT_0_0', 'HIT_1_1', 'HIT_2_2'] differ from v2", 'note': {'sublayer': 19, 'tag': 'step:PSH', 'cell': 'eqdeta#1508', 'kind': 'relu', 'lanes': ['DEQH_0']}, 'fired': 1}
+control fp32_part_cell_removed_s21_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': "gate comparison: M row 116 (local 0): lanes ['DEQ_0', 'HIT_0_0', 'HIT_1_1', 'HIT_2_2', 'HIT_3_3'] differ from v2", 'note': {'sublayer': 21, 'tag': 'step:PSH', 'cell': 'and#1511', 'kind': 'relu', 'lanes': ['DEQ_0']}, 'fired': 1}
+control fp32_part_cell_removed_s23_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': "gate comparison: M row 116 (local 0): lanes ['HIT_0_0'] differ from v2", 'note': {'sublayer': 23, 'tag': 'step:PSH', 'cell': 'and#1556', 'kind': 'relu', 'lanes': ['HIT_0_0']}, 'fired': 1}
+control fp32_part_cell_removed_s25_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'gate comparison: prediction differs at row 117: v11 0 v2 2', 'note': {'sublayer': 25, 'tag': 'step:PSH', 'cell': 'bytes_id#1593', 'kind': 'lin', 'lanes': ['NB_PC_0']}, 'fired': 1}
+control fp32_part_cell_removed_s37_divmod {'programs': ['bat:ADD(0x0,0x0)', 'bat:ADD(0x1f,0x21)', 'bat:ADD(0x7fff,0x7fffffff)', 'bat:ADD(0xdeadbeef,0x0)', 'bat:ADD(0xa6a3a450,0x1)', 'bat:SUB(0x1f,0x0)', 'bat:SUB(0x7fff,0x21)', 'bat:SUB(0x80000000,0x7fffffff)', 'bat:SUB(0xd23f0824,0x2e)', 'bat:MUL(0x0,0x7fffffff)', 'bat:MUL(0x7fff,0x0)', 'bat:MUL(0x80000000,0x21)', 'bat:MUL(0xdeadbeef,0x7fffffff)', 'bat:DIV(0x0,0x21)', 'bat:DIV(0x1f,0x7fffffff)', 'bat:DIV(0x80000000,0x0)', 'bat:DIV(0xdeadbeef,0x21)', 'bat:MOD(0x0,0x0)', 'bat:MOD(0x1f,0x21)'], 'n_programs': 19, 'caught': True, 'by': 'gate comparison: prediction differs at row 192: v11 0 v2 31', 'note': {'sublayer': 37, 'tag': 'step:DIVMOD', 'cell': 'dispatch#1331', 'kind': 'swiglu', 'lanes': ['AXN_lo']}, 'fired': 1}
+control fp32_part_cell_removed_s39_psh {'programs': ['bat:ADD(0x0,0x0)', 'bat:ADD(0x1f,0x21)'], 'n_programs': 2, 'caught': True, 'by': 'gate comparison: prediction differs at row 122: v11 0 v2 31', 'note': {'sublayer': 39, 'tag': 'step:PSH', 'cell': 'bytes_id#1597', 'kind': 'lin', 'lanes': ['NB_AX_0']}, 'fired': 1}
+control fp32_part_cell_removed_s41_m34 {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'gate comparison: prediction differs at row 115: v11 0 v2 257', 'note': {'sublayer': 41, 'tag': 'M:34', 'cell': 'andn#1643', 'kind': 'relu', 'lanes': ['G_END']}, 'fired': 5}
+control fp32_part_cell_removed_s43_tail_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'gate comparison: prediction differs at row 116: v11 0 v2 258', 'note': {'sublayer': 43, 'tag': 'tail:PSH', 'cell': 'andn#1646', 'kind': 'relu', 'lanes': ['G_PCM']}, 'fired': 1}
+control fp32_part_cell_removed_p32 {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'run-time premise (1 stream chunks re-run in safe mode)', 'note': {'sublayer': 5, 'tag': 'P:32', 'cell': 'joff#157', 'kind': 'lin', 'lanes': ['JOFF']}, 'fired': 5}
+# (17 float32-part control lines)
+PROOF_RESULT: PROVEN v14+fcarry+tok+poison evaluator (store; M split 0), mixed-plan 1b63ba67 (both shard 0/4, cuda:1): 0/0 programs, 0 rows (0 through v12's kernels, 0 steps, 0 v12 chunks, 0 re-run in safe mode): every prediction == reference == v2; 0 recorded (row, lane) values bit-identical to v2; 0 proven-zero values exactly +0 in v2; 0 values of non-v12 rows bit-identical; 0 cache states == v2's (0 read from the store's table); coverage: layout classes 0/35, opcode classes 0/13 {}; store {"builds": 154, "lsm_syncs": 0, "grows": 0, "commits": 158, "unrepresentable": 0, "materialize": 158, "side_commits": 7}; non-kernel chunks on v9's fast path (0 role- / class-specialised rows compared on their live lanes); sink-order lanes of single-step-row chunks: 0 values referenced to v2 with a multi-step chunk (0 of them differ between v2's two chunkings); negative controls caught: True (31: 24 by the lane / token comparison, 1 by the draft-token check, 6 by a run-time premise only, 0 vacuous, 0 not caught)
+```
+
+**5. Re-gated.** `netspeed_gate12.py` changed, so the whole gate was run again on the same frozen copy (`w14nsm-gate-*`, bench lock, 02:04–02:45; records `results14/gates/gate_v14_*`): **mixed on cuda:0 and cuda:1, fp64 on cuda:0, fp32 on cuda:0 (its shard 1, and shard 0 once more, on cuda:1): the 16 shards, 17 records, every one PROVEN, 95/95 programs each**, with §3.27's totals unchanged — per device for mixed 183,750 step rows through the kernels, 3,170,343 recorded (row, lane) values bit-identical to v2, 180,067,150 proven-zero values exactly +0, 1,179 cache states equal, 0 chunks in safe mode, 4 of 4,480 order-sensitive sink values differing between v2's two chunkings; fp64 2,682,314 / 101,962,540; fp32 as §3.27 (its prompt chunks in safe mode by design); every opcode class covered in every shard (`gate_summary14.py`). cuda:1 was shared with another agent's long run (a shard took 230–610 s there against 46–66 s on cuda:0).
+
+**6. What remains uncaught by design, or uncontrolled.** *Premise-only catches (6):* `fetch_carry_weight_halved`, `fp32_part_round_constant_doubled`, `…_s7_psh`, `…_s11_psh`, `…_s13_psh`, `…_p32` — the removed or altered cell writes a lane a run-time premise checks (an emission-entry value, a memory key), so the kernel rejects the chunk and re-runs it in safe mode; the gate's catch is the re-run, never a lane it saw differ. A weaker catch, by the gate's own design (a premise that fires is the mechanism the exactness argument relies on). *T's step row:* its lanes are not recorded; `…_s43_tail_psh` is caught because its removal flips the token of row 116, and a T cell whose removal flipped no token would not be caught by this gate. *Sublayer 3's one float32 cell* is in no kernel closure: never evaluated, so no control is possible. *The input-row kernel* (the `IN` call site of the float32 generator) is not exercised by this gate; its controls are the merge and `cmp14` ones of §3.27. *`fired` is v2's value of the cell*, not the kernel's: it says the cell would have contributed on those rows; the catch is what shows the kernel's computation of it matters. *The other shards*: the controls run on shard 0's programs only, as every round's have.
+
+**Rerun** (`R` = the worktree's `c4_release/`, cwd for every line; `W=~/c4_runs/wave14_netspeed_mixed_control`):
+
+```
+PY=~/.pyenv/versions/3.12.6/bin/python3; A=analysis/doom_netspeed
+export PYTHONHASHSEED=0 LLMVM_SIGNED_DIVMOD=1 NS7_POISON=1
+$PY $A/r14/tools/which_cell.py . mixed-plan; $PY $A/r14/tools/chain.py . mixed-plan and#1511     # the old control's cell (CPU)
+MC_DEV=cuda:0 MC_OUT=$A/results14/fire_mixed_shard0_cuda0.json $PY $A/r14/tools/fire.py     # which float32 cells fire (v2, shard 0)
+$PY $A/r14/tools/fire_table.py $A/results14/fire_mixed_shard0_cuda0.json
+$PY $A/r14/tools/choose2.py $A/results14/fire_mixed_shard0_cuda0.json <the round-13 controls log> choose2.json
+bash $A/r14/pre_fp32.sh                                      # the new controls' generated modules, one nvcc at a time
+bash $A/r14/freeze14.sh COMMIT; $PY $A/r14/submit14.py $W/frozen_COMMIT COMMIT m; $PY $A/r14/collect14.py w14nsm
+$PY $A/r14/ctl_table14.py $A/results14/gates/controls_v14_mixed_cuda0.json
+```
 
 ### 3.30 Two workers: what slowed the host side (2026-12-24)
 
@@ -3522,15 +3843,22 @@ batch 12, UP, LEFT, FIRE); their frames are in §3.4.
   once the stub has advanced its cursor past them) or a larger reservation on fp64 would lift it.
   Not built.
 * **fp32 E1M1 through the network**: done 2026-12-18 (§3.5): faithful script 25/25 and walk_7 80/80, lean 10/10.
-  combat_7 1–60 and walk_7 1–110: done 2026-12-19 (§3.8); combat_7 1–100 (§3.10). Not run on fp32: the boot to frame 0.
+  combat_7 1–60 and walk_7 1–110: done 2026-12-19 (§3.8); combat_7 1–100 (§3.10). From the boot, no seed (§3.27,
+  2026-12-23): script 0–25, walk_7 0–1099 and combat_7 0–1099 (the whole traces). Not run on fp32: the old image beyond
+  script 0–25.
 * **mixed E1M1 through the network** (under the dtype plan): done 2026-12-18 (§3.6): script 25/25, walk_7 80/80,
   lean 10/10. **fp64 walk_7** frames 1–80: done 2026-12-19 (§3.7). fp64 walk_7 1–110, combat_7 1–100 and the boot to
-  frame 1: done 2026-12-19 (§3.8). Mixed: the unseeded boot to frame 1 (§3.9) and combat_7 1–100 (§3.10) done; not run on mixed: walk_7 past frame 80.
+  frame 1: done 2026-12-19 (§3.8). Mixed: the unseeded boot to frame 1 (§3.9) and combat_7 1–100 (§3.10) done;
+  *(2026-12-23, §3.27)* walk_7 1–110 seeded, the unseeded boot → walk_7 0–110, and from the boot: combat_7 0–200,
+  script 0–25, walk_7 to frame 399. fp64 from the boot (§3.27): combat_7 0–200, script 0–25, **walk_7 0–1099, the whole
+  trace** (1100/1100, stream == fp32's). Since 2026-12-24 02:44 the mixed walk_7 run is also at **0–1099, the whole trace** (1100/1100, stream == fp64's / fp32's). Not run on fp64 / mixed: combat_7 past frame 200.
 * The seed at frame 0 is a host-chosen copy of a reference checkpoint (as in the earlier E1M1
   runs). The boot to frame 0 was run through the fp64 network on its own (§3.8: 8,720,694,990 tokens from the
   program start through frame 1, exact, 36 min), and **one unseeded stream from the boot through walk_7 frames
-  0–110 was run on fp64 and fp32** (§3.9: 111/111 each, equal to the seeded runs frame for frame). The script,
-  combat_7, lean and mixed frame results still start from the seed.
+  0–110 was run on fp64 and fp32** (§3.9: 111/111 each, equal to the seeded runs frame for frame). Since 2026-12-23
+  (§3.27) combat_7 (fp64 / mixed 0–200, fp32 0–1099), the script (all three, 0–25), fp64 walk_7 (0–1099, the whole
+  trace) and mixed walk_7 (0–1099, the whole trace) also run from the boot with no seed. Still from the seed: the lean
+  image, combat_7 past 200 on fp64 / mixed.
 * The 9-token entries, four opcode tokens and reserved input positions (docs/FRAMES_DOOM.md) still
   need the owner's approval; making `doom_fidelity.c4img` the canonical E1M1 image is the owner's
   decision (DOOM_PORT_FIDELITY.md §1).

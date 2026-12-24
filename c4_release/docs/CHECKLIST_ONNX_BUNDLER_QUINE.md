@@ -29,6 +29,10 @@ weight and no package file was changed.
 *2026-12-23 (wave 14, §11):* ONNX export in onnxruntime: **one** streaming-KV graph for all 1,096 programs on the
 fp64, fp32 and mixed (plan) Doom-variant frame networks, and the top-1 MoE routing inside the graph on all three
 MoE builds; 1,096/1,096 programs and 2,819,436 tokens on each of the six (`w14-onnx-single-*`, `w14-onnx-moe-*`).
+*2026-12-23/24 (wave 14, §12):* **frame fp64** and **frame fp32** (2) bundlers over the whole corpus **1,096/1,096** each
+(supersedes the 110/110 above); (1) the C4-C runtime on the reference c4 VM beyond program 100000 on a stated sample — fp64
+5/5 (its first runs outside a bundle), fp32 4/4, mixed 4/4; **frame mixed** (2) a bundle itself on the reference VM: program
+100000 PROVEN.
 
 ## 1. Audit (2026-12-17): what existed, against which model
 
@@ -685,3 +689,108 @@ that keeps no cached rows gives a token mismatch; fp64 and fp32; local, 2026-12-
 - **The MoE graphs in the C4-C runtime.** Not run: `c4onnx.c` has no `Equal` kernel.
 - The MoE graphs on the dense path beyond the 24-program local runs; the base (non-Doom) variants, which have no
   ONNX run at all; other runtimes, providers and machines.
+
+## 12. Open cells on the CPU queue (wave 14, 2026-12-23)
+
+*[draft — AI-written, pending review]*
+
+Branch `wave14-open-cells-cpu` (off `minflop-canonical` `ce8a9c65c`). No stored weight and no package file changed. The
+jobs ran in a frozen worktree of `ce8a9c65c` (`~/c4_wt/w14-open-cells-q`) as TEST jobs on the proof queue: ids `w14oc-*`,
+author `wave14-open-cells-cpu`, 1 thread and a 4 GB cap each, CPU only. Networks as in §8 and §10: fp64 Doom variant
+`cc937c27`, fp32 Doom variant `8b5d4fe1`, mixed-plan Doom variant `1b63ba67` (FLOAT + DOUBLE tensors). Scripts:
+`analysis/w14_open_cells/submit.py` (the job definitions) and `collect.py` (reads the records; `--copy` writes the results
+files). Results in `analysis/w14_open_cells/`: the gate outputs `bundle_{fp64,fp32}_all_{0..7}of8.json`,
+`refvm_{fp64,fp32,mixed}_*.json`, `bundle_refvm_mixed_100000.json`; `queue_records.json` (the done records verbatim);
+`results/` with one file per item below (`a_bundlers_whole_corpus.json`, `b_bundle_refvm_mixed.json`,
+`c_runtime_refvm_sample.json`: every shard and program with its verdict line verbatim, plus totals).
+
+**Wall times.** The coordinator froze the proof queue from 23:25 to 23:46:30 that night (SIGSTOP / SIGCONT, a quiet machine
+for other measurements). The wall times of the jobs running across that window include the 21.5-minute pause.
+
+### 12.1 Bundler gates over the whole corpus (fp64 F, fp32 F)
+
+`c4_min.onnx_c4.bundle_gate --every 1 --shard i/8`: every `test_suite_1000` program, 8 disjoint shards of 137 programs
+each (index mod 8). Per program: (1) the `system_prompt.c` listing (gcc `-m32`) == compiler32's words and data; (2) the C4-C
+bundler's output == the Python bundler's, byte for byte; (3) the bundle (one C file: runtime + `.onnx` + bytecode, gcc
+`-m32`) emits tokens == the reference stream and exits with the reference exit mod 256. The shard's verdict line counts
+(2) and (3) as "pass"; (1) is recorded per program. This extends the every-10th gates of §4 and §8 (110 programs, among
+the 1,096) to the whole corpus, as the 0.5B (§9.3) and mixed F (§10.3) already had.
+
+| network | shards PROVEN | programs | listing == compiler32 | C4-C bundler == Python bundler | tokens == reference | exit == reference | emitted tokens | result |
+|---|---|---|---|---|---|---|---|---|
+| fp64 `cc937c27` (`.onnx` 217,596 B) | 8/8 | 1,096 | 1,096 | 1,096 | 1,096 | 1,096 | 2,819,436 | **1,096/1,096** |
+| fp32 `8b5d4fe1` (`.onnx` 295,639 B) | 8/8 | 1,096 | 1,096 | 1,096 | 1,096 | 1,096 | 2,819,436 | **1,096/1,096** |
+
+Verdict line of every shard record (`w14oc-bundlers-{fp64,fp32}-all-{0..7}of8`), verbatim:
+`PROOF_RESULT: PROVEN bundlers fp64 doom: 137/137 bundled programs: C4-C bundler output == Python bundler byte for byte, bundle tokens == reference, exit == reference`
+and the same with `fp32` for the fp32 shards.
+
+| shard | fp64 wall (s), finished | fp32 wall (s), finished |
+|---|---|---|
+| 0of8 | 1,702.4, 14:36:45 | 1,630.5, 14:35:33 |
+| 1of8 | 2,636.3, 20:33:59 | 2,488.6, 14:49:51 |
+| 2of8 | 806.2, 20:07:40 | 1,085.7, 14:26:28 |
+| 3of8 | 3,285.1, 20:49:14 | 2,846.8, 14:55:49 |
+| 4of8 | 1,485.1, 20:20:46 | 1,579.1, 14:34:42 |
+| 5of8 | 601.7, 20:11:04 | 859.4, 14:22:42 |
+| 6of8 | 8,258.4, 23:51:30 | 5,050.2, 22:52:00 |
+| 7of8 | 1,005.3, 20:20:25 | 1,229.9, 14:28:52 |
+
+Shard 6 holds program 100734 (`rec_fib_9: fib(12)`, 292,916 emitted tokens): fp32 4,350.8 s for that program alone,
+fp64 7,791.9 s (the 21.5-minute freeze of the queue included). Its timeout was 18,000 s for that reason (the other shards 7,200 s). Bundle sizes for
+program 100000: fp64 704,356 B of C, 299,960 B executable; fp32 914,354 B, 377,784 B.
+
+### 12.2 A bundle on the reference c4 VM (mixed F)
+
+`refvm_run.py --bundle --select --kind mixed-plan --pid 100000` (`w14oc-bundle-refvm-mixed-100000`): `bundler.py`'s bundle
+(ONE C file: C4-C ONNX runtime + the `1b63ba67` step graph + program 100000's bytecode; payload in a string literal, no
+stdin) compiled by compiler32 (`api.compile_c`) and run as bytecode on the package reference c4 VM with the opt-in
+`above_data` loader layout (the stdlib `__heap_ptr` set by the loader; no wrapper, no preset). Pass = every emitted token
+== the reference stream incl. HALT and the VM's stdout == the native gcc `-m32` build's. This is the run §10.3 listed as
+not done; fp32 F and fp64 F have their one-program bundle runs (`hp-bundle-refvm-*-100000`, §8).
+
+| job | verdict | wall | line (verbatim) |
+|---|---|---|---|
+| `w14oc-bundle-refvm-mixed-100000` | **PROVEN** (TEST) | 8,774.8 s (8,767.1 s on the VM; includes the 21.5-minute freeze), finished 2026-12-24 00:41:41 | `PROOF_RESULT: PROVEN C4-C ONNX runtime BUNDLE on the reference c4 VM: mixed-plan doom program 100000: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 8767.1 s` |
+
+Result file `bundle_refvm_mixed_100000.json`: fingerprint `1b63ba6770c464a7`, step graph 266,165 B, 176/176 emitted tokens == reference incl. HALT (`END prompt=82 emitted=176 halted=1`), exit 768 (654 + 114), the VM's stdout == the native gcc `-m32` build's.
+
+### 12.3 The C4-C runtime on the reference c4 VM: fp64 F / fp32 F / mixed F, a stated sample
+
+`refvm_run.py --kind K --pid P --select` (`w14oc-c4onnx-refvm-K-P`): `softfloat.c + exp64.c + c4onnx.c` compiled by
+compiler32 (`api.compile_c`, default loader) and run as bytecode on the package reference c4 VM, stdin = the network's step
+graph + the program's bytecode, row selection. Pass = every emitted token == the reference stream incl. HALT and the VM's
+stdout == the native gcc build's. The sample is one program per ALU class plus one edge program: 100000 `add_0: 654 + 114`,
+100100 `mul_0: 21 * 59`, 100150 `div_0: 1162 / 37`, 100200 `mod_0: 390 % 19` (176 emitted tokens each) and 101026
+`edge_if_zero` (141 tokens). The runtime's native build passed the whole corpus 1,096/1,096 on each network (matrix §1 row 7).
+
+| network | programs (this wave) | result | before this wave |
+|---|---|---|---|
+| fp64 F | 100000, 100100, 100150, 100200, 101026 | **5/5 PROVEN**; 3,714.9 / 3,614.6 / 3,585.5 / 3,534.4 / 3,141.2 s per job (3,707.9 / 3,608.6 / 3,580.7 / 3,526.7 / 3,133.5 s on the VM) | fp64 F had only the bundle run of 100000 (`hp-bundle-refvm-fp64-100000`); this wave is the runtime's own bytecode |
+| fp32 F | 100100, 100150, 100200, 101026 | **4/4 PROVEN**; 11,211.3 / 9,989.9 / 9,988.5 / 8,656.2 s per job (11,203.0 / 9,983.7 / 9,980.0 / 8,647.4 s on the VM; 100100 includes the 21.5-minute freeze) | `obq-c4onnx-refvm-fp32-100000` (10,265 s) |
+| mixed F | 100100, 100150, 100200, 101026 | **4/4 PROVEN**; 8,452.0 / 8,426.7 / 8,807.2 / 7,813.0 s per job (8,443.4 / 8,418.4 / 8,797.4 / 7,805.1 s on the VM) | `w8mx-c4onnx-refvm-100000` (7,306 s) |
+
+| network | program | emitted tokens | verdict (TEST) | queue wall, finished | line, verbatim |
+|---|---|---|---|---|---|
+| fp64 F | 100000 `add_0: 654 + 114` | 176 | PROVEN | 3,714.9 s, 12-23 21:35 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: fp64 doom program 100000: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 3707.9 s` |
+| fp64 F | 100100 `mul_0: 21 * 59` | 176 | PROVEN | 3,614.6 s, 12-23 21:49 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: fp64 doom program 100100: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 3608.6 s` |
+| fp64 F | 100150 `div_0: 1162 / 37` | 176 | PROVEN | 3,585.5 s, 12-23 22:13 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: fp64 doom program 100150: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 3580.7 s` |
+| fp64 F | 100200 `mod_0: 390 % 19` | 176 | PROVEN | 3,534.4 s, 12-23 22:15 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: fp64 doom program 100200: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 3526.7 s` |
+| fp64 F | 101026 `edge_if_zero` | 141 | PROVEN | 3,141.2 s, 12-23 22:19 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: fp64 doom program 101026: 141 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 3133.5 s` |
+| fp32 F | 100100 `mul_0: 21 * 59` | 176 | PROVEN | 11,211.3 s, 12-24 01:26 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: fp32 doom program 100100: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 11203.0 s` |
+| fp32 F | 100150 `div_0: 1162 / 37` | 176 | PROVEN | 9,989.9 s, 12-24 02:38 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: fp32 doom program 100150: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 9983.7 s` |
+| fp32 F | 100200 `mod_0: 390 % 19` | 176 | PROVEN | 9,988.5 s, 12-24 02:40 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: fp32 doom program 100200: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 9980.0 s` |
+| fp32 F | 101026 `edge_if_zero` | 141 | PROVEN | 8,656.2 s, 12-24 02:21 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: fp32 doom program 101026: 141 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 8647.4 s` |
+| mixed F | 100100 `mul_0: 21 * 59` | 176 | PROVEN | 8,452.0 s, 12-23 23:56 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: mixed-plan doom program 100100: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 8443.4 s` |
+| mixed F | 100150 `div_0: 1162 / 37` | 176 | PROVEN | 8,426.7 s, 12-23 23:57 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: mixed-plan doom program 100150: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 8418.4 s` |
+| mixed F | 100200 `mod_0: 390 % 19` | 176 | PROVEN | 8,807.2 s, 12-24 00:16 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: mixed-plan doom program 100200: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 8797.4 s` |
+| mixed F | 101026 `edge_if_zero` | 141 | PROVEN | 7,813.0 s, 12-24 00:23 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: mixed-plan doom program 101026: 141 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 7805.1 s` |
+
+Two notes on the lines. Each reads "None VM steps": the tool asks `ref_trace_compiler_abi` for a step count, which that
+function does not return (`abi.py:274`); the wall time is the measure recorded (the earlier `hp-bundle-refvm-*` and
+`w8mx-c4onnx-refvm-100000` lines read the same). The jobs print only at the end, so a running job has an empty log.
+
+**Not done.** The rest of the corpus on the reference c4 VM (1,091 programs per network): a sample is all that was run;
+one program takes 1–3 h on the VM, so the whole corpus there is not planned. The 0.5B C4-C bundler on the reference VM,
+KILLED_MEMORY at 5 GB in wave 8 (§9.3), was done on 2026-12-23 with the buffered bundler and no payload copy:
+`w14-c4bundler05b-refvm-100000` PROVEN (TEST), §9.6.
