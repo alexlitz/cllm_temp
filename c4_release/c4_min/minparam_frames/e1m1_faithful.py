@@ -325,10 +325,28 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
             # (round 10) a persistent worker: the prefix caches as the first load left them (device copies; the same
             # entries load_cpu_runner writes)
             from .doom_gpu import unique_caches
+            t_pc = time.time()
+            pc_t = []
+            i_c = 0
             for c, (p_, K_, V_, h_) in zip(unique_caches(G), snap[0], strict=True):
-                c.pos, c.K, c.V, c.hk = p_.clone(), K_.clone(), V_.clone(), h_.clone()
+                before = [str(t.device) for t in (c.pos, c.K, c.V, c.hk)]
+                t_c = time.time()
+                cl = (p_.clone(), K_.clone(), V_.clone(), h_.clone())
+                t_a = time.time()
+                c.pos, c.K, c.V, c.hk = cl
+                t_b = time.time()
                 c._grp = None
+                pc_t.append([round((time.time() - t_c) * 1e3, 1), int(K_.numel() * K_.element_size()), str(K_.device),
+                             str(K_.dtype), list(K_.shape), type(c).__name__, round((t_a - t_c) * 1e3, 1),
+                             round((t_b - t_a) * 1e3, 1), [str(t.device) for t in (p_, K_, V_, h_)], before,
+                             getattr(c, "owner", None) is not None, [list(t.shape) for t in (p_, K_, V_, h_)]])
+                i_c += 1
             G.next_pos, G.n = snap[1], snap[2]
+            mark("prefix_copies")             # (round 14) the restore's copies; the synchronize below is the rest
+            PH["prefix_n"] = len(snap[0])     # (round 14) how many cache tensors were copied, and how many bytes
+            PH["prefix_bytes"] = int(sum(t.numel() * t.element_size() for c_ in snap[0] for t in c_))
+            PH["prefix_dev"] = str(snap[0][0][1].device)
+            PH["prefix_t"] = pc_t
         else:
             G.load_cpu_runner(R)
             if gk is not None and os.environ.get("NS_PREFIX_MEMO") == "1":
@@ -381,8 +399,9 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
     V.on_frame = on_frame
     if stop_step is not None:
         assert pipe, "stop_step needs the pipelined verifier"
+        # (round 14) the drafter's shutdown is left to this function: it runs after the seam state is computed, not beside it
         res = V.run(chunk, max_tokens=max_tokens, frames=None, ckpt_every=ckpt_every,
-                    stop_at=F * (stop_step - V.S["start_step"]))
+                    stop_at=F * (stop_step - V.S["start_step"]), defer_close=True)
         t_seam = time.time()
         if V.S["bad"] is None:
             snap = D.Mem()
@@ -393,10 +412,15 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
                                      arrays=os.environ.get("NS12_WORDS_ARR", "1") == "1")
             else:
                 hw = memory_words(type("S", (), {"mem": snap})(), prog)
+            mark("seam_mem")
             so = seam_state(hw, host.tool.state(), host.n_input, list(V.S.get("tail", [])),
                             V.S["start_step"] + V.S["n_em"] // F)
+            mark("seam_state")
             (out_dir / "seam_out.json").write_text(json.dumps(so))
+            mark("seam_write")
         PH["seam_s"] = round(time.time() - t_seam, 3)
+        if hasattr(V, "close_draft"):       # (round 14) the drafter's shutdown after the seam, not during it
+            V.close_draft()
     else:
         res = V.run(chunk, max_tokens=max_tokens, frames=frames, ckpt_every=ckpt_every)
     frs = V.S["frames"]
@@ -494,8 +518,11 @@ def main():
         # serves job files (fast_segments --serve) until DIR/stop exists.  Each job is a list of segments run
         # exactly as gpu-seq runs them (re-seeded per segment, runner reset); per-job environment overrides
         # (controls) are applied for the job only.
+        import torch
         from .doom_gpu import make_runner
         from .doom_run import build_net
+        from .fastdraft import set_thp
+        set_thp()                                       # (round 14, NS14_THP) this worker's anonymous huge pages: on / off
         t0 = time.time()
         spec, net = build_net(a.kind)
         G = make_runner(net, a.dev, ev=a.ev)
@@ -538,6 +565,28 @@ def main():
                 from .fastdraft import prespawn
                 prespawn(prog, (a.keys, a.planar))
             warm["warm_s"] = round(time.time() - t1, 1)
+        if os.environ.get("NS14_SLOT_POOL", "1") == "1":
+            # (round 14) the drafter's page-locked block made and registered now, not inside the first segment
+            from .fastdraft import prime_slot_pool
+            warm["slot"] = prime_slot_pool(int(os.environ.get("NS14_SLOT_CHUNK", "16800000")), a.dev)
+        def _worker_cleanup():
+            """(round 14) whatever way this worker ends: its drafter processes are closed and every drafter block it created
+            is page-unlocked and unlinked (the blocks had accumulated: 127 of them, 19 GB of /dev/shm)"""
+            for fn in (lambda: __import__("c4_min.minparam_frames.fast_verify4", fromlist=["PipelinedVerifier3"]).PipelinedVerifier3.join_closing(),
+                       lambda: __import__("c4_min.minparam_frames.fastdraft", fromlist=["unlink_slot_pool"]).unlink_slot_pool(a.dev)):
+                try:
+                    fn()
+                except Exception:                              # noqa: BLE001
+                    pass
+        import atexit
+        import signal as _sig
+        import sys
+        atexit.register(_worker_cleanup)
+        for _s in (_sig.SIGTERM, _sig.SIGINT, _sig.SIGHUP):     # a signal ends the worker through the normal exit path
+            try:
+                _sig.signal(_s, lambda *_: sys.exit(143))
+            except Exception:                                  # noqa: BLE001
+                pass
         jd = Path(a.jobs)
         jd.mkdir(parents=True, exist_ok=True)
         (jd / "ready.json").write_text(json.dumps(dict(pid=os.getpid(), dev=a.dev, kind=a.kind, ev=a.ev,
@@ -545,7 +594,14 @@ def main():
         while not (jd / "stop").exists():
             js = sorted(jd.glob("*.job.json"))
             if not js:
-                time.sleep(0.05)
+                if os.environ.get("NS14_KEEP_AWAKE", "1") == "1":
+                    # (round 14) a tiny kernel per poll: an idle A5000 drops to 210 MHz, and the first CUDA operation of the
+                    # next job then pays its wake-up (measured: the first 8-byte device copy of a segment took 88 ms)
+                    try:
+                        G.idle_touch = torch.zeros(1, device=G.dev).add_(1)
+                    except Exception:          # noqa: BLE001
+                        pass
+                time.sleep(0.005)            # (round 14) was 0.05: the poll is part of the with-start-up figure
                 continue
             jf = js[0]
             job = json.loads(jf.read_text())

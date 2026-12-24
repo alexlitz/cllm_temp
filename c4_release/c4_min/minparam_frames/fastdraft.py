@@ -90,6 +90,8 @@ def lib():
         L.fd_dec_apply2.restype = I64
         L.fd_hash_blocks.argtypes = [P, P, I64, I64, I64, I64, I64, P, P, P, P]
         L.fd_hash_blocks.restype = I64
+        L.fd_hash_pieces.argtypes = [P, P, I64, I64, I64, I64, P, P, P, P, P]
+        L.fd_hash_pieces.restype = I64
         L.fd_dec_scan.argtypes = [P, I64, I64, P]
         L.fd_dec_scan.restype = I64
         L.fd_dec_apply_st.argtypes = [P, I64, I64, P, I64, I32, P, P]
@@ -295,18 +297,23 @@ class FastDraft:
 
 
 # ------------------------------------------------------------------ the drafter process (DraftProc's interface)
-def _pin_draft():
-    """(round 12) the drafter process (and the expander threads it starts) on its own cores: NS14_DRAFT_CPUS='48-55'"""
-    spec = os.environ.get("NS14_DRAFT_CPUS", "")
-    if not spec:
-        return
+def _cpu_set(spec):
+    """'16-23,48' -> {16, ..., 23, 48}"""
     cpus = set()
     for part in spec.split(","):
         lo, _, hi = part.strip().partition("-")
         if lo:
             cpus.update(range(int(lo), int(hi or lo) + 1))
+    return cpus
+
+
+def _pin_draft(spec=None):
+    """(round 12) the drafter process (and the expander threads it starts) on its own cores: NS14_DRAFT_CPUS='48-55'"""
+    spec = os.environ.get("NS14_DRAFT_CPUS", "") if spec is None else spec
+    if not spec:
+        return
     try:
-        os.sched_setaffinity(0, cpus)
+        os.sched_setaffinity(0, _cpu_set(spec))
     except OSError:
         pass
 
@@ -314,10 +321,22 @@ def _pin_draft():
 def _child_spare(prog_bytes, tool_args, inq, outq):
     """(round 10, start-up) a drafter process started BEFORE its segment is known: the program, the tool and the
     reference stepper built and the mirror library loaded; then it waits for its segment ("go": the stream state and
-    configuration) and continues exactly as _child_fast (fr.load(state) on the stepper built here)"""
+    configuration) and continues exactly as _child_fast (fr.load(state) on the stepper built here).
+    (round 14) The set-up -- unpickling the program, the tool and its WAD, the reference stepper, dlopen of the 56-111 MB
+    mirror library: 1-3 s of one core -- runs on the cores the process inherits (the worker's own taskset), NOT on the
+    drafter's: a spare is started at the beginning of every segment for the NEXT one, and on the drafter's cores (the SMT
+    siblings of the hash threads, round 12's placement) its set-up competes with the running segment's fast pass, its
+    expanders and its hash.  NS14_SPARE_CPUS='draft' restores that (the set-up on NS14_DRAFT_CPUS), a CPU list pins the
+    set-up there.  When the spare becomes the drafter, _child_fast pins the process to the drafter's cores before its
+    expander threads start, as before.  Affinity only: nothing computed differs.
+    NS14_SPARE_CPUS: 'draft' (DEFAULT for now = round-12 behaviour, the set-up on NS14_DRAFT_CPUS) | 'worker' (the inherited
+    affinity) | a CPU list."""
     import pickle
     import traceback
-    _pin_draft()
+    sp = os.environ.get("NS14_SPARE_CPUS", "draft")
+    if sp != "worker":
+        _pin_draft(os.environ.get("NS14_DRAFT_CPUS", "") if sp == "draft" else sp)
+    set_thp()                                          # (round 14) NS14_THP: a spawned child does not inherit the prctl
     try:
         import ctypes
         from .frref import FastRef
@@ -343,15 +362,16 @@ def _child_spare(prog_bytes, tool_args, inq, outq):
 def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
     import pickle
     _pin_draft()
+    set_thp()                                          # (round 14) NS14_THP: a spawned child does not inherit the prctl
     from multiprocessing import resource_tracker, shared_memory
     try:
         from .frref import FastRef
         shm = shared_memory.SharedMemory(name=shm_name)
-        try:
-            resource_tracker.unregister(shm._name, "shared_memory")
-        except Exception:                                              # noqa: BLE001
-            pass
+        _unregister_own(shm._name)          # (round 14) not the parent's registration: see _unregister_own
+        t_ = time.perf_counter()
+        logs = []
         prog, (keys, planar), st, block, cfg = pickle.loads(payload)
+        logs.append(f"unpickle {(time.perf_counter() - t_) * 1e3:.0f}ms")
         if pre is not None:
             prog, tool, fr = pre
         else:
@@ -360,11 +380,14 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
             from . import e1m1_faithful as EF
             tool = EF.make_tool(keys, planar, EF.E.read_wad())
             fr = FastRef(prog, tool)
+        t_ = time.perf_counter()
         fr.load(st["ref"])
+        logs.append(f"load {(time.perf_counter() - t_) * 1e3:.0f}ms")
         assert len(st["buf"]) - (cfg["n"] - st["base"]) == 0, "fast draft: a stream with pre-generated tokens"
         mode = 1 if cfg["mode"] == "records" else 0
-        logs = []
+        t_ = time.perf_counter()
         fd = FastDraft(fr, log=logs.append)
+        logs.append(f"fastdraft_init {(time.perf_counter() - t_) * 1e3:.0f}ms")
         outq.put(("ready", logs))
         base = np.frombuffer(shm.buf, np.uint8, count=1).ctypes.data
         tok = [np.frombuffer(shm.buf, np.uint16, count=cap, offset=k * cap * 2) for k in range(nslot)]
@@ -501,7 +524,104 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
 
 
 _PROG_PICKLES = {}
+
+
+def prime_slot_pool(chunk, dev=None, nslot=None):
+    """(round 14) create and page-lock a worker's drafter block NOW (a persistent worker's warm-up): the registration
+    (~90 ms for 150 MB of 4 KB pages) blocks every other CUDA call of the process while it runs, so inside a segment it
+    delayed the main thread's seed-phase device copies by that much; with the block pooled here, FastDraftProc's __init__
+    takes it and starts no registration.  -> (size, registered: bool)"""
+    import torch
+    from multiprocessing import shared_memory
+    from .draft_proc import REGISTERED
+    nslot = int(nslot or 10)                   # the loop's depth 3 + ring 4 + 3 (fast_verify3.PipelinedVerifier2)
+    rcap = chunk // F + 4
+    size = (nslot * rcap * REC + 4095) // 4096 * 4096
+    key = (size, None if dev is None else str(dev))
+    if _SLOT_POOL.get(key):
+        return key[0], _SLOT_POOL[key][0][1] is not None
+    shm = shared_memory.SharedMemory(create=True, size=size)
+    reg = None
+    if os.environ.get("NS_DRAFT_PIN", "1") == "1":
+        d = torch.device(dev) if dev is not None else torch.device("cuda", torch.cuda.current_device())
+        addr = np.frombuffer(shm.buf, np.uint8, count=1).ctypes.data
+        with torch.cuda.device(d):
+            rc = torch.cuda.cudart().cudaHostRegister(addr, size, 1)
+        if rc == 0:
+            reg = (addr, addr + size)
+            REGISTERED.append(reg)
+    _SLOT_POOL[key] = [(shm, reg)]
+    return size, reg is not None
+
+
+def unlink_slot_pool(dev=None):
+    """(round 14) a worker's exit: close, page-unlock and unlink every pooled drafter block it created.  Before this the
+    blocks were never unlinked: 127 of them (147 MB each, 19 GB of /dev/shm) had accumulated over four days and filled the
+    tmpfs; the resource tracker did not remove them at the worker's exit.  -> the number of blocks removed"""
+    import torch
+    from .draft_proc import REGISTERED
+    n = 0
+    for key in list(_SLOT_POOL):
+        if dev is not None and key[1] != str(dev):
+            continue
+        for shm, reg in _SLOT_POOL.pop(key):
+            try:
+                if reg is not None:
+                    try:
+                        REGISTERED.remove(reg)
+                    except ValueError:
+                        pass
+                    d = torch.device(key[1]) if key[1] else torch.device("cuda", torch.cuda.current_device())
+                    with torch.cuda.device(d):
+                        torch.cuda.cudart().cudaHostUnregister(reg[0])
+            except Exception:                              # noqa: BLE001
+                pass
+            try:
+                shm.buf.release()
+            except Exception:                              # noqa: BLE001
+                pass
+            try:
+                shm.close()
+            except Exception:                              # noqa: BLE001
+                pass
+            try:
+                shm.unlink()
+                n += 1
+            except Exception:                              # noqa: BLE001
+                pass
+    return n
+
+
+def _unregister_own(name):
+    """a drafter process that attached to a block: 3.12 does not register an attached block, and a spawned child shares its
+    parent's resource tracker -- `resource_tracker.unregister` here could only remove the PARENT's registration (the one the
+    tracker unlinks at the parent's exit).  Only unregister if this process started its own tracker (never, for a spawned
+    child)."""
+    from multiprocessing import resource_tracker
+    if resource_tracker._resource_tracker._pid is not None:
+        try:
+            resource_tracker.unregister(name, "shared_memory")
+        except Exception:                                  # noqa: BLE001
+            pass
+
+
+def set_thp(mode=None):
+    """(round 14, measurement knob NS14_THP=off|on|force) transparent huge pages for THIS process and the mappings made
+    after: 'off' -> prctl(PR_SET_THP_DISABLE) (no anonymous huge page for this process; set again in a spawned child, which
+    does not inherit it across exec); 'force' -> nothing disabled (and fd_create's big mappings get MADV_HUGEPAGE);
+    'on' or unset -> the system default (THP [always]).  -> the mode or None"""
+    mode = os.environ.get("NS14_THP", "on") if mode is None else mode
+    if mode == "off":
+        import ctypes
+        try:
+            libc = ctypes.CDLL(None, use_errno=True)
+            libc.prctl(41, 1, 0, 0, 0)                  # PR_SET_THP_DISABLE
+        except Exception:                                  # noqa: BLE001
+            pass
+    return mode
 _SPARE = []                 # (round 10) [(prog, tool_args, process, inq, outq)]: one pre-started drafter process
+_SLOT_POOL = {}             # (round 14) (size, dev) -> [(SharedMemory, reg)]: a worker's drafter blocks, kept mapped and page-locked
+
 
 
 def _prog_bytes(prog):
@@ -549,6 +669,7 @@ class FastDraftProc:
         from multiprocessing import shared_memory
         from .draft_proc import REGISTERED
         ctx = mp.get_context("spawn")
+        t_init = time.perf_counter()
         cfg = dict(cfg)
         self.mode = mode or os.environ.get("NS_FD_MODE", "tokens")
         cfg["mode"] = self.mode
@@ -561,26 +682,39 @@ class FastDraftProc:
             self.cap_tok = 0
         size = tok_bytes + (nslot * self.rcap * REC if self.mode == "records" else 0)
         size = (size + 4095) // 4096 * 4096
-        self.shm = shared_memory.SharedMemory(create=True, size=size)
-        self.mm = self.shm.buf
+        self.size = size
+        self.pooled = os.environ.get("NS14_SLOT_POOL", "1") == "1"        # (round 14) the block outlives the drafter
+        self._slot_key = (size, None if dev is None else str(dev))
+        self.shm = self.mm = self.reg = None
+        if self.pooled and _SLOT_POOL.get(self._slot_key):
+            # (round 14) this worker's block from an earlier segment: still mapped and page-locked (creating 150 MB of tmpfs
+            # and page-locking 38K pages costs 0.15-0.25 s per segment otherwise); the new drafter attaches to it by name
+            self.shm, self.reg = _SLOT_POOL[self._slot_key].pop()
+            self.mm = self.shm.buf
+            import torch
+            self.dev = torch.device(dev) if dev is not None else torch.device("cuda", torch.cuda.current_device())
+        else:
+            self.shm = shared_memory.SharedMemory(create=True, size=size)
+            self.mm = self.shm.buf
+            if os.environ.get("NS_DRAFT_PIN", "1") == "1":
+                import torch
+                addr = np.frombuffer(self.mm, np.uint8, count=1).ctypes.data
+                self.dev = torch.device(dev) if dev is not None else torch.device("cuda", torch.cuda.current_device())
+                with torch.cuda.device(self.dev):
+                    rc = torch.cuda.cudart().cudaHostRegister(addr, size, 1)
+                if rc == 0:
+                    self.reg = (addr, addr + size)
+                    REGISTERED.append(self.reg)
         cap_eff = self.cap if self.mode == "tokens" else 0
         self.bufs = [np.frombuffer(self.mm, np.uint16, count=cap_eff, offset=k * cap_eff * 2) for k in range(nslot)]
         self.recoff = tok_bytes
         self.recs = [np.frombuffer(self.mm, np.uint32, count=self.rcap * 8, offset=self.recoff + k * self.rcap * REC)
                      .reshape(self.rcap, 8) for k in range(nslot)] if self.mode == "records" else None
-        self.reg = None
-        if os.environ.get("NS_DRAFT_PIN", "1") == "1":
-            import torch
-            addr = np.frombuffer(self.mm, np.uint8, count=1).ctypes.data
-            self.dev = torch.device(dev) if dev is not None else torch.device("cuda", torch.cuda.current_device())
-            with torch.cuda.device(self.dev):
-                rc = torch.cuda.cudart().cudaHostRegister(addr, size, 1)
-            if rc == 0:
-                self.reg = (addr, addr + size)
-                REGISTERED.append(self.reg)
+        t_slot = time.perf_counter() - t_init
         prog = stream.ref.prog
         sp = _take_spare(prog, tuple(tool_args))
         self.spare = sp is not None
+        t_ = time.perf_counter()
         if sp is not None:
             # (round 10) a pre-started process: the same state and configuration sent to it, it continues as below
             _, _, self.p, self.inq, self.outq = sp
@@ -588,22 +722,29 @@ class FastDraftProc:
             if m0[0] == "err":
                 raise RuntimeError("fast drafter process (spare): " + m0[1])
             payload = pickle.dumps((None, tool_args, stream.state(), stream.block, cfg), protocol=pickle.HIGHEST_PROTOCOL)
+            t1 = time.perf_counter()
             self.inq.put(("go", payload, self.shm.name, nslot, self.cap if self.mode == "tokens" else 0, self.rcap))
+            t2 = time.perf_counter()
         else:
             self.inq, self.outq = ctx.Queue(), ctx.Queue()
             payload = pickle.dumps((_prog_bytes(prog), tool_args, stream.state(), stream.block, cfg),
                                    protocol=pickle.HIGHEST_PROTOCOL)
+            t1 = time.perf_counter()
             self.p = ctx.Process(target=_child_fast, args=(payload, self.shm.name, nslot,
                                                            self.cap if self.mode == "tokens" else 0, self.rcap,
                                                            self.inq, self.outq), daemon=True)
             self.p.start()
+            t2 = time.perf_counter()
         self._pending_state = []
         self._stash = []
         m = self.outq.get()
+        t3 = time.perf_counter()
         if m[0] == "err":
             raise RuntimeError("fast drafter process: " + m[1])
         assert m[0] == "ready"
-        self.build_log = m[1]
+        # (round 14) the start-up's own timing, for the log: the slot, the payload, the send, the wait for the child
+        self.build_log = list(m[1]) + [f"slot {t_slot * 1e3:.0f}ms", f"pickle {(t1 - t_) * 1e3:.0f}ms ({len(payload)} B)",
+                                       f"go {(t2 - t1) * 1e3:.0f}ms", f"ready wait {(t3 - t2) * 1e3:.0f}ms"]
 
     def _get(self):
         """outq.get() that notices a dead child (no hang if the drafter process died)"""
@@ -666,6 +807,16 @@ class FastDraftProc:
         finally:
             if self.p.is_alive():
                 self.p.terminate()
+            self.bufs = None
+            self.recs = None
+            if self.pooled and self.shm is not None:
+                # (round 14, NS14_SLOT_POOL=1) the drafter has exited (joined above): the block stays mapped and page-locked
+                # for this worker's next segment, whose drafter attaches to it by name (the child unregisters it from its own
+                # resource tracker, as below; this process's tracker unlinks it at exit)
+                _SLOT_POOL.setdefault(self._slot_key, []).append((self.shm, self.reg))
+                self.shm = None
+                self.reg = None
+                return
             if self.reg is not None:
                 import torch
                 from .draft_proc import REGISTERED
@@ -675,8 +826,6 @@ class FastDraftProc:
                 with torch.cuda.device(self.dev):
                     torch.cuda.cudart().cudaHostUnregister(self.reg[0])
                 self.reg = None
-            self.bufs = None
-            self.recs = None
             self.mm = None
             try:
                 self.shm.close()

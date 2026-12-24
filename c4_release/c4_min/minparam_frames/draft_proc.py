@@ -240,10 +240,11 @@ def _child_spawn(payload, shm_name, nslot, cap, inq, outq):
     from multiprocessing import resource_tracker, shared_memory
     from .frref import FastRef, FastStream
     shm = shared_memory.SharedMemory(name=shm_name)
-    try:
-        resource_tracker.unregister(shm._name, "shared_memory")    # (the parent owns and unlinks it)
-    except Exception:                                              # noqa: BLE001
-        pass
+    if resource_tracker._resource_tracker._pid is not None:         # (round 14) only this process's OWN tracker's registration:
+        try:                                                        # a spawned child shares its parent's tracker, and unregistering
+            resource_tracker.unregister(shm._name, "shared_memory")  # here could remove the parent's (the parent owns and unlinks it)
+        except Exception:                                          # noqa: BLE001
+            pass
     prog, (keys, planar), st, block, cfg = pickle.loads(payload)
     from . import e1m1_faithful as EF
     tool = EF.make_tool(keys, planar, EF.E.read_wad())

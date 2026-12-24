@@ -254,6 +254,19 @@ def hash_records(V, recs, ntok):
                 b = tl.buf = np.empty(BT, np.uint16)
             L.fd_expand_range(IDS.ctypes.data, rp, nrec, o + j * BT, o + (j + 1) * BT, b.ctypes.data)
             return hashlib.sha256(memoryview(b).cast("B")).digest()
+        PC = int(os.environ.get("NS14_HASH_PIECE", "0"))      # (round 14) tokens per piece (a divisor of BT), 0 = one 2 MB buffer
+        if PC > 0 and BT % PC == 0:
+            def dig(j, o=o):                                   # the same bytes in the same order -> the same digest (SHA-256 is a
+                b = getattr(tl, "pbuf", None)                  # stream hash); the thread's buffer is PC tokens instead of BT
+                if b is None:
+                    b = tl.pbuf = np.empty(PC, np.uint16)
+                h = hashlib.sha256()
+                mv_ = memoryview(b).cast("B")
+                t0_ = o + j * BT
+                for q in range(0, BT, PC):
+                    L.fd_expand_range(IDS.ctypes.data, rp, nrec, t0_ + q, t0_ + q + PC, b.ctypes.data)
+                    h.update(mv_)
+                return h.digest()
         nt = int(os.environ.get("NS_HASH_THREADS", "0"))
         if nt > 1 and nb > 1:
             pool = getattr(V, "_hpool", None)
@@ -282,29 +295,52 @@ _SHA = []
 
 
 def native_sha256():
-    """the address of OpenSSL's SHA256(data, len, out) for fastdraft.c fd_hash_blocks, or None (NS14_HASH_NATIVE=0, no
-    libcrypto, or its digests of test inputs differ from hashlib.sha256's)"""
+    """OpenSSL's SHA256 for fastdraft.c, or None (no libcrypto, or a digest of the test inputs differs from hashlib.sha256's):
+    (sha, lc, init, update, final) = the addresses of SHA256(data, len, out) (fd_hash_blocks; used with NS14_HASH_NATIVE=1)
+    and of SHA256_Init / SHA256_Update / SHA256_Final (fd_hash_pieces; used with NS14_HASH_PIECE > 0, round 14).  The
+    pieces path is validated through fd_hash_pieces itself on synthetic records (one to three pieces, a block not starting
+    at a record) against hashlib's digest of the same tokens."""
     if _SHA:
         return _SHA[0]
     fn = None
-    if os.environ.get("NS14_HASH_NATIVE", "0") == "1":      # (measured, not adopted: default off)
-        try:
-            import ctypes as ct
-            import ctypes.util
-            import hashlib
-            lc = ct.CDLL(ctypes.util.find_library("crypto"))
-            f = lc.SHA256
-            f.restype = ct.c_void_p
-            f.argtypes = [ct.c_void_p, ct.c_size_t, ct.c_void_p]
-            ok = True
-            for msg in (b"", b"abc", bytes(range(256)) * 9000):
-                out = ct.create_string_buffer(32)
-                f(msg, len(msg), out)
-                ok = ok and out.raw == hashlib.sha256(msg).digest()
-            if ok:
-                fn = (ct.cast(f, ct.c_void_p).value, lc)
-        except Exception:                     # noqa: BLE001
-            fn = None
+    try:
+        import ctypes as ct
+        import ctypes.util
+        import hashlib
+        lc = ct.CDLL(ctypes.util.find_library("crypto"))
+        f, fi, fu, ff = lc.SHA256, lc.SHA256_Init, lc.SHA256_Update, lc.SHA256_Final
+        f.restype = ct.c_void_p
+        f.argtypes = [ct.c_void_p, ct.c_size_t, ct.c_void_p]
+        fi.restype = ct.c_int
+        fi.argtypes = [ct.c_void_p]
+        fu.restype = ct.c_int
+        fu.argtypes = [ct.c_void_p, ct.c_void_p, ct.c_size_t]
+        ff.restype = ct.c_int
+        ff.argtypes = [ct.c_void_p, ct.c_void_p]
+        ok = True
+        for msg in (b"", b"abc", bytes(range(256)) * 9000):
+            out = ct.create_string_buffer(32)
+            f(msg, len(msg), out)
+            ok = ok and out.raw == hashlib.sha256(msg).digest()
+        if ok:
+            from .fastdraft import IDS, lib
+            L = lib()
+            recs_ = np.random.default_rng(1).integers(0, 2 ** 16, size=(2000, 8), dtype=np.uint32)
+            recs_[:, 7] = 0
+            ref_ = np.empty(2000 * 35 + 1, np.uint16)
+            ai, au, af = (ct.cast(x, ct.c_void_p).value for x in (fi, fu, ff))
+            for t0_, ntok_, pc_ in ((0, 35, 7), (0, 35 * 1000 - 3, 64), (0, 2000 * 35, 97), (37, 35 * 1500 - 37 + 1, 13)):
+                buf_ = np.empty(pc_, np.uint16)
+                dig_ = np.empty(32, np.uint8)
+                L.fd_expand_range(IDS.ctypes.data, recs_.ctypes.data, 2000, t0_, t0_ + ntok_, ref_.ctypes.data)
+                r_ = L.fd_hash_pieces(IDS.ctypes.data, recs_.ctypes.data, 2000, t0_, t0_ + ntok_, pc_, buf_.ctypes.data,
+                                       ai, au, af, dig_.ctypes.data)
+                ok = ok and r_ == 0 and dig_.tobytes() == hashlib.sha256(ref_[:ntok_].tobytes()).digest()
+        if ok:
+            fn = (ct.cast(f, ct.c_void_p).value, lc, ct.cast(fi, ct.c_void_p).value, ct.cast(fu, ct.c_void_p).value,
+                  ct.cast(ff, ct.c_void_p).value)
+    except Exception:                     # noqa: BLE001
+        fn = None
     _SHA.append(fn)
     return fn
 
@@ -427,23 +463,51 @@ def hash_records_async(V, recs, ntok, scan=False):
                 b = tl.buf = np.empty(BT, np.uint16)
             L.fd_expand_range(IDS.ctypes.data, rp, nrec, o + j * BT, o + (j + 1) * BT, b.ctypes.data)
             return hashlib.sha256(memoryview(b).cast("B")).digest()
+        PC = int(os.environ.get("NS14_HASH_PIECE", "0"))      # (round 14) tokens per piece (a divisor of BT), 0 = one 2 MB buffer
+        if PC > 0 and BT % PC == 0:
+            def digp(j, o=o):                                  # the same bytes in the same order -> the same digest (SHA-256 is a
+                b = getattr(tl, "pbuf", None)                  # stream hash); the thread's buffer is PC tokens instead of BT
+                if b is None:
+                    b = tl.pbuf = np.empty(PC, np.uint16)
+                h = hashlib.sha256()
+                mv_ = memoryview(b).cast("B")
+                t0_ = o + j * BT
+                for q in range(0, BT, PC):
+                    L.fd_expand_range(IDS.ctypes.data, rp, nrec, t0_ + q, t0_ + q + PC, b.ctypes.data)
+                    h.update(mv_)
+                return h.digest()
         sha = native_sha256()
-        if sha is not None:
+        nat = os.environ.get("NS14_HASH_NATIVE", "0") == "1"
+        if sha is not None and (nat or (PC > 0 and BT % PC == 0)):
             ng = min(nb, nt)
             cuts = [nb * g // ng for g in range(ng + 1)]
+            if nat:
 
-            def grp(j0, j1, o=o):
-                b = getattr(tl, "buf", None)
-                if b is None:
-                    b = tl.buf = np.empty(BT, np.uint16)
-                dg = np.empty(32 * (j1 - j0), np.uint8)
-                k = L.fd_hash_blocks(IDS.ctypes.data, rp, nrec, o, BT, j0, j1, b.ctypes.data, sha[0], dg.ctypes.data, None)
-                if k < 0:
-                    raise AssertionError("stream hash: a block is not fully covered by the records")
-                return dg.tobytes()
+                def grp(j0, j1, o=o):
+                    b = getattr(tl, "buf", None)
+                    if b is None:
+                        b = tl.buf = np.empty(BT, np.uint16)
+                    dg = np.empty(32 * (j1 - j0), np.uint8)
+                    k = L.fd_hash_blocks(IDS.ctypes.data, rp, nrec, o, BT, j0, j1, b.ctypes.data, sha[0], dg.ctypes.data, None)
+                    if k < 0:
+                        raise AssertionError("stream hash: a block is not fully covered by the records")
+                    return dg.tobytes()
+            else:
+
+                def grp(j0, j1, o=o):                           # (round 14) each block in PC-token pieces, ONE native call per
+                    b = getattr(tl, "pbuf", None)               # block (no interpreter lock between the pieces)
+                    if b is None:
+                        b = tl.pbuf = np.empty(PC, np.uint16)
+                    dg = np.empty(32 * (j1 - j0), np.uint8)
+                    for j in range(j0, j1):
+                        k = L.fd_hash_pieces(IDS.ctypes.data, rp, nrec, o + j * BT, o + (j + 1) * BT, PC, b.ctypes.data,
+                                             sha[2], sha[3], sha[4], dg.ctypes.data + 32 * (j - j0))
+                        if k < 0:
+                            raise AssertionError("stream hash: a block is not fully covered by the records")
+                    return dg.tobytes()
             futs += [pool.submit(grp, cuts[g], cuts[g + 1]) for g in range(ng)]
         else:
-            futs += [pool.submit(dig, j) for j in range(nb)]
+            futs += [pool.submit(digp if PC > 0 and BT % PC == 0 else dig, j) for j in range(nb)]
         o += nb * BT
     if o < ntok:
         buf = np.empty(ntok - o, np.uint16)
@@ -508,7 +572,19 @@ class PipelinedVerifier3(PipelinedVerifier2):
             out["tamper_read"] = tr                # (negative control) the drafter answers its tr-th READ wrongly
         return out
 
-    def run(self, chunk, max_tokens=None, frames=None, ckpt_every=1200.0, log_every=60.0, stop_at=None):
+    def close_draft(self):
+        """(round 14) the drafter's shutdown that run(defer_close=True) left to the caller: in the background, as run()
+        would have started it (the next run joins it first)"""
+        dp = getattr(self, "_dp_deferred", None)
+        self._dp_deferred = None
+        if dp is None:
+            return
+        th_c = threading.Thread(target=dp.close, kwargs=dict(only_dev=True), daemon=True)
+        th_c.start()
+        PipelinedVerifier3._closing.append(th_c)
+
+    def run(self, chunk, max_tokens=None, frames=None, ckpt_every=1200.0, log_every=60.0, stop_at=None, defer_close=False):
+        self._dp_deferred = None
         from .fastdraft import FastDraftProc, expand_host
         from .gpu_frames6 import MergedPositions, MergeViolation, V6Runner
         S, G, stream, host = self.S, self.G, self.stream, self.host
@@ -562,6 +638,45 @@ class PipelinedVerifier3(PipelinedVerifier2):
         # (measured, not adopted: default off) the decode from a pool's scan of the records
         dec_st = hasync and os.environ.get("NS14_DEC_ST", "0") == "1"
         dec_x = os.environ.get("NS14_DEC_XCHECK") == "1"                # (check) the scan == a direct scan of the records
+        # (round 14, opt-in NS14_EARLY_HASH=1) the hash (and, with NS14_DEC_ST=1, the host decode's scan) of a chunk is
+        # submitted by a feeder thread WHEN THE CHUNK IS LAUNCHED, not by the host thread after the GPU accepted it: the
+        # digests are ready by then, and the host thread no longer spends its time on the submit (or on waiting for the scan).
+        # Only the computation moves: the digests are folded into S["H"] by the host thread in accepted chunk order, as before
+        # (a chunk the GPU rejects is never folded: its entry is appended to hpend only when the host thread processes it),
+        # the chunk's draft slot is released only after its digests are done, as before, and V.hb (the partial block carried
+        # across chunks) is touched by the feeder thread alone, in launch order.
+        early_hash = hasync and os.environ.get("NS14_EARLY_HASH", "0") == "1"
+        feedq: queue.Queue = queue.Queue()
+        feedready, feedlock, feedev = {}, threading.Lock(), {}
+
+        def feeder():
+            while True:
+                it_ = feedq.get()
+                if it_ is None:
+                    return
+                n_, recs_, need_ = it_
+                try:
+                    r_ = hash_records_async(self, recs_, need_, scan=dec_st)
+                except BaseException as e:                             # noqa: BLE001
+                    r_ = e
+                with feedlock:
+                    feedready[n_] = r_
+                    ev_ = feedev.pop(n_, None)
+                if ev_ is not None:
+                    ev_.set()
+
+        def feed_take(n_):
+            """(host thread) the feeder's (hash futures, scan futures) of chunk n_, waiting for its submit"""
+            while True:
+                with feedlock:
+                    if n_ in feedready:
+                        r_ = feedready.pop(n_)
+                        break
+                    ev_ = feedev.setdefault(n_, threading.Event())
+                ev_.wait()
+            if isinstance(r_, BaseException):
+                raise r_
+            return r_
 
         hexit = []                       # an error of the host thread's last fold (the stream hash would be stale)
 
@@ -619,7 +734,18 @@ class PipelinedVerifier3(PipelinedVerifier2):
                             th1 = time.time()
                             stats["hflush_s"] = stats.get("hflush_s", 0.0) + th1 - th0
                             st_all = None
-                            if dec_st:
+                            if early_hash:
+                                tw0 = time.time()
+                                hf_, parts_ = feed_take(n)            # submitted at launch (feeder thread)
+                                stats["feed_wait_s"] = stats.get("feed_wait_s", 0.0) + time.time() - tw0
+                                hpend.append((hf_, slot))
+                                th2 = time.time()
+                                stats["hsubmit_s"] = stats.get("hsubmit_s", 0.0) + th2 - th1
+                                if parts_:
+                                    st_all = [x.result() for x in parts_]
+                                    stats["scan_wait_s"] = stats.get("scan_wait_s", 0.0) + time.time() - th2
+                                    st_all = np.concatenate(st_all) if st_all else np.empty((0, 5), np.uint32)
+                            elif dec_st:
                                 hf_, parts_ = hash_records_async(self, recs, need, scan=True)
                                 hpend.append((hf_, slot))
                                 th2 = time.time()
@@ -627,17 +753,17 @@ class PipelinedVerifier3(PipelinedVerifier2):
                                 st_all = [x.result() for x in parts_]
                                 stats["scan_wait_s"] = stats.get("scan_wait_s", 0.0) + time.time() - th2
                                 st_all = np.concatenate(st_all) if st_all else np.empty((0, 5), np.uint32)
-                                if dec_x:
-                                    fl_ = recs[:, 7]
-                                    ii_ = np.nonzero(fl_ & 3)[0]
-                                    ref_ = np.stack([ii_.astype(np.uint32), fl_[ii_], np.where(ii_ > 0, recs[ii_ - 1, 0],
-                                                    np.uint32(0xFFFFFFFF)).astype(np.uint32), recs[ii_, 5], recs[ii_, 6]],
-                                                    axis=1).astype(np.uint32)
-                                    assert np.array_equal(ref_, st_all), "the hash threads' record scan differs"
-                                    stats["dec_xcheck"] = stats.get("dec_xcheck", 0) + len(ii_)
                             else:
                                 hpend.append((hash_records_async(self, recs, need), slot))
                             slot_held = True
+                            if st_all is not None and dec_x:
+                                fl_ = recs[:, 7]
+                                ii_ = np.nonzero(fl_ & 3)[0]
+                                ref_ = np.stack([ii_.astype(np.uint32), fl_[ii_], np.where(ii_ > 0, recs[ii_ - 1, 0],
+                                                np.uint32(0xFFFFFFFF)).astype(np.uint32), recs[ii_, 5], recs[ii_, 6]],
+                                                axis=1).astype(np.uint32)
+                                assert np.array_equal(ref_, st_all), "the hash threads' record scan differs"
+                                stats["dec_xcheck"] = stats.get("dec_xcheck", 0) + len(ii_)
                         else:
                             hash_records(self, recs, need)
                         stats["hash_s"] += time.time() - tq
@@ -740,9 +866,16 @@ class PipelinedVerifier3(PipelinedVerifier2):
         if dp is None:
             dp = FastDraftProc(stream, cfg, self.depth + self.ring + 3, self.tool_args, dev=dev, mode="records")
         self._dp = dp
-        if os.environ.get("NS_FD_SPARE_NEXT") == "1":       # (round 10, persistent workers) the next segment's drafter
+        if (os.environ.get("NS_FD_SPARE_NEXT") == "1" and os.environ.get("NS14_RESPAWN", "1") == "1"):
+            # (round 10, persistent workers) the next segment's drafter; (round 14, NS14_RESPAWN=0: none during THIS run -- a
+            # measurement knob for single-segment jobs: the spare's set-up is one core for ~3 s on the drafter's cores)
             from .fastdraft import prespawn
-            prespawn(stream.ref.prog, tuple(self.tool_args))
+            if os.environ.get("NS14_SPAWN_ASYNC", "1") == "1":
+                # (round 14) started by a thread: the process spawn (~90 ms) and the log line were on the main thread
+                # before its first dp.get(), i.e. before the first chunk of the segment was launched
+                threading.Thread(target=prespawn, args=(stream.ref.prog, tuple(self.tool_args)), daemon=True).start()
+            else:
+                prespawn(stream.ref.prog, tuple(self.tool_args))
         self.log(dict(event="fastdraft", spare=getattr(dp, "spare", None), build=dp.build_log, mode="records", hostdec=hostdec, ready_s=round(time.time() - t_seg, 3),
                       env={k: v for k, v in os.environ.items() if k.startswith("NS_FD")}))
         hp = HostPrintf(host) if os.environ.get("NS_FD_HOST_PRINTF", "1") == "1" else None
@@ -756,6 +889,10 @@ class PipelinedVerifier3(PipelinedVerifier2):
         prc11 = [None]                  # the previous chunk's last record (device), set after the first chunk
         ht = threading.Thread(target=hoster, daemon=True)
         ht.start()
+        ft = None
+        if early_hash:
+            ft = threading.Thread(target=feeder, daemon=True)
+            ft.start()
         self._req = None
         pend_in = None
         n_in = host.n_input
@@ -773,6 +910,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
 
         lazy = v13 and rec11 and hasattr(G, "feed_records_lazy")
         lazyq = []                      # (v13) launched records chunks whose premise flags were not yet read
+        upl = [None, None] if os.environ.get("NS14_UPLOAD_T") == "1" else None    # (round 14, diagnostic) the upload's events
         mlazy = lazy and hasattr(G, "feed_records_merged_lazy") and os.environ.get("NS14_MLAZY", "1") == "1"
 
         def expand_dd(rd_, t_, info_):
@@ -924,11 +1062,19 @@ class PipelinedVerifier3(PipelinedVerifier2):
                         # (v13) the upload on its own stream: it overlaps the previous chunk's kernels; the compute
                         # stream waits for it; the slot is released only after this chunk's completion event (hoster)
                         with torch.cuda.stream(cstream):
+                            if upl is not None:               # (round 14, diagnostic NS14_UPLOAD_T=1) the copy's own duration
+                                if upl[1] is not None and upl[1].query():    # on its stream, read one chunk later (no sync)
+                                    stats["upload_dev_ms"] = stats.get("upload_dev_ms", 0.0) + upl[0].elapsed_time(upl[1])
+                                    stats["upload_dev_n"] = stats.get("upload_dev_n", 0) + 1
+                                upl[0] = torch.cuda.Event(enable_timing=True)
+                                upl[0].record(cstream)
                             rd = torch.from_numpy(recs.view(np.int32)).to(dev, non_blocking=True)
                             if G._ctl13.get("copy_flip") == S["chunks"] + 1 and len(recs):
                                 rd[0, 1].bitwise_xor_(1)    # (negative control) one bit of the uploaded copy flipped
-                            cev = torch.cuda.Event()
+                            cev = torch.cuda.Event(enable_timing=upl is not None)
                             cev.record(cstream)
+                            if upl is not None:
+                                upl[1] = cev
                         torch.cuda.current_stream(dev).wait_event(cev)
                         rd.record_stream(torch.cuda.current_stream(dev))
                     else:
@@ -1049,6 +1195,8 @@ class PipelinedVerifier3(PipelinedVerifier2):
                         dreq = (S["n_em"] - 1, bytes(add), n_in)
                         kind = "dreq"
                 it = (n, t, recs, info, pin, ev_done, kind, dreq, nskip, cd, slot, (preds, Dd))
+                if early_hash:
+                    feedq.put((n, recs, t + 1))        # (round 14) hashed now; folded when the host thread accepts the chunk
                 if ltok is not None:
                     lazyq.append((ltok, lzargs, it))
                     resolve_all(keep_last=True)       # the earlier lazy chunks: their flags are on the host by now
@@ -1121,6 +1269,9 @@ class PipelinedVerifier3(PipelinedVerifier2):
         finally:
             hq.put(None)
             ht.join(timeout=60)
+            if ft is not None:                         # the host thread is done: the feeder may stop
+                feedq.put(None)
+                ft.join(timeout=10)
             hstale = hash_stale_reason(ht.is_alive(), len(hpend), hexit)
             if hp is not None:
                 hp.restore()
@@ -1136,7 +1287,12 @@ class PipelinedVerifier3(PipelinedVerifier2):
             finally:
                 if "TT" in locals():
                     TT.append(("stats", time.time()))
-                if v13 and os.environ.get("NS13_ASYNC_CLOSE", "1") == "1":
+                if defer_close and dp is not None:
+                    # (round 14) the caller closes the drafter when its own post-processing of the run is done
+                    # (e1m1_faithful.gpu computes the seam state first: the drafter's shutdown in the background -- its
+                    # process exit, the page-unlocking of its slots -- slowed that from 0.03 s to 0.26-0.55 s in half the runs)
+                    self._dp_deferred = dp
+                elif v13 and os.environ.get("NS13_ASYNC_CLOSE", "1") == "1":
                     # (v13) the drafter is not needed after the loop: its shutdown (process exit, unregistering its
                     # slots) runs in the background; the next run joins it first
                     th_c = threading.Thread(target=dp.close, kwargs=dict(only_dev=True), daemon=True)
