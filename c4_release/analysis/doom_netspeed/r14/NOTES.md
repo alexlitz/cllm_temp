@@ -1,0 +1,94 @@
+# Two workers: what slows the host side — working notes (wave14-netspeed-two-workers)
+
+*[draft — AI-written, pending review]* Scratch tools and results live in `~/c4_runs/wave14_netspeed_two_workers/`
+(`sampler.py`, `analyze.py`, `summ.py`, `run.sh`, `clkprobe.c`, `memprobe.c`, `hashbench.py`, `decbench.py`, `results/`,
+`samples.jsonl`, `runs.log`). `runs14.sh` here is `r13/runs13q.sh` with the core sets as parameters (`WC`/`HC`/`DC`/`HP`/`DP`;
+defaults = runs13q.sh; no evaluator code differs). This file is appended to after every experiment and committed.
+
+## 0. Machine facts established (2026-12-24 00:34–01:20, machine shared: load 14–22, another agent's long run on cuda:1)
+
+* **Topology**: 4 CCDs of 8 cores, each CCD one 32 MB L3 (`/sys/devices/system/cpu/cpu{0,8,16,24}/cache/index3/shared_cpu_list`
+  = 0-7,32-39 / 8-15,40-47 / 16-23,48-55 / 24-31,56-63), not 8 CCDs of 4. So with runs13q.sh's sets: worker 0 owns CCD A
+  (0-7 + SMT 32-39), worker 1 CCD B (8-15 + 40-47); hash 0 = the 8 physical cores of CCD C (16-23) with drafter 0 on their
+  **SMT siblings** (48-55); hash 1 = CCD D (24-31) with drafter 1 on 56-63. With one worker, CCD B and CCD D are idle.
+* **Temperatures**: k10temp `Tctl` 95.4 °C, `Tccd1`/`Tccd5` 94–96.8 °C during my runs (Zen 3 Tjmax 95 °C); `Tccd3`/`Tccd7`
+  65–88 °C. **Effective clock** (`clkprobe`: a dependent dec/jns chain, 1 cycle/iter) on the hot CCDs: 0.247–0.248 ns/iter =
+  **4.03–4.04 GHz**, on the coolest CCD 4.17 GHz, at 94–95 °C — no thermal clock-stretching seen. With the SMT sibling busy:
+  0.487 ns/iter (half the core). `scaling_cur_freq` and `/proc/cpuinfo cpu MHz` both show the *requested* P-state
+  (4.12–4.17 GHz on busy cores), so neither can show clock stretching; the probe can.
+* **Memory**: `memprobe read` from DRAM (256 MiB arrays): one thread 15.1 GB/s; 4 threads on one CCD 21.4 GB/s total;
+  8 threads on one CCD 28.8; 16 threads (SMT pairs) 33.1 → a per-CCD ceiling near 30 GB/s (one Infinity Fabric link per
+  CCD), a single thread already gets half of it. `memprobe chase` (dependent load, 256 MiB): **124–127 ns** on an otherwise
+  idle CCD; **490 ns** with 7 readers saturating the same CCD's link; **140 ns** with 8 readers on ONE other CCD;
+  **224 ns** with readers on two other CCDs; 242 ns with three. So the I/O die / DRAM is congested once two CCDs stream.
+  tmpfs pages are 4 KB (`shmem_enabled: never`), the record slots are page-locked tmpfs (`cudaHostRegister`), IOMMU on.
+* GPU 1 (the other agent's) at 85–86 °C reports `clocks_event_reasons.sw_thermal_slowdown Active`; GPU 0 (mine) 52–61 °C,
+  no throttle reason active at 1695 MHz / 196 W.
+
+## 1. Hypotheses tested so far
+
+| hypothesis | measurement | result |
+|---|---|---|
+| CPU frequency / thermal throttling (H1) | clkprobe on one core per CCD at 94–95 °C vs 65 °C; P-states sampled at 10 Hz during runs | **not shown**: 4.03–4.04 vs 4.17 GHz (3%); P-states 4.1–4.2 GHz throughout |
+| SMT sharing of hash cores with the drafter (H4) | (a) `hashbench.py`: one hash block (`fd_expand_range` + sha256 of 2 MB) pinned, alone / spinning sibling / 7 readers on the same CCD / readers on other CCDs | (a) 1.50 / 1.67 (+11%) / 1.82 (+21%) / 1.53–1.64 ms — neither a busy sibling nor remote streaming doubles a block |
+| | (b) one worker, alternating: default layout (A) vs drafter on its own CCD (B: `DC=24`, cores 24-31), 3 rounds | (b) fps 20.01/20.09, 20.10/20.16, 20.15/19.96; decode 23.1/20.7/21.2 vs 22.9/20.9/19.9 ms/frame; fast pass 2.11/1.68/1.82 vs 1.62/1.32/1.34 ns/step (−25% with its own CCD); expanders 20.2/16.2/16.5 vs 22.1/19.8/17.4 ns/step. **No effect on fps or decode with one worker** (as round 12 found: 21.20 vs 21.31) |
+| Memory congestion (H2) | memprobe read / chase (above); per-thread CPU accounting of a two-worker run vs a one-worker run | the memory system has the congestion mechanism; **in the pipeline** the two-worker run cost 2.2× the CPU per frame of the one-worker run (0.76 vs 0.36 core-s/frame), the increase sitting in the hash threads (+0.19 s/frame; CPU per 2 MB block 1.6 → 3.0 ms) and the drafter (+0.16 s/frame; expanders 13.5 → 47.5 ns/step, fast pass 1.85 → 5.15 ns/step), not in run-queue waits (host thread 0.12 s vs 0.19 s per run). Execution got slower; nothing waited for a CPU. Dose–response with controlled burners: **pending** |
+| The pre-spawned next drafter (H10) | sampler: the spare processes' CPU during the run window | **shown, sizeable**: `NS_FD_SPARE_NEXT=1` re-spawns a drafter for the *next* segment at the start of each run; its set-up (dlopen of the 56–111 MB `fastpass_*.so`, program decode, WAD read) runs on the drafter's core set **during the run**: 0.91 s CPU (one worker, 6.7 s run), **2.92 s and 1.68 s** (two workers, 4.2 / 5.4 s runs) = ~20% of the drafter side's CPU; never used by a single-segment job |
+| PCIe / DMA contention (H3) | — | not yet |
+| A lock / shared object / GIL / shared file / CUDA context between the workers (H6–H8) | code reading | the two workers are separate processes (own drafter, own hash pool, own CUDA context); they share only the tmpfs job dirs (`/dev/shm/w14f/serve_*`), the read-only prefix cache, and the machine. Not yet excluded by measurement |
+| GPU-side time growth 1.55 → 2.1–2.7 s per 55 frames (H9) | `loop_prof`: `gpu_s` includes `slot_wait`; the host thread releases a slot only after the GPU event and its own decode + hash submit | consistent with the GPU idling behind the host thread (one worker here: `slot_wait` 0.08 ms/chunk, `feed_rec` 4.0 ms/chunk on this loaded machine vs 2.3 quiet); GPU clocks steady 1695 MHz; not yet measured on a quiet machine |
+
+## 2. What the sampler measures, and at what rate
+
+`sampler.py --out samples.jsonl --hz 10 --stopfile F --match 'gpu-serve|spawn_main'`, pinned to CPU 39, ~35% of a core at 10 Hz:
+per CPU `scaling_cur_freq` (requested P-state) and `cpu MHz`; k10temp `Tctl`, `Tccd1/3/5/7`; load average; `/proc/stat`;
+`/proc/vmstat` (pswpin/out, pgscan/steal_kswapd/direct, allocstall, pgmajfault); meminfo (MemFree, MemAvailable, SwapFree,
+Dirty, Writeback, Shmem); **per thread** of every process whose cmdline matches: utime+stime (CPU time), last CPU,
+`schedstat` (on-CPU ns, **run-queue wait ns**, slices), voluntary / non-voluntary context switches, allowed CPUs (this
+identifies a thread's role: worker host/main `0-7,32-39`, hash pool `16-23`, drafter `48-55`, spare `48-55` too); a second
+thread polls `nvidia-smi` (clocks, power, temperature, utilization, throttle reasons, both GPUs) at ~3 Hz. `analyze.py`
+joins a result JSON's `[run_t_abs]` with the samples (each thread from its first to its last sample in the window; threads
+created at run start — the host thread, the hash pool — appear only from the run's first second); `summ.py` prints one line
+per run. Verified 10 Hz with ~25–60 threads in v1 and v2.
+
+## 3. The "chaser" block, and what was missing or slow
+
+`run.sh` starts four `memprobe chase CPU 128 60` probes (dependent-load DRAM latency over 128 MiB, one JSON line per 2M
+loads ≈ 0.25–1 s) on CPUs 39 / 47 / 55 / 63 (one per CCD, each the SMT sibling of the CCD's last core), before the run,
+and kills them (by PID) after; `analyze.py` averages `ns_per_load` inside the run window. Problems seen in series 1
+(a1–b3): (i) only the last run's (b3) chaser files exist; (ii) the sampler's cadence was ~1 sample per 5 s in all six runs
+(it was 10 Hz in v1/v2 and is 10 Hz again now) — **unexplained**; the chaser on CPU 39 shares the sampler's CPU, which can
+cost at most a factor 2. (iii) In the tool's shell (zsh) `${CHASE:-39 47 55 63}` is not word-split (zsh has no
+`SH_WORD_SPLIT`): a chaser typed there gets "39 47 55 63" as one CPU argument; `run.sh` has a bash shebang, so this
+should not apply to the series — to be re-checked with one `bash -x` run before chaser / sampler data is relied on. The
+runs' own `host_stats` / `draft_stats` / fps (sections 1b, 4) do not depend on the sampler.
+
+## 4. Reading of the results so far (01:20)
+
+* With two workers every host-side thread **executes** slower (CPU per unit work: decode ×1.5–2.2, hash block ×1.9,
+  expanders ×1.6–3.5, fast pass ×2.4–5.7) at a 4.0 GHz clock, without waiting for CPUs. With one worker, giving the drafter
+  its own CCD changes nothing (fps, decode) — so hash/drafter SMT sharing is not the binding factor at one worker; whether
+  it becomes one at the two workers' higher duty cycles (hash threads 63% busy vs 41%) is untested.
+* Per worker per frame the records (115.6 MB = 32 B × 3.61M steps) are written once on the hash/drafter CCD and read
+  three times — by the GPU's DMA (upload), by the hash threads (local), and by the host thread's decode on another CCD
+  (cross-CCD L3 or DRAM) — plus 253 MB of expanded tokens written by the hash threads (8 × 2 MB buffers) and the drafter's
+  five 6 MB memory copies: more hot data than the 32 MB L3 of the hash/drafter CCD holds. The decode streams its 15.4 MB
+  chunk in 2.4 ms (quiet, one worker) = 6.4 GB/s, close to what one core can pull at ~125 ns latency (15 GB/s alone; a
+  single thread on this box). If two workers push the I/O die into the congested regime measured with `memprobe chase`
+  (127 → 224–490 ns), every latency-bound stream slows — the shape of the observed slowdown.
+* The spare drafter's set-up is a real, separate waste on the drafter's cores in every run, larger with two workers.
+
+## 5. Next experiments (in order)
+
+1. E-burn-compute: one worker (cuda:0) + 16 `clkprobe` burners on 8-15 and 24-31 (the second worker's CCDs): heat / power /
+   all-core-busy without memory traffic. Expect: little change if memory is the cause.
+2. E-burn-mem: one worker + 16 `memprobe read` on 8-15 and 24-31, unthrottled (~50–60 GB/s) and throttled (20, 10 GB/s):
+   dose–response of decode ms/frame, hash CPU per block, fast pass ns/step, fps.
+3. E-burn-dma: one worker + a pinned-memory H2D copy loop on cuda:1 (PCIe / IOMMU contention).
+4. E-place-2w: two workers with the drafter on the worker's own CCD (`DC=""`) and (if possible) a layout without SMT sharing.
+5. E-decbench: `fd_dec_apply2` on a 16.8M-row chunk with the records in local L3 / in DRAM / dirty in another CCD's L3 /
+   under remote streaming — the decode's sensitivity to where the records are.
+6. E-spare: a knob not to re-spawn the drafter during a run (host-side change in `fast_verify4.py` → netspeed gate with
+   negative controls before it is a result), or a cheaper spare start-up; measure its share with two workers.
+7. Re-validate sampler + chasers on one traced run, then get per-CCD latency and per-thread CPU for 1- vs 2-worker runs
+   in the quiet window (the coordinator freezes the machine; cuda:1 is contended until ~02:45).
