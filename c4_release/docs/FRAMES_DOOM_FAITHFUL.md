@@ -3870,7 +3870,7 @@ opt-in knobs) **16 / 16 PROVEN** — `w14ns2a-gate-fp32-cuda{0,1}-s{0..3}of4` (9
 `-retry-s{0..3}of4` (every chunk re-run in safe mode), `-controls-fp32-cuda{0,1}` (12 / 12 controls caught per device), `-srcid-fp32` (9 generated
 fp32 modules byte-identical to the base), `-loopctl14-fp32` (16 / 16 with the knobs on: Doom frames 1–3, hash `1b1ed732…`, in_w / in_drop at
 137,641,041, tok_bad 16,800,001, copy_flip 67,200,006, tamper_read 141,342,326, piece_nocommit 35,700,001). Commit `2cc0f47bd` (start-up fixes)
-**16 / 16 PROVEN** (`w14ns2b-*`). Commit `a1af1e7a2` (leak fix, `NS14_THP`, logging): the same 16 jobs queued as `w14ns2c-*`.
+**16 / 16 PROVEN** (`w14ns2b-*`). Commit `a1af1e7a2` (leak fix, `NS14_THP`, logging): the same 16 jobs (`w14ns2c-*`) **16 / 16 PROVEN**, finished 2026-12-24 before the merge.
 
 **8. What remains.** The mechanism of the memory lever and a worker made insensitive to it (persistent worker and drafter processes whose
 memory is taken once while the machine is quiet; the drafter's per-segment copies pre-allocated and reset instead of re-created); start-up on
