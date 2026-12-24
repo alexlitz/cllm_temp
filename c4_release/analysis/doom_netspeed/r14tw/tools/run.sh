@@ -20,6 +20,11 @@ export WC=${WC-0} HC=${HC-16} DC=${DC-48} HP=${HP-1} DP=${DP-1}
 [ "${PROF:-1}" = 1 ] && export NS12_LOOPPROF=1
 mkdir -p $W $O
 LOG=$MY/runs.log
+export LOG
+# (round 15) PERSIST=1: the served worker pair is started once per image and kept across runs (runs15.sh); `./run.sh x stop` stops it
+RUNNER=$WT/analysis/doom_netspeed/r14tw/runs14.sh
+[ "${PERSIST:-0}" = 1 ] && RUNNER=$WT/analysis/doom_netspeed/r14tw/runs15.sh
+if [ "$1" = stop ] || [ "$1" = status ]; then bash $RUNNER "$@"; exit $?; fi
 echo "== $(date +%H:%M:%S) TAG=$TAG what=$* WC=$WC HC=$HC DC='$DC' HP=$HP DP=$DP HASH_THREADS=${NS_HASH_THREADS:-8} FD_WORKERS=${NS_FD_WORKERS:-4} DEVS='$DEVS' BURN='$BURN'" >> $LOG
 echo "   compute-apps before: $(nvidia-smi --query-compute-apps=pid,used_memory --format=csv,noheader 2>/dev/null | tr '\n' ';')  $(uptime)" >> $LOG
 BURNPID=""; CHPIDS=""
@@ -44,7 +49,7 @@ fi
 T0=$(date +%s.%N)
 ls /dev/shm/psm_* 2>/dev/null | sort > /dev/shm/w14f/psm_before_$TAG.txt
 echo "   buddyinfo before: $(grep 'zone *Normal' /proc/buddyinfo | sed 's/  */ /g') | AnonHugePages $(grep AnonHugePages /proc/meminfo | awk '{print $2}') kB, MemAvailable $(grep MemAvailable /proc/meminfo | awk '{print $2}') kB" >> $LOG
-bash $WT/analysis/doom_netspeed/r14tw/runs14.sh "$@" > $W/run_$TAG.out 2>&1
+bash $RUNNER "$@" > $W/run_$TAG.out 2>&1
 RC=$?
 T1=$(date +%s.%N)
 # (round 14) the drafter's shared-memory blocks must not outlive the run: any new psm_* file that no live process maps is
