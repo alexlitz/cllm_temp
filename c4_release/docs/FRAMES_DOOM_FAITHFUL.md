@@ -3399,6 +3399,38 @@ The choice was unlucky in a way the static claims cannot see: with v2's `_ffn` w
 
 **3. `fired`: every dropped-cell control now counts the rows its cell fires on** (`_Fire`). For a control with `dropcell` the gate records how many rows, among those the kernels evaluate the dropped cell on, have v2's value of the cell non-zero (v2's `_ffn` arithmetic at the sublayer's input; a kernel chunk by the class the kernel assigned, a stream chunk the kernels took and re-ran in safe mode by v2's own OPC / role lanes; the prompt chunk and v9's chunks not counted). A catch with `fired == 0` is reported `VACUOUS` and does not count (nothing was there to catch); an uncaught control says whether it fired (a hole) or not (vacuous on these programs). The verdict line ends with the count per catch type.
 
+**4. Results** (queue, frozen copy of `675e1bc2b` — whose `c4_min/` and `hf_release/` are identical to this branch's head — bench lock, 2026-12-24 10:06–10:12; records `results14/gates/controls_v14_mixed_cuda{0,1}.json`, `queue_records.json`): **31/31 controls caught on cuda:0 and 31/31 on cuda:1** — 24 by the lane / token comparison, 1 by the draft-token check, 6 by a run-time premise only, 0 vacuous, 0 not caught; the fifteen controls of rounds 9–13 exactly as in §3.27 (the four that drop a cell now with `fired` 5, 1, 1, 1). The sixteen float32-part controls, identical on both devices:
+
+| control | caught by | `fired` | programs run | where it differs (the cell's lane; the row) |
+|---|---|---|---|---|
+| `fp32_part_cell_removed_s5_psh` | comparison | 1 | 1 | `half#136` → `PC_lo`; the token of row 117, after the first PSH step row (116) |
+| `…_s7_psh` | premise only | 1 | 1 | `norm_id#1364` → `SPM4_lo`: a checked lane, the chunk is re-run before a lane is compared |
+| `…_s9_psh` | comparison | 1 | 1 | `dispatch#1393` → `SPN_lo`; the token of row 127 |
+| `…_s11_psh` | premise only | 1 | 1 | `bytes_id#1605` → `NB_MA_0` (an emission-entry lane) |
+| `…_s13_psh` | premise only | 1 | 1 | `bytes_id#1441` → `NB_SP_0` (an emission-entry lane) |
+| `…_s15_psh` | comparison | 1 | 1 | `bytes_id#1460` → `QSP1_b0`; M row 116, lanes `QSP1_b0`, `qsp1_sq0` |
+| `…_s17_ctrl_o` | comparison | 1 | 1 | `norm_id#1503` → `D0_hi`; M row 221 (the first CTRL_O step row), lanes `D0_hi`, `DEQH_0`, `DEQ_0`, … |
+| `…_s19_psh` | comparison | 1 | 1 | `eqdeta#1508` → `DEQH_0`; M row 116, lanes `DEQH_0`, `DEQ_0`, `HIT_0_0`, … |
+| `…_s21_psh` | comparison | 1 | 1 | `and#1511` → `DEQ_0` (the old control's cell): M row 116, lanes `DEQ_0`, `HIT_0_0`, `HIT_1_1`, … |
+| `…_s23_psh` | comparison | 1 | 1 | `and#1556` → `HIT_0_0`; M row 116 |
+| `…_s25_psh` | comparison | 1 | 1 | `bytes_id#1593` → `NB_PC_0`; the token of row 117 |
+| `…_s37_divmod` | comparison | 1 | 19 | `dispatch#1331` → `AXN_lo`; the token of row 192, after the first DIVMOD step row of bat:MOD(0x1f,0x21) (186) |
+| `…_s39_psh` | comparison | 1 | 2 | `bytes_id#1597` → `NB_AX_0`; the token of row 122 |
+| `…_s41_m34` | comparison | 5 | 1 | `andn#1643` → `G_END`; byte row 34 (MEM_8), the token of row 115 |
+| `…_s43_tail_psh` | comparison | 1 | 1 | `andn#1646` → `G_PCM`; T's step row 116, the token of row 116 |
+| `fp32_part_cell_removed_p32` | premise only | 5 | 1 | `joff#157` → `JOFF`; P byte row 32 (a MEM_5..8 key row): the key check fails, the chunk is re-run |
+| `fp32_part_round_constant_doubled` | premise only | — | 1 | (as §3.27) |
+
+So twelve of the sixteen are caught by the comparison, at the removed cell's own lane on the first row of the class where it fires or at the token that row's frame emits (the comparison reports the prediction before the lanes); four only by a premise, as is the round constant. The first difference is the first row where the cell is non-zero — in every case the first program's, but `s37` (the nineteenth) and `s39` (the second). Verbatim control lines and verdict lines:
+
+```
+@@VERBATIM@@
+```
+
+**5. Re-gated.** `netspeed_gate12.py` changed, so the whole gate was run again on the same frozen copy (`w14nsm-gate-*`, bench lock, 02:04–02:45; records `results14/gates/gate_v14_*`): **mixed on cuda:0 and cuda:1, fp64 on cuda:0, fp32 on cuda:0 (and its shard 1 on cuda:1): 16 shards, every one PROVEN, 95/95 programs each**, with §3.27's totals unchanged — per device for mixed 183,750 step rows through the kernels, 3,170,343 recorded (row, lane) values bit-identical to v2, 180,067,150 proven-zero values exactly +0, 1,179 cache states equal, 0 chunks in safe mode, 4 of 4,480 order-sensitive sink values differing between v2's two chunkings; fp64 2,682,314 / 101,962,540; fp32 as §3.27 (its prompt chunks in safe mode by design); every opcode class covered in every shard (`gate_summary14.py`). cuda:1 was shared with another agent's long run (a shard took 230–610 s there against 46–66 s on cuda:0).
+
+**6. What remains uncaught by design, or uncontrolled.** *Premise-only catches (6):* `fetch_carry_weight_halved`, `fp32_part_round_constant_doubled`, `…_s7_psh`, `…_s11_psh`, `…_s13_psh`, `…_p32` — the removed or altered cell writes a lane a run-time premise checks (an emission-entry value, a memory key), so the kernel rejects the chunk and re-runs it in safe mode; the gate's catch is the re-run, never a lane it saw differ. A weaker catch, by the gate's own design (a premise that fires is the mechanism the exactness argument relies on). *T's step row:* its lanes are not recorded; `…_s43_tail_psh` is caught because its removal flips the token of row 116, and a T cell whose removal flipped no token would not be caught by this gate. *Sublayer 3's one float32 cell* is in no kernel closure: never evaluated, so no control is possible. *The input-row kernel* (the `IN` call site of the float32 generator) is not exercised by this gate; its controls are the merge and `cmp14` ones of §3.27. *`fired` is v2's value of the cell*, not the kernel's: it says the cell would have contributed on those rows; the catch is what shows the kernel's computation of it matters. *The other shards*: the controls run on shard 0's programs only, as every round's have.
+
 **Rerun** (`R` = the worktree's `c4_release/`, cwd for every line; `W=~/c4_runs/wave14_netspeed_mixed_control`):
 
 ```
