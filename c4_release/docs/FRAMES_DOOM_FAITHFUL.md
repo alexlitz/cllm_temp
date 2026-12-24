@@ -3346,6 +3346,29 @@ figures above stand on the gate comparison and the other controls only (§3.27 s
 control was vacuous (the removed cell's output is 0 on every IMM row); it is replaced by one removed cell per float32 part, 31/31
 caught on each device.*
 
+**Second quiet window (2026-12-24, 10:33:05–10:47:06).** *[draft — AI-written, pending review]* Run for the two-worker
+investigation through its `run.sh` (worker 0 on cuda:0, worker 1 on cuda:1; code = gated commit `4ee8f89a1` of
+`wave14-netspeed-two-workers` plus one statistics line; results `~/c4_runs/wave14_netspeed_two_workers/results/segments_*_Q*.json`),
+with the queue runner and its two running jobs frozen and nothing else on the machine. fp32, walk_7 1–110, every run 110/110
+frames == refvm, accepted, seams equal:
+
+| two GPUs, verified fps | host-side changes under test: off | on |
+|---|---|---|
+| `e8d9b910`, decode (4 runs) | **36.98 / 35.13 / 32.20 / 34.65** | 36.29 / 37.54 / 34.66 / 33.30 |
+| `e8d9b910`, with warm-worker start-up | 31.32 / 30.42 / 29.19 / 30.04 | 31.29 / 30.86 / 30.84 / 29.91 |
+| `ff751b71`, decode (4 runs) | **40.30 / 39.43 / 39.05 / 37.80** | 39.79 / 40.76 / 39.53 / 38.38 |
+| `ff751b71`, with warm-worker start-up | 32.72 / 34.72 / 34.13 / 33.23 | 31.72 / 31.73 / 32.62 / 30.83 |
+
+(The "changes under test" are three opt-in host-side settings of that investigation; they do not change the two-worker rate.
+One warm worker, off: 20.50 / 22.32 decode, 19.08 / 20.68 with start-up.) Per device, the fast two-GPU runs on `e8d9b910`
+ran at 20.1–20.8 fps — 94–97 % of one GPU's 21.46 — and on `ff751b71` at 21.8–23.4. **So in this window 35 fps by decode wall
+is reached on `ff751b71` in 8 of 8 runs and on `e8d9b910` in 4 of 8; with warm-worker start-up counted it is not (29.9–31.3 /
+30.8–34.7).** What holds the other `e8d9b910` runs below the sum of the two devices is not the steady-state rate: in the slow
+runs each device ran at about 20 fps for its 55 frames (about 2.7 s) while the span was 3.4 s, i.e. the two workers' decode
+periods did not coincide for 0.2–0.7 s, and start-up adds 0.4–0.6 s. Why the first window above gave less (31.4–35.2, per
+device 15.7–20.2) is not yet explained (candidates: the GPUs' thermal state during the night runs; which worker sits on which
+GPU). Open; the investigation continues, and no setting from it is a result until gated.
+
 ### 3.29 Open cells on the three frame networks: unseeded streams, further frames, the old image (wave 14, 2026-12-23)
 
 *[draft — AI-written, pending review]* Branch `wave14-open-cells-gpu`. The cells listed in `FEATURE_MATRIX.md` §5
