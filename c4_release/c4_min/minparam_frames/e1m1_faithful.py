@@ -327,11 +327,20 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
             from .doom_gpu import unique_caches
             t_pc = time.time()
             pc_t = []
+            i_c = 0
             for c, (p_, K_, V_, h_) in zip(unique_caches(G), snap[0], strict=True):
+                before = [str(t.device) for t in (c.pos, c.K, c.V, c.hk)]
                 t_c = time.time()
-                c.pos, c.K, c.V, c.hk = p_.clone(), K_.clone(), V_.clone(), h_.clone()
+                cl = (p_.clone(), K_.clone(), V_.clone(), h_.clone())
+                t_a = time.time()
+                c.pos, c.K, c.V, c.hk = cl
+                t_b = time.time()
                 c._grp = None
-                pc_t.append(round((time.time() - t_c) * 1e3, 1))
+                pc_t.append([round((time.time() - t_c) * 1e3, 1), int(K_.numel() * K_.element_size()), str(K_.device),
+                             str(K_.dtype), list(K_.shape), type(c).__name__, round((t_a - t_c) * 1e3, 1),
+                             round((t_b - t_a) * 1e3, 1), [str(t.device) for t in (p_, K_, V_, h_)], before,
+                             getattr(c, "owner", None) is not None, [list(t.shape) for t in (p_, K_, V_, h_)]])
+                i_c += 1
             G.next_pos, G.n = snap[1], snap[2]
             mark("prefix_copies")             # (round 14) the restore's copies; the synchronize below is the rest
             PH["prefix_n"] = len(snap[0])     # (round 14) how many cache tensors were copied, and how many bytes
@@ -509,6 +518,7 @@ def main():
         # serves job files (fast_segments --serve) until DIR/stop exists.  Each job is a list of segments run
         # exactly as gpu-seq runs them (re-seeded per segment, runner reset); per-job environment overrides
         # (controls) are applied for the job only.
+        import torch
         from .doom_gpu import make_runner
         from .doom_run import build_net
         t0 = time.time()
@@ -553,6 +563,10 @@ def main():
                 from .fastdraft import prespawn
                 prespawn(prog, (a.keys, a.planar))
             warm["warm_s"] = round(time.time() - t1, 1)
+        if os.environ.get("NS14_SLOT_POOL", "1") == "1":
+            # (round 14) the drafter's page-locked block made and registered now, not inside the first segment
+            from .fastdraft import prime_slot_pool
+            warm["slot"] = prime_slot_pool(int(os.environ.get("NS14_SLOT_CHUNK", "16800000")), a.dev)
         jd = Path(a.jobs)
         jd.mkdir(parents=True, exist_ok=True)
         (jd / "ready.json").write_text(json.dumps(dict(pid=os.getpid(), dev=a.dev, kind=a.kind, ev=a.ev,
@@ -560,6 +574,13 @@ def main():
         while not (jd / "stop").exists():
             js = sorted(jd.glob("*.job.json"))
             if not js:
+                if os.environ.get("NS14_KEEP_AWAKE", "1") == "1":
+                    # (round 14) a tiny kernel per poll: an idle A5000 drops to 210 MHz, and the first CUDA operation of the
+                    # next job then pays its wake-up (measured: the first 8-byte device copy of a segment took 88 ms)
+                    try:
+                        G.idle_touch = torch.zeros(1, device=G.dev).add_(1)
+                    except Exception:          # noqa: BLE001
+                        pass
                 time.sleep(0.005)            # (round 14) was 0.05: the poll is part of the with-start-up figure
                 continue
             jf = js[0]

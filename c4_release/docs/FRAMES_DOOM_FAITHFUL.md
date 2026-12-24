@@ -3346,10 +3346,10 @@ figures above stand on the gate comparison and the other controls only (§3.27 s
 ### 3.30 Two workers: what slowed the host side (2026-12-24)
 
 *[draft — AI-written, pending review]* Branch `wave14-netspeed-two-workers` (off `minflop-canonical` `f88e6bda1`). Working notes with every
-run: `analysis/doom_netspeed/r14/NOTES.md`; tools and results in `~/c4_runs/wave14_netspeed_two_workers/` (`sampler.py`: per-thread CPU
+run: `analysis/doom_netspeed/r14tw/NOTES.md`; tools and results in `~/c4_runs/wave14_netspeed_two_workers/` (`sampler.py`: per-thread CPU
 time, run-queue wait and context switches of the workers and drafters at 10 Hz; `clkprobe.c`: a core's effective clock; `memprobe.c`: DRAM
 streaming bandwidth and dependent-load latency; `decbench.py`, `hashbench.py`, `dmaburn.py`: the decode, a hash block and a DMA loop in
-isolation; `r14/runs14.sh` = `runs13q.sh` with the core sets as parameters). Nothing built, weighted or cached changed; every run below was
+isolation; `r14tw/runs14.sh` = `runs13q.sh` with the core sets as parameters). Nothing built, weighted or cached changed; every run below was
 110/110 frames == refvm with the recorded stream hashes and equal seams. Except where said, the machine was shared (another agent's long
 run on cuda:1 until 02:45, proof-queue CPU jobs, load 14–22); the quiet-window numbers are marked.
 
@@ -3411,7 +3411,7 @@ chunks earlier), fetched by the DMA engine through cross-CCD snoops until the L3
 duration is not recorded by the loop (`NS14_UPLOAD_T=1` adds it: `host_stats.upload_dev_ms`); that measurement is the next step, then the
 remedy it points to (writing the records back, or staging the upload, before the DMA reads them).
 
-**Quiet-window numbers**: to be taken by the coordinator with the commands in `r14/NOTES.md` §15 and entered here and in
+**Quiet-window numbers**: to be taken by the coordinator with the commands in `r14tw/NOTES.md` §15 and entered here and in
 `FEATURE_MATRIX.md` §3.1 / §5 and `TODO_2026_12_21.md`.
 
 ## 4. Lean faithful image

@@ -525,6 +525,34 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
 
 
 _PROG_PICKLES = {}
+
+
+def prime_slot_pool(chunk, dev=None, nslot=None):
+    """(round 14) create and page-lock a worker's drafter block NOW (a persistent worker's warm-up): the registration
+    (~90 ms for 150 MB of 4 KB pages) blocks every other CUDA call of the process while it runs, so inside a segment it
+    delayed the main thread's seed-phase device copies by that much; with the block pooled here, FastDraftProc's __init__
+    takes it and starts no registration.  -> (size, registered: bool)"""
+    import torch
+    from multiprocessing import shared_memory
+    from .draft_proc import REGISTERED
+    nslot = int(nslot or 10)                   # the loop's depth 3 + ring 4 + 3 (fast_verify3.PipelinedVerifier2)
+    rcap = chunk // F + 4
+    size = (nslot * rcap * REC + 4095) // 4096 * 4096
+    key = (size, None if dev is None else str(dev))
+    if _SLOT_POOL.get(key):
+        return key[0], _SLOT_POOL[key][0][1] is not None
+    shm = shared_memory.SharedMemory(create=True, size=size)
+    reg = None
+    if os.environ.get("NS_DRAFT_PIN", "1") == "1":
+        d = torch.device(dev) if dev is not None else torch.device("cuda", torch.cuda.current_device())
+        addr = np.frombuffer(shm.buf, np.uint8, count=1).ctypes.data
+        with torch.cuda.device(d):
+            rc = torch.cuda.cudart().cudaHostRegister(addr, size, 1)
+        if rc == 0:
+            reg = (addr, addr + size)
+            REGISTERED.append(reg)
+    _SLOT_POOL[key] = [(shm, reg)]
+    return size, reg is not None
 _SPARE = []                 # (round 10) [(prog, tool_args, process, inq, outq)]: one pre-started drafter process
 _SLOT_POOL = {}             # (round 14) (size, dev) -> [(SharedMemory, reg)]: a worker's drafter blocks, kept mapped and page-locked
 

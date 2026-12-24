@@ -203,7 +203,7 @@ rollback, rollback_merged, in_fallback exact with round 11's hash `1b1ed732…`;
 earlier rounds, 4 GB of my own harness outputs — the harness saves a full checkpoint per check); rerun with
 `NS_NO_FINAL_CKPT=1` (as the measurement runner sets): base and piece_retry exact, `1b1ed732…`, in_w caught (mismatch at
 index 137,641,041). The remaining controls: in progress (02:50). Gate submission for the commit prepared
-(`r14/freeze14.sh`, `r14/submit14.py`: netspeed gate 4 shards per GPU + safe-mode retry + controls, src_identity,
+(`r14tw/freeze14tw.sh`, `r14tw/submit14tw.py`: netspeed gate 4 shards per GPU + safe-mode retry + controls, src_identity,
 loop_controls14 with the knobs on).
 
 ## 11. Knobs A/B, first attempts (02:20–02:45; the machine shared, cuda:1 contended by another agent's run)
@@ -285,7 +285,7 @@ recorded: `upload` is the enqueue time; the next step is a CUDA-event timing of 
   is set by the GPU-fed cycle per worker, which is 6.5 ms per chunk alone and 7–9.3 with two workers for reasons still to
   measure (the upload of dirty-in-L3 records is the prime suspect; the per-run swing of ~14 % at one worker has the same
   signature: the main thread's own work lower, its GPU wait longer).
-* Gates: the loop-level checks with the C-pieces path (10:40, cuda:0) and the queue jobs (`r14/submit14.py`) — §15.
+* Gates: the loop-level checks with the C-pieces path (10:40, cuda:0) and the queue jobs (`r14tw/submit14tw.py`) — §15.
 
 ## 15. Loop-level checks with the C-pieces path (10:27–10:42, cuda:0, knobs on, `NS_NO_FINAL_CKPT=1`), the gate submission,
 ##     the upload's duration, and the commands for the quiet window
@@ -295,7 +295,7 @@ piece_retry exact with `1b1ed732…`; in_sq_invisible and in_addr_premise exact 
 (mismatch at index 137,641,041), tok_bad (16,800,001), copy_flip (67,200,006), tamper_read (141,342,326), piece_nocommit
 (35,700,001) — **16 / 16 as in round 12**.
 Gate jobs for commit `4ee8f89a1` (frozen copy `~/c4_runs/wave14_netspeed_two_workers/frozen_4ee8f89a1`) queued 10:43 through the proof
-queue (`r14/submit14.py`): `w14ns2a-gate-fp32-cuda{0,1}-s{0..3}of4` (12 incl. the safe-mode retries on cuda:1),
+queue (`r14tw/submit14tw.py`): `w14ns2a-gate-fp32-cuda{0,1}-s{0..3}of4` (12 incl. the safe-mode retries on cuda:1),
 `w14ns2a-controls-fp32-cuda{0,1}`, `w14ns2a-srcid-fp32`, `w14ns2a-loopctl14-fp32` (knobs on). They take `gpu_bench.lock` one at a
 time; results land in the frozen copy's `analysis/doom_netspeed/results14/gates/` and in `~/c4_runs/proof_queue/done/`.
 Upload timing (`NS14_UPLOAD_T=1`, one worker on cuda:1, 10:45, three runs knobs off 20.43 / 20.27 / 20.15 fps, one on 20.18): the
@@ -318,7 +318,7 @@ env $K ./run.sh Q_k1 walk1; env $K ./run.sh Q_k1f walk1f; env $K ./run.sh Q_v1 w
 DC="" ./run.sh Q_x1 walk2; DC="" ./run.sh Q_x1f walk2f
 # repeat A / B once more (Q_o2, Q_u2, Q_uf2, Q_k2, Q_v2, Q_vf2), alternating
 ```
-`run.sh` = `r14/runs14.sh` (= `runs13q.sh` + core-set parameters) with private locks (`LOCK1=own.lock`, `LOCKQ=ab_bench.lock`),
+`run.sh` = `r14tw/runs14.sh` (= `runs13q.sh` + core-set parameters) with private locks (`LOCK1=own.lock`, `LOCKQ=ab_bench.lock`),
 the sampler and four DRAM-latency probes; results in `results/segments_*.json`, the per-run log in `runs.log`. Decode span =
 `verified_fps_decode_span`, with start-up = `verified_fps_wall_span` in each `segments_*.json`. NOTE: the queued gate jobs take
 `gpu_bench.lock`; pause the queue (SIGSTOP as before) for the window.
@@ -356,3 +356,28 @@ Fixes (commit after this note; all host-side, no token touched):
 Expected on a quiet machine (e8d9b910, not yet measured): first frame at ~0.14 s after run start → decode span ≈ 0.14 + 2.65
 + 0.04 = 2.83 s (38.9 fps); with start-up ≈ + pickup 0.01 + seed 0.305 → 3.15 s (35.0 fps) — the prefix restore (0.116 s, 41
 device copies) is the next item to cut.
+
+## 17. The GPU-side "first operation" was the page-lock registration; the drafter block primed at warm-up (11:20–11:40)
+
+* Per-cache timing of the prefix restore: one plain `Cache` with tensors of shape [1] / [1, 2] took **98 ms to clone** while
+  the 12 MB cache cloned in 2 ms — and the drafter pre-start's `cudaHostRegister` ("slot 80–103 ms") ran on its thread at
+  that moment: the driver serializes the process's CUDA calls behind the 150 MB page-lock registration. A tiny keep-awake
+  kernel in the served worker's idle loop (`NS14_KEEP_AWAKE=1`) changed nothing (so it is not the GPU's idle clock).
+* Fix: `fastdraft.prime_slot_pool(chunk, dev)` creates and page-locks the block at the worker's WARM-UP (`NS14_SLOT_POOL=1`,
+  `NS14_SLOT_CHUNK` = the job's chunk); the first segment's `FastDraftProc` takes it from the pool. Measured (two workers,
+  loaded machine): slot 0 ms, the prefix copies 0.116 → **0.032 s**, `run_start` 0.305 → **0.24 s** after the job start,
+  first chunk 0.025 s, first frame 0.13 s (was 0.118 / 0.21).
+* Long run (task 3): `WB=0,550,1100 ./run.sh L1 walk2` — the tool made the frame-550 reference checkpoint itself (native
+  reference), both segments exact (53.0G and 44.6G tokens, every prediction == the draft), **the seam at frame 550 equal**
+  (step 1,625,630,947), **46.9 fps by decode span over 23.4 s (45.4 with start-up) on the loaded machine**; `accepted: false`
+  only because the reference file `gate_faithful_walk7_1100.json` holds frames 0–1099 and segment 1's last frame is k = 1100
+  (1099 / 1100 equal): the verifiable walk is frames 1–1099 → **bounds `0,550,1099`** (549 frames on the second device).
+* Per-CCD symmetry at idle (four chasers at once): 108–119 ns on all four CCDs; 8 readers on A+C 108.6 GB/s, on B+D
+  108.1 GB/s — the DRAM is fast and symmetric; the earlier ~30 GB/s was one CCD's link. So the "slow second slot" of the
+  quiet window was mostly my probes on worker 1's CCDs (sampler on CPU 46, chasers on 47 / 63) and one outlier (Qc_u2 18.62):
+  without probes (Qc) worker 0 ran 19.9–22.4 and worker 1 18.6–22.4 fps; last night's 16.7–18.9 for worker 1 in every run
+  is unexplained by anything measured since. **Headline runs: `NOCHASE=1 SAMPLER=0`.**
+* The seam's `seam_state` piece (pickling + hashing the tool state and the words): 0.017–0.02 s when the machine is quiet,
+  0.10–0.27 s under load; `memory_words` 0.03 s. Remaining start-up budget on a quiet machine (e8d9b910): poll ≤0.005 +
+  pre-seed 0.13 + prefix copies 0.03 + seed feed 0.05 = run_start 0.24; first frame +0.13; 54 frames at 20.4 fps 2.65; seam
+  0.05 → decode span ≈ 2.83 s (38.9 fps), with start-up ≈ 3.07 s (35.8 fps) — to be measured in the next window.
