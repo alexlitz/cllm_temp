@@ -1,5 +1,18 @@
 [
  {
+  "id": "w14oc-faithful-combat7-mixed",
+  "claim": "TEST faithful E1M1 image b0737433, combat_7 key trace, on the llmvm-mixed runtime package under its own sound verifier from boot (resumable): every drafted step accepted, every verified frame == analysis/frames_doom_faithful/reference_combat7_201.json (refvm/frref reference; equals native except UB-only frame 74, 1 pixel); frames 0..60",
+  "method": "TEST",
+  "cmd": "python3 analysis/runtime_w8/faithful_doom.py mixed --keys combat_7 --ref analysis/frames_doom_faithful/reference_combat7_201.json --frames 61 --min-frames 61 --workers 3 --ckpt-dir /home/alexlitz/c4_runs/wave14_open_cells/ck_combat7_mixed",
+  "threads": 4,
+  "timeout_s": 36000,
+  "verdict": "PROVEN",
+  "detail": "faithful image b0737433 on the mixed runtime package (MixedFullISAVM, /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a1502829cada96ac2/hf_release/c4-vm-minflop-mixed) under its sound verifier: accepted 1,124,761,600 of 1,124,761,600 drafted steps (all_accepted True); frames verified 61 (0..60), == reference 61 (keys combat_7; 0 without a reference); wall 25544 s, 44,032 accepted steps/s, 3 workers; resumes 0; per-frame wall after frame 0 318-388 s; json /home/alexlitz/Documents",
+  "exit": 0,
+  "wall_s": 25548.8,
+  "finished": "2026-12-24 07:03:06"
+ },
+ {
   "id": "w14oc-isa-depth2-fp32-unbounded-tamper-ctl",
   "claim": "TEST ISA self-emulation depth 2 (sum guest; the frame network runs E1 = the C interpreter of the guest) on the fp32 UNBOUNDED frame build with KV eviction, CPU chunked causal verify: every emitted token is the network's argmax and == the reference trace's token, HALT reached, exit == the guest's (15); NEGATIVE CONTROL: one draft+reference byte token flipped at index >= 300000 -- expected verdict REFUTED at that index (the network emits the true token)",
   "method": "TEST",

@@ -39,7 +39,7 @@ shared with another long run (L5b self-emulation) during every run below.
 | faithful image **further out** (§3.8, 2026-12-19; seeded at frame 0 except the boot run) | fp64: walk_7 **frames 1–110 110/110**, 55,526,343,075 tokens; **combat_7 frames 1–100 100/100** (first combat trace through a network: firing, two on-demand lump loads), 50,709,741,390 tokens; fp32: combat_7 1–60 60/60, stream == fp64; fp32: walk_7 frames 1–110 110/110, stream `e0ef359a…` == fp64; **boot from the program start, no seed (fp64): frames 0–1 == native**, 8,720,694,990 tokens; 0.0096–0.0101 verified fps |
 | **one unseeded stream, boot → walk_7 frames 0–110** (§3.9, 2026-12-19; no seed, no host copy of memory) | fp64 and fp32: **111/111 == refvm**, **63,699,955,200 tokens exact from step 0**, stream hashes equal (`1a0a35fd…`); frames 1–110 == the seeded runs' at the same token positions; 0.0091 / 0.0097 verified fps |
 | **combat_7 frames 1–100 on all three frame networks** (§3.8, §3.10; seeded at frame 0) | fp64, fp32 and mixed (plan): **100/100 == refvm** each, 50,709,741,390 tokens, stream hashes equal (`a55c4961…`); 0.0097 / 0.0099 / 0.0072 verified fps |
-| **open cells on the three frame networks** (§3.27, 2026-12-23; every run from the boot, no seed, unless said) *[draft — AI-written, pending review]* | combat_7 **0–200 on fp64 and mixed (201/201 == refvm each**, 102,822,262,025 tokens, stream `e65a75f5…` equal to fp32's) and **0–1099 on fp32 (1100/1100**, 475,168,855,175 tokens); script 0–25 on all three (26/26 == the native frame reference, stream `c364392d…` equal); **walk_7 0–1099 on fp64 (1100/1100 == refvm**, 453,886,236,720 tokens, stream `5fd4d128…` == the fp32 boot run's) and W14OC_S0_MIXEDWALK; mixed walk_7 1–110 seeded 110/110 and boot → walk_7 0–110 111/111; the old image boot → script 0–25 on all three (26/26); the seeded script through v14 25/25. A resume defect of verify loop v3 (drafter process) found and fixed (§3.27.6). Rates 0.14–0.21 verified fps (fp64 / mixed) and 2.7–4.0 (fp32) on a shared box: not speed measurements |
+| **open cells on the three frame networks** (§3.27, 2026-12-23; every run from the boot, no seed, unless said) *[draft — AI-written, pending review]* | combat_7 **0–200 on fp64 and mixed (201/201 == refvm each**, 102,822,262,025 tokens, stream `e65a75f5…` equal to fp32's) and **0–1099 on fp32 (1100/1100**, 475,168,855,175 tokens); script 0–25 on all three (26/26 == the native frame reference, stream `c364392d…` equal); **walk_7 0–1099 on fp64 (1100/1100 == refvm**, 453,886,236,720 tokens, stream `5fd4d128…` == the fp32 boot run's) and **walk_7 0–1099 on mixed (1100/1100 == refvm**, the same tokens and stream); mixed walk_7 1–110 seeded 110/110 and boot → walk_7 0–110 111/111; the old image boot → script 0–25 on all three (26/26); the seeded script through v14 25/25. A resume defect of verify loop v3 (drafter process) found and fixed (§3.27.6). Rates 0.14–0.21 verified fps (fp64 / mixed) and 2.7–4.0 (fp32) on a shared box: not speed measurements |
 | **faster network evaluation** (§3.11, 2026-12-20; GPU evaluator v3 + pipelined loop, no build change) | every residual lane == v2 on corpus88 + battery (3 builds, 12/12 queue gates); script 1–25 and lean 1–10 stream hashes == recorded on all three builds; same-session **1.84–2.2× per GPU** (fp32 46.6–48.4 s per faithful frame on a quiet GPU, 0.021 verified fps); **two GPUs by segments with checked VM-state seams: 0.042 verified fps** (fp32, frames 1–10); ~1,650× (one GPU) / ~830× (two) from 35 fps |
 | **faster network evaluation, round 3** (§3.14, 2026-12-20; evaluator v5: fused per-row kernels generated per build, exact certificate, two-level memory cache; no build change) | every residual lane == v2 on corpus88 + battery, 3 builds × cuda:0 and cuda:1 + forced safe retry (queue gates); script 1–25, lean 1–10 and steps-opt 1–10 stream hashes == recorded on all three builds; steps-opt image fp32 **0.208 verified fps on one GPU** (39.9M tok/s; v4 0.0865), fp64/mixed 0.116; **two GPUs by segments 0.345** (0.263 with start-up; v4 0.149 / 0.058); per-process start-up ~97 s → ~9 s (extension JIT 88 s → 0); ~170× (one GPU) / ~100× (two) from 35 fps |
 | **faster network evaluation, round 4** (§3.15, 2026-12-20; the fewer-steps image `e8d9b910` through v5, then evaluator v6 + verify loop v3: asynchronous prediction checks, request answers at the head of the next chunk, printf requests inside a chunk with a device visibility check, warp-split step kernels; no build change) | every residual lane == v2 on corpus88 + battery, 3 builds × cuda:0 and cuda:1 + forced safe retry (36/36 queue gates, controls caught); merged request chunks == serial feeds on the Doom stream (6/6 + 6/6 controls); script 1–25, lean 1–10 and steps-opt 1–10 stream hashes == recorded on all three builds; `e8d9b910` scripted 1–10 10/10 on all three builds (hash `e26b99eb…`); fp32 **0.563 verified fps on one GPU** (71.0M tok/s; v5 same session 0.283), **1.005 on two GPUs** (decode; 0.581 with start-up); walk_7 1–110 110/110 at 0.550 one GPU; fp64 0.227 / 0.413, mixed 0.229 / 0.351; ~62× (one GPU) / ~35× (two) from 35 fps (*derived*) |
@@ -3191,21 +3191,35 @@ the watchdog inside the lock, the first failing piece stops the series).
 
 | | fp64 `cc937c27` | mixed `1b63ba67` |
 |---|---|---|
-| tokens, every one == reference | **453,886,236,720** (12,968,178,192 steps), no mismatch | **W14OC_MX_TOKENS** |
-| frames == refvm | **0–1099: 1100/1100** | **W14OC_MX_FRAMES** |
-| pieces | boot → 200 (98,693,556,395 tokens; decode 1,179 s + 101 s prefill; 0.188 verified fps), resumed 200 → 400 (piece wall 892 s), 400 → 800 (1,909 s), 800 → 1,100 (1,482 s); 3.8–9.6 s per frame | boot → 110 (3.27.1), resumed 111 → 400 (piece wall 1,334 s), 400 → 700 (1,554 s)W14OC_MX_PIECES |
-| requests / input rows (end of the run) | 2,833 / 1,881,621 (of 1,916,789 reserved) | W14OC_MX_REQ |
-| live cache rows (end) / peak GPU memory | 4,754,713 / 3.87 GiB | W14OC_MX_CACHE |
-| stream hash | `5fd4d128…` **== the fp32 boot run's** (same span) | W14OC_MX_STREAM |
-| result | `e1m1_boot_walk7_fp64_{200,400,800,1100}_v9_gpu.json` | `e1m1_boot_walk7_mixedplan_{400,700}W14OC_MX_FILES_v9_gpu.json` |
+| tokens, every one == reference | **453,886,236,720** (12,968,178,192 steps), no mismatch | **453,886,236,720** (12,968,178,192 steps), no mismatch |
+| frames == refvm | **0–1099: 1100/1100** | **0–1099: 1100/1100** |
+| pieces | boot → 200 (98,693,556,395 tokens; decode 1,179 s + 101 s prefill; 0.188 verified fps), resumed 200 → 400 (piece wall 892 s), 400 → 800 (1,909 s), 800 → 1,100 (1,482 s); 3.8–9.6 s per frame | boot → 110 (3.27.1), resumed 111 → 400 (piece wall 1,334 s), , 700 → 1,000 (1,478 s), 1,000 → 1,100 (600 s); 4.2–7.7 s per frame |
+| requests / input rows (end of the run) | 2,833 / 1,881,621 (of 1,916,789 reserved) | the same |
+| live cache rows (end) / peak GPU memory | 4,754,713 / 3.87 GiB | 4,754,713 / 4.41 GiB |
+| stream hash | `5fd4d128…` **== the fp32 boot run's** (same span) | `5fd4d128…` **== fp64's == fp32's** (same span) |
+| result | `e1m1_boot_walk7_fp64_{200,400,800,1100}_v9_gpu.json` | `e1m1_boot_walk7_mixedplan_{400,700,1100}_v9_gpu.json` |
 
-The walk_7 trace has 1,100 frames, so W14OC_MX_SUMMARY. `xcheck.py`: the fp64 run and the fp32 boot run
+The walk_7 trace has 1,100 frames: the whole trace is now verified from the boot, with no seed, on all three frame networks as one token stream (453,886,236,720 tokens, stream hash `5fd4d128…` on each; fp32 one piece, fp64 four, mixed five). `xcheck.py`: the fp64 run and the fp32 boot run
 (`e1m1_boot_walk7_fp32_v13_gpu.json`, 3.27.5) agree on all 1,100 frames (same hash, same token position, equal stream
-hashes: one token stream through two networks); the mixed run agrees with both on every frame it has
-W14OC_MX_XCHECK. Frames 0–1,048 are in the range where the refvm walk_7 reference equals native (§3.5); frames
+hashes), and the mixed run agrees with both on all 1,100 frames (equal stream hashes): one token stream through three networks. Frames 0–1,048 are in the range where the refvm walk_7 reference equals native (§3.5); frames
 1,049–1,099 are compared with refvm only. The mixed frames 111–112 are those of the resume test (3.27.6). The chain's
 fp64 200 → 400 piece was the first resume through loop v3 with the drafter process after the fix; it ran without a
-fault (00:10–00:25), as did the five later resumed pieces.
+fault (00:10–00:25), as did the six later resumed pieces (fp64 400 → 800 and 800 → 1,100, mixed 111 → 400, 400 → 700,
+700 → 1,000 and 1,000 → 1,100).
+
+**3.27.8 combat_7 frames 0–60 on the fp32 R and mixed R runtime packages (the package verifiers, CPU, queue jobs).**
+Not the network: the shipped package under its own sound verifier, as the wave-8 package runs of
+`DOOM_PORT_FIDELITY.md` §5.5 (`analysis/runtime_w8/faithful_doom.py`, resumable checkpoints). Reference
+`analysis/frames_doom_faithful/reference_combat7_201.json` (refvm / frref; == native except the UB-only frame 74).
+
+| | mixed R (`c4-vm-minflop-mixed`, `MixedFullISAVM`) | fp32 R (`c4-vm-minflop-fp32`) |
+|---|---|---|
+| drafted steps accepted | **1,124,761,600 of 1,124,761,600** (`all_accepted` true) | running, not collected |
+| frames 0–60 == reference | **61/61** | running, not collected |
+| wall | 25,544 s (3 workers, 44,032 accepted steps/s; 318–388 s per frame after frame 0; 2026-12-23 23:57 → 12-24 07:03) | started 2026-12-24 00:16; at 10:04 draft frame 49 of 61 after 35,233 s (~1.8 h left, *derived*) |
+| record | `w14oc-faithful-combat7-mixed` **PROVEN** (TEST), 25,548.8 s queue wall; json `analysis/runtime_w8/results/faithful_e1m1_mixed_combat_7_61f_w3.json` | `w14oc-faithful-combat7-fp32` (queue, running at the time of writing) |
+
+Verbatim: `PROOF_RESULT: PROVEN faithful image b0737433 on the mixed runtime package (MixedFullISAVM, …/hf_release/c4-vm-minflop-mixed) under its sound verifier: accepted 1,124,761,600 of 1,124,761,600 drafted steps (all_accepted True); frames verified 61 (0..60), == reference 61 (keys combat_7; 0 without a reference); wall 25544 s, 44,032 accepted steps/s, 3 workers; resumes 0; per-frame wall after frame 0 318-388 s`.
 
 ## 4. Lean faithful image
 
@@ -3323,13 +3337,13 @@ batch 12, UP, LEFT, FIRE); their frames are in §3.4.
   frame 1: done 2026-12-19 (§3.8). Mixed: the unseeded boot to frame 1 (§3.9) and combat_7 1–100 (§3.10) done;
   *(2026-12-23, §3.27)* walk_7 1–110 seeded, the unseeded boot → walk_7 0–110, and from the boot: combat_7 0–200,
   script 0–25, walk_7 to frame 399. fp64 from the boot (§3.27): combat_7 0–200, script 0–25, **walk_7 0–1099, the whole
-  trace** (1100/1100, stream == fp32's). Not run on fp64 / mixed: combat_7 past frame 200; W14OC_S6_MIXEDWALK.
+  trace** (1100/1100, stream == fp32's). Since 2026-12-24 02:44 the mixed walk_7 run is also at **0–1099, the whole trace** (1100/1100, stream == fp64's / fp32's). Not run on fp64 / mixed: combat_7 past frame 200.
 * The seed at frame 0 is a host-chosen copy of a reference checkpoint (as in the earlier E1M1
   runs). The boot to frame 0 was run through the fp64 network on its own (§3.8: 8,720,694,990 tokens from the
   program start through frame 1, exact, 36 min), and **one unseeded stream from the boot through walk_7 frames
   0–110 was run on fp64 and fp32** (§3.9: 111/111 each, equal to the seeded runs frame for frame). Since 2026-12-23
   (§3.27) combat_7 (fp64 / mixed 0–200, fp32 0–1099), the script (all three, 0–25), fp64 walk_7 (0–1099, the whole
-  trace) and mixed walk_7 (W14OC_S6B_MIXEDWALK) also run from the boot with no seed. Still from the seed: the lean
+  trace) and mixed walk_7 (0–1099, the whole trace) also run from the boot with no seed. Still from the seed: the lean
   image, combat_7 past 200 on fp64 / mixed.
 * The 9-token entries, four opcode tokens and reserved input positions (docs/FRAMES_DOOM.md) still
   need the owner's approval; making `doom_fidelity.c4img` the canonical E1M1 image is the owner's
