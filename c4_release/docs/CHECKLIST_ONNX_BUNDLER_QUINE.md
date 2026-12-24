@@ -490,7 +490,11 @@ stdin) compiled by compiler32 (`api.compile_c`) and run as bytecode on the packa
 == the reference stream incl. HALT and the VM's stdout == the native gcc `-m32` build's. This is the run §10.3 listed as
 not done; fp32 F and fp64 F have their one-program bundle runs (`hp-bundle-refvm-*-100000`, §8).
 
-WAVE14_B_LINE
+| job | verdict | wall | line (verbatim) |
+|---|---|---|---|
+| `w14oc-bundle-refvm-mixed-100000` | **PROVEN** (TEST) | 8,774.8 s (8,767.1 s on the VM; includes the 21.5-minute freeze), finished 2026-12-24 00:41:41 | `PROOF_RESULT: PROVEN C4-C ONNX runtime BUNDLE on the reference c4 VM: mixed-plan doom program 100000: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 8767.1 s` |
+
+Result file `bundle_refvm_mixed_100000.json`: fingerprint `1b63ba6770c464a7`, step graph 266,165 B, 176/176 emitted tokens == reference incl. HALT (`END prompt=82 emitted=176 halted=1`), exit 768 (654 + 114), the VM's stdout == the native gcc `-m32` build's.
 
 ### 11.3 The C4-C runtime on the reference c4 VM: fp64 F / fp32 F / mixed F, a stated sample
 

@@ -224,7 +224,7 @@ plain "not done" (G.3). Owner decisions are listed once, at the end, in the orde
      reference exit mod 256 — **1,096/1,096 on each network** (`results/a_bundlers_whole_corpus.json`). *(was "110/110 every 10th" for fp64 F / fp32 F; "the other 986 programs")*
    - [x] A bundle on the reference c4 VM, program 100000: fp32 F and fp64 F `hp-bundle-refvm-{fp32,fp64}-100000`
      PROVEN (TEST) with the opt-in `above_data` loader and no preset (the 12-18 "local PASS with the `__heap_ptr`
-     preset" is superseded; matrix §6 row 22); mixed F: wave 14 `w14oc-bundle-refvm-mixed-100000`, WAVE14_B.
+     preset" is superseded; matrix §6 row 22); mixed F: wave 14 `w14oc-bundle-refvm-mixed-100000` PROVEN (176/176 tokens, stdout == native, 8,775 s).
      *(was "mixed F" open)*
    - [x] The C4-C bundler as bytecode on the reference c4 VM == the Python bundler (program 100000): fp32 F (888,016 B),
      mixed F (`w8mx-bundlers-all-0of8`, 866,454 B).
