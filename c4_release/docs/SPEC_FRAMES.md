@@ -201,6 +201,31 @@ Depth 3 is new on the frame path. It was streamed with `generate_stream`: every 
 checked on the fly against the reference trace, and the stream is hashed. Pruning held
 the cache at 24–85K rows. File: `analysis/spec_frames/selfemu3_fp64_sum_spec.json`.
 
+#### 4.2.1 Depth 2 and 3 on the unbounded builds with eviction: fp32, fp64 and mixed (wave 14, 2026-12-23)
+
+*[draft — AI-written, pending review]* Branch `wave14-open-cells-gpu`. The fp32 depth-3 run was open because the
+bounded fp32 build's positions are exact only below 2^24 rows and the stream is 46.8M tokens. The unbounded builds
+(`build(unbounded=True)`: periodic position lane, anchor readouts, (D)+(Z) eviction) have no such limit.
+`analysis/wave14_open_cells/selfemu_unbounded.py` runs the same programs as `selfemu.py` (same guest, same E1 and
+E2 = the interpreter of E1) on an unbounded build through `batch_u.EvictBatchRunner`, with the greedy draft → verify
+rule of §1: chunks of ≤ 1,120 rows; every emitted token is the network's argmax given the emitted prefix and is
+compared with the reference trace on the fly; each round is committed, so eviction is final. CPU, 2 threads, queue
+records (TEST). The tool can resume from a checkpoint; no resume was needed.
+
+| run | steps | tokens | fp64 unbounded `a0edd29c` | fp32 unbounded `514959f5` | mixed unbounded `13c24264`, dtype plan |
+|---|---|---|---|---|---|
+| depth 2, sum (exit 15) | 13,651 | 477,786 | not re-run | **pass**, 10 s (`w14oc-isa-depth2-fp32-unbounded`) | **pass**, 10 s (`w14oc-isa-depth2-mixed-plan-unbounded`) |
+| **depth 3**, sum (E2, 14,193 instructions) | 1,337,090 | 46,798,151 | **pass**, 1,169 s, 40.0K tok/s (`w14oc-isa-depth3-fp64-unbounded`) | **pass**, 1,219 s, 38.4K tok/s (`w14oc-isa-depth3-fp32-unbounded`) | **pass**, 1,191 s, 39.3K tok/s (`w14oc-isa-depth3-mixed-plan-unbounded`) |
+
+In every run all tokens equal the reference, HALT is reached and the exit is 15, the guest's; the depth-3 runs took
+41,785 rounds with no rejected row. The three depth-3 streams have the same hash `c6cdec86…` (sha256 over the u32
+tokens), which is also the bounded fp64 run's above. The live cache ends at 15,504 rows (peak logged 15,512), against
+24–85K under the bounded build's window prune. Negative control `w14oc-isa-depth2-fp32-unbounded-tamper-ctl`
+(verdict REFUTED, as intended): one byte token is flipped in both the draft and the reference at index 300,001, and
+the network emits the true token there (got 248, the flipped value was 249). Results:
+`analysis/wave14_open_cells/results/isa{2,3}_*_unbounded.json`. mixed is evaluated under its dtype plan
+(`mixed.compile_plan`: the fp32-designated cells in float32). Not run: the ALU guests at depth 3.
+
 ### 4.3 Doom on the frame networks: blocked before step 0 (measured)
 
 `doom_probe.py` loads the Doom bytecode used by `test/doom-on-minparam` and translates
@@ -236,8 +261,8 @@ driver-side shim would be required.
 
 * **Doom on frames** (§4.3) needs a new build with 24-bit fetch and four more syscall
   opcodes. That is a codec and build change, not a speculation change, and is not done.
-* **fp32 depth 3** is beyond fp32's exact-position limit (2^24 tokens); it would need
-  position rebasing or eviction-aware positions. Not done.
+* **fp32 depth 3** is beyond the bounded fp32 build's exact-position limit (2^24 tokens). Done 2026-12-23 on the
+  unbounded build with eviction (§4.2.1), together with fp64 and mixed.
 * **GPU / threaded evaluator**: not built (§1).
 * **Adversarial drafts on the full 1,096**: run for honest and corrupted drafts only. The
   empty, shift and random drafts cost about as much as plain decoding (1–2 rows per
