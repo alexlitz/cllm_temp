@@ -167,13 +167,12 @@ host copy of the reference checkpoint's memory, fed in as store frames).
 |---|---|---|---|---|
 | Doom title boot → HALT (3,568,231,241 tokens, evaluator v2) | 3.10M tok/s, 1,153 s decode [^fdf] | 3.07M tok/s, 1,161 s [^fdf] | 1.56M tok/s, 2,294 s (plan, shared GPU) [^mixP] | **not done** (boot stopped by owner decision) |
 | Faithful E1M1 image `b0737433`, at the start (evaluator v2, 2026-12-18/19) | 0.0067 verified fps (script 1–25; 139–160 s per frame); walk_7 / combat_7 0.0096–0.0101 [^fdf] [^fdx] | 0.0081–0.0104 [^fdf32] [^fdx] | 0.0072–0.0084 [^mixW8] [^fdc] | — |
-| Faithful image, best now | 0.165 verified fps one GPU (script 1–25, the v10 runner's v9 path) [^fns8] | **3.46** verified fps one GPU (script 1–25, evaluator v13, loop v4) [^fns11] | 0.158 (v9 path) [^fns8] | — |
-| **Fewer-steps images (opt-in, not canonical), best now** — `e8d9b910` 3.61M / `ff751b71` 3.24M steps per walk_7 frame | 0.693 one GPU (v9, `e8d9b910` scripted); 0.985 two GPUs (v8, decode) [^fns6] [^fns7] | **one GPU 21.46 / 23.75; two GPUs 38.1–38.5 / 40.6–41.8 by decode wall, 33.7–34.2 / 35.9–36.5 with warm-worker start-up** (walk_7 1–110, v14, `FRAMES_DOOM_FAITHFUL.md` §3.26; v13: 13.52 / 14.99 and 24.44 / 26.83 [^fns11]) | 0.641 one GPU (v9); 1.053 two GPUs (v9, decode, contended) [^fns7] | — |
+| Faithful image, best now | **1.89** verified fps one GPU (script 1–25, evaluator v14, loop v4) [^fns13]; 0.165 before (v9 path) [^fns8] | **3.80** on one GPU and **7.01 / 5.56** on two GPUs by decode span (6.78 / 5.38 with warm-worker start-up), walk_7 1–110, 110/110 frames == refvm, evaluator v14 [^fns13]; 3.46 on one GPU (script 1–25, v13) [^fns11] | **2.31** verified fps one GPU (script 1–25, v14) [^fns13]; 0.158 before (v9 path) [^fns8] | — |
+| **Fewer-steps images (opt-in, not canonical), best now** — `e8d9b910` 3.61M / `ff751b71` 3.24M steps per walk_7 frame | **v14: one GPU 6.93–7.76 / 6.96–8.55; two GPUs 12.9–14.5 / 16.0 by decode wall, 11.5–13.6 / 14.6–15.0 with warm-worker start-up** (walk_7 1–110, 110/110 frames; 7.63 against 0.693 on the recorded scripted 1–10 stream) [^fns13]; before v14: 0.693 one GPU (v9, `e8d9b910` scripted); 0.985 two GPUs (v8, decode) [^fns6] [^fns7] | **one GPU 21.46 / 23.75; two GPUs 38.1–38.5 / 40.6–41.8 by decode wall, 33.7–34.2 / 35.9–36.5 with warm-worker start-up** (walk_7 1–110, v14, `FRAMES_DOOM_FAITHFUL.md` §3.26; v13: 13.52 / 14.99 and 24.44 / 26.83 [^fns11]) | **v14: one GPU 7.15–9.22 / 9.60–10.35; two GPUs 16.7–17.4 / 18.9–19.0 by decode wall, 15.5–16.2 / 17.4 with warm-worker start-up** (walk_7 1–110, 110/110 frames; 9.18 against 0.641 on the recorded scripted 1–10 stream; the gate comparison on both devices and every static check passed, its negative controls and record-mode comparisons were still queued on 2026-12-23) [^fns13]; before v14: 0.641 one GPU (v9); 1.053 two GPUs (v9, decode, contended) [^fns7] | — |
 | self-host L2 (compiler compiles itself, ~0.9–1.05G tokens) | 314K tok/s (3,341 s); host-free 361–380K [^shf] [^shhf] | 301K; selfio 488K; host-free 340–351K [^shf] [^shhf] | 519K (1,737.6 s) [^mixW8] | — |
 | other | chunked CPU verify 29–41× the plain loop [^fspeed] | — | GPU teacher-forced 0.89–1.57M tok/s per chunk (`ec3f93d1`) [^mixF] | speculation B=1 515–1,096 tok/s; 3,893–7,939 tok/s at 64 lanes [^tp05]; v5 runner with eviction + speculation 712–840 tok/s (CPU, 1 thread) [^v5] |
 
-Caveats on the fp32 best row, all from `FRAMES_DOOM_FAITHFUL.md` §3.25: **fp32 only** (evaluators v10–v13 exist only
-for fp32; fp64 and mixed run v9's path, about 20× slower on one GPU, *derived* across sessions); on an **optimised Doom image** (`e8d9b910` /
+Caveats on the fp32 best row, all from `FRAMES_DOOM_FAITHFUL.md` §3.25: **fp32 is the only network near realtime** (since round 13, evaluators v11–v14 exist for fp64 and mixed too, at 6.9–10.4 fps on one GPU, `FRAMES_DOOM_FAITHFUL.md` §3.27: their float64 kernels cost 2.1–2.5× fp32's per step); on an **optimised Doom image** (`e8d9b910` /
 `ff751b71`, same frames as the faithful image, fewer steps, opt-in word-hex frame line), not the faithful one; **seeded
 at frame 0** (and frame 55 for the second GPU's segment); **replayed walk_7 keys**, not live input; the one-GPU rate is
 counted from the end of the first frame (the run's whole loop took 11.5 s for 110 frames, 36.1 s with seeding and
@@ -261,9 +260,11 @@ cells (or parts of cells) that are **pending** or **not done**, nothing else. "D
   on fp64 F / fp32 F); frames past 110 (walk_7) / 100 (combat_7); live keyboard input (all runs replay key traces).
 * **Network Doom speed (§3.1 (2)):** 35 fps through the network is reached by decode wall with evaluator v14
   (fp32, two GPUs, fewer-steps images: 38.1–38.5 / 40.6–41.8; `FRAMES_DOOM_FAITHFUL.md` §3.26) but not on `e8d9b910`
-  once warm-worker start-up is counted (33.7–34.2; `ff751b71` 35.9–36.5); one GPU 21.46 / 23.75; evaluators v10–v14
-  not built for fp64 / mixed (sink cells, two-part plan); v14's record-mode paths are tested, not proven;
-  the faithful image through v13 is 3.46 verified fps on one GPU, not measured on two.
+  once warm-worker start-up is counted (33.7–34.2; `ff751b71` 35.9–36.5); one GPU 21.46 / 23.75; fp64 and mixed have evaluators v11–v14 since round 13 (§3.27) but are not realtime: one GPU 6.9–8.6 / 7.2–10.4,
+  two GPUs 12.9–16.0 / 16.7–19.0 by decode wall, their kernels costing 2.1–2.5× fp32's per step (float32-exact lanes not evaluated in
+  `float`); the mixed network's v14 negative controls and record-mode comparisons were still queued on 2026-12-23; v14's record-mode
+  paths are tested, not proven; the faithful image on two GPUs is measured for fp32 only (7.01 / 5.56 by decode span, v14; 3.80 on one
+  GPU), and for fp64 / mixed not past scripted frame 25.
 * **fp64 R:** a literal forward of the R step itself (for a stricter L5b on R).
 * **fp32 R:** a literal forward of the R step; browser demo; combat_7 on the faithful image.
 * **mixed R:** own-forward; ISA depth 2/3; host-embed; fitting a named host; stock-code (vanilla) carrier; census
@@ -471,6 +472,7 @@ Rule: the queue record wins over prose; a newer result file wins over an older t
     `w11ns13-lazy13-static` (the store-write guard, real sources) PROVEN; `check_v11` / `check_front11` re-PROVEN;
     gates `w11ns13*` (`netspeed_gate12 --ev v13` 4 shards per GPU + safe-retry shards, controls on both GPUs, merge gates,
     the guard test on the real store, loop controls: rollback / piecewise retry exact, three controls caught).
+[^fns13]: *[draft — AI-written, pending review]* `FRAMES_DOOM_FAITHFUL.md` §3.27, branch `wave14-netspeed-fp64-mixed`: evaluators v11–v14 on the fp64 `cc937c27` and mixed `1b63ba67` frame networks (type-generic kernels, the sink cell inline, the float32 parts of mixed's sublayers); walk_7 1–110 on `e8d9b910` / `ff751b71`, seeded at frames 0 and 55, replayed keys, every frame == refvm, stream hashes == round 11's; measured on a shared machine on 2026-12-23 (the queue's CPU jobs and another agent's runs on cuda:1), so the ranges are wide.
 [^fd8]: *[draft — AI-written, pending review]* `FRAMES_DOOM_FAITHFUL.md` §3.21, branch `wave8-fastdraft`: the draft for
     the through-the-network path as fast pass + expanders (`fastdraft.c`, `gen_fastpass.py`: the frame program compiled
     to C with `frref.c`'s semantics, a store log per round, a recording mirror for the expanders), per-step records
