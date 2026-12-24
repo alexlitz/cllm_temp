@@ -76,7 +76,7 @@ frame network. 0.5B column: `SELFHOST_05B_LEVELS.md` (branch `feat/selfhost-05b-
 | **L3a** machine-made C1 compiles programs | **PASS** 3/3 [^l3r] | **PASS** 3/3 [^l3r] | **PASS** 3/3 (GPU verifier), **no host link**: C1 from the network's own L2 listing (host-free seed, §12) [^hf]; earlier: 3/3 with compiler32's symbol table (host assist, §11.1) | **PASS** 3/3 (GPU verifier, unbounded build `b0b4387d`), no host link [^hf]; also 3/3 with compiler32's symbol table (host assist; C1 from a fp32 selfio L2, 1,152,598,896 tokens exact, §11.2) [^l3af32] |
 | **L3b** C1 compiles itself, C2 == C1 | **PASS** C2 == C1 [^l3r] | **PASS** C2 == C1, 22,455,206 steps, 14,865 s [^l3b32] | **PASS** (GPU verifier, unbounded build): 901,932,921 tokens exact, C2 == C1 == compiler32, 2,495 s [^hf] | **PASS** (GPU, unbounded): 901,932,921 tokens exact, C2 == C1 == compiler32, 2,568 s [^hf] |
 | **L4** no host compiler after the seed | **PASS** [^l4r] | **PASS** 3/3 [^l4r32] | **PASS** 3/3 (C2 compiles one-liner / if-else / loop, exits 42 / 10 / 45) [^hf] | **PASS** 3/3, exits 42 / 10 / 45 [^hf] |
-| **L5a** mechanism-form self-simulation, depth 1 | **PASS** 10 programs [^l5a] | **PASS** 8 programs [^l5a] | — not built [^l5a] | — not built |
+| **L5a** mechanism-form self-simulation, depth 1 | **PASS** 10 programs [^l5a] | **PASS** 8 programs [^l5a] | **PASS** at the token interface (the 0.5B's own-step emulator run on the unbounded build `a0edd29c`): `addsi`, `cnt5` (9,872,451 tokens exact, emulated 771 tokens == the real network's stream), `sum` (the ISA self-emulation guest, 139 steps: 117,074,756 tokens exact, emulated 4,866 tokens == the real network's stream); mixed F the same; §14 (2026-12-23). A cell-level mechanism emulator: not built [^l5a] | **PASS**, the same gate on `514959f5` (§14) |
 | **L5a** depth 2 | — not run [^l5a] | — | — | — |
 | **L5b** literal float forward | **PASS** (wave 8): imm2, addsi, cnt5. The fp64 package, every step verified by its own lanes, runs the L5b program over llmvm-fp64's **frame-form** weights; inner tokens == the real stream. A literal forward of the R step itself is not built (`SELFSIM_L5B.md` §7) | **PASS** (wave 8): imm2; addsi; cnt5 (wave 8b, 791,966,516 outer steps) (`SELFSIM_L5B.md` §7) | **PASS** fp64 on fp64, targets imm2 + addsi [^l5b] | **PASS** fp32 (unbounded build) on itself, imm2 + addsi [^l5b] |
 
@@ -269,7 +269,7 @@ emulator op == the fp64 package step on the full 32-bit domain), not as the floa
 
 | | fp64 R | fp32 R | fp64 F | fp32 F |
 |---|---|---|---|---|
-| L5a depth 1 | **PASS** 10 gate programs (`test-fp64-ownforward-*`, `fixsv-ownforward-gate-*`; plain shipped machine, one CPU thread; 5,000–24,000 machine steps per emulated step) + Z3 TV | **PASS** 8 gate programs (five 11-21/22, loopsum, divide, helpers) | — not built: the frame network's mechanism (35-token frames, byte heads, recency/frame-position heads) has no emulator | — same |
+| L5a depth 1 | **PASS** 10 gate programs (`test-fp64-ownforward-*`, `fixsv-ownforward-gate-*`; plain shipped machine, one CPU thread; 5,000–24,000 machine steps per emulated step) + Z3 TV | **PASS** 8 gate programs (five 11-21/22, loopsum, divide, helpers) | **PASS** at the token interface with the 0.5B's own-step emulator (§14, 2026-12-23): `addsi`, `cnt5`, `sum` on the unbounded build. Not built: an emulator of the frame network's own cells (35-token frames, byte heads, recency / frame-position heads as cells); L5b covers the literal forward | **PASS**, the same (§14) |
 | L5a depth 2 | — not run (the emulator would emulate the machine running the emulator: ≥ 5,000² machine steps per target step; *derived*) | — | — | — |
 
 ### 6.2 L5b (literal forward) — the blockers as measured before it was built (built: §6.3)
@@ -619,6 +619,65 @@ are those of §1.1. No package file was changed.
 
 So the chain seed C0 → (L2) C1 → (L3b) C2 → C2 compiles programs runs entirely on the mixed runtime. The host
 compiler is used only as the independent check.
+
+## 14. L5a on the frame networks (form F), depth 1 (wave 14, 2026-12-23)
+
+*[draft — AI-written, pending review]* Branch `wave14-open-cells-gpu`. §6.1 listed L5a for form F as "not built: the
+frame network's mechanism has no emulator". One exists, written for the 0.5B: `c4_min/emulation05b/ownstep_emulator.py`
+(EMULATION_05B.md §A). It is a c4 program over a **token context**:
+
+* the frame clock (the next token's offset is the context length mod 35; the previous frame is the 35 tokens before);
+* the instruction fetch as a scan over the prompt's instruction rows with an exact index match on the previous
+  frame's PC bytes;
+* the memory read as a scan over the emitted frames whose marker is `MST`, exact address match, the latest match
+  wins, no match reads 0;
+* the datapath in integer arithmetic, then the 35 frame tokens.
+
+The base (non-I/O) frame builds use the 0.5B's token interface: `codec.build_prompt` and the reference frame
+stream are equal to the 0.5B adapter's (asserted in the tool for every target and for the emulator itself). The
+frame networks' mechanisms at that interface are the same ones (MINPARAM_35BYTE_FRAMES.md §1: frame position decode,
+an exact-match fetch head over the program entries, exact-match memory heads over the emitted MEM rows with latest
+write wins and a never-written address reading 0). So the same emulator program is the mechanism form of a frame
+network at its token interface, and the 0.5B's L5a gate can be run on form F unchanged.
+
+**What this is not.** The emulator does not reproduce a frame network's cells, lanes, head layout or float
+operations, and its datapath is plain integer C (the fp32 build's half-limbs, the log-sink or restoring divide,
+the recency heads' scores do not appear in it). That level is L5b, which is done on all three frame networks
+(SELFSIM_L5B.md). L5a here is the token-interface mechanism form, the same level as the 0.5B's L5a row. Not
+covered, as on the 0.5B: LC/SC and the I/O opcodes (the targets use word memory only).
+
+Gate (`analysis/wave14_open_cells/l5a_frames.py`, the three parts of EMULATION_05B.md §A.2):
+
+1. the real frame network (unbounded build, eviction on, plain greedy loop, one forward per token) runs the target
+   P; its stream must equal the reference stream;
+2. the emulator E(prompt(P)), all 27 opcode bodies compiled in, runs **on the frame network** (unbounded build with
+   KV eviction, CPU, `batch_u.EvictBatchRunner`, chunks of ≤ 1,120 rows): every emitted token is the network's own
+   argmax given the emitted prefix and is compared with E's reference trace, to HALT;
+3. E's output context is decoded from the MST rows **the network itself emitted** while running E (latest write per
+   word) and must equal prompt(P) followed by the real network's own stream for P, token for token.
+
+Results (queue records, TEST; one thread pair on the shared box; unbounded builds fp64 `a0edd29c`, fp32 `514959f5`,
+mixed `13c24264` under its dtype plan):
+
+| target | steps | emulator on the network | fp64 F | fp32 F | mixed F (plan) |
+|---|---|---|---|---|---|
+| `addsi` (IMM; PSH; IMM; SI; IMM; LI; HALT) | 7 | 2,683 instructions, 74,386 machine steps, **2,603,511 tokens** | **PASS** `w14oc-l5a-fp64-addsi`: every token == reference; emulated 246 tokens == the real network's stream; 53 s | **PASS** `w14oc-l5a-fp32-addsi`, 56 s | **PASS** `w14oc-l5a-mixed-plan-addsi`, 58 s |
+| `cnt5` (countdown loop with a store, 5 iterations) | 22 | 2,639 instructions, 282,070 machine steps, **9,872,451 tokens** | **PASS** `w14oc-l5a-fp64-cnt5`: every token == reference; emulated 771 tokens == the real network's stream; 233 s (42.4K tok/s, 0.094 emulated steps/s) | **PASS** `w14oc-l5a-fp32-cnt5`, 242 s (40.8K tok/s) | **PASS** `w14oc-l5a-mixed-plan-cnt5`, 253 s (39.0K tok/s) |
+| `sum` (the ISA self-emulation guest, `selfemu.SRC`: `s = 0; i = 1; while (i < 6) { s = s + i; i = i + 1; } return s;`, 39 instructions, exit 15) | 139 | 3,475 instructions, 3,344,993 machine steps, **117,074,756 tokens** | **PASS** `w14oc-l5a-fp64-sum`: every token == reference; emulated 4,866 tokens == the real network's stream; 3,082 s (38.0K tok/s, 0.045 emulated steps/s) | **PASS** `w14oc-l5a-fp32-sum`, 3,280 s (35.7K tok/s) | **PASS** `w14oc-l5a-mixed-plan-sum`, 3,461 s (33.8K tok/s) |
+
+The three networks emit the same stream on each target (`09eb508f…` for addsi, `fdb28782…` for cnt5, `83e21d12…` for
+sum; sha256 over the u32 tokens), and the token counts of addsi and cnt5 equal the 0.5B's runs of the same emulator
+(2,603,511 and 9,872,451, SELFHOST_05B_LEVELS.md §5.1; `sum` was not run at L5a on the 0.5B). The live cache stays
+under 3,000 rows on addsi and cnt5 and at 5,074 rows on sum (eviction; 104,532 rounds). 10,627 / 12,821 / 24,065
+machine steps per emulated step on addsi / cnt5 / sum.
+
+Negative control (`w14oc-l5a-fp32-pshli-tamper-ctl`, verdict REFUTED as intended): one executed `IMM` of the
+emulator as run is changed by 1 while the draft stays the true emulator's; the network emits the changed program's
+token at index 172,941 (got 1, expected 0) and the gate fails there.
+
+**Not done.** L5a depth 2 (the emulated network running the emulator: about 12,800² machine steps per target step,
+*derived*); a cell-level mechanism emulator of the frame network (L5b covers the literal forward instead); targets
+with LC/SC or I/O.
 
 ## 10. Files and commits
 

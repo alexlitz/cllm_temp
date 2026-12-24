@@ -1,0 +1,57 @@
+{
+ "kind": "mixed-plan",
+ "target": "sum",
+ "target_instructions": 39,
+ "target_steps": 139,
+ "target_prompt_tokens": 349,
+ "target_stream_tokens": 4866,
+ "emulator_instructions": 3475,
+ "emulator_steps": 3344993,
+ "emulator_tokens": 117074756,
+ "emulator_exit": 5215,
+ "reference_s": 15.2,
+ "emulator_source_sha256": "e92b863d5953927e579f1aa3b2b560d96132f8d224e5179b1e370c45f9a6b378",
+ "fingerprint": "13c2426463fc9992f850d5660acd9c8b19c871a6c9b8de1d8f34629890b56861",
+ "unbounded": true,
+ "evict": true,
+ "tamper": null,
+ "real_run": {
+  "tokens": 4866,
+  "exact_vs_reference": true,
+  "seconds": 5.9,
+  "engine": "plain greedy loop (Runner fast), one forward per token"
+ },
+ "emulator_run": {
+  "emitted": 117074756,
+  "expected": 117074756,
+  "exact": true,
+  "halted": true,
+  "first_bad": null,
+  "stream_sha256_u32le": "83e21d12885c0490a8c06b33f5eff841864cf59dcb9a7a330c82e943c01c1539",
+  "seconds": 3461.2,
+  "prefill_s": 1.0,
+  "tokens_per_s": 33825,
+  "stats": {
+   "rounds": 104532,
+   "accepted_draft": 116970225,
+   "fed_rows": 117074757,
+   "rejected_rows": 0
+  },
+  "cache_rows_end": 5074,
+  "cache_rows_peak_logged": 5074,
+  "engine": "EvictBatchRunner chunked verify (CPU)"
+ },
+ "emulated": {
+  "context_tokens": 5215,
+  "prompt_prefix_equal": true,
+  "continuation_tokens": 4866,
+  "equals_real_stream": true,
+  "equals_reference": true,
+  "first_diff": null,
+  "store_words": 1934,
+  "emulated_tokens_per_s": 1.4059,
+  "emulated_steps_per_s": 0.04016,
+  "machine_steps_per_emulated_step": 24064.7
+ },
+ "pass": true
+}
