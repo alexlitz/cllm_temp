@@ -507,3 +507,26 @@ alone → the slot's cores or memory path; both at 13–14 → the two-worker in
   before and after every run, and the psm leak count. Zone Normal's free 2 MB blocks: 230 / 15 (orders 9 / 10) at 13:30 after
   the cleanup, '1', '2' during the runs of 13:40 — consumed while runs go on, back when idle.
 * Tools copied to `r14tw/tools/` (the live copies stay in `~/c4_runs/wave14_netspeed_two_workers/`).
+
+## 22. Gates and the fifth window (14:50)
+
+Commit `2cc0f47bd` (start-up): **16 / 16 PROVEN** (`w14ns2b-*`: gate shards both GPUs, safe-mode retries, controls 12 / 12 per
+device, src identity, loop controls with the knobs on). Commit `a1af1e7a2` (leak fix, `NS14_THP`, logging): the same 16 jobs
+queued as `w14ns2c-*`.
+
+**Commands for the fifth window** (≤ 12 min; pause the queue; every run accepted, 110/110, recorded hashes; `run.sh` now also
+logs buddyinfo / AnonHugePages / MemAvailable before and after each run and the psm leak count):
+```
+cd ~/c4_runs/wave14_netspeed_two_workers
+for r in 1 2 3; do NOCHASE=1 SAMPLER=0 ./run.sh V_u$r walk2; NOCHASE=1 SAMPLER=0 ./run.sh V_uf$r walk2f; done   # 1 three per image
+NS12_SEEDPROF=1 NS14_UPLOAD_T=1 NOCHASE=1 SAMPLER=0 ./run.sh V_inst walk2                           # 2 start-up instrumentation
+WB=0,550,1099 NOCHASE=1 SAMPLER=0 ./run.sh V_L1 walk2; WB=0,550,1099 NOCHASE=1 SAMPLER=0 ./run.sh V_L1f walk2f   # 3 long runs
+$PY ~/c4_runs/wave14_netspeed_two_workers/holdmem.py 16 400 & sleep 25                                          # 4 the memory lever, quiet
+NOCHASE=1 SAMPLER=0 ./run.sh V_press walk2; kill %1; sleep 3; NOCHASE=1 SAMPLER=0 ./run.sh V_rel walk2
+for r in 1 2; do NOCHASE=1 SPIN=5 ./run.sh V_s$r walk2; done                                                    # 5 with the sampler
+python3 perstep.py V_u1 V_u2 V_u3 V_uf1 V_uf2 V_uf3 V_press V_rel; python3 vmdiff.py V_s1 V_s2; python3 hpcheck.py V_s1
+```
+(`$PY` = ~/.pyenv/versions/3.12.6/bin/python3.) Meaning: (1) the target on both images at the machine's state of the window;
+(2) the seed chunks' kernel times and the H2D copy's duration per chunk; (3) the long runs; (4) whether 16 GB resident moves the
+per-step host costs on the quiet machine as it did six times on the loaded one (`perstep.py`: segment 1 decode ≈ 12 ms per
+million steps under it against ≈ 8–10 without); (5) buddyinfo, huge pages and reclaim counters over the window.
