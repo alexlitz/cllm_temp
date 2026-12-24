@@ -508,10 +508,24 @@ stdout == the native gcc build's. The sample is one program per ALU class plus o
 | network | programs (this wave) | result | before this wave |
 |---|---|---|---|
 | fp64 F | 100000, 100100, 100150, 100200, 101026 | **5/5 PROVEN**; 3,714.9 / 3,614.6 / 3,585.5 / 3,534.4 / 3,141.2 s per job (3,707.9 / 3,608.6 / 3,580.7 / 3,526.7 / 3,133.5 s on the VM) | fp64 F had only the bundle run of 100000 (`hp-bundle-refvm-fp64-100000`); this wave is the runtime's own bytecode |
-| fp32 F | 100100, 100150, 100200, 101026 | WAVE14_C_FP32 | `obq-c4onnx-refvm-fp32-100000` (10,265 s) |
+| fp32 F | 100100, 100150, 100200, 101026 | **4/4 PROVEN**; 11,211.3 / 9,989.9 / 9,988.5 / 8,656.2 s per job (11,203.0 / 9,983.7 / 9,980.0 / 8,647.4 s on the VM; 100100 includes the 21.5-minute freeze) | `obq-c4onnx-refvm-fp32-100000` (10,265 s) |
 | mixed F | 100100, 100150, 100200, 101026 | **4/4 PROVEN**; 8,452.0 / 8,426.7 / 8,807.2 / 7,813.0 s per job (8,443.4 / 8,418.4 / 8,797.4 / 7,805.1 s on the VM) | `w8mx-c4onnx-refvm-100000` (7,306 s) |
 
-WAVE14_C_TABLE
+| network | program | emitted tokens | verdict (TEST) | queue wall, finished | line, verbatim |
+|---|---|---|---|---|---|
+| fp64 F | 100000 `add_0: 654 + 114` | 176 | PROVEN | 3,714.9 s, 12-23 21:35 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: fp64 doom program 100000: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 3707.9 s` |
+| fp64 F | 100100 `mul_0: 21 * 59` | 176 | PROVEN | 3,614.6 s, 12-23 21:49 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: fp64 doom program 100100: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 3608.6 s` |
+| fp64 F | 100150 `div_0: 1162 / 37` | 176 | PROVEN | 3,585.5 s, 12-23 22:13 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: fp64 doom program 100150: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 3580.7 s` |
+| fp64 F | 100200 `mod_0: 390 % 19` | 176 | PROVEN | 3,534.4 s, 12-23 22:15 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: fp64 doom program 100200: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 3526.7 s` |
+| fp64 F | 101026 `edge_if_zero` | 141 | PROVEN | 3,141.2 s, 12-23 22:19 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: fp64 doom program 101026: 141 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 3133.5 s` |
+| fp32 F | 100100 `mul_0: 21 * 59` | 176 | PROVEN | 11,211.3 s, 12-24 01:26 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: fp32 doom program 100100: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 11203.0 s` |
+| fp32 F | 100150 `div_0: 1162 / 37` | 176 | PROVEN | 9,989.9 s, 12-24 02:38 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: fp32 doom program 100150: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 9983.7 s` |
+| fp32 F | 100200 `mod_0: 390 % 19` | 176 | PROVEN | 9,988.5 s, 12-24 02:40 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: fp32 doom program 100200: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 9980.0 s` |
+| fp32 F | 101026 `edge_if_zero` | 141 | PROVEN | 8,656.2 s, 12-24 02:21 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: fp32 doom program 101026: 141 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 8647.4 s` |
+| mixed F | 100100 `mul_0: 21 * 59` | 176 | PROVEN | 8,452.0 s, 12-23 23:56 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: mixed-plan doom program 100100: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 8443.4 s` |
+| mixed F | 100150 `div_0: 1162 / 37` | 176 | PROVEN | 8,426.7 s, 12-23 23:57 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: mixed-plan doom program 100150: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 8418.4 s` |
+| mixed F | 100200 `mod_0: 390 % 19` | 176 | PROVEN | 8,807.2 s, 12-24 00:16 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: mixed-plan doom program 100200: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 8797.4 s` |
+| mixed F | 101026 `edge_if_zero` | 141 | PROVEN | 7,813.0 s, 12-24 00:23 | `PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: mixed-plan doom program 101026: 141 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 7805.1 s` |
 
 Two notes on the lines. Each reads "None VM steps": the tool asks `ref_trace_compiler_abi` for a step count, which that
 function does not return (`abi.py:274`); the wall time is the measure recorded (the earlier `hp-bundle-refvm-*` and

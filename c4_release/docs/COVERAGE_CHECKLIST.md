@@ -211,7 +211,7 @@ plain "not done" (G.3). Owner decisions are listed once, at the end, in the orde
      record kept). *(was "fp64 on the reference VM; mixed F; the 0.5B" open)*
    - [x] Beyond program 100000 (wave 14, 2026-12-23; `w14oc-c4onnx-refvm-*`, `CHECKLIST_ONNX_BUNDLER_QUINE.md` §11):
      the runtime's own bytecode, outside any bundle, a stated sample — fp64 F: programs 100000, 100100, 100150, 100200,
-     101026, **5/5 PROVEN**; fp32 F: 100100, 100150, 100200, 101026, WAVE14_C_FP32; mixed F: 100100, 100150, 100200,
+     101026, **5/5 PROVEN**; fp32 F: 100100, 100150, 100200, 101026, **4/4 PROVEN**; mixed F: 100100, 100150, 100200,
      101026, **4/4 PROVEN**.
    - [ ] The rest of the corpus on the reference c4 VM: a sample only. Per network 5 of 1,096 programs on fp64 F (with
      the earlier one), 5 on fp32 F, 5 on mixed F, 1 on the 0.5B. One program takes 1–3 h on the VM (fp64 F 3,100–3,700 s
