@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""mock_driver.py -- a CPU-only stand-in for the GPU driver that serves the live directory protocol
+(liveproto.py), with key batches committed the way a lead-D driver commits them.
+
+*[draft -- AI-written, pending review]*
+
+    python3 mock_driver.py --dir /dev/shm/llmvm_live/t1 [--fps 30] [--latency-ms 60] [--lead 1|inf]
+                           [--window 2] [--boot-ms 300] [--frames 120 | --duration-s 5] [--seed 1]
+
+The model (doom_play's interactivity harness, DOOM_MIRROR_DRAFT.md §5.1, as a discrete-event loop):
+
+  fps           the verifiers' throughput: one frame per P = 1/fps s when nothing waits for input
+  latency-ms    L: the time to verify frame k's rounds once its batch k is committed (READ -> verified)
+  lead D        batch k is committed once frames 0..k-1-D are verified (D = 0 is lock-step)
+  lead inf      batch k is committed as soon as the draft reaches its READ
+  window W      the draft runs at most W frames ahead of the verification, so it reaches the READ of
+                batch k when frame k-W is verified
+  =>  commit_k = V_{k-depth}   with depth = min(W, D+1) for a finite D, W for inf
+                                (V_j = start for j < 0: batches 0..depth-1 are committed at boot)
+      V_k      = max(V_{k-1} + P, commit_k + L)      frames are verified in order; V_0 = boot
+      V_k is the wall time frame k is verified (written: frames/f<k>.raw, then the frames.tsv line)
+
+  Steady state: cadence P' = max(P, L/depth) and the latency of a key event at t is
+  (its wait for the next commit, uniform in [0, P')) + depth * P'.  These closed forms are written
+  to summary.json as `predicted`; every event's ACTUAL latency V_k - t (t = the keys.json time) is
+  written to mock_events.jsonl and summarised as `measured`, so a front-end's own accounting can be
+  checked against them event by event.
+
+A key watcher thread polls keys.json (every --poll-s, 0.2 ms) and queues every new snapshot, as the
+pipeline's key thread receives every key event.  A commit takes every queued snapshot; the batch is
+the diff from the last committed held set (liveproto: batch_bytes); event_t of the batch is the
+newest snapshot's t.  A press and a release that both arrive before the next commit cancel (that is
+what a snapshot protocol gives the guest); the mock still records both events in that batch.
+
+The frames are a synthetic scene that answers the keys (turning moves the view, forward approaches
+a wall, fire flashes it), so the reactive bot has something to react to.  No GPU, no network.
+"""
+import argparse
+import json
+import os
+import signal
+import sys
+import threading
+import time
+
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):  # a shared box: one thread
+    os.environ.setdefault(_v, "1")
+import numpy as np  # noqa: E402
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import liveproto as lp  # noqa: E402
+from keymap import batch_bytes  # noqa: E402
+
+
+from liveproto import pct, stats_ms  # noqa: E402
+
+
+class Scene:
+    """320x200 RGB frames that depend on the committed keys: a scrolling texture (the view turns
+    with left/right), a wall that comes closer with `up` and recedes with `down`, red while `ctrl`
+    is held."""
+
+    def __init__(self, w, h, seed=1):
+        self.w, self.h = w, h
+        rng = np.random.default_rng(seed)
+        th = -(-h // 8) * 8
+        base = rng.random((th // 8, 512 // 8))
+        tex = np.kron(base, np.ones((8, 8)))[:h, :512]  # blocky
+        for _ in range(3):  # smooth a little
+            tex = (tex + np.roll(tex, 1, 0) + np.roll(tex, 1, 1)) / 3.0
+        self.tex = np.clip(tex * 255 * 1.8, 0, 255).astype(np.uint8)
+        self.ox, self.dist, self.flash = 0, 120, 0
+
+    def step(self, held):
+        if "right" in held:
+            self.ox = (self.ox + 7) % 512
+        if "left" in held:
+            self.ox = (self.ox - 7) % 512
+        if "up" in held:
+            self.dist = max(18, self.dist - 4)
+        if "down" in held:
+            self.dist = min(170, self.dist + 4)
+        self.flash = 1 if "ctrl" in held else 0
+
+    def frame(self, k):
+        w, h = self.w, self.h
+        img = np.empty((h, w, 3), np.uint8)
+        row = np.arange(self.ox, self.ox + w) % 512
+        tex = self.tex[:, row]
+        img[..., 0] = tex
+        img[..., 1] = (tex.astype(np.uint16) * 3 // 4).astype(np.uint8)
+        img[..., 2] = (tex // 3).astype(np.uint8)
+        # the wall: a square of half-size s centred, nearer = larger and darker-edged
+        s = max(6, int(1400 / max(self.dist, 1)))
+        y0, y1 = max(0, h // 2 - s), min(h, h // 2 + s)
+        x0, x1 = max(0, w // 2 - 2 * s), min(w, w // 2 + 2 * s)
+        shade = np.uint8(200 - self.dist)
+        img[y0:y1, x0:x1] = shade
+        img[y0:y1, x0:x1, 0] = 255 if self.flash else shade
+        img[y0:y1, x0:x1, 1] = 40 if self.flash else shade
+        # frame number as a bar, so every frame differs even when idle
+        img[0:3, 0:(k % w)] = 255
+        return img.tobytes()
+
+
+class Mock:
+    def __init__(self, a):
+        self.a = a
+        self.d = lp.ensure_dir(a.dir)
+        self.P = 1.0 / a.fps
+        self.L = a.latency_ms / 1e3
+        self.depth = a.window if a.lead == "inf" else min(a.window, a.lead_i + 1)
+        self.w, self.h = a.w, a.h
+        self.stop = threading.Event()
+        self.lock = threading.Lock()
+        self.queue = []  # snapshots not yet committed
+        self.watch_lag = []
+        self.missed = 0
+        self.committed_held = set()
+        self.commits = {}  # k -> dict
+        self.events = []  # per key event
+        self.V_unix, self.V_mono = {}, {}
+        self.scene = Scene(a.w, a.h, a.seed)
+        self.t_unix0 = time.time()
+        self.m0 = time.perf_counter()  # every monotonic time below is relative to this
+
+    # ---- key watcher: the pipeline's key thread ----
+    def watch(self):
+        last_seq = -1
+        while not self.stop.is_set():
+            o = lp.read_keys(self.d)
+            if o is not None and o["seq"] != last_seq:
+                if last_seq >= 0 and o["seq"] != last_seq + 1:
+                    self.missed += o["seq"] - last_seq - 1
+                last_seq = o["seq"]
+                seen = time.time()
+                with self.lock:
+                    self.queue.append({"t": float(o["t"]), "seq": int(o["seq"]), "keys": set(o["keys"])})
+                    self.watch_lag.append(seen - float(o["t"]))
+            time.sleep(self.a.poll_s)
+
+    def commit(self, k):
+        """Commit batch k now: every queued snapshot; returns the commit time (monotonic)."""
+        tc = time.perf_counter() - self.m0
+        tcu = time.time()
+        with self.lock:
+            snaps, self.queue = self.queue, []
+        held = snaps[-1]["keys"] if snaps else self.committed_held
+        event_t = snaps[-1]["t"] if snaps else 0.0
+        b = batch_bytes(self.committed_held, held)
+        self.committed_held = set(held)
+        self.commits[k] = {"t": tcu, "event_t": event_t, "keys": sorted(held), "n_events": len(snaps), "batch": b.hex()}
+        for s in snaps:
+            self.events.append({"t": s["t"], "seq": s["seq"], "k": k, "commit_t": tcu})
+        lp.append_jsonl(self.d, lp.EVENTS, {"event": "key_commit", "k": k, "t": tcu, "event_t": event_t, "keys": sorted(held)})
+        return tc
+
+    def write_frame(self, k, verified_unix):
+        # frame k is computed after the READ of batch k: it shows batch k's keys
+        self.scene.step(set(self.commits[k]["keys"]))
+        lp.write_raw_atomic(self.d, k, self.scene.frame(k))
+        c = self.commits[k]
+        lp.append_tsv(self.d, k, verified_unix, c["event_t"])
+
+    def run(self, n_frames):
+        a = self.a
+        N = n_frames
+        lp.write_json_atomic(self.d, lp.INFO, {"w": self.w, "h": self.h, "image": "mock", "ev": "mock",
+                                                "fps": a.fps, "latency_ms": a.latency_ms, "lead": a.lead,
+                                                "window": a.window, "depth": self.depth, "frames": N})
+        th = threading.Thread(target=self.watch, daemon=True)
+        th.start()
+        m0 = self.m0
+        # boot: batches 0..depth-1 committed at start (no keys yet), frame 0 verified at boot
+        commit_mono = {}
+        for k in range(min(self.depth, N)):
+            commit_mono[k] = self.commit(k)
+        next_commit = self.depth
+        v = a.boot_ms / 1e3
+        cadence = []
+        for k in range(N):
+            if self.stop.is_set():
+                break
+            now = time.perf_counter() - m0
+            if v > now:
+                self.stop.wait(v - now)
+            # frame k is verified now; its verification commits batch k+depth (lead rule)
+            if next_commit < N:
+                commit_mono[next_commit] = self.commit(next_commit)
+                next_commit += 1
+            verified_unix = time.time()
+            self.V_unix[k], self.V_mono[k] = verified_unix, time.perf_counter() - m0
+            for e in self.events:
+                if e["k"] == k and "verified_t" not in e:
+                    e["verified_t"] = verified_unix
+                    e["latency"] = verified_unix - e["t"]
+            self.write_frame(k, verified_unix)
+            if k > 0:
+                cadence.append(self.V_mono[k] - self.V_mono[k - 1])
+            if k + 1 < N:
+                # frame k+1: its slot on the fixed grid, or L after its batch was committed
+                v = max(self.V_mono[0] + (k + 1) * self.P, commit_mono[k + 1] + self.L)
+        self.stop.set()
+        th.join(timeout=1)
+        self.summarize(N, cadence)
+
+    def summarize(self, N, cadence):
+        a = self.a
+        lat = [e["latency"] for e in self.events if "latency" in e]
+        c2v = [(self.V_unix[k] - self.commits[k]["t"]) for k in sorted(self.commits) if k in self.V_unix]
+        p_cad = max(self.P, self.L / self.depth)
+        with open(os.path.join(self.d, "mock_events.jsonl"), "w") as f:
+            for e in self.events:
+                f.write(json.dumps(e) + "\n")
+        n = len(self.V_unix)
+        fps_m = ((n - 1) / (self.V_mono[n - 1] - self.V_mono[0])) if n >= 2 else None
+        pred = {"cadence_ms": p_cad * 1e3, "fps": 1 / p_cad, "latency_ms_min": self.depth * p_cad * 1e3,
+                "latency_ms_mean": (self.depth + 0.5) * p_cad * 1e3, "latency_ms_max": (self.depth + 1) * p_cad * 1e3}
+        meas = {"fps": fps_m, "cadence_ms": stats_ms([c * 1e3 for c in cadence]),
+                "latency_ms": stats_ms([x * 1e3 for x in lat]),
+                "commit_to_verified_ms": stats_ms([x * 1e3 for x in c2v]),
+                "keys_watch_lag_ms": stats_ms([x * 1e3 for x in self.watch_lag]),
+                "snapshots_missed_by_watcher": self.missed}
+        s = {"what": "mock_driver: CPU stand-in for the live driver (directory protocol of liveproto.py)",
+             "dir": self.d, "fps_requested": a.fps, "latency_ms": a.latency_ms, "lead": a.lead, "window": a.window,
+             "depth": self.depth, "boot_ms": a.boot_ms, "frames": n, "frames_requested": N,
+             "events": len(self.events), "batches_with_events": sum(1 for c in self.commits.values() if c["n_events"]),
+             "predicted_steady_state": pred, "measured": meas, "wall_s": time.time() - self.t_unix0}
+        lp.write_json_atomic(self.d, lp.SUMMARY, s)
+        print(json.dumps(s), flush=True)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--dir", required=True)
+    ap.add_argument("--fps", type=float, default=30.0)
+    ap.add_argument("--latency-ms", type=float, default=60.0)
+    ap.add_argument("--lead", default="1", help="D (integer) or inf")
+    ap.add_argument("--window", type=int, default=2, help="frames the draft runs ahead (in-flight window)")
+    ap.add_argument("--boot-ms", type=float, default=300.0, help="time to frame 0")
+    ap.add_argument("--frames", type=int, default=120)
+    ap.add_argument("--duration-s", type=float, default=0.0, help="alternative to --frames: about this long")
+    ap.add_argument("--w", type=int, default=320)
+    ap.add_argument("--h", type=int, default=200)
+    ap.add_argument("--poll-s", type=float, default=0.0002, help="keys.json poll period of the watcher")
+    ap.add_argument("--seed", type=int, default=1)
+    a = ap.parse_args()
+    a.lead_i = None
+    if a.lead != "inf":
+        a.lead_i = int(a.lead)
+        assert a.lead_i >= 0
+    assert a.window >= 1
+    if a.duration_s:
+        a.frames = max(2, int(a.duration_s * a.fps) + 2)
+    m = Mock(a)
+
+    def bye(sig, frm):
+        m.stop.set()
+    signal.signal(signal.SIGINT, bye)
+    signal.signal(signal.SIGTERM, bye)
+    m.run(a.frames)
+
+
+if __name__ == "__main__":
+    main()
