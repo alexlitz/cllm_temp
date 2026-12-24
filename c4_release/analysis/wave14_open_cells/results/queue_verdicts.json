@@ -117,6 +117,19 @@
   "finished": "2026-12-23 14:22:52"
  },
  {
+  "id": "w14oc-l5a-fp32-sum",
+  "claim": "TEST L5a (self-simulation, mechanism form at the token interface, depth 1) on the fp32 frame network: (1) the real network's plain greedy stream for target sum == reference; (2) the own-step emulator program (ownstep_emulator.py, all opcode bodies) run ON the network (unbounded build, eviction, CPU chunked causal verify): every emitted token is the network's argmax and == the emulator's reference trace, HALT; (3) the emulator's output context decoded from the MST rows the network emitted == the target's prompt + the real network's own stream, token for token",
+  "method": "TEST",
+  "cmd": "/home/alexlitz/.pyenv/versions/3.12.6/bin/python3 analysis/wave14_open_cells/l5a_frames.py --kind fp32 --target sum --out analysis/wave14_open_cells/results/l5a_fp32_sum.json",
+  "threads": 2,
+  "timeout_s": 7000,
+  "verdict": "PROVEN",
+  "detail": "L5a mechanism form on the fp32 frame network (unbounded build 514959f5, eviction), target sum (139 steps): emulator 3475 instr, 3344993 machine steps, 117074756 of 117074756 tokens emitted, all == reference: True; emulated context 5215 tokens = prompt (True) + 4866 tokens == the real network's own stream: True (real == reference: True); first_bad None; 3280s",
+  "exit": 0,
+  "wall_s": 3309.8,
+  "finished": "2026-12-23 19:54:29"
+ },
+ {
   "id": "w14oc-l5a-fp64-addsi",
   "claim": "TEST L5a (self-simulation, mechanism form at the token interface, depth 1) on the fp64 frame network: (1) the real network's plain greedy stream for target addsi == reference; (2) the own-step emulator program (ownstep_emulator.py, all opcode bodies) run ON the network (unbounded build, eviction, CPU chunked causal verify): every emitted token is the network's argmax and == the emulator's reference trace, HALT; (3) the emulator's output context decoded from the MST rows the network emitted == the target's prompt + the real network's own stream, token for token",
   "method": "TEST",
@@ -143,6 +156,19 @@
   "finished": "2026-12-23 15:17:42"
  },
  {
+  "id": "w14oc-l5a-fp64-sum",
+  "claim": "TEST L5a (self-simulation, mechanism form at the token interface, depth 1) on the fp64 frame network: (1) the real network's plain greedy stream for target sum == reference; (2) the own-step emulator program (ownstep_emulator.py, all opcode bodies) run ON the network (unbounded build, eviction, CPU chunked causal verify): every emitted token is the network's argmax and == the emulator's reference trace, HALT; (3) the emulator's output context decoded from the MST rows the network emitted == the target's prompt + the real network's own stream, token for token",
+  "method": "TEST",
+  "cmd": "/home/alexlitz/.pyenv/versions/3.12.6/bin/python3 analysis/wave14_open_cells/l5a_frames.py --kind fp64 --target sum --out analysis/wave14_open_cells/results/l5a_fp64_sum.json",
+  "threads": 2,
+  "timeout_s": 7000,
+  "verdict": "PROVEN",
+  "detail": "L5a mechanism form on the fp64 frame network (unbounded build a0edd29c, eviction), target sum (139 steps): emulator 3475 instr, 3344993 machine steps, 117074756 of 117074756 tokens emitted, all == reference: True; emulated context 5215 tokens = prompt (True) + 4866 tokens == the real network's own stream: True (real == reference: True); first_bad None; 3082s",
+  "exit": 0,
+  "wall_s": 3104.4,
+  "finished": "2026-12-23 19:54:13"
+ },
+ {
   "id": "w14oc-l5a-mixed-plan-addsi",
   "claim": "TEST L5a (self-simulation, mechanism form at the token interface, depth 1) on the mixed-plan frame network: (1) the real network's plain greedy stream for target addsi == reference; (2) the own-step emulator program (ownstep_emulator.py, all opcode bodies) run ON the network (unbounded build, eviction, CPU chunked causal verify): every emitted token is the network's argmax and == the emulator's reference trace, HALT; (3) the emulator's output context decoded from the MST rows the network emitted == the target's prompt + the real network's own stream, token for token",
   "method": "TEST",
@@ -167,5 +193,18 @@
   "exit": 0,
   "wall_s": 261.0,
   "finished": "2026-12-23 15:18:28"
+ },
+ {
+  "id": "w14oc-l5a-mixed-plan-sum",
+  "claim": "TEST L5a (self-simulation, mechanism form at the token interface, depth 1) on the mixed-plan frame network: (1) the real network's plain greedy stream for target sum == reference; (2) the own-step emulator program (ownstep_emulator.py, all opcode bodies) run ON the network (unbounded build, eviction, CPU chunked causal verify): every emitted token is the network's argmax and == the emulator's reference trace, HALT; (3) the emulator's output context decoded from the MST rows the network emitted == the target's prompt + the real network's own stream, token for token",
+  "method": "TEST",
+  "cmd": "/home/alexlitz/.pyenv/versions/3.12.6/bin/python3 analysis/wave14_open_cells/l5a_frames.py --kind mixed-plan --target sum --out analysis/wave14_open_cells/results/l5a_mixed-plan_sum.json",
+  "threads": 2,
+  "timeout_s": 7000,
+  "verdict": "PROVEN",
+  "detail": "L5a mechanism form on the mixed-plan frame network (unbounded build 13c24264, eviction), target sum (139 steps): emulator 3475 instr, 3344993 machine steps, 117074756 of 117074756 tokens emitted, all == reference: True; emulated context 5215 tokens = prompt (True) + 4866 tokens == the real network's own stream: True (real == reference: True); first_bad None; 3461s",
+  "exit": 0,
+  "wall_s": 3487.1,
+  "finished": "2026-12-23 20:01:02"
  }
 ]
