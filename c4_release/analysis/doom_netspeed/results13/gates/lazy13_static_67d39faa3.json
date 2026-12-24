@@ -1,0 +1,45 @@
+{
+ "claims": {
+  "G1": {
+   "ok": true,
+   "info": {
+    "before_test": [
+     "const int64_t j = blockIdx.x * (int64_t)blockDim.x + threadIdx.x",
+     "if (j >= NE) return",
+     "const int32_t s = sk[j]"
+    ],
+    "unexpected": []
+   }
+  },
+  "G2": {
+   "ok": true,
+   "info": {
+    "capacity_rule": true,
+    "assert_present": true
+   }
+  },
+  "G3": {
+   "ok": true,
+   "info": {
+    "cargs": true,
+    "pend": true,
+    "fill": true,
+    "unpack": true
+   }
+  },
+  "G4": {
+   "ok": true,
+   "info": {
+    "fill_before_write": true,
+    "write_after_v11_commit": true,
+    "same_stream": true,
+    "first_super": 120
+   }
+  }
+ },
+ "negative": {
+  "write_before_test": "REFUTED",
+  "fill_after_write": "REFUTED",
+  "wrong_tensor": "REFUTED"
+ }
+}

@@ -3067,6 +3067,180 @@ for i in 0 1 2; do $PY $A/r12/precompile14.py $i/3 & done; wait
 bash $A/r12/freeze12.sh COMMIT; $PY $A/r12/submit12.py ~/c4_runs/wave13_netspeed14/frozen_COMMIT COMMIT
 ```
 
+### 3.27 Round 13: evaluators v11–v14 on the fp64 and mixed frame networks (2026-12-23)
+
+*[draft — AI-written, pending review]* Branch `wave14-netspeed-fp64-mixed` (off `minflop-canonical` `ce8a9c65c`).
+Changed, all behind the existing opt-in `--ev v11 … v14`: `c4_min/minparam_frames/{gen11.py, gpu_frames10.py,
+gpu_frames11.py, gpu_frames12.py, gpu_frames14.py, htstore.py, cuda/ht12.cu, netspeed_gate11.py, netspeed_gate12.py,
+fast_verify4.py}`, `proofs/{check_v11.py, check_front11.py, check_in14.py, check_store12.py}`; tools and results
+`analysis/doom_netspeed/r13/`, `results13/`; a test `tests/test_frames_stream_hash_stale.py`. No build, weight or
+fingerprint changed; the fp32 kernels' generated source text is byte-identical to round 12's (item 4); v2 … v10 and
+every default loop are unchanged. Same computation as §3.11–§3.26: GPU teacher-forced evaluation of the frame
+network, every emitted token of the 35-token frames compared with the network's own argmax, base ISA, token input,
+causal attention, no macro-instructions, no host-computed value entering the network.
+
+**0. Why the two networks were left out, and the route taken.** v10–v14 refused both builds at one line each:
+`gen10.unsupported` (fp64 `cc937c27`: "sink cell in sublayer 15"; mixed `1b63ba67`: "mixed-precision plan (two-part FFN
+sublayers)") and `Plan11`'s `assert dt == float32`. Reading gen11 showed the rest was already written against a type
+parameter (`T`, typed literals, `exact_dot10<T>`, `khash10<T>`, `lsm10<T>`, `ht12<T>`), so the cheapest sound route is
+not a second evaluator but the same generator with three additions, each small and each with its own static check
+and negative control:
+
+| what blocked | what was added | where it is checked |
+|---|---|---|
+| fp64 / mixed: the residual is float64 | `Plan11.T = double` for a float64 spec; buffers, reference queries and the fetch carry in the build's type; `rint` / `fabs` by type; the store's kernels instantiated for `double` (`ht12.cu` was already templated except its dense-path lookup and its host entry points) | the netspeed gate (bits compared as uint64); `check_store12 --kind` in float64 |
+| fp64 / mixed: one **sink cell** (the log-sink reciprocal, `h = 1 / (1 + Σ_j exp(k_j))`, 8 keys), which v9's generator could not emit, so its whole sublayer was "forced" (every cell computed on every class) | the cell is generated inline with v2's arithmetic (item 1); the opcode classes are rebuilt **without** forced sublayers (`step_classes10(noforce=True)`: the sink cell then follows the general rule — computed iff it is not provably ±0 on the class and writes a live lane; a sink cell is never provably 0) | `check_v11 --kind fp64 / mixed-plan` (S5 with the new masks; `verify_class` with the same empty forced list); gate controls "sink cell removed", "sink sum left to right" |
+| mixed: an FFN sublayer is two parts, float64 cells and float32 cells (`core.Compiled(plan=…)`) | a float32 part is generated in `float`: every read register cast, float32 literals and the float32 round constant 1.5·2^23, the part's output sum in `float`, cast back and added to the `double` register; all units of both parts read the sublayer's input registers, the parts' outputs are added in v2's order (item 2) | `check_v11 --kind mixed-plan` (zero claims under the plan), the gate, controls "float32-part cell removed", "float32 round constant doubled" |
+
+Not taken: evaluating float32-exact lanes of the fp64 network in `float` (round 6's `check_f32lanes`) — it would
+need a per-lane proof wired into every kernel row and conversions at every cache boundary; measured first (item 5),
+the type-generic kernels already give ~10× on one GPU, and what the float64 kernels' remaining factor over fp32 consists of is not known (item 5). Non-v11 chunks (the
+prompt, input rows outside merged chunks, safe retries) keep v9's path on these builds, as before.
+
+**1. The sink cell, and v2's two summation orders.** v2 computes the cell with torch on the device:
+`m = max(0, max_j lg_j)`, `h = exp(−m) / (exp(−m) + torch.exp(lg − m).sum(dim=0))`, `lg` of shape (8 keys, n step rows
+of the chunk). The kernel emits the same operations per step row; the only freedom is the order of the 8-term sum.
+`r13/sink_order.py` (sampled, this box, torch 2.10): for every n ≥ 2 torch's CUDA reduction is four running sums over
+j mod 4, each started at 0, combined left to right (`Reduce.cuh` `thread_reduce_impl`, `vt0 = 4`) — 0 mismatches in
+2.43M values over n ∈ {2, 3, 8, 31, 240, 4096, 480000}, against 44–46% for a plain left-to-right or a pairwise sum;
+**for n = 1 torch takes another path and none of the three orders matches** (841–1,381 of 3,000 trials differ). So v2's
+own bits of the divide's intermediate lanes depend on whether a chunk holds one step row or more. That is not a new
+kind of fact (the CPU and GPU evaluators already differ there, `DOOM_REAL_VERIFY.md` §3.1, `LLMVM_MIXED.md` §5): the
+order-sensitive lanes are exactly `RECIP, QY, Q0, C1, OVER, C1P, Q1, UNDER` (`netspeed_gate11.order_lanes`: the
+closure of the sink's output up to, not including, the corrector's results `QV`, `RV`), `check_recip` proves
+Q0 ∈ ⌊a/b⌋ + {−1, 0, 1} for **any** order (`fdoom-fp64-recip-bound`, `mixcells-doom-recip`) and `check_alu` the ±1
+corrector exact given that, so `QV`, `RV` and every token are the same for both orders. The kernel implements the
+n ≥ 2 order. The gate compares these eight lanes bit for bit with v2 like every other lane; on a kernel chunk that
+holds a single step row (the last chunk of a program) their reference is v2 with the whole stream as one chunk, and
+the gate also checks that v2's two chunkings agree on every *other* lane. A premise was added: every key sum finite
+(a NaN would propagate through `torch.max`; the kernel's comparisons would drop it) → the chunk's fail flag.
+
+**2. Float32 parts (mixed).** v2 (`gpu_frames2._ffn`) gathers a float32 part's input lanes, casts them to float32,
+evaluates the units and the output sums in float32 and adds the cast-back output to the float64 residual after the
+float64 part's. gen11's `ffn` emits, per part, `const float p = (w0 * (float)x_a) + …` with float32 literals, the
+activation in `float` (`exp` resolves to the float overload, as on fp32), `const float o_ = …; x = x + (double)o_`.
+The unit names of a part's pack are the plan's split in sublayer order (`gen11._part_names` == `core.Compiled`'s
+`cells` / `cells32`, asserted against the pack size). 864 of mixed's 1,245 FFN cells are float32 under the plan.
+
+**3. Cells per row** (`check_v11` records; fp32 from §3.23 for comparison):
+
+| | fp32 `8b5d4fe1` | fp64 `cc937c27` | mixed `1b63ba67` (plan) |
+|---|---|---|---|
+| M step row, the eight frequent classes (LEA, IMM, CTRL_O, LEV, LI, LC, SI, PSH) | 198–301 | 149–225 | 198–301 |
+| BIT / CMP / ADDSUB / MUL / DIVMOD | 646 / 238 / 225 / 229 / 582 | 296 / 174 / 165 / 165 / **323** (the sink cell only here) | 646 / 238 / 225 / 218 / **379** (the sink cell only here) |
+| GENERIC (opcode check failed: every END-needed cell) | 1,313 | 644 | 1,103 |
+| P byte rows / M byte rows, cells per step (34 rows) | 136 / 64 | 112 / 64 | 136 / 64 |
+| P step row / input-row kernel | 9 / 140 cells, 99 lanes | 9 / 127 cells, 90 lanes | 9 / 140 cells, 99 lanes |
+
+Without the forced sublayer the fp64 classes are *smaller* than v9's (v9 computed 375–483 step cells per class with
+sublayer 15 forced, §3.20).
+
+**4. fp32 is untouched where it matters.** `r13/src_identity.py` generates every fp32 module's source twice on one
+runner — with this branch's `gen11.py` and with `ce8a9c65c`'s — and compares the strings: v11, v12 and v14 P / M / T
+with and without the record build, the input-row kernel with and without it, one control build: **9/9
+byte-identical** (`w14nsc-srcid-fp32`; e.g. v14 production `502f3a7c06c8b6c0`). The modules are loaded by the hash of
+their source, so no fp32 P / M / T or input-row module was rebuilt and rounds 9–12's records apply to them as
+before. What did change for fp32: `ht12.cu` (new `double` instantiations; the `float` code paths are the same
+statements, with the dense-path lookup now a template) and the gates' harness — re-gated below.
+
+**5. Kernel cost** (`r13/b13.sh` = `r12/bench14.py`: 16.8M-row **records** chunks = 480,000 steps of `e8d9b910` from
+the frame-0 seed, cuda:0, lock held; synced sections = `NS11_PROF=2`; ns per VM step = ms × 2.083):
+
+| part | fp32 (§3.26) ms / chunk | **fp64** ms / chunk | **mixed** ms / chunk | fp64 / mixed ns per VM step |
+|---|---|---|---|---|
+| **P** | 1.88 | 6.17–6.18 | 5.60–5.64 | **12.9 / 11.7** |
+| overlay (chunk index + radix sort) | 0.89 | 1.07 | 1.11–1.41 | 2.2 / 2.3–2.9 |
+| **M** | 3.39 | 9.18–9.24 | 6.94–6.95 | **19.2 / 14.5** |
+| **T** | 0.10 | 0.11 | 0.12–0.16 | 0.2 / 0.3 |
+| commit check + commit | 0.12 | 0.13 | 0.15–0.20 | 0.3 / 0.3–0.4 |
+| host tables / descriptors / flag caches (host time, overlapped in the loop) | 0.65 | 0.75 | 0.89–1.55 | — |
+| **sum (synced)** | 7.04 | **17.4–17.5** | **14.8–15.9** | **36.3–36.5 / 30.8–33.1** |
+| chunks back to back, lazy, no prediction array | 7.16–7.39 | **18.11–18.15** | **15.20–15.22** | **37.7–37.8 / 31.7** |
+
+(Records `results13/bench14_{fp64,mixed}_{prof,lazy}.json`, the last two repeats of each; peak device memory 11.5–11.9 GiB
+fp64, 14.0–14.4 GiB mixed.) The float64 kernels cost 2.5× (fp64) and 2.1× (mixed) the fp32 kernels per step. P — role checks, key checks,
+memory entries, no step FFN — is 3.3× fp32's on both builds; mixed's M is lower than fp64's by about the share of its
+step cells that are float32. Whether the factor is double arithmetic, register / stack pressure (a `double` lane is two
+registers) or the doubled memory traffic of keys, values and embeddings was not separated: there is no profiler below
+the kernel level on this box.
+
+**6. Speed** (loop v4 + v14, 16.8M-row chunks, kernel options `tok,fcarry`, 8 hash threads on their own CCD,
+asynchronous hash; every frame == refvm; definitions as §3.26: one GPU = frames after the first / the time between
+the first and the last frame; two GPUs = 110 frames / the longest per-device decode wall (unrounded span); "with
+start-up" = 110 frames / (first segment start to last segment end) on persistent, warmed workers. ⟦COND⟧):
+
+⟦SPEED⟧
+
+**7. What binds, and what was not done for speed.** ⟦BINDS⟧
+
+**8. Exactness: what is proven, what is checked, what is assumed.**
+* *Static, per build* (queue, CPU, real weights, negative controls refuted): `check_v11 --kind K` — S1–S5 with the
+  no-forced-sublayer opcode classes (the same script that builds them runs `verify_class` on them; S3's dominance
+  gap in the build's float type); `check_front11 --kind K` — the reduced role check (the proof's exactness bound
+  2^24 is the tighter of the two types; POS_MOD is 2^22 on all three builds); `check_in14 --kind K` — I1–I5, T1–T3,
+  F1, with I5's far bound per type (float32: a logit < −100 with a non-zero weight fails the premise, Uflow 104.25;
+  float64: −700, Uflow 747.68); `check_store12 --kind K` — the store's model against v2's `Cache.evict_merge` with
+  the build's memory head and float type. **A defect of the round-10 proof's domain was found here:** the fp64 /
+  mixed memory head has dominance gap g = 24, the domain's offsets {0, 7, 14, 15, 29} were chosen for fp32's g = 15,
+  and no pair of its entries is 24 or 25 apart, so the control "g off by one" was *not refuted* (16 jobs
+  `w14nsa-store12-{fp64,mixed}-*` **REFUTED** for that reason, the comparison itself clean). The domain now follows
+  g — offsets {0, g/2, g−1, g, 2g−1}, chunks of 2g positions (fp32: unchanged) — and the control is refuted.
+* *Static, shared*: `check_lazy13` (the guarded store write; `k_commit` is unchanged text) re-run; check_roles /
+  check_steps / check_premise_h records of rounds 6–7 cover fp64 and mixed already.
+* *Run-time premises* (any failure → the chunk again on the safe path, since v13 in ≤ 2.1M-row pieces): rounds
+  9–12's (role check, opcode class, certificates, support flags and keys, store representability and visibility,
+  the input kernel's), plus the sink cell's finite keys.
+* *Argued, not machine-checked*: round 12's far-skip bound, restated for float64 (a logit ≥ −700 is never skipped
+  by v2, whose threshold is below −747); that torch's reduction order is the `vt0 = 4` order for every n ≥ 2 is
+  **tested** (`sink_order.py`, sampled) and then compared bit for bit by the gate on every DIV / MOD step, not
+  proven — and a different order would change no token (item 1).
+* *Assumed*: nothing new.
+
+**9. Gates** (queue; `r13/submit13.py`; frozen copy `~/c4_runs/wave14_netspeed_fp64_mixed/frozen_⟦COMMIT⟧`; generated
+modules prebuilt by `r13/precompile13.py`; records `results13/gates/`):
+
+⟦GATES⟧
+
+**10. The stream hash at host-thread exit (v14 robustness fix, its own commit `df909a1b6`).** The host thread's last
+act was a bare `hflush(True)`: a block-digest task that raised there killed the thread, the join returned, and the
+loop reported a chained stream hash that did not cover the last chunks, with no error. The fold is now a module
+function (`fast_verify4.fold_digests`), the exit fold records its exception, and after the join the loop raises
+`StreamHashStale` if the final fold raised, the thread is still alive, or digests were never folded.
+`tests/test_frames_stream_hash_stale.py` (4 tests, CPU): the fold equals the synchronous chain; a raising task in the
+exit fold leaves the hash at the last whole chunk **and** is flagged; an unfinished thread and unfolded chunks are
+flagged; the loop's exit path raises before any result is built.
+
+**11. Not done, and why.**
+* *Float32-exact lanes in the float64 kernels* (round 6's `check_f32lanes`): not wired; the float64 kernels stay at
+  2.1–2.5× fp32's cost per step (item 5), which is the whole distance between these networks and fp32 on one GPU.
+* *No kernel-level optimisation specific to `double`* and no profile below the kernel level (none exists on this box).
+* *v10 for fp64 / mixed*: not built and not needed — a non-v11 chunk (the prompt, an input feed outside a merged
+  chunk, a safe retry) runs v9's path there, where fp32 runs v10's or the safe path.
+* *The record-mode paths* (the `tok` branch, lazy records chunks without a prediction array, merged lazy chunks) are
+  tested against v13's token-mode serial feeds (`cmp14`), as on fp32 — not proven.
+* *The sink's summation order* is tested and gate-compared, not proven (item 1); the reference of a single-step-row
+  chunk's eight order-sensitive lanes is v2 under another chunking, not v2 under the same one.
+* *Not run through v14 on fp64 / mixed*: the lean and steps-opt recorded streams, combat_7, frames past 110, the
+  unseeded boot; the faithful image only as scripted frames 1–25 on one GPU. fp32 on the faithful image: walk_7
+  1–110 only.
+* *The runs are seeded and replayed* exactly as §3.26's: frame-0 reference checkpoint (frame 55 for the second
+  segment), replayed walk_7 keys.
+
+**Rerun** (`S=/dev/shm/w14f`, `W=~/c4_runs/wave14_netspeed_fp64_mixed`):
+
+```
+PY=~/.pyenv/versions/3.12.6/bin/python3; A=analysis/doom_netspeed
+bash $A/r13/setup13.sh fp64 mixed-plan fp32                     # reference checkpoints, per-build seeds
+for k in fp64 mixed-plan; do $PY $A/r11/mktoks.py --seed $S/seed_e_${k%-plan} --img ~/c4_runs/steps_opt/r2_e_o2.c4img --chunks 5 --chunk 16800000; done
+for k in fp64 mixed-plan; do for c in check_v11 check_front11 check_in14; do $PY c4_min/minparam_frames/proofs/$c.py --kind $k --negative; done; done
+$PY $A/r13/sink_order.py; $PY $A/r13/src_identity.py --base ce8a9c65c
+bash $A/r13/pre_all.sh fp64; bash $A/r13/pre_all.sh mixed-plan   # every gate / control module, one nvcc at a time
+KIND=fp64 bash $A/r13/b13.sh both                               # kernel bench (and KIND=mixed-plan)
+KIND=fp64 bash $A/r13/series13.sh one warm two                  # the speed table's rows (and KIND=mixed-plan)
+KIND=fp32 bash $A/r13/runs13.sh fa20 fa2                        # fp32 on the faithful image
+bash $A/r13/freeze13.sh COMMIT; $PY $A/r13/submit13.py $W/frozen_COMMIT COMMIT TAG; $PY $A/r13/collect13.py w14ns
+```
+
 ## 4. Lean faithful image
 
 `analysis/frames_e1m1/lean/build_lean.py` gained `--src`: the lean patches applied to the

@@ -1,0 +1,13 @@
+{
+ "kind": "mixed-plan",
+ "fingerprint": "1b63ba6770c464a7",
+ "pos_mod": 4194304,
+ "bad": [],
+ "negative": {
+  "det_bias distdeta#20": true,
+  "role_bias role#63": true,
+  "marker_emb ('MEM', 263)": true,
+  "extra_writer ROLE_SP_1": true
+ },
+ "wall_s": 0.1
+}

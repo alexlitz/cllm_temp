@@ -1,0 +1,71 @@
+[
+ {
+  "ev": "v14",
+  "rep": 0,
+  "rec_chunks": 4,
+  "s": 0.0959,
+  "ms_per_chunk": 23.963,
+  "ns_per_step": 49.92,
+  "mismatch": [],
+  "premises_ok": [
+   true,
+   true,
+   true,
+   true
+  ],
+  "synced": false,
+  "kopt": null,
+  "stats": {
+   "v14": true,
+   "v11_chunks": 4,
+   "v13_lazy_chunks": 4
+  },
+  "peak_gib": 8.52
+ },
+ {
+  "ev": "v14",
+  "rep": 1,
+  "rec_chunks": 4,
+  "s": 0.0725,
+  "ms_per_chunk": 18.113,
+  "ns_per_step": 37.73,
+  "mismatch": [],
+  "premises_ok": [
+   true,
+   true,
+   true,
+   true
+  ],
+  "synced": false,
+  "kopt": null,
+  "stats": {
+   "v14": true,
+   "v11_chunks": 8,
+   "v13_lazy_chunks": 8
+  },
+  "peak_gib": 11.94
+ },
+ {
+  "ev": "v14",
+  "rep": 2,
+  "rec_chunks": 4,
+  "s": 0.0726,
+  "ms_per_chunk": 18.152,
+  "ns_per_step": 37.82,
+  "mismatch": [],
+  "premises_ok": [
+   true,
+   true,
+   true,
+   true
+  ],
+  "synced": false,
+  "kopt": null,
+  "stats": {
+   "v14": true,
+   "v11_chunks": 12,
+   "v13_lazy_chunks": 12
+  },
+  "peak_gib": 11.94
+ }
+]

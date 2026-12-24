@@ -8,6 +8,7 @@
 #   walk1 / walk1f:   walk_7 1-110, ONE served (warm) worker: decode and with start-up
 #   walk2 / walk2f:   walk_7 1-110 on two GPUs (two served workers, segments 0,55,110)
 #   e10:              e8d9b910 scripted frames 1-10, one GPU
+#   fs25:             the FAITHFUL image, scripted frames 1-25, one GPU (recorded stream hash 8c883187...)
 #   fa20 / fa2:       the FAITHFUL image, walk_7 1-FR one GPU / walk_7 1-110 on two GPUs
 D=$(cd "$(dirname "$0")/.." && pwd)
 R=$(cd "$D/../.." && pwd)
@@ -30,7 +31,7 @@ dcores() { [ "${DP:-1}" = 1 ] && echo "$((48 + 8 * ($1 % 2)))-$((48 + 8 * ($1 % 
 one() {   # NAME REFCK PREFIX FRAMES ARGS...
   n=$1; rc=$2; px=$3; fr=$4; shift 4
   rm -rf $S/$n
-  NS14_DRAFT_CPUS=$(dcores 0) NS14_HASH_CPUS=$(hcores 0) flock $LOCK taskset -c $(cores 0) $PY -m c4_min.minparam_frames.e1m1_faithful gpu --kind $KIND --dev $DEV1 \
+  NS14_DRAFT_CPUS=$(dcores 0) NS14_HASH_CPUS=$(hcores 0) flock $LOCK bash $D/r13/paused.sh taskset -c $(cores 0) $PY -m c4_min.minparam_frames.e1m1_faithful gpu --kind $KIND --dev $DEV1 \
       --ckpt $rc/frame00_read.pkl "$@" --frames $fr --ev $EV --pipe --need-gib ${NEED:-8} --chunk $CHUNK --prefix-cache $px \
       --out $S/$n > $W/$n.out 2>&1
   cp $S/$n/result.json $O/$n.json; cp $S/$n/log.jsonl $O/${n}_log.jsonl; rm -rf $S/$n
@@ -52,7 +53,7 @@ two() {   # NAME REFCK PREFIX BOUNDS ARGS...
   rm -rf $S/seg_$n
   DL=$(IFS=,; echo "${devs[*]}"); SL=$(IFS=,; echo "${sds[*]}")
   # (two GPUs: cuda:1 is also the GPU of other agents' long correctness runs -- its lock is taken as well)
-  NS_PREFIX_MEMO=1 NS_NO_FINAL_CKPT=1 flock ${LOCK1:-/home/alexlitz/c4_runs/gpu1_long.lock} flock $LOCK $PY -m c4_min.minparam_frames.fast_segments --kind $KIND --bounds $bd \
+  NS_PREFIX_MEMO=1 NS_NO_FINAL_CKPT=1 flock ${LOCK1:-/home/alexlitz/c4_runs/gpu1_long.lock} flock $LOCK bash $D/r13/paused.sh $PY -m c4_min.minparam_frames.fast_segments --kind $KIND --bounds $bd \
       --devs $DL --ev $EV --chunk $CHUNK "$@" --refck $rc --prefix-cache $px --out $S/seg_$n --serve $SL > $W/seg_$n.out 2>&1
   cp $S/seg_$n/result.json $O/segments_$n.json
   for f in $S/seg_$n/seg*/result.json; do i=$(basename $(dirname $f)); cp $f $O/segments_${n}_$i.json; done
@@ -73,6 +74,7 @@ for what in "$@"; do
     walk1f) WA=("${F[@]}" --keys walk_7); DEVS=${DEVS:-cuda:1} two walk1f_${K}_${TAG} $S/refck_r3_walk7 $S/prefix_r3_$K.pkl 0,110 "${F[@]}" --keys walk_7 --want $WANT7 ;;
     walk2) WA=("${E[@]}" --keys walk_7); two walk2_${K}_${TAG} $S/refck_e_walk7 $S/prefix_e_$K.pkl $WB "${E[@]}" --keys walk_7 --want $WANT7 ;;
     walk2f) WA=("${F[@]}" --keys walk_7); two walk2f_${K}_${TAG} $S/refck_r3_walk7 $S/prefix_r3_$K.pkl $WB "${F[@]}" --keys walk_7 --want $WANT7 ;;
+    fs25) one faiths25_${K}_${TAG} $S/refck_faith $S/prefix_faith_$K.pkl 25 ;;
     fa20) one faith20_${K}_${TAG} $S/refck_faith_walk7 $S/prefix_faith_$K.pkl ${FR:-20} --keys walk_7 --want $WANT7 ;;
     fa2) WA=(--keys walk_7); two faith2_${K}_${TAG} $S/refck_faith_walk7 $S/prefix_faith_$K.pkl $WB --keys walk_7 --want $WANT7 ;;
   esac
