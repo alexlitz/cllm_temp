@@ -92,6 +92,8 @@ def lib():
         L.fd_hash_blocks.restype = I64
         L.fd_hash_pieces.argtypes = [P, P, I64, I64, I64, I64, P, P, P, P, P]
         L.fd_hash_pieces.restype = I64
+        L.fd_reset.argtypes = [P, P, P]
+        L.fd_reset.restype = I64
         L.fd_dec_scan.argtypes = [P, I64, I64, P]
         L.fd_dec_scan.restype = I64
         L.fd_dec_apply_st.argtypes = [P, I64, I64, P, I64, I32, P, P]
@@ -394,127 +396,166 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
         recoff = nslot * cap * 2
         recs = [np.frombuffer(shm.buf, np.uint32, count=rcap * 8, offset=recoff + k * rcap * REC).reshape(rcap, 8)
                 for k in range(nslot)] if mode else None
-        free = list(range(nslot))
-        n, prev = cfg["n"], cfg["prev"]
-        chunk, stop_at, cross = cfg["chunk"], cfg["stop_at"], cfg["cross"]
-        max_merge, max_cross, td = cfg["max_merge"], cfg["max_cross"], cfg["tamper"]
-        fstop = None if cfg.get("fstop_rel") is None else len(getattr(fr.tool, "frames", ())) + cfg["fstop_rel"]
-        pend = []                                  # chunks whose rounds are being expanded, in order
-        outst = {}                                 # slot -> (n, t, prev, nrec, ev) for state()
-        ended = False
-        t_wait = [0.0]
-        ahead = int(os.environ.get("NS_FD_AHEAD", "3"))
 
-        def post(p):
-            k, n_, t, ev, dreqs, halted, rr, prev_ = p[:8]
-            tw = time.perf_counter()
-            fd.wait(*rr)
-            t_wait[0] += time.perf_counter() - tw
-            nrec = (t + 1) // F
-            if mode == 0:
-                b = tok[k]
-                b[0] = prev_
-                if td is not None and n_ <= td <= n_ + t:
-                    b[1 + td - n_] ^= 1
-                tail = b[max(1, t + 2 - 2 * F):t + 2].copy()
-            else:
-                r = recs[k]
-                if td is not None and n_ <= td <= n_ + t:
-                    s, o = divmod(td - n_, F)        # a byte token of a register / address / value field
-                    assert (o < 25 and o % 5) or 26 <= o <= 33, "records tamper: pick a byte token"
-                    fld, byte = ((o - 1) // 5, (o - 1) % 5) if o < 25 else ((5 if o < 30 else 6), (o - 26) % 4)
-                    r[s, fld] ^= np.uint32(1 << (8 * byte))
-                tail = expand_host(r[max(0, nrec - 2):nrec])[-2 * F:]
-            outst[k] = (n_, t, prev_, nrec, ev)
-            outq.put(("item", n_, t, k, ev, dreqs, dict(prev=int(prev_), nrec=nrec, halted=halted,
-                                                         tail=np.asarray(tail, np.uint16), nfr=p[8])))
+        def segment(cfg):
+          """(round 15) one segment of the stream; returns when the parent has every chunk of it ("end" posted)"""
+          free = list(range(nslot))
+          n, prev = cfg["n"], cfg["prev"]
+          chunk, stop_at, cross = cfg["chunk"], cfg["stop_at"], cfg["cross"]
+          max_merge, max_cross, td = cfg["max_merge"], cfg["max_cross"], cfg["tamper"]
+          fstop = None if cfg.get("fstop_rel") is None else len(getattr(fr.tool, "frames", ())) + cfg["fstop_rel"]
+          pend = []                                  # chunks whose rounds are being expanded, in order
+          outst = {}                                 # slot -> (n, t, prev, nrec, ev) for state()
+          ended = False
+          t_wait = [0.0]
+          ahead = int(os.environ.get("NS_FD_AHEAD", "3"))
 
-        def state():
-            for p in pend:
-                fd.wait(*p[6])
-            fd.L.fd_sync(fd.ctx)
-            ks = sorted(outst, key=lambda k: outst[k][0])
-            parts, ev = [], {}
-            for k in ks:
-                n_, t, prev_, nrec, e = outst[k]
-                if mode == 0:
-                    parts.append(tok[k][1:t + 2].copy())
-                else:
-                    parts.append(expand_host(recs[k][:nrec])[:t + 1])
-                ev.update(e)
-            for p in pend:
-                k, n_, t, e = p[0], p[1], p[2], p[3]
-                if mode == 0:
-                    b = tok[k].copy()
-                    b[0] = p[7]
-                    parts.append(b[1:t + 2])
-                else:
-                    parts.append(expand_host(recs[k][:(t + 1) // F + (1 if p[5] else 0)])[:t + 1])
-                ev.update(e)
-            base_ = outst[ks[0]][0] if ks else (pend[0][1] if pend else n)
-            buf = np.concatenate(parts).astype(np.uint16) if parts else np.zeros(0, np.uint16)
-            return dict(ref=fr.state(), buf=buf, base=base_, done=ended, events=ev)
+          def post(p):
+              k, n_, t, ev, dreqs, halted, rr, prev_ = p[:8]
+              tw = time.perf_counter()
+              fd.wait(*rr)
+              t_wait[0] += time.perf_counter() - tw
+              nrec = (t + 1) // F
+              if mode == 0:
+                  b = tok[k]
+                  b[0] = prev_
+                  if td is not None and n_ <= td <= n_ + t:
+                      b[1 + td - n_] ^= 1
+                  tail = b[max(1, t + 2 - 2 * F):t + 2].copy()
+              else:
+                  r = recs[k]
+                  if td is not None and n_ <= td <= n_ + t:
+                      s, o = divmod(td - n_, F)        # a byte token of a register / address / value field
+                      assert (o < 25 and o % 5) or 26 <= o <= 33, "records tamper: pick a byte token"
+                      fld, byte = ((o - 1) // 5, (o - 1) % 5) if o < 25 else ((5 if o < 30 else 6), (o - 26) % 4)
+                      r[s, fld] ^= np.uint32(1 << (8 * byte))
+                  tail = expand_host(r[max(0, nrec - 2):nrec])[-2 * F:]
+              outst[k] = (n_, t, prev_, nrec, ev)
+              outq.put(("item", n_, t, k, ev, dreqs, dict(prev=int(prev_), nrec=nrec, halted=halted,
+                                                           tail=np.asarray(tail, np.uint16), nfr=p[8])))
 
-        def service(block):
-            while True:
-                try:
-                    m = inq.get() if block else inq.get_nowait()
-                except queue.Empty:
-                    return True
-                if m[0] == "free":
-                    free.append(m[1])
-                    outst.pop(m[1], None)
-                    block = False
-                elif m[0] == "state":
-                    outq.put(("state", state()))
-                elif m[0] == "stats":
-                    s = fd.stats()
-                    s["post_wait_s"] = round(t_wait[0], 4)
-                    outq.put(("stats", s))
-                elif m[0] == "stop":
-                    return False
+          def state():
+              for p in pend:
+                  fd.wait(*p[6])
+              fd.L.fd_sync(fd.ctx)
+              ks = sorted(outst, key=lambda k: outst[k][0])
+              parts, ev = [], {}
+              for k in ks:
+                  n_, t, prev_, nrec, e = outst[k]
+                  if mode == 0:
+                      parts.append(tok[k][1:t + 2].copy())
+                  else:
+                      parts.append(expand_host(recs[k][:nrec])[:t + 1])
+                  ev.update(e)
+              for p in pend:
+                  k, n_, t, e = p[0], p[1], p[2], p[3]
+                  if mode == 0:
+                      b = tok[k].copy()
+                      b[0] = p[7]
+                      parts.append(b[1:t + 2])
+                  else:
+                      parts.append(expand_host(recs[k][:(t + 1) // F + (1 if p[5] else 0)])[:t + 1])
+                  ev.update(e)
+              base_ = outst[ks[0]][0] if ks else (pend[0][1] if pend else n)
+              buf = np.concatenate(parts).astype(np.uint16) if parts else np.zeros(0, np.uint16)
+              return dict(ref=fr.state(), buf=buf, base=base_, done=ended, events=ev)
+
+          def service(block):
+              while True:
+                  try:
+                      m = inq.get() if block else inq.get_nowait()
+                  except queue.Empty:
+                      return True
+                  if m[0] == "free":
+                      free.append(m[1])
+                      outst.pop(m[1], None)
+                      block = False
+                  elif m[0] == "state":
+                      outq.put(("state", state()))
+                  elif m[0] == "stats":
+                      s = fd.stats()
+                      s["post_wait_s"] = round(t_wait[0], 4)
+                      outq.put(("stats", s))
+                  elif m[0] == "stop":
+                      return m
+                  elif m[0] == "reset":
+                      # (round 15) the parent ended this segment on its side (the last segment stops by frame count while the
+                      # drafter is ahead): every published round is still expanded, then the segment is abandoned
+                      fd.L.fd_wait(fd.ctx, 0, fd.L.fd_rounds(fd.ctx))
+                      return m
+
+          while True:
+              m_ = service(False)                 # True: nothing pending; False was "stop" (never returned now); a tuple: a message
+              if isinstance(m_, tuple):
+                  return m_
+              if ended:
+                  while pend:
+                      post(pend.pop(0))
+                  outq.put(("end",))
+                  break
+              ck = chunk if stop_at is None else min(chunk, stop_at - n)
+              if ck <= 0:
+                  ended = True
+                  continue
+              if not free:
+                  if pend:
+                      post(pend.pop(0))
+                      continue
+                  m_ = service(True)
+                  if isinstance(m_, tuple):
+                      return m_
+                  continue
+              k = free.pop()
+              if mode == 0:
+                  dest = base + k * cap * 2 + 2
+              else:
+                  dest = base + recoff + k * rcap * REC
+              t, ev, dreqs, halted, rr = fd.run_chunk(dest, mode, ck, n, cross, max_merge, max_cross,
+                                                      cfg.get("crossall", False), fstop, cfg.get("tamper_read"))
+              # nfr: the draft tool's frame count after this chunk's requests (round 11: the loop keeps the request that
+              # completes its last frame on the host's drain path, so a run stops exactly where it did)
+              pend.append((k, n, t, ev, dreqs, halted, rr, prev, len(getattr(fr.tool, "frames", ()))))
+              # post every chunk that is complete (in order) without blocking; block only beyond NS_FD_AHEAD chunks
+              while pend and (fd.poll(*pend[0][6]) or len(pend) > ahead):
+                  post(pend.pop(0))
+              if halted:
+                  ended = True
+                  continue
+              prev = C.L_TOOL if ev.get(n + t) is not None else C.L_END
+              n += t + 1
+          while True:
+              m = inq.get()
+              if m[0] == "stop":
+                  return None
+              if m[0] == "reset":
+                  return m
+              if m[0] == "state":
+                  outq.put(("state", state()))
+              elif m[0] == "stats":
+                  st_ = fd.stats()
+                  st_["post_wait_s"] = round(t_wait[0], 4)
+                  outq.put(("stats", st_))
 
         while True:
-            if not service(False):
+            m = segment(cfg)
+            if m is None or m[0] == "stop":
                 return
-            if ended:
-                while pend:
-                    post(pend.pop(0))
-                outq.put(("end",))
-                break
-            ck = chunk if stop_at is None else min(chunk, stop_at - n)
-            if ck <= 0:
-                ended = True
-                continue
-            if not free:
-                if pend:
-                    post(pend.pop(0))
-                    continue
-                if not service(True):
-                    return
-                continue
-            k = free.pop()
-            if mode == 0:
-                dest = base + k * cap * 2 + 2
-            else:
-                dest = base + recoff + k * rcap * REC
-            t, ev, dreqs, halted, rr = fd.run_chunk(dest, mode, ck, n, cross, max_merge, max_cross,
-                                                    cfg.get("crossall", False), fstop, cfg.get("tamper_read"))
-            # nfr: the draft tool's frame count after this chunk's requests (round 11: the loop keeps the request that
-            # completes its last frame on the host's drain path, so a run stops exactly where it did)
-            pend.append((k, n, t, ev, dreqs, halted, rr, prev, len(getattr(fr.tool, "frames", ()))))
-            # post every chunk that is complete (in order) without blocking; block only beyond NS_FD_AHEAD chunks
-            while pend and (fd.poll(*pend[0][6]) or len(pend) > ahead):
-                post(pend.pop(0))
-            if halted:
-                ended = True
-                continue
-            prev = C.L_TOOL if ev.get(n + t) is not None else C.L_END
-            n += t + 1
-        while service(True):
-            pass
+            _, payload, shm_name_, nslot_, cap_, rcap_ = m
+            _, tool_args2, st, block, cfg = pickle.loads(payload)
+            assert shm_name_ == shm.name and nslot_ == nslot and rcap_ == rcap and cap_ == cap, \
+                f"drafter reset: another block: name {shm_name_} vs {shm._name}, nslot {nslot_} vs {nslot}, rcap {rcap_} vs {rcap}, cap {cap_} vs {cap}, child {os.getpid()}"
+            old = fr.dirty.copy()                  # every page the copies may hold (before load clears the bitmap)
+            fr.load(st["ref"])
+            assert len(st["buf"]) - (cfg["n"] - st["base"]) == 0, "fast draft: a stream with pre-generated tokens"
+            if fd.L.fd_reset(fd.ctx, ct.addressof(fr.s), old.ctypes.data) != 0:
+                raise AssertionError("fd_reset: a round is still being expanded")
+            fd.req_s, fd.n_req = 0.0, 0
+            logs.clear()
+            outq.put(("reset", logs))
     except BaseException:                          # noqa: BLE001
         import traceback
+        import sys as _sys
+        traceback.print_exc(file=_sys.stderr)         # (round 15) also to the worker's stderr: the kept drafter's parent may not read outq
         outq.put(("err", traceback.format_exc()))
     finally:
         try:
@@ -620,6 +661,23 @@ def set_thp(mode=None):
             pass
     return mode
 _SPARE = []                 # (round 10) [(prog, tool_args, process, inq, outq)]: one pre-started drafter process
+_LIVE_DRAFT = {}            # (round 15, NS15_LIVE_DRAFT=1) {(id(prog), tool_args, dev): a drafter kept after its segment}
+
+
+def close_live_drafts():
+    """(round 15) a worker's exit: stop every drafter it kept for its next segment -> the number stopped"""
+    n = 0
+    for key in list(_LIVE_DRAFT):
+        d = _LIVE_DRAFT.pop(key)
+        try:
+            d["inq"].put(("stop",))
+            d["p"].join(timeout=10)
+        except Exception:                                  # noqa: BLE001
+            pass
+        if d["p"].is_alive():
+            d["p"].terminate()
+        n += 1
+    return n
 _SLOT_POOL = {}             # (round 14) (size, dev) -> [(SharedMemory, reg)]: a worker's drafter blocks, kept mapped and page-locked
 
 
@@ -686,7 +744,19 @@ class FastDraftProc:
         self.pooled = os.environ.get("NS14_SLOT_POOL", "1") == "1"        # (round 14) the block outlives the drafter
         self._slot_key = (size, None if dev is None else str(dev))
         self.shm = self.mm = self.reg = None
-        if self.pooled and _SLOT_POOL.get(self._slot_key):
+        self.live = None
+        self._live_key = (id(stream.ref.prog), tuple(tool_args), None if dev is None else str(dev))
+        if os.environ.get("NS15_LIVE_DRAFT", "0") == "1":
+            d = _LIVE_DRAFT.get(self._live_key)
+            if d is not None and d["p"].is_alive() and d["size"] == size:
+                # (round 15) the previous segment's drafter, kept with its process, its block and its memory: reset in place
+                self.live = d
+                self.pooled = False
+                self.shm, self.reg, self.dev, self._slot_key = d["shm"], d["reg"], d["dev"], d["_slot_key"]
+                self.mm = self.shm.buf
+        if self.live is not None:
+            pass
+        elif self.pooled and _SLOT_POOL.get(self._slot_key):
             # (round 14) this worker's block from an earlier segment: still mapped and page-locked (creating 150 MB of tmpfs
             # and page-locking 38K pages costs 0.15-0.25 s per segment otherwise); the new drafter attaches to it by name
             self.shm, self.reg = _SLOT_POOL[self._slot_key].pop()
@@ -712,10 +782,21 @@ class FastDraftProc:
                      .reshape(self.rcap, 8) for k in range(nslot)] if self.mode == "records" else None
         t_slot = time.perf_counter() - t_init
         prog = stream.ref.prog
-        sp = _take_spare(prog, tuple(tool_args))
-        self.spare = sp is not None
+        sp = None
         t_ = time.perf_counter()
-        if sp is not None:
+        if self.live is not None:
+            _, _, self.p, self.inq, self.outq = self.live["p"], None, self.live["p"], self.live["inq"], self.live["outq"]
+            payload = pickle.dumps((None, tool_args, stream.state(), stream.block, cfg), protocol=pickle.HIGHEST_PROTOCOL)
+            t1 = time.perf_counter()
+            self.inq.put(("reset", payload, self.shm.name, nslot, self.cap if self.mode == "tokens" else 0, self.rcap))
+            t2 = time.perf_counter()
+            self.spare = False
+        else:
+            sp = _take_spare(prog, tuple(tool_args))
+            self.spare = sp is not None
+        if self.live is not None:
+            pass
+        elif sp is not None:
             # (round 10) a pre-started process: the same state and configuration sent to it, it continues as below
             _, _, self.p, self.inq, self.outq = sp
             m0 = self.outq.get()
@@ -738,10 +819,14 @@ class FastDraftProc:
         self._pending_state = []
         self._stash = []
         m = self.outq.get()
+        if self.live is not None:
+            # (round 15) the previous segment's leftovers (items posted after the parent stopped on its frame count, "end")
+            while m[0] not in ("reset", "err"):
+                m = self.outq.get()
         t3 = time.perf_counter()
         if m[0] == "err":
             raise RuntimeError("fast drafter process: " + m[1])
-        assert m[0] == "ready"
+        assert m[0] == ("reset" if self.live is not None else "ready")
         # (round 14) the start-up's own timing, for the log: the slot, the payload, the send, the wait for the child
         self.build_log = list(m[1]) + [f"slot {t_slot * 1e3:.0f}ms", f"pickle {(t1 - t_) * 1e3:.0f}ms ({len(payload)} B)",
                                        f"go {(t2 - t1) * 1e3:.0f}ms", f"ready wait {(t3 - t2) * 1e3:.0f}ms"]
@@ -801,6 +886,17 @@ class FastDraftProc:
     def close(self, only_dev=False):
         """only_dev (round 11): the registered slots were only ever copied to self.dev -- synchronise that device only
         (synchronising every device initialises a context on a GPU this process never used)"""
+        if self.p is not None and self.p.is_alive() and os.environ.get("NS15_LIVE_DRAFT", "0") == "1" \
+                and os.environ.get("NS15_LIVE_STOP", "0") != "1":
+            # (round 15) the drafter stays for the next segment: its process, its expander threads, its memory copies, its block
+            _LIVE_DRAFT[self._live_key] = dict(p=self.p, inq=self.inq, outq=self.outq, shm=self.shm, reg=self.reg, dev=self.dev,
+                                               size=self.size, _slot_key=self._slot_key)
+            self.bufs = None
+            self.recs = None
+            self.mm = None
+            self.shm = None
+            self.reg = None
+            return
         try:
             self.inq.put(("stop",))
             self.p.join(timeout=10)

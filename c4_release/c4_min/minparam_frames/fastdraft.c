@@ -411,6 +411,7 @@ typedef struct {
     M m;
     pthread_t th;
     _Atomic int64_t next;            /* next round index to process */
+    _Atomic int64_t epoch;           /* (round 15) the reset epoch: re-reads its round index when it changes */
     int64_t busy_ns, wait_ns, apply_ns, steps, rmir_steps;
     Rec *scratch;
 } Worker;
@@ -442,6 +443,8 @@ struct Ctx {
     mir_fn mir;
     rmir_fn rmir;
     int64_t fast_ns, fast_steps, mir_steps, slow_steps, wait_free_ns;
+    uint8_t *old_dirty;                           /* (round 15) the dirty pages of the state the copies were filled from */
+    _Atomic int64_t epoch;                         /* (round 15) bumped by fd_reset */
     int pin_base;                    /* -1: no pinning */
     uint64_t mem_pages_bytes;
 };
@@ -718,6 +721,12 @@ static void *worker_main(void *arg) {
         int spins = 0;
         while (atomic_load_explicit(&c->r_pub, memory_order_acquire) <= r) {
             if (atomic_load(&c->stop)) return 0;
+            if (atomic_load(&c->epoch) != atomic_load(&W->epoch)) {     /* (round 15) fd_reset: start over */
+                atomic_store(&W->epoch, atomic_load(&c->epoch));
+                r = atomic_load(&W->next);
+                spins = 0;
+                continue;
+            }
             if (++spins < 2000) { __builtin_ia32_pause(); continue; }
             pthread_mutex_lock(&c->mu);
             if (atomic_load_explicit(&c->r_pub, memory_order_acquire) <= r && !atomic_load(&c->stop)) {
@@ -782,6 +791,9 @@ Ctx *fd_create(St *st, const int32_t *ids, int nw, int64_t round_steps, int log_
     c->nw = nw;
     c->mir = (mir_fn)mir;
     c->pin_base = pin_base;
+    c->old_dirty = (uint8_t *)malloc(65536);
+    if (c->old_dirty) memcpy(c->old_dirty, st->dirty, 65536);
+    atomic_store(&c->epoch, 0);
     pthread_mutex_init(&c->mu, 0);
     pthread_cond_init(&c->cv_pub, 0); pthread_cond_init(&c->cv_done, 0); pthread_cond_init(&c->cv_free, 0);
     M *m = &c->fm;
@@ -801,6 +813,7 @@ Ctx *fd_create(St *st, const int32_t *ids, int nw, int64_t round_steps, int log_
             if (!k) c->mem_pages_bytes += 65536;
         }
         atomic_store(&W->next, 0);
+        atomic_store(&W->epoch, 0);
     }
     for (int k = 0; k < nw; k++) pthread_create(&c->w[k].th, 0, worker_main, &c->w[k]);
     return c;
@@ -809,6 +822,49 @@ Ctx *fd_create(St *st, const int32_t *ids, int nw, int64_t round_steps, int log_
 /* the output destination for rounds opened from now on: step s's output at base + (s - step0) * unit */
 void fd_set_dest(Ctx *c, uint8_t *base, int64_t step0, int32_t mode) {
     c->dest_base = base; c->dest_step0 = step0; c->mode = mode;
+}
+
+/* (round 15) reset the context for the NEXT segment of the same program in place -- the expander threads, their 4 GB
+ * mappings and the memory copies stay (the pages a drafter process gets at its start are what the host-side cost follows;
+ * a persistent drafter keeps them): the caller has waited for every round of the previous segment (fd_wait, fd_sync) and
+ * reloaded the FastRef state `st` (its flat memory refilled by FastRef.load).  The pages the OLD state had dirty and the new
+ * one does not are zeroed in every copy (the new state never wrote them), the new state's dirty pages are copied in, the
+ * round ring, the log, the flags and the per-segment statistics start at zero, and the epoch makes every expander re-read its
+ * round index.  `old` (uint8[65536]): every page the copies may hold data in -- the FastRef's dirty bitmap as it stood after the
+ * previous segment (the previous state's pages and every page stored during it: the fast pass marks its stores), taken before
+ * FastRef.load clears it; every page in `old` but not dirty in the new state is zeroed.  0, or -1 if a round is still being
+ * expanded. */
+int fd_reset(Ctx *c, St *st, const uint8_t *old) {
+    int64_t pub = atomic_load(&c->r_pub);
+    if (min_next(c) < pub) return -1;
+    int ctl = getenv("NS15_LIVE_CTL") != NULL;   /* (negative control) the stale pages are NOT zeroed: the next segment's draft
+                                                    must then be wrong and the network's comparison must fail the run */
+    atomic_store(&c->r_pub, 0);
+    atomic_store(&c->nlog, 0);
+    for (int k = 0; k < c->nw; k++) atomic_store(&c->w[k].next, 0);
+    for (int64_t r = 0; r < c->r_cap; r++) atomic_store(&c->done[r], 0);
+    atomic_store(&c->r_done_any, 0);
+    atomic_store(&c->errflag, 0);
+    c->err_round = 0;
+    c->open = 0;
+    for (int p = 0; p < 65536; p++) {
+        int od = old[p], nd = st->dirty[p];      /* old: every page the copies may hold (the previous state's and its segment's stores) */
+        if (od && !nd && !ctl) {
+            for (int k = 0; k < c->nw; k++) memset(c->w[k].m.mem + ((uint64_t)p << 16), 0, 65536);
+        } else if (nd) {
+            for (int k = 0; k < c->nw; k++) memcpy(c->w[k].m.mem + ((uint64_t)p << 16), st->mem + ((uint64_t)p << 16), 65536);
+        }
+    }
+    memcpy(c->old_dirty, st->dirty, 65536);
+    c->st = st;
+    c->fm.mem = st->mem; c->fm.dirty = st->dirty; c->fm.op = st->op; c->fm.imm = st->imm; c->fm.n_code = st->n_code;
+    for (int k = 0; k < c->nw; k++) {
+        c->w[k].m.op = st->op; c->w[k].m.imm = st->imm; c->w[k].m.n_code = st->n_code;
+        c->w[k].busy_ns = c->w[k].wait_ns = c->w[k].apply_ns = c->w[k].steps = c->w[k].rmir_steps = 0;
+    }
+    c->fast_ns = c->fast_steps = c->mir_steps = c->slow_steps = c->wait_free_ns = 0;
+    atomic_store(&c->epoch, atomic_load(&c->epoch) + 1);
+    return 0;
 }
 
 /* rounds published so far (the next round's index) */
@@ -862,7 +918,7 @@ void fd_destroy(Ctx *c) {
     pthread_mutex_lock(&c->mu); pthread_cond_broadcast(&c->cv_pub); pthread_mutex_unlock(&c->mu);
     for (int k = 0; k < c->nw; k++) pthread_join(c->w[k].th, 0);
     for (int k = 0; k < c->nw; k++) { munmap(c->w[k].m.mem, (1ULL << 32) + 4096); free(c->w[k].scratch); }
-    free(c->log); free(c->rounds); free((void *)c->done);
+    free(c->log); free(c->rounds); free((void *)c->done); free(c->old_dirty);
     free(c);
 }
 

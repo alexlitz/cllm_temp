@@ -74,6 +74,22 @@ add(f"{T}-loopctl14-fp32", f"v14 loop mechanisms on Doom frames 1-3 with the rou
     f"NS_NO_FINAL_CKPT=1 {KNOBS}flock {LOCK} {PY} analysis/doom_netspeed/r12/loop_controls14.py --kind fp32 --dev cuda:1 "
     f"--out {out_dir}/loop_controls14_fp32.json", timeout=5400)
 
+# (round 15) the persistent drafter: two jobs of two segments through one worker (the kept drafter reset in place), both GPUs,
+# and its negative control (stale pages not zeroed -> the next segment's draft must be refused)
+if os.environ.get("LIVE", "0") == "1":
+    for dev in ("cuda:0", "cuda:1"):
+        add(f"{T}-live-{dev.replace(':', '')}", f"persistent drafter: two jobs of two segments through one served worker, {dev} (commit {commit})",
+            "TEST (fp32 8b5d4fe1, e8d9b910, NS15_LIVE_DRAFT=1, one served worker): segments 2-4 start by resetting the kept drafter process in place "
+            "(fd_reset); every job accepted: 110/110 frames == refvm, the seam at 55 equal, segment stream hashes == the recorded ones; the drafter "
+            "process the same across the four segments; no psm_* block outlives the worker",
+            f"NS_NO_FINAL_CKPT=1 flock {LOCK} {PY} analysis/doom_netspeed/r14tw/live_gate.py --dev {dev} --out {out_dir}/live_gate_{dev.replace(':', '')}.jsonl",
+            timeout=1500, mem=6)
+    add(f"{T}-live-ctl-cuda1", f"control of the persistent drafter's reset: stale pages not zeroed (commit {commit})",
+        "TEST (negative control NS15_LIVE_CTL=1): fd_reset leaves the previous segment's pages in the drafter's copies; the next segment's draft is "
+        "then wrong and the network's comparison must FAIL a job (caught)",
+        f"NS_NO_FINAL_CKPT=1 flock {LOCK} {PY} analysis/doom_netspeed/r14tw/live_gate.py --dev cuda:1 --control --out {out_dir}/live_gate_ctl.jsonl",
+        timeout=1500, mem=6)
+
 n0 = len(list(q.glob("*.json"))) if q.exists() else 0
 for j in jobs:
     tmp = q / f".{j['id']}.tmp"
