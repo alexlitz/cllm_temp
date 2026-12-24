@@ -245,3 +245,44 @@ drafter's threads ran slow (fast pass 4.5–7.2 vs 2.3–3.3 ns/step, expanders 
 expanders live on the SMT siblings of the hash cores (round 12's placement), so per run the scheduler either separates them
 from the busy hash threads or not. **No knob effect on fps is distinguishable in this variance** (two-worker means 33.2 off
 vs 34.4 on, n = 4 each). Next: the drafter on the worker's own CCD (`DC=""`, round 11's placement) with two workers (§13).
+
+## 13. Series 8 (10:30–10:37, nearly quiet): two workers, the drafter on the worker's own CCD (`DC=""`, round 11's placement)
+##    against round 12's (drafter on the hash cores' SMT siblings); every run exact, seams equal, hashes recorded
+
+| run | layout, knobs | decode span fps | worker 0 / worker 1 | expanders ns/step | fast pass ns/step | hash CPU per block | DRAM probes mean ns (cpu39 / 47 / 55 / 63) |
+|---|---|---|---|---|---|---|---|
+| u5 | default, off | 30.92 | 15.46 / 16.93 | 35.9 / 43.9 | 3.9 / 5.1 | 2.28 / 2.74 ms | 171 / 156 / 196 / 208 |
+| x1 | `DC=""`, off | 30.64 | 15.32 / 17.78 | 24.1 / 25.8 | 2.6 / 2.4 | 1.40 / 1.48 | 191 / 179 / 140 / 135 |
+| u6 | default, off | 33.97 | 18.58 / 16.99 | 33.9 / 42.2 | 3.0 / 4.6 | 1.99 / 2.76 | 159 / 151 / 184 / 209 |
+| x2 | `DC=""`, off | **35.22** | 17.61 / 18.18 | 22.6 / 25.9 | 2.3 / 2.3 | 1.34 / 1.46 | 203 / 193 / 151 / 144 |
+| v5 | default, on | 31.97 | 15.98 / 18.28 | 26.2 / 32.5 | 3.0 / 3.8 | 2.37 / 2.66 | 160 / 146 / 195 / 210 |
+| y1 | `DC=""`, on | 30.22 | 15.11 / 17.21 | 23.6 / 25.5 | 2.7 / 2.8 | 1.60 / 1.75 | 195 / 179 / 149 / 144 |
+
+With the drafter off the hash cores the drafter's and the hash threads' execution is healthy (expanders 23–26 ns/step,
+fast pass 2.3–2.8, hash 1.3–1.8 ms per block, the hash CCDs at 135–152 ns), and the knobs bring the host thread's decode
+to 2.5–3.2 ms per chunk — yet the two-worker rate is 30–35 in every arm. The per-worker ceiling is the GPU-fed cycle:
+6.5 ms per chunk alone (20.4 fps), and with two workers each worker's cycle is 7–9.3 ms (15–20 fps), by a per-run amount
+that neither the knobs nor the placement control. The remaining suspect for that amount is the H2D upload of each chunk's
+15.4 MB of records from page-locked tmpfs pages whose lines are still dirty in a CCD's L3 (written by the expanders 2–3
+chunks earlier): the DMA engine then fetches them by cross-CCD snoops through the I/O die; whether they have been written
+back to DRAM before the upload reads them depends on L3 pressure, hence per run. Not measured (the copy's duration is not
+recorded: `upload` is the enqueue time; the next step is a CUDA-event timing of the copy on its stream).
+
+## 14. Where this stands (10:40)
+
+* **Attribution (measured)**: two workers' host threads slow because their combined memory traffic (records written on one
+  CCD and read from three places, 2 MB hash buffers, expander copies, the second GPU's DMA) drives the I/O die / DRAM into
+  the congested regime; every latency-sensitive host thread then executes slower (not waits): decode ×1.5–2.2, hash block
+  ×1.6–1.9, expanders ×2, fast pass ×2–5.7. CPU load and heat do not do it (16 compute burners: nothing); 10–25 GB/s of
+  streaming reads or 11–20 GB/s of DMA on the other CCDs reproduce it with a dose–response; the decode's cost is set by
+  where its records live (0.36 ms per chunk in the local L3, 1.1 in DRAM, 1.5–1.65 dirty in another CCD's L3, 1.7 under
+  streams; unchanged in L3 under streams).
+* **Host-side reductions (correct, opt-in, default off)**: `NS14_HASH_PIECE` (C pieces: `fd_hash_pieces`, digest-identical),
+  `NS14_EARLY_HASH` + `NS14_DEC_ST` (hash + decode scan submitted at launch; decode from the scan), `NS14_SPARE_CPUS=worker`
+  (the next drafter's set-up off the drafter's cores), and the placement `DC=""`. Each does what it was built to do
+  (expanders 2× cheaper, decode 2.6–3.0 ms per chunk under two workers, hash CCD latency back to 135–152 ns), all exact.
+  **None of them moves the two-worker rate beyond its per-run spread** (29–38 fps in every arm, n = 12 runs + 6): the rate
+  is set by the GPU-fed cycle per worker, which is 6.5 ms per chunk alone and 7–9.3 with two workers for reasons still to
+  measure (the upload of dirty-in-L3 records is the prime suspect; the per-run swing of ~14 % at one worker has the same
+  signature: the main thread's own work lower, its GPU wait longer).
+* Gates: the loop-level checks with the C-pieces path (10:40, cuda:0) and the queue jobs (`r14/submit14.py`) — §15.
