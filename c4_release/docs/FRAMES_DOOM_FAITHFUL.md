@@ -3399,8 +3399,9 @@ two-worker rate 94–97 % of the one-GPU rate in one window and 68–86 % in oth
 half at 3.50M steps per frame and is the slower device in the slow windows).
 
 **Fourth quiet window (2026-12-24, 12:30:05–12:52:56).** *[draft — AI-written, pending review]* The investigation's separation
-experiments, fp32, `e8d9b910`, two GPUs, every run exact (`segments_*_fp32_W_*.json`). Baseline, four runs: 32.37 (its first
-20 s overlapped the other session's job), 28.66, 28.00, 26.47 fps by decode span. Core sets swapped between the workers:
+experiments, fp32, `e8d9b910`, two GPUs, every run exact (`segments_*_fp32_W_*.json`). Baseline, four runs: 32.37, 28.66, 28.00,
+26.47 fps by decode span (the other session's jobs were stopped from about 12:30:01, before this window, so none of the four is
+perturbed; the first run after a pause is the fastest, as after the clean-up below). Core sets swapped between the workers:
 27.51, 26.22. GPU order swapped: 26.29, 25.37. No next drafter started during the run: 28.74, 27.43. The three host-side
 settings on: 30.30, 25.97. Sampler on: 28.05, 25.27, 24.14. **The same 110 frames alone in one worker's slot: 20.84 and
 20.70 fps (21.41 and 21.25 per device); frames 1–55 alone: 20.77 in each slot.** So each worker runs at full speed alone and
