@@ -74,6 +74,8 @@ So the results above are measured on this runtime and this CPU, not proven for e
 * ~~The ONNX C runtime and the bundler.~~ *Done 2026-12-18 (wave 8): §4.2 and
   `CHECKLIST_ONNX_BUNDLER_QUINE.md` §9.*
 * ~~I/O builds (v5h/v5i): need a per-row position mask input.~~ *Done 2026-12-18 (wave 8), §4.1.*
+* ~~The C4-C runtime's 0.5B driver: I/O input section, mid-run deliveries, code paging; the C4-C bundler on the
+  reference VM.~~ *Done 2026-12-23 (wave 14), §5 and `CHECKLIST_ONNX_BUNDLER_QUINE.md` §9.6.*
 
 ## 4. Wave 8 (2026-12-18): the I/O builds, and a rank-2 form
 
@@ -119,3 +121,34 @@ rewrites listed in its docstring and in CHECKLIST §9.1); 10,642,269 B for `7621
   `f32_sqrt`, fixed 1c502e372).
 
 The float caveat of §2 applies to both forms.
+
+## 5. Wave 14 (2026-12-23): the C4-C runtime's 0.5B driver: I/O input section, mid-run input, code paging
+
+*[draft — AI-written, pending review]*  Branch `wave14-05b-certifier`. Details, verbatim record lines and
+the bundler: `CHECKLIST_ONNX_BUNDLER_QUINE.md` §9.6.
+
+`c4onnx.c`'s 0.5B driver now builds the v5 I/O prompt itself (input-section rows placed with their store
+keys, the L0 g0 input-counter keep rule, tail by position), answers READ requests by feeding the next
+stdin block at the input positions, and pages code as `BoundedVM._ensure_page` does (payload block
+`Q5X1`). Non-I/O payloads take the previous path. Not in the driver: delivery-relative input, tool mode,
+rebasing past 2^24.
+
+Gate `c4_min/onnx_c4/gate05b_io.py` on the rank-2 graph of `7621d7b1`, native gcc `-m32` build, one
+thread; pass = prompt == `build_prompt_io`, every emitted token == the I/O reference VM (signed DIV/MOD),
+stdout == reference == gcc, READ requests == reference. Queue records, all PROVEN (TEST):
+
+| set | programs | tokens | record |
+|---|---|---|---|
+| asm + argv | 6/6 (incl. `asm:request` with its READ request; `argv_echo` 23,101 tokens) | 24,331 | `w14-c4onnx05b-io-asm-argv` |
+| print | 6/6 (hello, print_strings, print_chars, print_loop_sum, print_ints, print_widths) | 626,576 | `w14-c4onnx05b-io-print-<name>` |
+| stdin | 6/6 (echo, read_buffer, upper, count_lines, sum_numbers, interactive with 2 mid-run requests) | 386,756 | `w14-c4onnx05b-io-stdin-<name>` |
+| code paging, page 32 | 4/4 (`pagealias:2`, `:6`, `:3:128`, `:4:20000`; 65,605 instructions each; 24 page loads) | 10,224 | `w14-c4onnx05b-paging` |
+
+That is the same 18 I/O programs and the same 1,037,663 tokens as the onnxruntime chain of §4.1 on this
+build, 28.9–103.9 tok/s. Regression of the non-I/O path: every 100th corpus program 11/11
+(`w14-c4onnx05b-regress-every100-r2`), base:func / base:si_li 2/2 (`w14-c4onnx05b-regress-every100`);
+the frame-network path (fp32 `8b5d4fe1`, fp64 `cc937c27`) every 100th 11/11 each
+(`w14-c4onnx-regress-{fp32,fp64}-every100`). On the reference c4 VM the changed runtime reproduces the
+native node-output hashes for one graph run (`w14-c4onnx05b-refvm-probe512`: corpus program 0 and
+`asm:request`, 2,437 node hashes each); the I/O path on the reference VM and programs beyond 100000 are
+not run there.
