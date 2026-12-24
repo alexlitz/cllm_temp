@@ -222,3 +222,26 @@ main thread `feed_rec` 3.0 → 2.5 ms, `after` 0.9 → 1.7 ms (a GPU wait: the m
 record stream, so the scan path does not help it here (under two workers' congestion it did, series 5: 4.7 → 3.4 and
 4.3 → 2.4 ms per chunk). Loop-level checks with the knobs on (the Python pieces, before series 6): 16 / 16 as in round 12
 (§10). The C pieces path's own loop-level run: pending (10:05).
+
+## 12. Series 7 (10:06–10:22; machine nearly quiet: load 3.6–3.8, both GPUs free, CCDs 50–81 °C): knobs off vs on, back-to-back,
+##    alternating, two rounds; every run 110/110 exact, seams equal, recorded hashes (`f24ee2ee…`; `21c76e45…` / `a9101f3f…`;
+##    `9aafb4a9…` / `1e9dc629…`). Knobs on = `NS14_EARLY_HASH=1 NS14_DEC_ST=1 NS14_HASH_PIECE=65536 NS14_SPARE_CPUS=worker`
+##    (the C pieces). Decode span fps (the tool's `verified_fps_decode_span`), with start-up fps in brackets:
+
+| target | off → on, round 1 | off → on, round 2 |
+|---|---|---|
+| walk1 (one worker, cuda:0) | 18.07 → **20.41** [17.00 → 19.07] | **20.43** → 18.03 [18.59 → 15.33] |
+| walk2 (two workers, e8d9b910) | **35.39** → 29.33 [29.22 → 26.70] | 30.91 → **34.39** [27.73 → 28.40] |
+| walk2f (two workers, ff751b71) | 31.44 → **36.15** [28.09 → 30.42] | 35.16 → **37.63** [31.30 → 28.47] |
+
+Per worker (two workers): with the knobs on the host thread's decode is 2.6–3.0 ms per chunk (off: 3.3–5.2) and its
+`hash` section longer (hflush 0.2–1 ms/frame off, 0.2–6.7 on: it waits for the pool, which now also runs the scan), the
+expanders 23–44 ns/step (off 26–54), the fast pass 3.3–6.7 (off 2.3–7.2) — i.e. the host thread is no longer near the
+bottleneck, but the run rate is set elsewhere: **a per-run swing of ~14 % that both arms show** (one worker 18.0 or 20.4;
+two workers 29–38). In the slow one-worker runs the main thread's own work is *less* (2.4 vs 3.3 ms per chunk) and its GPU
+wait longer (`after` 2.8–3.5 vs 1.9 ms): the per-chunk cycle is 7.4 ms instead of 6.5 at the same GPU clock (1695 MHz,
+180–217 W, 54–62 °C) — the GPU side, or the upload feeding it, is slower in those runs; in the slow two-worker runs the
+drafter's threads ran slow (fast pass 4.5–7.2 vs 2.3–3.3 ns/step, expanders 37–54 vs 23–32): the fast pass and the
+expanders live on the SMT siblings of the hash cores (round 12's placement), so per run the scheduler either separates them
+from the busy hash threads or not. **No knob effect on fps is distinguishable in this variance** (two-worker means 33.2 off
+vs 34.4 on, n = 4 each). Next: the drafter on the worker's own CCD (`DC=""`, round 11's placement) with two workers (§13).
