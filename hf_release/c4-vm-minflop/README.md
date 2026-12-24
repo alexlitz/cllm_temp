@@ -45,11 +45,18 @@ r.stdout, r.exit_code, r.steps        # (b'55\n', 0, 3195)
 
 ## How it executes (honest)
 
-The machine is defined by designed weight cells. This runtime evaluates them as written only for
-the divide (softmax1 reciprocal sink) and bitwise ops (SiLU units); fetch, add/sub/mul,
-compares, shifts and memory reads use exact arithmetic shortcuts that compute the same
-functions, with a one-hot dispatch. A vanilla implementation (a stock Qwen2 decoder) is in
-progress.
+The machine is defined by designed weight cells, and this runtime does not evaluate them
+through their weights. Two things are evaluated in the cells' own arithmetic form: the bitwise
+ops' SiLU units, per bit (`silu(S·a)·b/S` by default, `silu(−S·a)` node included under
+`C4_OPT_MUL_LEAN=0`; combined as `a + b − a·b`, `a·b`, `a + b − 2·a·b` and recombined by place
+value, over bits taken by integer shifts), and the divide's softmax1 reciprocal sink, by its
+closed formula `1 / (1 + Σⱼ e^(log(16ʲ·dⱼ)))`, followed by the magic floor (folded to one
+rounding by default) and one ±1 correction. The sink's keys are not weights: they are
+`torch.log` of `16ʲ·dⱼ`, where the nibbles `dⱼ` of `b − 1` come from integer shifts and masks
+(`c4vm_minflop/fp64_whole.py`, `reciprocal_logsink_batched`). Fetch,
+add/sub/mul, compares, shifts and memory reads use exact arithmetic shortcuts (a
+sorted-address CAM) that compute the same functions, with a one-hot dispatch. A vanilla
+implementation (a stock Qwen2 decoder) is in progress.
 
 ## Prompt format
 
