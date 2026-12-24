@@ -1393,8 +1393,8 @@ walk_7 600 frames, contended, final binaries (`contended_walk7/tp9`):
 
 | configuration | fps | fast pass | CPU verifiers (24) | orchestrator | GPUs |
 |---|---|---|---|---|---|
-| faithful padded | 121.7 | 81 % | **95 %** | 49 % | 0 steps |
-| faithful compact | 161.5 | 74 % | **93 %** | 55 % | 0 steps |
+| faithful padded | 121.7 | 81 % | **95 %** | 49 % | 9,860 steps of 7.5·10^9 drafted |
+| faithful compact | 161.5 | 74 % | **93 %** | 55 % | 16,762 steps of 5.2·10^9 drafted |
 | lean | 187.2 | **87 %** | **82 %** | **82 %** | 0 steps |
 
 - **Faithful (both translations):** the CPU verifier threads, at ~58–63M steps/s each inside the pipeline
@@ -1403,7 +1403,10 @@ walk_7 600 frames, contended, final binaries (`contended_walk7/tp9`):
   - The fast pass: one thread, ~1.3G steps/s inside the pipeline vs ~2.0G alone.
   - The verifiers.
   - The orchestrator: it hashes 128 KB of stdout per frame and chains and dispatches ~14,800 rounds.
-- **GPUs:** idle in these configurations. A GPU lane runs ~100M steps/s per A5000. A 64M-step batch takes
+- **GPUs:** effectively idle in these configurations: `gpuSteps` in the result files is 9,860 (padded) and
+  16,762 (compact) per faithful run of 7.5·10^9 / 5.2·10^9 drafted steps (0.0001–0.0003 %, *derived*; the same
+  count in both runs and in the quiet-window runs), 0 on the lean image, whose NEED_HOST segments went to the CPU
+  verifiers (`hostFallbackSteps`). A GPU lane runs ~100M steps/s per A5000. A 64M-step batch takes
   ~0.6 s, longer than the CPU rounds around it, and held up in-order acceptance. A GPU kernel with the same
   integer path is the next lever for the GPUs; not done.
 - **C0–C7:** the expanders, 84–88 % busy. They are the recording draft that writes 16 bytes of proposals per
