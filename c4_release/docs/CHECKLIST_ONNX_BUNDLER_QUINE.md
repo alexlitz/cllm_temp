@@ -503,9 +503,9 @@ stdout == the native gcc build's. The sample is one program per ALU class plus o
 
 | network | programs (this wave) | result | before this wave |
 |---|---|---|---|
-| fp64 F | 100000, 100100, 100150, 100200, 101026 | **5/5 PROVEN**, WAVE14_C_FP64 | fp64 F had only the bundle run of 100000 (`hp-bundle-refvm-fp64-100000`); this wave is the runtime's own bytecode |
+| fp64 F | 100000, 100100, 100150, 100200, 101026 | **5/5 PROVEN**; 3,714.9 / 3,614.6 / 3,585.5 / 3,534.4 / 3,141.2 s per job (3,707.9 / 3,608.6 / 3,580.7 / 3,526.7 / 3,133.5 s on the VM) | fp64 F had only the bundle run of 100000 (`hp-bundle-refvm-fp64-100000`); this wave is the runtime's own bytecode |
 | fp32 F | 100100, 100150, 100200, 101026 | WAVE14_C_FP32 | `obq-c4onnx-refvm-fp32-100000` (10,265 s) |
-| mixed F | 100100, 100150, 100200, 101026 | WAVE14_C_MIXED | `w8mx-c4onnx-refvm-100000` (7,306 s) |
+| mixed F | 100100, 100150, 100200, 101026 | **4/4 PROVEN**; 8,452.0 / 8,426.7 / 8,807.2 / 7,813.0 s per job (8,443.4 / 8,418.4 / 8,797.4 / 7,805.1 s on the VM) | `w8mx-c4onnx-refvm-100000` (7,306 s) |
 
 WAVE14_C_TABLE
 
