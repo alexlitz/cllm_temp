@@ -57,10 +57,10 @@ class V14Runner(V13Runner):
             got = self._mods14[key] = m
         if self._qc14 is None:
             P = self._p11
-            qc = [P.heads[n][1]["odesc5"][1].detach().to(torch.float32).reshape(-1).cpu().numpy() for n in P.in14["heads"]]
+            qc = [P.heads[n][1]["odesc5"][1].detach().to(self._dt11).reshape(-1).cpu().numpy() for n in P.in14["heads"]]
             for n, q in zip(P.in14["heads"], qc):
                 assert len(q) == int(P.heads[n][1]["K4"].out), n
-            self._qc14 = torch.as_tensor(np.concatenate(qc).astype(np.float32), device=self.dev)
+            self._qc14 = torch.as_tensor(np.concatenate(qc), dtype=self._dt11, device=self.dev)
         return got
 
     # ------------------------------------------------------------------ P / M / T with the kernel options
@@ -110,7 +110,7 @@ class V14Runner(V13Runner):
         if b is None or b[0].shape[0] < max(NT, 1):
             n = max(int(NT * 1.25), 1)
             b = self._fc14 = (torch.empty(n, dtype=torch.int64, device=self.dev),
-                              torch.empty(n, dtype=torch.float32, device=self.dev))
+                              torch.empty(n, dtype=self._dt11, device=self.dev))
         if getattr(self, "poison", False):
             b[1].fill_(float("nan"))
             b[0].fill_(1)                 # (an invalid address: a read before P's write faults or differs)
@@ -232,13 +232,13 @@ class V14Runner(V13Runner):
                      V_.data_ptr() if V_.numel() else 0, int(pos_.shape[0])]
         FDI = self._h2d(fd.reshape(-1))
         dk, dv = P.mem_dk, P.mem_dv
-        IK = torch.empty(n * dk, dtype=torch.float32, device=dev)
-        IV = torch.empty(n * dv, dtype=torch.float32, device=dev)
+        IK = torch.empty(n * dk, dtype=self._dt11, device=dev)
+        IV = torch.empty(n * dv, dtype=self._dt11, device=dev)
         if getattr(self, "poison", False):
             IK.fill_(float("nan"))
             IV.fill_(float("nan"))
         fl = torch.zeros(1, dtype=torch.int32, device=dev)
-        REC = torch.full((self.D, n), float("nan"), dtype=torch.float32, device=dev) if record else None
+        REC = torch.full((self.D, n), float("nan"), dtype=self._dt11, device=dev) if record else None
         mod.inrows(tok, pos, n, self.ETe, FDI, self._qc14, fl, IK, IV, REC)
         self._in_n += 1
         if self._in_force and (self._in_force == "all" or self._in_force == str(self._in_n)):

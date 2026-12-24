@@ -32,6 +32,7 @@ if os.environ.get("PYTHONHASHSEED") != "0" or os.environ.get("LLMVM_SIGNED_DIVMO
     os.execve(sys.executable, [sys.executable] + sys.argv, {**os.environ, "PYTHONHASHSEED": "0", "LLMVM_SIGNED_DIVMOD": "1"})
 sys.path.insert(0, os.getcwd())
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "r13"))
 
 
 def digest(G):
@@ -55,14 +56,17 @@ def main():
     ap.add_argument("--dev", default="cuda:1")
     ap.add_argument("--ctl", default=None, choices=[None, "tok_bad", "byte", "boundary", "in_w", "in_drop"])
     ap.add_argument("--preds", action="store_true")
+    ap.add_argument("--kind", default="fp32", choices=["fp32", "fp64", "mixed-plan"])
     a = ap.parse_args()
     assert a.chunk % 35 == 0 and a.pre % 35 == 0 and a.post % 35 == 0
     if a.preds:
         os.environ["NS14_NOPRED"] = "0"
+    from names13 import in_names
+    ins = in_names(a.kind)["instart"]                   # (fp32: instart#158)
     if a.ctl == "in_w":
-        os.environ["NS14_IN_CTL"] = "in_w=instart#158"
+        os.environ["NS14_IN_CTL"] = "in_w=" + ins
     if a.ctl == "in_drop":
-        os.environ["NS14_IN_CTL"] = "in_drophead=instart#158"
+        os.environ["NS14_IN_CTL"] = "in_drophead=" + ins
     import numpy as np
     import torch
     from bench14 import records_of
@@ -79,7 +83,7 @@ def main():
     s.load(st["stream"])
     n = st["S"]["n_em"]
     n_input = st["host"]["n_input"]
-    spec, net = build_net("fp32")
+    spec, net = build_net(a.kind)
     GA = make_runner(net, a.dev, ev="v13")
     GB = make_runner(net, a.dev, ev="v14")
     if a.ctl == "tok_bad":
@@ -89,7 +93,7 @@ def main():
         load_caches(G, st["caches"])
         G.next_pos, G.n = st["next_pos"], st["n"]
     last = int(st["S"]["last"])
-    rep = dict(seed=str(a.seed), chunk=a.chunk, ctl=a.ctl, preds=a.preds, chunks=[], kopt=os.environ.get("NS14_KOPT"))
+    rep = dict(kind=a.kind, seed=str(a.seed), chunk=a.chunk, ctl=a.ctl, preds=a.preds, chunks=[], kopt=os.environ.get("NS14_KOPT"))
     ok_all = True
     caught = None
     prc = None

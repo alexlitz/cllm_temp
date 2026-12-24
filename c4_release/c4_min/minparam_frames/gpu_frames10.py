@@ -54,10 +54,15 @@ def classes10(ol):
 _SC10 = {}
 
 
-def step_classes10(spec, plan, split=True):
+def step_classes10(spec, plan, split=True, noforce=False):
     """v10's opcode classes for this build: gpu_frames9.step_classes with the CTRL family split (classes10); the
-    same per-opcode analysis (check_steps.analyse_op), class masks (class_mask) and independent check (verify_class)"""
-    key = (spec.fingerprint(), plan is not None, split)
+    same per-opcode analysis (check_steps.analyse_op), class masks (class_mask) and independent check (verify_class).
+    noforce (evaluator v11+ on fp64 / mixed builds): no sublayer is "forced" -- check_steps.forced_sublayers lists the
+    sublayers v9's generator cannot emit (a sink cell, a pack of more than 256 units) and class_mask then computes
+    every cell of such a sublayer on every class; gen11 emits every cell kind (sink cells included) at any pack size,
+    so each cell follows the general rule (computed iff it is not provably +-0 on the class and writes a live lane; a
+    sink cell is never provably 0: check_roles.cell_zero), and verify_class checks the masks with the same empty list"""
+    key = (spec.fingerprint(), plan is not None, split, bool(noforce))
     got = _SC10.get(key)
     if got is not None:
         return got
@@ -74,7 +79,7 @@ def step_classes10(spec, plan, split=True):
     for o in ol:
         r, sn = CS.analyse_op(spec, plan, o, ol, F, toks, hb, fails)
         per[o], snaps[o] = r, sn
-    forced = CS.forced_sublayers(spec, plan, F)
+    forced = [] if noforce else CS.forced_sublayers(spec, plan, F)
     parts = classes10(ol) if split else CS.family_classes(ol)
     cm = [CS.class_mask(spec, F, c, per, forced) for c in parts]
     bad = [b for m in cm for b in CS.verify_class(spec, plan, F, m, per, snaps, forced)]

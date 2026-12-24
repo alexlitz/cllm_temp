@@ -28,6 +28,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--dev", default="cuda:1")
     ap.add_argument("--chunk", type=int, default=2_100_000)
+    ap.add_argument("--kind", default="fp32", choices=["fp32", "fp64", "mixed-plan"])
     a = ap.parse_args()
     import numpy as np
     import torch
@@ -37,7 +38,7 @@ def main():
     tf = sorted(a.seed.glob("tokens_*x*.npy"))[0]
     toks = np.load(tf).astype(np.uint16)
     assert len(toks) >= 4 * a.chunk + 1
-    spec, net = build_net("fp32")
+    spec, net = build_net(a.kind)
     G = make_runner(net, a.dev, ev=os.environ.get("GUARD_EV", "v13"))     # (round 12: GUARD_EV=v14)
     dev = G.dev
     assert getattr(G, "_v13", False)

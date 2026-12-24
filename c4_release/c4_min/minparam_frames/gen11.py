@@ -49,7 +49,21 @@ from .core import Head
 from .gen5 import _Map, _lit, _np
 from .gen10 import GENERIC, NLS, _device_helpers, _kinds, _pack_names
 
+
+def _part_names(spec, plan, li, which, cast):
+    """unit names of one FFN part's pack, in the pack's order (core.Compiled: a plan splits a sublayer's units into
+    the float64 part and the float32 part, each in sublayer order; no plan: gen10._pack_names)"""
+    if plan is None:
+        assert cast is None
+        return _pack_names(spec, li, which)
+    us = [u for u in spec.sub[li] if not isinstance(u, Head)]
+    us = [u for u in us if (plan[u.name] == "fp32") == (cast is not None)]
+    return [u.name for u in us] if which == "all" else [u.name for u in us if not u.step]
+
 REGS = ["PC", "AX", "SP", "BP", "STK"]
+# (v14's input-row kernel) a constant-query head's logit below -IN_FAR with a non-zero weight fails the premise; v2 skips
+# a head only below -Uflow - margin (Uflow(float32) = 104.25, Uflow(float64) > 740): a logit >= -IN_FAR is never skipped
+IN_FAR = {"float": 100, "double": 700}
 
 
 def layout_roles():
@@ -81,16 +95,18 @@ class Plan11:
         from the spec alone (proofs/check_v11.py, CPU: no runner maps)"""
         if R is not None:
             spec = R.net.spec
-            assert getattr(R.net, "plan", None) is None
+            self.plan = getattr(R.net, "plan", None)
             v8cls, cls10, F = R._v8cls, R._cls10, int(R._opc[3])
             self.Ag = np.nonzero(R._isA)[0]
             self.Bg = np.nonzero(~R._isA)[0]
         else:
-            spec, v8cls, cls10, F = spec_info
+            spec, v8cls, cls10, F = spec_info[:4]
+            self.plan = spec_info[4] if len(spec_info) > 4 else None
         self.R, self.spec = R, spec
+        # the residual's type: float (fp32 builds) or double (fp64 builds; a mixed-precision plan keeps the residual and
+        # every attention sublayer in double and evaluates its fp32 FFN cells in float -- generate()'s ffn)
         self.dt = np.float64 if spec.dtype == np.float64 else np.float32
-        assert self.dt == np.float32, "v11: fp32 builds only"
-        self.T = "float"
+        self.T = "double" if self.dt == np.float64 else "float"
         self.name = {i: n for n, i in spec.lanes.items()}
         self.nsub = len(spec.sub)
         self.F = int(F)
@@ -462,6 +478,7 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
     ctl = ctl or {}
     R, spec, T, dt = P.R, P.spec, P.T, P.dt
     lit = lambda v: _lit(v, dt)
+    RINT, FABS = ("rint", "fabs") if T == "double" else ("rintf", "fabsf")
     V = int(R.ETe.shape[1])
     el = [P.gA(x) for x in _np(R.elanes)]
     ekey = {g: k for k, g in enumerate(el)}
@@ -590,28 +607,43 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
         n = P.name[g]
         return n in G.need and n not in G.consts
 
-    def sumx(G, m, j, lg, what):
-        e = f"({lit(m.w[j, 0])} * {rd(G, lg(int(m.lane[j, 0])), m.w[j, 0], what)})"
+    def sumx(G, m, j, lg, what, lp=None, cin=None):
+        """lp / cin (a float32 part of a mixed plan): the part's literals and the cast of every read register"""
+        lp = lit if lp is None else lp
+        cin = (lambda x: x) if cin is None else cin
+        e = f"({lp(m.w[j, 0])} * {cin(rd(G, lg(int(m.lane[j, 0])), m.w[j, 0], what))})"
         for p in range(1, m.P):
-            e = f"({e} + ({lit(m.w[j, p])} * {rd(G, lg(int(m.lane[j, p])), m.w[j, p], what)}))"
+            e = f"({e} + ({lp(m.w[j, p])} * {cin(rd(G, lg(int(m.lane[j, p])), m.w[j, p], what))}))"
         if m.b is not None:
-            e = f"({e} + {lit(m.b[j])})"
+            e = f"({e} + {lp(m.b[j])})"
         return e
 
     def ffn(G, li, step_row, tag):
+        """one FFN sublayer on the row: every part's units from the sublayer's INPUT registers (v2 computes every part
+        and both row packs before any output is added), then the parts' outputs added in v2's order (part by part).
+        A part of a mixed-precision plan with cast float32 (gpu_frames2._ffn: the input lanes cast to float32, the
+        units and the output sums in float32 with the fp32 round constant, the float32 output cast back and added to
+        the double residual) is generated with its own type Tp; with no cast Tp == T and the text is unchanged."""
         L = R.L[li]
         parts = []
         for t, (d, C, cast) in enumerate(L["parts"]):
-            assert cast is None
             which = "all" if (step_row and li > P.step_ready and d["all"] is not None) else "ns"
             g = d[which]
             if g is None:
                 continue
-            names = _pack_names(spec, li, which)
-            assert len(names) == int(g["H"])
-            assert not g["sinks4"]
+            names = _part_names(spec, P.plan, li, which, cast)
+            assert len(names) == int(g["H"]), (li, t, which, len(names), int(g["H"]))
+            if cast is None:
+                Tp, lp, cin = T, lit, (lambda x: x)
+            else:
+                assert T == "double" and P.plan is not None and not g["sinks4"], (li, t)
+                Tp, lp, cin = "float", (lambda v: _lit(v, np.float32)), (lambda x: f"((float){x})")
             if which == "ns":
-                lg = P.gA
+                if cast is None:
+                    lg = P.gA
+                else:           # (the part's own gathered lanes, gpu_frames4: A indices inl4)
+                    i4 = _np(g["inl4"])
+                    lg = lambda l, i4=i4: P.gA(int(i4[l]))
             else:
                 ih, ii = _np(g["g4"]["home"]), _np(g["g4"]["idx"])
                 lg = lambda l, ih=ih, ii=ii: P.g_home(ih[l], ii[l])
@@ -619,29 +651,37 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
             Win = _Map(g["Win4"])
             Wg = _Map(g["Wg4"]) if g["Wg4"] is not None else None
             kind, swrow = _kinds(g)
+            sinkm = {int(i): _Map(Ks) for i, Ks in (g["sinks4"] or ())}
             comp = set()
-            Cl = lit(C)
+            Cl = lp(C)
+            if cast is not None and ctl.get("c32_bad"):     # (negative control) the float32 part's round constant doubled
+                Cl = lp(2.0 * float(C))
             for u in range(int(g["H"])):
                 k = int(kind[u])
-                if k == 0 or names[u] not in G.inc:
+                if (k == 0 and u not in sinkm) or names[u] not in G.inc:
                     continue
                 if ctl.get("dropcell") == (tag, names[u]):
                     continue                       # (negative control) one evaluated cell removed
                 comp.add(u)
                 h, p = f"h{li}_{t}_{u}", f"p{li}_{t}_{u}"
-                G.L(f"const {T} {p} = {sumx(G, Win, u, lg, f'sublayer {li} unit {names[u]}')};")
+                if k == 0:
+                    sink_unit(G, sinkm[u], lg, h, f"{li}_{t}_{u}", f"sublayer {li} unit {names[u]}")
+                    continue
+                G.L(f"const {Tp} {p} = {sumx(G, Win, u, lg, f'sublayer {li} unit {names[u]}', lp, cin)};")
                 if k == 1:
-                    G.L(f"const {T} {h} = ({p} < ({T})0) ? ({T})0 : {p};")
+                    G.L(f"const {Tp} {h} = ({p} < ({Tp})0) ? ({Tp})0 : {p};")
                 elif k == 2:
-                    G.L(f"const {T} {h} = {p};")
+                    G.L(f"const {Tp} {h} = {p};")
                 elif k == 3:
-                    G.L(f"const {T} a{li}_{t}_{u} = {p} + {Cl}; const {T} {h} = a{li}_{t}_{u} - {Cl};")
+                    G.L(f"const {Tp} a{li}_{t}_{u} = {p} + {Cl}; const {Tp} {h} = a{li}_{t}_{u} - {Cl};")
                 else:
-                    ge = sumx(G, Wg, int(swrow[u]), lg, f"sublayer {li} unit {names[u]} gate")
-                    G.L(f"const {T} g{li}_{t}_{u} = {ge}; const {T} t{li}_{t}_{u} = ({T})1 + exp(-g{li}_{t}_{u}); "
-                        f"const {T} s{li}_{t}_{u} = g{li}_{t}_{u} / t{li}_{t}_{u}; const {T} {h} = s{li}_{t}_{u} * {p};")
-            parts.append((g, comp, oh, oi, t))
-        for (g, comp, oh, oi, t) in parts:
+                    ge = sumx(G, Wg, int(swrow[u]), lg, f"sublayer {li} unit {names[u]} gate", lp, cin)
+                    G.L(f"const {Tp} g{li}_{t}_{u} = {ge}; const {Tp} t{li}_{t}_{u} = ({Tp})1 + exp(-g{li}_{t}_{u}); "
+                        f"const {Tp} s{li}_{t}_{u} = g{li}_{t}_{u} / t{li}_{t}_{u}; const {Tp} {h} = s{li}_{t}_{u} * {p};")
+            parts.append((g, comp, oh, oi, t, Tp, lp, cast))
+        # v2 adds part by part (upd order); a lane written by two parts gets both adds in that order.  The adds of all
+        # parts follow the units of all parts: every unit above read the sublayer's input registers.
+        for (g, comp, oh, oi, t, Tp, lp, cast) in parts:
             Wo = _Map(g["Wo"])
             for kk in range(int(Wo.lane.shape[0])):
                 lane = P.g_home(oh[kk], oi[kk])
@@ -650,12 +690,47 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
                 terms = [(int(Wo.lane[kk, p]), float(Wo.w[kk, p])) for p in range(Wo.P)]
                 if not any(w != 0.0 and u in comp for u, w in terms):
                     continue
-                on = lambda u: f"h{li}_{t}_{u}" if u in comp else f"(({T})0)"
-                e = f"({lit(Wo.w[kk, 0])} * {on(int(Wo.lane[kk, 0]))})"
+                on = lambda u: f"h{li}_{t}_{u}" if u in comp else f"(({Tp})0)"
+                e = f"({lp(Wo.w[kk, 0])} * {on(int(Wo.lane[kk, 0]))})"
                 for p in range(1, Wo.P):
-                    e = f"({e} + ({lit(Wo.w[kk, p])} * {on(int(Wo.lane[kk, p]))}))"
+                    e = f"({e} + ({lp(Wo.w[kk, p])} * {on(int(Wo.lane[kk, p]))}))"
                 declare(G, lane)
-                G.L(f"{{ const {T} o_ = {e}; x{lane} = x{lane} + o_; }}")
+                if cast is None:
+                    G.L(f"{{ const {T} o_ = {e}; x{lane} = x{lane} + o_; }}")
+                else:
+                    G.L(f"{{ const {Tp} o_ = {e}; x{lane} = x{lane} + ({T})o_; }}")
+
+    def sink_unit(G, Ks, lg, h, tg, what):
+        """a sink cell (core.py: h = 1 / (1 + sum_j exp(k_j)), the log-sink reciprocal) with gpu_frames2._ffn's
+        arithmetic:  lg_j = the key sums;  m = max(max_j lg_j, 0);  h = exp(-m) / (exp(-m) + SUM_j exp(lg_j - m)),
+        SUM in the order of torch's CUDA reduction over the key dimension of a chunk with at least two step rows
+        (aten/src/ATen/native/cuda/Reduce.cuh thread_reduce_impl, vt0 = 4: four running sums over j mod 4, each
+        started at the identity 0, combined left to right) -- established by test against torch.sum on this box
+        (analysis/doom_netspeed/r13/sink_order.py) and compared bit for bit by the gate.  Premise (-> fail): every key
+        sum finite (a NaN would propagate in torch.max; here the comparisons would drop it)."""
+        nk = int(Ks.lane.shape[0])
+        assert nk == 8, f"{what}: {nk} sink keys (the summation order is established for 8)"
+        for j in range(nk):
+            G.L(f"const {T} lg{tg}_{j} = {sumx(G, Ks, j, lg, what + ' key')};")
+        fin = " && ".join(f"isfinite(lg{tg}_{j})" for j in range(nk))
+        G.L(f"if (!({fin})) atomicOr(fail, 1);")
+        G.L(f"{T} m{tg} = lg{tg}_0;")
+        for j in range(1, nk):
+            G.L(f"if (lg{tg}_{j} > m{tg}) m{tg} = lg{tg}_{j};")
+        G.L(f"if (m{tg} < ({T})0) m{tg} = ({T})0;")
+        for j in range(nk):
+            G.L(f"const {T} e{tg}_{j} = exp(lg{tg}_{j} - m{tg});")
+        acc = [f"(({T})0)"] * 4
+        order = ctl.get("sink_order", "vt4")       # (negative control: "seq" = a plain left-to-right sum)
+        if order == "vt4":
+            for j in range(nk):
+                acc[j % 4] = f"({acc[j % 4]} + e{tg}_{j})"
+            ssum = f"((({acc[0]} + {acc[1]}) + {acc[2]}) + {acc[3]})"
+        else:
+            ssum = f"(({T})0)"
+            for j in range(nk):
+                ssum = f"({ssum} + e{tg}_{j})"
+        G.L(f"const {T} em{tg} = exp(-m{tg}); const {T} ss{tg} = {ssum}; const {T} {h} = em{tg} / (em{tg} + ss{tg});")
 
     def head_out_lanes(hd):
         o4 = hd["out4"]
@@ -870,7 +945,7 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
             qs = set(int(x) for x in posq.tolist())
             rest = [j for j in cj if j not in qs]
             xq = rd(G, P.gA(int(ql)), 1.0, "unembed")
-            G.L(f"if ({xq} == rintf({xq}) && fabsf({xq}) <= ({T}){X0}) {{")
+            G.L(f"if ({xq} == {RINT}({xq}) && {FABS}({xq}) <= ({T}){X0}) {{")
             G.L(f"  int ks = (int){xq}; ks = ks < {kmin} ? {kmin} : (ks > {kmax} ? {kmax} : ks);")
             G.L(f"  const {T} vq = (({T})(2 * ks) * {xq}) + ({T})(-(ks * ks));")
             G.L(f"  const int jq = c_posq11[ks - {kmin}];")
@@ -1165,7 +1240,7 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
     for j in range(em_dv):
         if j in prem:
             lo, hi = prem[j]
-            mk_.append(f"    if (!(ov_emis[{j}] >= ({T}){lo!r} && ov_emis[{j}] <= ({T}){hi!r} && ov_emis[{j}] == rintf(ov_emis[{j}]))) "
+            mk_.append(f"    if (!(ov_emis[{j}] >= ({T}){lo!r} && ov_emis[{j}] <= ({T}){hi!r} && ov_emis[{j}] == {RINT}(ov_emis[{j}]))) "
                        f"atomicOr(fail, 1);")
     mk_.append(f"    if (s == LR[{P.hslot[P.emis]}]) for (int j_ = 0; j_ < {em_dv}; j_++) WB[{P.hslot[P.emis]} * WBW + j_] = ov_emis[j_];")
     mk_.append("  }")
@@ -1342,7 +1417,8 @@ def generate(P: Plan11, record=False, ctl=None, mem12=False, msplit=0, in14=Fals
                     # logit >= -100 is never far.
                     G.L(f"      else {{ int64_t d0_ = ri - cp_[e_]; if ({cap} > 0 && d0_ > (int64_t){cap}) d0_ = (int64_t){cap};")
                     G.L(f"        const {T} l0_ = s_ - {lit(hd['rho'])} * ({T})d0_;")
-                    G.L(f"        if (l0_ < ({T})-100 && w{tg} != ({T})0) atomicOr(fail, 1);")
+                    # (float64: Uflow > 740, the bound -700 -- check_in14 I5 checks the pair for the build's type)
+                    G.L(f"        if (l0_ < ({T})-{IN_FAR[T]} && w{tg} != ({T})0) atomicOr(fail, 1);")
                     G.L(f"        hw{tg} = true;")
                     for j in dims:
                         G.L(f"        v{tg}_{j} = cv_[e_ * {dv} + {j}];")

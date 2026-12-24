@@ -1,0 +1,61 @@
+{
+ "base": "ce8a9c65c",
+ "base_gen11_sha256": "99e39e1c145c97b94485f0b6b9c1b0d5b3091a66446b6bcf91cdbf60747011f6",
+ "fingerprint": "8b5d4fe1c21ba359",
+ "rows": {
+  "v11 P/M/T": {
+   "same": true,
+   "sha256": "23ab91f8e639cb6a",
+   "bytes": 6515584,
+   "base_sha256": "23ab91f8e639cb6a"
+  },
+  "v11 P/M/T record": {
+   "same": true,
+   "sha256": "88340a9b1f6ac58d",
+   "bytes": 6758676,
+   "base_sha256": "88340a9b1f6ac58d"
+  },
+  "v12 P/M/T": {
+   "same": true,
+   "sha256": "22e4add49fd7d375",
+   "bytes": 6519752,
+   "base_sha256": "22e4add49fd7d375"
+  },
+  "v12 P/M/T record": {
+   "same": true,
+   "sha256": "6b8b89034721d4c8",
+   "bytes": 6762844,
+   "base_sha256": "6b8b89034721d4c8"
+  },
+  "v14 P/M/T tok,fcarry": {
+   "same": true,
+   "sha256": "502f3a7c06c8b6c0",
+   "bytes": 6499527,
+   "base_sha256": "502f3a7c06c8b6c0"
+  },
+  "v14 P/M/T tok,fcarry record": {
+   "same": true,
+   "sha256": "a2043f78a6c12d22",
+   "bytes": 6742619,
+   "base_sha256": "a2043f78a6c12d22"
+  },
+  "v14 input rows": {
+   "same": true,
+   "sha256": "2c4e0f571cf8fdad",
+   "bytes": 77991,
+   "base_sha256": "2c4e0f571cf8fdad"
+  },
+  "v14 input rows record": {
+   "same": true,
+   "sha256": "f05ee45db1d6ab04",
+   "bytes": 82647,
+   "base_sha256": "f05ee45db1d6ab04"
+  },
+  "control: IMM cell removed": {
+   "same": true,
+   "sha256": "b8600b9225532990",
+   "bytes": 6742241,
+   "base_sha256": "b8600b9225532990"
+  }
+ }
+}

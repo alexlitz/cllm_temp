@@ -49,7 +49,12 @@ def main():
     ap.add_argument("--frames", type=int, default=3)
     ap.add_argument("--work", default=None)
     ap.add_argument("--only", default=None)
+    ap.add_argument("--kind", default="fp32", choices=["fp32", "fp64", "mixed-plan"])
     a = ap.parse_args()
+    sys.path.insert(0, str(ROOT))
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "r13"))
+    from names13 import in_names
+    NM = in_names(a.kind)               # (fp32: instart#158, square#188, in_addr#161)
     work = Path(a.work or tempfile.mkdtemp(prefix="lc14_", dir="/dev/shm"))
     work.mkdir(parents=True, exist_ok=True)
     common = ["--img", IMG, "--expect", "", "--compact", "--wordhex"]
@@ -68,7 +73,7 @@ def main():
         d = work / name
         env = dict(env0, NS13_CTL=ctl, **(extra_env or {}))
         t0 = time.time()
-        p = subprocess.run([PY, "-m", "c4_min.minparam_frames.e1m1_faithful", "gpu", "--kind", "fp32", "--dev", a.dev,
+        p = subprocess.run([PY, "-m", "c4_min.minparam_frames.e1m1_faithful", "gpu", "--kind", a.kind, "--dev", a.dev,
                             "--ckpt", str(rc / "frame00_read.pkl"), "--frames", str(a.frames), "--ev", ev, "--pipe",
                             "--need-gib", "4", "--chunk", "16800000", "--prefix-cache", str(work / "prefix.pkl"),
                             "--out", str(d)] + common, cwd=ROOT, env=env, capture_output=True, text=True)
@@ -95,10 +100,10 @@ def main():
         ("rollback_merged", dict(ctl="failm=1")),
         ("in_fallback", dict(extra_env=dict(NS14_IN_FORCEFAIL="all"))),
         ("piece_retry", dict(ctl="fail=2,redo_safe=1")),
-        ("in_w", dict(extra_env=dict(NS14_IN_CTL="in_w=instart#158"))),
-        ("in_drop", dict(extra_env=dict(NS14_IN_CTL="in_drophead=instart#158"))),
-        ("in_sq_invisible", dict(extra_env=dict(NS14_IN_CTL="dropcell=IN:square#188"))),
-        ("in_addr_premise", dict(extra_env=dict(NS14_IN_CTL="dropcell=IN:in_addr#161"))),
+        ("in_w", dict(extra_env=dict(NS14_IN_CTL="in_w=" + NM["instart"]))),
+        ("in_drop", dict(extra_env=dict(NS14_IN_CTL="in_drophead=" + NM["instart"]))),
+        ("in_sq_invisible", dict(extra_env=dict(NS14_IN_CTL="dropcell=IN:" + NM["square"]))),
+        ("in_addr_premise", dict(extra_env=dict(NS14_IN_CTL="dropcell=IN:" + NM["in_addr"]))),
         ("tok_bad", dict(extra_env=dict(NS14_KCTL="tok_bad=2"))),
         ("copy_flip", dict(ctl="copy_flip=5")),
         ("tamper_read", dict(ctl="tamper_read=1")),
@@ -135,7 +140,7 @@ def main():
         tamper_read=lambda: caught(res["tamper_read"]), piece_nocommit=lambda: caught(res["piece_nocommit"]))
     checks = {k: bool(f()) for k, f in want.items() if k in res}
     ok = all(checks.values()) and (only is not None or len(checks) == len(plan))
-    Path(a.out).write_text(json.dumps(dict(checks=checks, runs=res, frames=a.frames, image=IMG), indent=1))
+    Path(a.out).write_text(json.dumps(dict(kind=a.kind, checks=checks, runs=res, frames=a.frames, image=IMG), indent=1))
     print("PROOF_RESULT:", "PROVEN" if ok else "REFUTED", json.dumps(checks), "hash", (H or "")[:16])
     return 0 if ok else 1
 

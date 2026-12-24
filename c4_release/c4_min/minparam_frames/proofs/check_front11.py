@@ -59,7 +59,7 @@ def exact_any_order(terms, bias=None, lim=2 ** 24):
 
 def check(spec, mutate=None):
     bad = []
-    M = spec.pos_mod
+    M = spec.pos_mod or 0          # (no position wrap: the kernel's two tests coincide, delta == d)
     lanes = set(spec.lanes)
     writers = {}
     for s, L in enumerate(spec.sub):
@@ -180,7 +180,7 @@ def check(spec, mutate=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", choices=["fp32"], default="fp32")
+    ap.add_argument("--kind", choices=sorted(CR.FPS), default="fp32")
     ap.add_argument("--negative", action="store_true")
     ap.add_argument("--out", type=Path, default=None)
     a = ap.parse_args()

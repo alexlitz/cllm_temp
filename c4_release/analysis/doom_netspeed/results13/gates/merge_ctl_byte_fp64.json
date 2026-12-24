@@ -1,0 +1,34 @@
+{
+ "kind": "fp64",
+ "ev": "v14",
+ "seed": "/dev/shm/w14f/seed_e_fp64",
+ "k": 70000,
+ "requests": [
+  {
+   "index": 137640719,
+   "input_rows": 4,
+   "stream_rows": 70000,
+   "shape_equal": true,
+   "v14_in_recorded": 360,
+   "v14_in_recorded_lanes": 90,
+   "v14_in_a_nan_b_not": 0,
+   "v14_in_equal": false,
+   "v14_in_preds_none": true,
+   "v14_in_ok": false,
+   "residual_equal": false,
+   "v10_a_only_nan": 0,
+   "v10_b_only_nan": 2276,
+   "v10_common_equal": false,
+   "first_diff_row": 0,
+   "n_diff_rows": 6,
+   "preds_equal": false,
+   "stream_preds_ref": false,
+   "next_pos_equal": true,
+   "caches_equal": false,
+   "pass": false
+  }
+ ],
+ "tamper": true,
+ "seconds": 48.0,
+ "pass": false
+}

@@ -16,12 +16,14 @@ overlay by a stable sort of the chunk's entries by group.  Claims checked here, 
 The store side is a line-by-line Python model of ht12.cu k_commit / gen12.ht12 (not the CUDA itself: the GPU gate
 netspeed_gate12 compares the CUDA's results with v2 after every chunk).
 Domain (per shard): one hash group; two chunks of 30 positions (chunk c at base 30 c); each chunk 0..3 entries at
-offsets from {0, 7, 14, 15, 29}; keys A or B (B: the same cam dims, so the same hash, a different full key); values 0
+offsets from {0, 7, 14, 15, 29} (the fp32 memory head, dominance gap g = 15; in general offsets {0, g/2, g-1, g,
+2g-1} and chunks of 2g positions -- domain_for(g): fp64 / mixed, g = 24, {0, 12, 23, 24, 47} and 48 -- so that entry
+distances g-1, g, g+1 occur and the control N2 is refutable; round 13); keys A or B (B: the same cam dims, so the same hash, a different full key); values 0
 or a non-zero; every ri of the second chunk queried (the first chunk's queries too).  Negative controls (--negative):
 model mutants that must be refuted: N1 (Z) not applied, N2 g off by one, N3 the second entry not kept, N4 the chunk
 group's mixed flag ignored, N5 the committed key check skipped.
 
-    python check_store12.py [--shard i/n] [--negative] [--out rec.json]
+    python check_store12.py [--kind fp32|fp64|mixed-plan] [--shard i/n] [--negative] [--out rec.json]
 """
 from __future__ import annotations
 
@@ -45,6 +47,14 @@ OFFS = (0, 7, 14, 15, 29)
 CL = 30
 
 
+def domain_for(g):
+    """the entry offsets and the chunk length for a memory head with dominance gap g: distances g - 1, g and g + 1
+    between entries occur inside a chunk and across the two chunks (so rule (D)'s boundary is exercised and the
+    control "g off by one" is refutable).  g = 15 (fp32): the domain of round 10, (0, 7, 14, 15, 29) and 30; g = 24
+    (fp64 / mixed): (0, 12, 23, 24, 47) and 48."""
+    return (0, g // 2, g - 1, g, 2 * g - 1), 2 * g
+
+
 def chunk_choices():
     out = [()]
     for m in (1, 2, 3):
@@ -56,12 +66,15 @@ def chunk_choices():
 
 
 # ------------------------------------------------------------------ the store's model (ht12.cu / gen12.ht12)
+FT, UT = np.float32, np.uint32            # the build's key / value type (--kind fp64 / mixed-plan: float64, uint64)
+
+
 def bits(a):
-    return np.asarray(a, np.float32).view(np.uint32).tobytes()
+    return np.asarray(a, FT).view(UT).tobytes()
 
 
 def same(a, b):
-    return bits(a) == bits(b) and bool(np.all(np.asarray(a, np.float32) == np.asarray(b, np.float32)))
+    return bits(a) == bits(b) and bool(np.all(np.asarray(a, FT) == np.asarray(b, FT)))
 
 
 def store_commit(table, ent, g, zero, mut):
@@ -196,6 +209,8 @@ def lsm_lookup(cache, Cp, h, ri):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--shard", default="0/1")
+    ap.add_argument("--kind", choices=["fp32", "fp64", "mixed-plan"], default="fp32",
+                    help="the build whose memory head (eviction parameters) and key / value type the model uses")
     ap.add_argument("--negative", action="store_true")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--out", type=Path, default=None)
@@ -206,20 +221,28 @@ def main():
     from c4_min.minparam_frames.core import Head
     from c4_min.minparam_frames.gpu_frames import Cache
     from c4_min.minparam_frames.lsm import Part, _sort_hp
-    spec, net = get("fp32", "doom")
+    global FT, UT
+    spec, net = get(a.kind, "doom")
+    tdt = torch.float64 if spec.dtype == np.float64 else torch.float32
+    FT, UT = (np.float64, np.uint64) if spec.dtype == np.float64 else (np.float32, np.uint32)
     h = next(x for L in spec.sub for x in L if isinstance(x, Head) and x.role == "memory")
     dk = 10
     cam = list(h.cam_dims)
-    proto = Cache(h, dk, 1, "cpu", evict=True, dtype=torch.float32)
+    proto = Cache(h, dk, 1, "cpu", evict=True, dtype=tdt)
     g, zero = proto.g, proto.zero
-    KA = np.arange(1, dk + 1, dtype=np.float32)
+    global OFFS, CL
+    OFFS, CL = domain_for(int(g))
+    assert a.kind != "fp32" or (OFFS, CL) == ((0, 7, 14, 15, 29), 30), (OFFS, CL)
+    ds = {q - p for p in OFFS for q in OFFS if q > p} | {CL + q - p for p in OFFS for q in OFFS}
+    assert {int(g) - 1, int(g), int(g) + 1} <= ds, "the domain does not straddle the dominance gap"
+    KA = np.arange(1, dk + 1, dtype=FT)
     KB = KA.copy()
     nc = [j for j in range(dk) if j not in cam]
     KB[nc[0]] += 1.0                                # same cam dims (same hash), another full key
     hA = int(proto.key_hash(torch.as_tensor(KA[None]))[0])
     assert hA == int(proto.key_hash(torch.as_tensor(KB[None]))[0])
     keys = {"A": KA, "B": KB}
-    vals = {0: np.zeros(1, np.float32), 1: np.full(1, 3.0, np.float32)}
+    vals = {0: np.zeros(1, FT), 1: np.full(1, 3.0, FT)}
     choices = chunk_choices()
     si, sn = (int(x) for x in a.shard.split("/"))
     first = [c for i, c in enumerate(choices) if i % sn == si]
@@ -232,7 +255,7 @@ def main():
                 st["cases"] += 1
                 if a.limit and st["cases"] > a.limit:
                     return st, bad
-                ref = Cache(h, dk, 1, "cpu", evict=True, dtype=torch.float32)
+                ref = Cache(h, dk, 1, "cpu", evict=True, dtype=tdt)
                 table = {}
                 live = True
                 for ci, ch in enumerate((c1, c2)):
@@ -245,8 +268,8 @@ def main():
                         cV = torch.as_tensor(np.stack([e[2] for e in ent]))
                         Cp = Part(*_sort_hp(cpos, cK, cV, proto.key_hash(cK)))
                     else:
-                        Cp = Part(torch.zeros(0, dtype=torch.int64), torch.zeros((0, dk)), torch.zeros((0, 1)),
-                                  torch.zeros(0, dtype=torch.int64))
+                        Cp = Part(torch.zeros(0, dtype=torch.int64), torch.zeros((0, dk), dtype=tdt),
+                                  torch.zeros((0, 1), dtype=tdt), torch.zeros(0, dtype=torch.int64))
                     for ri in range(CL * ci, CL * (ci + 1)):          # C3: every query row of the chunk
                         x = lsm_lookup(ref, Cp, hA, ri)
                         y = store_lookup(table, ent, hA, ri, mut)
@@ -279,7 +302,7 @@ def main():
 
     t0 = time.time()
     st, bad = run(None)
-    rec = dict(shard=a.shard, g=g, zero=zero, cam_dims=cam, stats=st, counterexample=bad, seconds=round(time.time() - t0, 1))
+    rec = dict(shard=a.shard, offsets=list(OFFS), chunk_len=CL, kind=a.kind, dtype=FT.__name__, fingerprint=spec.fingerprint()[:16], g=g, zero=zero, cam_dims=cam, stats=st, counterexample=bad, seconds=round(time.time() - t0, 1))
     ok = bad is None and st["chunks_ok"] > 0 and st["refused"] > 0 and st["kept2"] > 0 and st["zero_drops"] > 0
     if a.negative:
         neg = {}
@@ -292,8 +315,8 @@ def main():
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)
         a.out.write_text(json.dumps(rec, indent=1, default=str))
-    line = (f"memory store model (ht12 commit / lookup) == v2's Cache.evict_merge (real code, real memory head g={g}, "
-            f"(Z)={zero}) and lsm10's selection: shard {a.shard}, {st['cases']} cases, {st['chunks_ok']} accepted "
+    line = (f"memory store model (ht12 commit / lookup) == v2's Cache.evict_merge (real code, {a.kind} {spec.fingerprint()[:8]} {FT.__name__}, real memory head g={g}, "
+            f"(Z)={zero}) and lsm10's selection: shard {a.shard} (entry offsets {list(OFFS)}, chunks of {CL} positions), {st['cases']} cases, {st['chunks_ok']} accepted "
             f"chunks (state == v2 bit for bit), {st['refused']} refused (safe mode), {st['lookups']} lookups equal, "
             f"{st['kept2']} two-entry slots, {st['zero_drops']} (Z) drops"
             + (f"; negative controls refuted: {all(v['refuted'] for v in rec['negative'].values())}" if a.negative else ""))
