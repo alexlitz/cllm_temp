@@ -426,6 +426,10 @@ class FrontEnd:
         a = self.a
         # first act: announce the front-end (no key held); a driver may wait for keys.json
         self.keys.initial()
+        # the window opens before the driver's info.json (pygame's start-up takes ~1 s under load;
+        # frames produced meanwhile would be skipped at the join); recreated if the size differs
+        if a.display.partition(":")[0] == "window":
+            self.display = self.make_display(a.display, 320, 200)
         info = lp.wait_info(self.d, timeout=a.wait_s)
         if info is None:
             print(json.dumps({"error": f"no {lp.INFO} in {self.d} within {a.wait_s} s", "dir": self.d}))
@@ -434,7 +438,8 @@ class FrontEnd:
         self.info = info
         w, h = int(info["w"]), int(info["h"])
         self.size = w * h * 3
-        self.display = self.make_display(a.display, w, h)
+        if self.display is None or (isinstance(self.display, DisplayWindow) and (self.display.w, self.display.h) != (w, h)):
+            self.display = self.make_display(a.display, w, h)
         self.make_keys(a, w, h)
         flog = lp.FrameLog(self.d, skip_existing=True)
         self.skipped_at_join = flog.skipped

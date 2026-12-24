@@ -1,0 +1,24 @@
+frame 0  0.00 fps  display lag 2.5 ms  keys.json writes 1
+frame 5  5.55 fps  display lag 2.3 ms  keys.json writes 9
+frame 11  5.55 fps  display lag 2.0 ms  keys.json writes 16
+frame 16  5.52 fps  display lag 2.2 ms  keys.json writes 18
+frame 22  5.52 fps  display lag 1.9 ms  keys.json writes 20
+frame 27  5.54 fps  display lag 1.4 ms  keys.json writes 23
+frame 33  5.54 fps  display lag 1.2 ms  keys.json writes 25
+frame 38  5.53 fps  display lag 1.4 ms  keys.json writes 26
+frame 44  5.54 fps  display lag 1.7 ms  keys.json writes 29
+frame 49  5.55 fps  display lag 2.0 ms  keys.json writes 33
+frame 55  5.55 fps  display lag 1.2 ms  keys.json writes 36
+live front-end: key source busy, display none, session 12.7 s, stop: driver finished (summary.json)
+  frames: 60 displayed of 60 verified rows; skipped 0 (at join 0, raw errors 0); shown late (> 250 ms after verification) 0; out of order 0
+  sustained: 60 frames over 10.6 s: 5.549 fps whole session, 5.547 fps excluding the first 1.0 s
+  per-second fps: 11 s; 30 s windows: first 5.64, last 5.64, worst 5.64 (window 0, 1 windows)
+  display-frame time ms: mean 180.21, p50 179.52, p95 187.73, p99 190.82, max 193.35; 1 % low 5.17 fps (worst 1 frames)
+  stalls between consecutive frames: > 100 ms 59, > 250 ms 0, > 1 s 0; largest gap 193.4 ms
+  front-end cost: frame file -> on screen p50 1.63 / p95 2.19 / max 2.52 ms (show itself p50 0.00 ms); key event -> keys.json in place p50 80 / max 168 us; main-loop iteration p50 0.022 / max 0.51 ms
+  input: 38 key events (down/up per key: ctrl 6/6, left 6/6, right 5/5, up 2/2); latency (event -> first frame after its commit shown) p50 460.59 / p95 528.02 / max 529.02 ms over 36 resolved; unresolved 2, errors 0
+    ctrl    latency p50 486.2 / p95 525.3 / max 529.0 ms (n 12)
+    left    latency p50 469.4 / p95 518.1 / max 528.8 ms (n 12)
+    right   latency p50 463.9 / p95 528.0 / max 528.0 ms (n 8)
+    up      latency p50 442.3 / p95 467.3 / max 467.3 ms (n 4)
+  front-end RSS: 39 MB at start, 39 MB at end, peak 39 MB; load average ['3.18', '3.09', '2.84'] -> ['3.92', '3.25', '2.90']
