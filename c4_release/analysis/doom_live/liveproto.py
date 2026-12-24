@@ -45,8 +45,8 @@ def pct(v, p):
 def stats_ms(v):
     """n / min / p50 / p95 / max / mean in MILLISECONDS of a list of SECONDS."""
     if not v:
-        return {"n": 0, "min": None, "p50": None, "p95": None, "max": None, "mean": None}
-    return {"n": len(v), "min": min(v) * 1e3, "p50": pct(v, 0.5) * 1e3, "p95": pct(v, 0.95) * 1e3,
+        return {"n": 0, "min": None, "p50": None, "p95": None, "p99": None, "max": None, "mean": None}
+    return {"n": len(v), "min": min(v) * 1e3, "p50": pct(v, 0.5) * 1e3, "p95": pct(v, 0.95) * 1e3, "p99": pct(v, 0.99) * 1e3,
             "max": max(v) * 1e3, "mean": sum(v) / len(v) * 1e3}
 
 

@@ -439,6 +439,71 @@ def test_display_window_xvfb_keyboard_xdotool():
             xv.kill()
 
 
+# ------------------------------------------------------------------ sustained play
+def test_sustained_unit():
+    """frame_series on a synthetic series: 30 fps for 65 s with three long gaps (at 10 s 120 ms,
+    at 30 s 400 ms, at 50 s 1.5 s) and 20 fps from 40 s on."""
+    from sustained import frame_series
+    t, times = 0.0, []
+    while t < 65.0:
+        p = 1 / 20 if t >= 40 else 1 / 30
+        for g_at, g in ((10.0, 0.120), (30.0, 0.400), (50.0, 1.5)):
+            if t < g_at <= t + p:
+                t += g
+        t += p
+        times.append(t)
+    s = frame_series(times)
+    gaps = [b - a for a, b in zip(times, times[1:])]
+    assert s["frames"] == len(times)
+    assert s["stalls"]["over_100ms"] == 3 and s["stalls"]["over_250ms"] == 2 and s["stalls"]["over_1s"] == 1
+    assert abs(s["stalls"]["largest_ms"] - (1.5 + 1 / 20) * 1e3) < 1e-6
+    assert abs(s["frame_time_ms"]["p50"] - 1000 / 30) < 1e-6 and abs(s["frame_time_ms"]["max"] - (1.5 + 1 / 20) * 1e3) < 1e-6
+    k = s["frames_in_1pct"]
+    worst = sorted(gaps, reverse=True)[:k]
+    assert abs(s["fps_1pct_low"] - 1 / (sum(worst) / k)) < 1e-9
+    assert len(s["per_second"]) >= 65 and abs(s["per_second"][0] - 30) <= 1, s["per_second"][:3]
+    assert min(s["per_second"]) < 5 and s["per_second"].index(min(s["per_second"])) in (50, 51)  # the second of the 1.5 s gap
+    w = s["windows_30s"]["series"]
+    assert len(w) == 3 and 29.5 < w[0] < 30 and 21 < w[1] < 23 and abs(w[2] - 20) < 1.5, w  # 30 fps, then 20 fps from 40 s
+    assert s["windows_30s"]["worst_index"] == 2 and s["windows_30s"]["first"] == w[0] and s["windows_30s"]["last"] == w[-1]
+    assert abs(s["fps_whole_session"] - (len(times) - 1) / (times[-1] - times[0])) < 1e-9
+    print(f"  series: {s['frames']} frames, {s['fps_whole_session']:.3f} fps, 1 % low {s['fps_1pct_low']:.2f} fps, stalls {s['stalls']['over_100ms']}/{s['stalls']['over_250ms']}/{s['stalls']['over_1s']}, "
+          f"windows {[round(x, 2) for x in w]}")
+
+
+def test_sustained_degraded_mock():
+    """The mock degrades: the fps falls 20 %/min towards a floor of 12 and gaps of 120, 400 and
+    1500 ms are injected at 3, 9 and 16 s.  The front-end's per-second series, frame-time
+    percentiles, 1 % low and stall counts recover what the mock injected (its own record over
+    the verified frames), to within the display lag."""
+    d = fresh("degraded")
+    fp, mp = start_pair(d, bot="busy", mock_args=["--duration-s", "22", "--fps-fall", "20", "--fps-floor", "12", "--gaps", "3:120,9:400,16:1500"])
+    f, m = finish_pair(d, fp, mp)
+    assert len(m["stalls_injected"]) == 3, m["stalls_injected"]
+    fs, ms = f["sustained"], m["measured"]["sustained"]
+    for st in (fs["stalls"], ms["stalls"]):
+        assert (st["over_100ms"], st["over_250ms"], st["over_1s"]) == (3, 2, 1), st
+    assert abs(fs["stalls"]["largest_ms"] - ms["stalls"]["largest_ms"]) <= 10, (fs["stalls"], ms["stalls"])
+    for q in ("p50", "p95", "p99", "max"):
+        assert abs(fs["frame_time_ms"][q] - ms["frame_time_ms"][q]) <= 10, (q, fs["frame_time_ms"], ms["frame_time_ms"])
+    assert abs(fs["fps_1pct_low"] - ms["fps_1pct_low"]) / ms["fps_1pct_low"] <= 0.05, (fs["fps_1pct_low"], ms["fps_1pct_low"])
+    assert len(fs["per_second"]) == len(ms["per_second"])
+    dev = max(abs(a - b) for a, b in zip(fs["per_second"], ms["per_second"]))
+    assert dev <= 1.5, (dev, fs["per_second"], ms["per_second"])
+    assert abs(fs["windows_30s"]["worst"] - ms["windows_30s"]["worst"]) <= 0.5
+    assert abs(fs["fps_whole_session"] - ms["fps_whole_session"]) <= 0.5
+    # the falling rate is visible: the first 5 seconds run near 30 fps, the last 5 near 30*(1-0.2*20/60) = 28
+    first5 = sum(fs["per_second"][:5]) / 5
+    last5 = sum(fs["per_second"][-5:]) / 5
+    assert abs(first5 - 30) <= 1.5 and last5 < first5 - 1.0, (first5, last5)
+    assert f["frames"]["order_errors"] == 0 and f["frames"]["shown_late"] == 0 and f["frames"]["skipped"] == 0, f["frames"]
+    assert f["latency_ms"]["errors"] == 0
+    print(f"  degraded: {fs['frames']} frames, {fs['fps_whole_session']:.2f} fps (mock {ms['fps_whole_session']:.2f}); per-second dev <= {dev:.2f} fps; first 5 s {first5:.2f}, last 5 s {last5:.2f} fps; "
+          f"frame time p50 {fs['frame_time_ms']['p50']:.2f} / p99 {fs['frame_time_ms']['p99']:.1f} / max {fs['frame_time_ms']['max']:.1f} ms (mock {ms['frame_time_ms']['p50']:.2f} / {ms['frame_time_ms']['p99']:.1f} / {ms['frame_time_ms']['max']:.1f}); "
+          f"1 % low {fs['fps_1pct_low']:.2f} (mock {ms['fps_1pct_low']:.2f}); stalls {fs['stalls']['over_100ms']}/{fs['stalls']['over_250ms']}/{fs['stalls']['over_1s']}; "
+          f"RSS {f['resource']['rss_start_kb'] // 1024} -> {f['resource']['rss_end_kb'] // 1024} MB, peak {f['resource']['rss_peak_kb'] // 1024} MB")
+
+
 # ------------------------------------------------------------------ the mock's protocol files
 def test_mock_protocol_files():
     d = fresh("proto")

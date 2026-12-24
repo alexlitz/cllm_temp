@@ -38,6 +38,7 @@ a wall, fire flashes it), so the reactive bot has something to react to.  No GPU
 import argparse
 import json
 import os
+import random
 import signal
 import sys
 import threading
@@ -50,6 +51,7 @@ import numpy as np  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import liveproto as lp  # noqa: E402
 from keymap import batch_bytes  # noqa: E402
+from sustained import frame_series  # noqa: E402
 
 
 from liveproto import pct, stats_ms  # noqa: E402
@@ -114,6 +116,21 @@ class Mock:
         # frames deep (smooth when the pipeline cannot keep up: no same-instant pairs)
         self.Pp = max(self.P, self.L / self.depth)
         self.w, self.h = a.w, a.h
+        # degradation (--degrade): the frame rate falls linearly by a.fps_fall % per minute to
+        # a.fps_floor; long gaps (stalls of the pipeline) are injected at the stated times
+        # (--gaps "t_s:gap_ms,...", seconds after frame 0) and / or at random (--gap-every mean
+        # seconds, --gap-ms MIN:MAX, seeded)
+        self.degrading = a.fps_fall > 0
+        self.gaps = sorted((float(t), float(g) / 1e3) for t, g in (x.split(":") for x in a.gaps.split(",") if x))
+        self.rng = random.Random(a.seed)
+        if a.gap_every > 0:
+            lo, hi = (float(x) for x in a.gap_ms.split(":"))
+            t = self.rng.expovariate(1 / a.gap_every)
+            while t < a.frames / a.fps:
+                self.gaps.append((t, self.rng.uniform(lo, hi) / 1e3))
+                t += self.rng.expovariate(1 / a.gap_every)
+            self.gaps.sort()
+        self.stalls = []  # (k, gap_s, t_since_frame0) actually injected
         self.stop = threading.Event()
         self.lock = threading.Lock()
         self.queue = []  # snapshots not yet committed
@@ -172,6 +189,13 @@ class Mock:
         c = self.commits[k]
         lp.append_tsv(self.d, k, verified_unix, c["event_t"])
 
+    def period(self, t_since_frame0):
+        """The throughput period at time t (s since frame 0): constant, or falling with --degrade."""
+        if not self.degrading:
+            return self.Pp
+        fps = max(self.a.fps_floor, self.a.fps * (1.0 - self.a.fps_fall / 100.0 * t_since_frame0 / 60.0))
+        return max(1.0 / fps, self.L / self.depth)
+
     def run(self, n_frames):
         a = self.a
         N = n_frames
@@ -187,9 +211,15 @@ class Mock:
             commit_mono[k] = self.commit(k)
         next_commit = self.depth
         S = a.boot_ms / 1e3  # scheduled verification time of the next frame (no drift, no bursts)
-        S_prev = None
+        S0 = S
         cadence = []
+        gi = 0
         for k in range(N):
+            # an injected stall: a long gap before frame k (times are seconds after frame 0)
+            if gi < len(self.gaps) and k > 0 and self.gaps[gi][0] <= S - S0:
+                S += self.gaps[gi][1]
+                self.stalls.append({"k": k, "gap_ms": self.gaps[gi][1] * 1e3, "scheduled_at_s": self.gaps[gi][0]})
+                gi += 1
             if self.stop.is_set():
                 break
             now = time.perf_counter() - m0
@@ -209,8 +239,8 @@ class Mock:
             if k > 0:
                 cadence.append(self.V_mono[k] - self.V_mono[k - 1])
             if k + 1 < N:
-                # V_k = max(V_{k-1} + P', commit_k + L), on scheduled times
-                S, S_prev = max(S + self.Pp, commit_mono[k + 1] + self.L), S
+                # V_k = max(V_{k-1} + P'(t), commit_k + L), on scheduled times
+                S = max(S + self.period(S - S0), commit_mono[k + 1] + self.L)
         self.stop.set()
         th.join(timeout=1)
         self.summarize(N, cadence)
@@ -223,20 +253,29 @@ class Mock:
         with open(os.path.join(self.d, "mock_events.jsonl"), "w") as f:
             for e in self.events:
                 f.write(json.dumps(e) + "\n")
+        with open(os.path.join(self.d, "mock_frames.jsonl"), "w") as f:
+            for k in sorted(self.V_unix):
+                f.write(json.dumps({"k": k, "verified_t": self.V_unix[k], "event_t": self.commits[k]["event_t"]}) + "\n")
         n = len(self.V_unix)
         fps_m = ((n - 1) / (self.V_mono[n - 1] - self.V_mono[0])) if n >= 2 else None
-        pred = {"cadence_ms": p_cad * 1e3, "fps": 1 / p_cad, "latency_ms_min": self.depth * p_cad * 1e3,
-                "latency_ms_mean": (self.depth + 0.5) * p_cad * 1e3, "latency_ms_max": (self.depth + 1) * p_cad * 1e3}
+        if self.degrading:
+            pred = None  # the closed form holds for a constant period only
+        else:
+            pred = {"cadence_ms": p_cad * 1e3, "fps": 1 / p_cad, "latency_ms_min": self.depth * p_cad * 1e3,
+                    "latency_ms_mean": (self.depth + 0.5) * p_cad * 1e3, "latency_ms_max": (self.depth + 1) * p_cad * 1e3}
         meas = {"fps": fps_m, "cadence_ms": stats_ms(cadence),
                 "latency_ms": stats_ms(lat),
                 "commit_to_verified_ms": stats_ms(c2v),
                 "keys_watch_lag_ms": stats_ms(self.watch_lag),
-                "snapshots_missed_by_watcher": self.missed}
+                "snapshots_missed_by_watcher": self.missed,
+                "sustained": frame_series(list(self.V_unix.values()))}
         s = {"what": "mock_driver: CPU stand-in for the live driver (directory protocol of liveproto.py)",
              "dir": self.d, "fps_requested": a.fps, "latency_ms": a.latency_ms, "lead": a.lead, "window": a.window,
              "depth": self.depth, "boot_ms": a.boot_ms, "frames": n, "frames_requested": N,
              "events": len(self.events), "batches_with_events": sum(1 for c in self.commits.values() if c["n_events"]),
-             "predicted_steady_state": pred, "measured": meas, "wall_s": time.time() - self.t_unix0}
+             "predicted_steady_state": pred, "measured": meas, "wall_s": time.time() - self.t_unix0,
+             "degrade": ({"fps_fall_pct_per_min": a.fps_fall, "fps_floor": a.fps_floor} if self.degrading else None),
+             "stalls_injected": self.stalls}
         lp.write_json_atomic(self.d, lp.SUMMARY, s)
         print(json.dumps(s), flush=True)
 
@@ -255,6 +294,11 @@ def main():
     ap.add_argument("--h", type=int, default=200)
     ap.add_argument("--poll-s", type=float, default=0.0002, help="keys.json poll period of the watcher")
     ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--fps-fall", type=float, default=0.0, help="degrade: the fps falls by this %% per minute (linearly) to --fps-floor")
+    ap.add_argument("--fps-floor", type=float, default=5.0)
+    ap.add_argument("--gaps", default="", help='degrade: long gaps "t_s:gap_ms,..." before the frame due at t_s after frame 0')
+    ap.add_argument("--gap-every", type=float, default=0.0, help="degrade: also a random gap every this many seconds on average (0 = none)")
+    ap.add_argument("--gap-ms", default="150:600", help="degrade: the random gaps' size, uniform MIN:MAX ms")
     a = ap.parse_args()
     a.lead_i = None
     if a.lead != "inf":

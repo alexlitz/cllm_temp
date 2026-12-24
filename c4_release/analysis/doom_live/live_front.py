@@ -64,6 +64,8 @@ import numpy as np  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import liveproto as lp  # noqa: E402
 from keymap import NAME_TO_CODE  # noqa: E402
+from sustained import frame_series  # noqa: E402
+from sustained import human as human_sustained  # noqa: E402
 
 POISSON_KEYS = ["right", "left", "up", "ctrl"]  # the peer's RIGHT, LEFT, UP, FIRE
 
@@ -405,6 +407,8 @@ class FrontEnd:
         self.last_k = -1
         self.stop_reason = None
         self.t_start = time.time()
+        self.rss_start = rss_kb().get("VmRSS")
+        self.loadavg_start = loadavg()
         self.t_info = None
         self.info = None
         self.bot = None
@@ -597,6 +601,7 @@ class FrontEnd:
             if "latency" in e:
                 d["latency"].append(e["latency"])
         t_end = time.time()
+        lags = [s[3] - s[1] for s in shown]
         fps = {}
         if len(shown) >= 2:
             t0, t1 = shown[0][3], shown[-1][3]
@@ -608,17 +613,36 @@ class FrontEnd:
             fps["after_1s"] = ((len(after) - 1) / (after[-1][3] - after[0][3])) if len(after) >= 2 and after[-1][3] > after[0][3] else None
         else:
             fps = {"first_to_last": None, "to_end": None, "after_1s": None, "n_after_1s": 0}
+        # sustained play: the same statistics over the displayed frames' times that the driver
+        # reports over its verified frames (sustained.py), so a reader reconciles the two
+        sust = frame_series([s[3] for s in shown])
+        driver = lp.read_json_if_present(self.d, lp.SUMMARY)
+        dv = None
+        if isinstance(driver, dict) and isinstance(driver.get("measured"), dict) and "sustained" in driver["measured"]:
+            dv = driver["measured"]["sustained"]
+        recon = None
+        if dv is not None and dv.get("fps_whole_session") is not None and sust["fps_whole_session"] is not None:
+            recon = {"verified_fps_whole_session": dv["fps_whole_session"], "displayed_fps_whole_session": sust["fps_whole_session"],
+                     "displayed_minus_verified_fps": sust["fps_whole_session"] - dv["fps_whole_session"],
+                     "note": "displayed fps can only be lower than verified fps; the difference is the front-end's cost (display_lag_ms)"}
+        late = sum(1 for x in lags if x > LATE_S)
+        skipped = getattr(self, "skipped_at_join", 0) + self.raw_errors
+        rss_end = rss_kb()
         s = {
             "what": "live front-end: keys.json -> display latency and verified fps, on the front-end's own clock",
             "dir": self.d, "key_source": getattr(self, "key_source", None), "display": getattr(self.display, "name", None),
             "info": self.info, "t_start": self.t_start, "t_info": self.t_info, "t_end": t_end,
             "session_s": (t_end - self.t_info) if self.t_info else None,
-            "frames": {"rows": len(self.shown), "displayed": len(shown), "skipped_at_join": getattr(self, "skipped_at_join", 0),
+            "frames": {"rows": len(self.shown), "displayed": len(shown), "skipped": skipped,
+                       "skipped_at_join": getattr(self, "skipped_at_join", 0),
                        "raw_errors": self.raw_errors, "order_errors": self.order_errors,
+                       "shown_late": late, "late_threshold_ms": LATE_S * 1e3,
                        "first_k": shown[0][0] if shown else None, "last_k": self.last_k,
                        "event_t_tsv_vs_events_mismatch": tsv_mismatch},
             "fps": fps,
-            "display_lag_ms": lp.stats_ms([s[3] - s[1] for s in shown]),
+            "sustained": sust,
+            "reconciliation_with_driver": recon,
+            "display_lag_ms": lp.stats_ms(lags),
             "display_show_ms": lp.stats_ms([x / 1e3 for x in self.show_ms]),      # the blit / flip / file write
             "loop_ms": lp.stats_ms([x / 1e3 for x in self.loop_ms]),              # one main-loop iteration
             "bot_decide_ms": lp.stats_ms([x / 1e3 for x in self.reactive.decide_ms]) if self.reactive else None,
@@ -628,11 +652,69 @@ class FrontEnd:
             "latency_ms": dict(lp.stats_ms(lat), errors=len(bad), unresolved=len(unres),
                                unresolved_reasons={r: sum(1 for e in unres if e["unresolved"] == r) for r in sorted({e["unresolved"] for e in unres})}),
             "events": events,
+            "resource": {"rss_start_kb": getattr(self, "rss_start", None), "rss_end_kb": rss_end.get("VmRSS"), "rss_peak_kb": rss_end.get("VmHWM"),
+                         "loadavg_start": getattr(self, "loadavg_start", None), "loadavg_end": loadavg()},
             "stop_reason": self.stop_reason,
-            "driver_summary": lp.read_json_if_present(self.d, lp.SUMMARY),
+            "driver_summary": driver,
         }
         lp.write_json_atomic(self.d, lp.SUMMARY_FRONT, s)
         return s
+
+
+LATE_S = 0.250  # a frame shown later than this after its verification is counted as shown late
+
+
+def rss_kb():
+    out = {}
+    try:
+        with open("/proc/self/status") as f:
+            for ln in f:
+                if ln.startswith(("VmRSS", "VmHWM")):
+                    out[ln.split(":")[0]] = int(ln.split()[1])
+    except OSError:
+        pass
+    return out
+
+
+def loadavg():
+    try:
+        return open("/proc/loadavg").read().split()[:3]
+    except OSError:
+        return None
+
+
+def human(s):
+    """The printed summary (stderr; the JSON line goes to stdout)."""
+    f = lambda x, n=2: ("%" + ".%df" % n) % x if isinstance(x, (int, float)) else "-"
+    fr, la, ke, st = s["frames"], s["latency_ms"], s["keys"], s.get("sustained", {})
+    w = st.get("windows_30s", {})
+    L = [f"live front-end: key source {s['key_source']}, display {s['display']}, session {f(s.get('session_s'), 1)} s, stop: {s['stop_reason']}"]
+    L.append(f"  frames: {fr['displayed']} displayed of {fr['rows']} verified rows; skipped {fr['skipped']} (at join {fr['skipped_at_join']}, raw errors {fr['raw_errors']}); "
+             f"shown late (> {fr['late_threshold_ms']:.0f} ms after verification) {fr['shown_late']}; out of order {fr['order_errors']}")
+    if st:
+        L.append(human_series(st, "  "))
+    r = s.get("reconciliation_with_driver")
+    if r:
+        L.append(f"  vs the driver: verified {f(r['verified_fps_whole_session'], 3)} fps, displayed {f(r['displayed_fps_whole_session'], 3)} fps, "
+                 f"difference {f(r['displayed_minus_verified_fps'], 3)} fps = the front-end's cost")
+    dl, sh = s["display_lag_ms"], s["display_show_ms"]
+    L.append(f"  front-end cost: frame file -> on screen p50 {f(dl['p50'])} / p95 {f(dl['p95'])} / max {f(dl['max'])} ms (show itself p50 {f(sh['p50'])} ms); "
+             f"key event -> keys.json in place p50 {f(ke['write_us']['p50'], 0)} / max {f(ke['write_us']['max'], 0)} us; "
+             f"main-loop iteration p50 {f(s['loop_ms']['p50'], 3)} / max {f(s['loop_ms']['max'])} ms")
+    names = ", ".join(f"{n} {d['down']}/{d['up']}" for n, d in sorted(ke["by_name"].items()))
+    L.append(f"  input: {ke['events']} key events (down/up per key: {names}); latency (event -> first frame after its commit shown) "
+             f"p50 {f(la['p50'])} / p95 {f(la['p95'])} / max {f(la['max'])} ms over {la['n']} resolved; unresolved {la['unresolved']}, errors {la['errors']}")
+    for n, d in sorted(ke["by_name"].items()):
+        if d["latency_ms"]["n"]:
+            L.append(f"    {n:7s} latency p50 {f(d['latency_ms']['p50'], 1)} / p95 {f(d['latency_ms']['p95'], 1)} / max {f(d['latency_ms']['max'], 1)} ms (n {d['latency_ms']['n']})")
+    rs = s.get("resource", {})
+    L.append(f"  front-end RSS: {f((rs.get('rss_start_kb') or 0) / 1024, 0)} MB at start, {f((rs.get('rss_end_kb') or 0) / 1024, 0)} MB at end, peak {f((rs.get('rss_peak_kb') or 0) / 1024, 0)} MB; "
+             f"load average {rs.get('loadavg_start')} -> {rs.get('loadavg_end')}")
+    return "\n".join(L)
+
+
+def human_series(st, prefix="  "):
+    return human_sustained(st, prefix)
 
 
 def main():
@@ -655,6 +737,7 @@ def main():
     fe = FrontEnd(a)
     rc = fe.run()
     s = fe.summarize()
+    print(human(s), file=sys.stderr, flush=True)
     print(json.dumps(s), flush=True)
     return rc
 
