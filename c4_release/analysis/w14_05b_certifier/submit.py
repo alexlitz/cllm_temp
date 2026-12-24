@@ -34,8 +34,8 @@ def job(id_, claim, method, domain, cmd, timeout, mem=4):
                      author="wave14-05b-certifier"))
 
 
-def run(npz, args, out):
-    return (f"LLMVM_SIGNED_DIVMOD={SIGNED[npz]} {PY} cif_v5_run.py {npz} {args} --rdo queue:{TAG[npz]} --stream {SEG} "
+def run(npz, args, out, seg=SEG):
+    return (f"LLMVM_SIGNED_DIVMOD={SIGNED[npz]} {PY} cif_v5_run.py {npz} {args} --rdo queue:{TAG[npz]} --stream {seg} "
             f"--ckpt-dir {O}/ckpt --out {O}/{out}")
 
 
@@ -47,14 +47,15 @@ def what(npz):
 grp = sys.argv[1]
 progs = json.load(open(f"{O}/corpus88_programs_v5ic.json"))
 if grp == "compare":
-    sets = [("w14-cifs-compare-ic-divgate", N, "--set divgate", "the 34-program divide gate", 7200),
-            ("w14-cifs-compare-ic-mem", N, "--set mem", "the 11-program memory set + chained", 7200),
-            ("w14-cifs-compare-ic-c88a", N, "--set corpus88 --ids 0 376 700 675 425 1", "corpus88 programs 0 376 700 675 425 1", 7200),
-            ("w14-cifs-compare-c-c88fail", C, "--set corpus88 --ids 376 700 675", "corpus88 programs 376 700 675 (uncertified positions on 78075c1e)", 7200)]
-    for id_, npz, args, dom, to in sets:
-        job(id_, f"TEST: the streamed certifier (cif_stream.py, segments of {SEG} rows) and the whole-stream certifier (cif05b.certify) give the "
+    sets = [("w14-cifs-compare-ic-divgate-s64", N, "--set divgate", "the 34-program divide gate", 7200, 64),
+            ("w14-cifs-compare-ic-mem-s64", N, "--set mem", "the 11-program memory set + chained", 7200, 64),
+            ("w14-cifs-compare-ic-c88a-s64", N, "--set corpus88 --ids 0 376 700 675 425 1", "corpus88 programs 0 376 700 675 425 1", 7200, 64),
+            ("w14-cifs-compare-ic-c88b-s256", N, "--set corpus88 --ids 975 525", "corpus88 programs 975 525", 10800, 256),
+            ("w14-cifs-compare-c-c88fail-s64", C, "--set corpus88 --ids 376 700 675", "corpus88 programs 376 700 675 (uncertified positions on 78075c1e)", 7200, 64)]
+    for id_, npz, args, dom, to, seg in sets:
+        job(id_, f"TEST: the streamed certifier (cif_stream.py, segments of {seg} rows) and the whole-stream certifier (cif05b.certify) give the "
             f"same uncertified position sets and per-position margins equal to 1e-6 relative on {dom}, weights {SHA[npz]}",
-            "TEST", dom, run(npz, args, f"compare/{id_}.json") + " --compare", to, 6)
+            "TEST", dom, run(npz, args, f"compare/{id_}.json", seg) + " --compare", to, 6)
 if grp in ("c88", "c88_v5c"):
     npz = N if grp == "c88" else C
     sel = progs if grp == "c88" else [p for p in progs if p["tokens"] > 5033]
