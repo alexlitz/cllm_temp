@@ -325,10 +325,19 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
             # (round 10) a persistent worker: the prefix caches as the first load left them (device copies; the same
             # entries load_cpu_runner writes)
             from .doom_gpu import unique_caches
+            t_pc = time.time()
+            pc_t = []
             for c, (p_, K_, V_, h_) in zip(unique_caches(G), snap[0], strict=True):
+                t_c = time.time()
                 c.pos, c.K, c.V, c.hk = p_.clone(), K_.clone(), V_.clone(), h_.clone()
                 c._grp = None
+                pc_t.append(round((time.time() - t_c) * 1e3, 1))
             G.next_pos, G.n = snap[1], snap[2]
+            mark("prefix_copies")             # (round 14) the restore's copies; the synchronize below is the rest
+            PH["prefix_n"] = len(snap[0])     # (round 14) how many cache tensors were copied, and how many bytes
+            PH["prefix_bytes"] = int(sum(t.numel() * t.element_size() for c_ in snap[0] for t in c_))
+            PH["prefix_dev"] = str(snap[0][0][1].device)
+            PH["prefix_t"] = pc_t
         else:
             G.load_cpu_runner(R)
             if gk is not None and os.environ.get("NS_PREFIX_MEMO") == "1":
@@ -381,8 +390,9 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
     V.on_frame = on_frame
     if stop_step is not None:
         assert pipe, "stop_step needs the pipelined verifier"
+        # (round 14) the drafter's shutdown is left to this function: it runs after the seam state is computed, not beside it
         res = V.run(chunk, max_tokens=max_tokens, frames=None, ckpt_every=ckpt_every,
-                    stop_at=F * (stop_step - V.S["start_step"]))
+                    stop_at=F * (stop_step - V.S["start_step"]), defer_close=True)
         t_seam = time.time()
         if V.S["bad"] is None:
             snap = D.Mem()
@@ -393,10 +403,15 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
                                      arrays=os.environ.get("NS12_WORDS_ARR", "1") == "1")
             else:
                 hw = memory_words(type("S", (), {"mem": snap})(), prog)
+            mark("seam_mem")
             so = seam_state(hw, host.tool.state(), host.n_input, list(V.S.get("tail", [])),
                             V.S["start_step"] + V.S["n_em"] // F)
+            mark("seam_state")
             (out_dir / "seam_out.json").write_text(json.dumps(so))
+            mark("seam_write")
         PH["seam_s"] = round(time.time() - t_seam, 3)
+        if hasattr(V, "close_draft"):       # (round 14) the drafter's shutdown after the seam, not during it
+            V.close_draft()
     else:
         res = V.run(chunk, max_tokens=max_tokens, frames=frames, ckpt_every=ckpt_every)
     frs = V.S["frames"]
@@ -545,7 +560,7 @@ def main():
         while not (jd / "stop").exists():
             js = sorted(jd.glob("*.job.json"))
             if not js:
-                time.sleep(0.05)
+                time.sleep(0.005)            # (round 14) was 0.05: the poll is part of the with-start-up figure
                 continue
             jf = js[0]
             job = json.loads(jf.read_text())

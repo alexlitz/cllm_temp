@@ -322,3 +322,37 @@ DC="" ./run.sh Q_x1 walk2; DC="" ./run.sh Q_x1f walk2f
 the sampler and four DRAM-latency probes; results in `results/segments_*.json`, the per-run log in `runs.log`. Decode span =
 `verified_fps_decode_span`, with start-up = `verified_fps_wall_span` in each `segments_*.json`. NOTE: the queued gate jobs take
 `gpu_bench.lock`; pause the queue (SIGSTOP as before) for the window.
+
+## 16. The quiet window of 10:33–10:47 (coordinator) decomposed, and the start-up fixes (11:00–11:40)
+
+`decomp.py` decomposes every two-GPU run (`results/segments_*_Q*.json`, `Qc_*`, and last night's `results13/segments_*_q*.json`):
+per segment the run-start stagger against the earlier worker, the span `run_t_abs`, the first chunk / first frame, the steady
+rate, the loop end, the seam, the seed phase. Findings:
+* **Stagger is not it**: the two workers' run starts differ by 0.000–0.04 s in 33 of 36 segments (Qc_vf1 0.23, Q_u2 0.33).
+* **Last night the worker on cuda:0 — worker 1, CCD B/D — ran 16.7–18.9 fps in every run while the cuda:1 worker ran
+  18.6–20.7**; the span is the slower worker's. This morning worker 1 (cuda:1) ran 18.6–20.8 and worker 0 (cuda:0) 20.1–22.4,
+  GPU clocks 1695 (cuda:1) / 1875 (cuda:0) MHz, 68–79 °C, no throttle reason active. So the slow party is the second worker
+  slot whichever GPU it drives: GPU thermal state is not supported (last night the hot GPU 1 carried the fast worker) and the
+  GPU assignment is not either (cuda:0 was slow last night, fast this morning). Why worker 1 is slower in some runs is open.
+* **Inside a segment's span** (e8d9b910, quiet): first chunk at 0.118 s, first frame 0.21, 54 frames at 20.1–20.8 fps
+  (2.6–2.65 s), loop end ≈ last frame, then — on the segment with a successor — the seam: **0.03–0.04 s in the 11 Q runs,
+  0.26–0.55 s in 4 of the 8 Qc runs and 0.40 in Q_x1**. The seed phase before the run: 0.29–0.33 s in most runs, 0.42–0.71 in
+  some (two workers seeding at once; marks: ref_ckpt 0.05, prefix 0.09, seed_tokens 0.13, verifier 0.13, the prefix restore's
+  device copies 0.116, seed feed 0.05).
+* **The seam race**: `run()` started the drafter's shutdown in a background thread (process exit, `cudaHostUnregister` of its
+  150 MB of page-locked slots, unlink) exactly while `gpu()` computed the seam on the main thread; the other worker's close
+  (not deferred for its last segment) lands at the same time. Measured: `seam_state` 0.018 s with the slots pooled, 0.256 s
+  with per-segment slots (`NS14_SLOT_POOL=0`) in the same session.
+Fixes (commit after this note; all host-side, no token touched):
+* `NS14_SLOT_POOL=1` (default): a worker's drafter block (150 MB of tmpfs, page-locked) is created once and reused by its
+  segments (the new drafter attaches by name); no per-segment `cudaHostRegister`/`Unregister` (88–103 ms each, measured).
+* `run(defer_close=True)` + `close_draft()` (gpu-serve's seam branch): the drafter's shutdown starts after the seam is written.
+* `NS14_SPAWN_ASYNC=1` (default): the next segment's drafter is prespawned by a thread — the process spawn (~90 ms) and the
+  log line sat on the main thread before the first `dp.get()`. Measured (loaded machine, two workers): first chunk 0.118 →
+  **0.029 / 0.046 s** after `run_start`, first frame 0.21 → **0.14 / 0.15**, `ready_s` 0.115 → 0.025 / 0.041.
+* The served worker's job poll 50 ms → 5 ms. Timing marks: `seam_mem` / `seam_state` / `seam_write`, `prefix_copies`,
+  `prefix_n` (41 cache tensors, 94 MB), `prefix_dev`, `prefix_t` per cache; the drafter's start-up in the `fastdraft` log
+  event (`build`: slot / pickle / go / ready wait; the child: unpickle / load / init).
+Expected on a quiet machine (e8d9b910, not yet measured): first frame at ~0.14 s after run start → decode span ≈ 0.14 + 2.65
++ 0.04 = 2.83 s (38.9 fps); with start-up ≈ + pickup 0.01 + seed 0.305 → 3.15 s (35.0 fps) — the prefix restore (0.116 s, 41
+device copies) is the next item to cut.

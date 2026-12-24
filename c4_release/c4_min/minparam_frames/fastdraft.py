@@ -369,7 +369,10 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
             resource_tracker.unregister(shm._name, "shared_memory")
         except Exception:                                              # noqa: BLE001
             pass
+        t_ = time.perf_counter()
+        logs = []
         prog, (keys, planar), st, block, cfg = pickle.loads(payload)
+        logs.append(f"unpickle {(time.perf_counter() - t_) * 1e3:.0f}ms")
         if pre is not None:
             prog, tool, fr = pre
         else:
@@ -378,11 +381,14 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
             from . import e1m1_faithful as EF
             tool = EF.make_tool(keys, planar, EF.E.read_wad())
             fr = FastRef(prog, tool)
+        t_ = time.perf_counter()
         fr.load(st["ref"])
+        logs.append(f"load {(time.perf_counter() - t_) * 1e3:.0f}ms")
         assert len(st["buf"]) - (cfg["n"] - st["base"]) == 0, "fast draft: a stream with pre-generated tokens"
         mode = 1 if cfg["mode"] == "records" else 0
-        logs = []
+        t_ = time.perf_counter()
         fd = FastDraft(fr, log=logs.append)
+        logs.append(f"fastdraft_init {(time.perf_counter() - t_) * 1e3:.0f}ms")
         outq.put(("ready", logs))
         base = np.frombuffer(shm.buf, np.uint8, count=1).ctypes.data
         tok = [np.frombuffer(shm.buf, np.uint16, count=cap, offset=k * cap * 2) for k in range(nslot)]
@@ -520,6 +526,8 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
 
 _PROG_PICKLES = {}
 _SPARE = []                 # (round 10) [(prog, tool_args, process, inq, outq)]: one pre-started drafter process
+_SLOT_POOL = {}             # (round 14) (size, dev) -> [(SharedMemory, reg)]: a worker's drafter blocks, kept mapped and page-locked
+
 
 
 def _prog_bytes(prog):
@@ -567,6 +575,7 @@ class FastDraftProc:
         from multiprocessing import shared_memory
         from .draft_proc import REGISTERED
         ctx = mp.get_context("spawn")
+        t_init = time.perf_counter()
         cfg = dict(cfg)
         self.mode = mode or os.environ.get("NS_FD_MODE", "tokens")
         cfg["mode"] = self.mode
@@ -579,26 +588,39 @@ class FastDraftProc:
             self.cap_tok = 0
         size = tok_bytes + (nslot * self.rcap * REC if self.mode == "records" else 0)
         size = (size + 4095) // 4096 * 4096
-        self.shm = shared_memory.SharedMemory(create=True, size=size)
-        self.mm = self.shm.buf
+        self.size = size
+        self.pooled = os.environ.get("NS14_SLOT_POOL", "1") == "1"        # (round 14) the block outlives the drafter
+        self._slot_key = (size, None if dev is None else str(dev))
+        self.shm = self.mm = self.reg = None
+        if self.pooled and _SLOT_POOL.get(self._slot_key):
+            # (round 14) this worker's block from an earlier segment: still mapped and page-locked (creating 150 MB of tmpfs
+            # and page-locking 38K pages costs 0.15-0.25 s per segment otherwise); the new drafter attaches to it by name
+            self.shm, self.reg = _SLOT_POOL[self._slot_key].pop()
+            self.mm = self.shm.buf
+            import torch
+            self.dev = torch.device(dev) if dev is not None else torch.device("cuda", torch.cuda.current_device())
+        else:
+            self.shm = shared_memory.SharedMemory(create=True, size=size)
+            self.mm = self.shm.buf
+            if os.environ.get("NS_DRAFT_PIN", "1") == "1":
+                import torch
+                addr = np.frombuffer(self.mm, np.uint8, count=1).ctypes.data
+                self.dev = torch.device(dev) if dev is not None else torch.device("cuda", torch.cuda.current_device())
+                with torch.cuda.device(self.dev):
+                    rc = torch.cuda.cudart().cudaHostRegister(addr, size, 1)
+                if rc == 0:
+                    self.reg = (addr, addr + size)
+                    REGISTERED.append(self.reg)
         cap_eff = self.cap if self.mode == "tokens" else 0
         self.bufs = [np.frombuffer(self.mm, np.uint16, count=cap_eff, offset=k * cap_eff * 2) for k in range(nslot)]
         self.recoff = tok_bytes
         self.recs = [np.frombuffer(self.mm, np.uint32, count=self.rcap * 8, offset=self.recoff + k * self.rcap * REC)
                      .reshape(self.rcap, 8) for k in range(nslot)] if self.mode == "records" else None
-        self.reg = None
-        if os.environ.get("NS_DRAFT_PIN", "1") == "1":
-            import torch
-            addr = np.frombuffer(self.mm, np.uint8, count=1).ctypes.data
-            self.dev = torch.device(dev) if dev is not None else torch.device("cuda", torch.cuda.current_device())
-            with torch.cuda.device(self.dev):
-                rc = torch.cuda.cudart().cudaHostRegister(addr, size, 1)
-            if rc == 0:
-                self.reg = (addr, addr + size)
-                REGISTERED.append(self.reg)
+        t_slot = time.perf_counter() - t_init
         prog = stream.ref.prog
         sp = _take_spare(prog, tuple(tool_args))
         self.spare = sp is not None
+        t_ = time.perf_counter()
         if sp is not None:
             # (round 10) a pre-started process: the same state and configuration sent to it, it continues as below
             _, _, self.p, self.inq, self.outq = sp
@@ -606,22 +628,29 @@ class FastDraftProc:
             if m0[0] == "err":
                 raise RuntimeError("fast drafter process (spare): " + m0[1])
             payload = pickle.dumps((None, tool_args, stream.state(), stream.block, cfg), protocol=pickle.HIGHEST_PROTOCOL)
+            t1 = time.perf_counter()
             self.inq.put(("go", payload, self.shm.name, nslot, self.cap if self.mode == "tokens" else 0, self.rcap))
+            t2 = time.perf_counter()
         else:
             self.inq, self.outq = ctx.Queue(), ctx.Queue()
             payload = pickle.dumps((_prog_bytes(prog), tool_args, stream.state(), stream.block, cfg),
                                    protocol=pickle.HIGHEST_PROTOCOL)
+            t1 = time.perf_counter()
             self.p = ctx.Process(target=_child_fast, args=(payload, self.shm.name, nslot,
                                                            self.cap if self.mode == "tokens" else 0, self.rcap,
                                                            self.inq, self.outq), daemon=True)
             self.p.start()
+            t2 = time.perf_counter()
         self._pending_state = []
         self._stash = []
         m = self.outq.get()
+        t3 = time.perf_counter()
         if m[0] == "err":
             raise RuntimeError("fast drafter process: " + m[1])
         assert m[0] == "ready"
-        self.build_log = m[1]
+        # (round 14) the start-up's own timing, for the log: the slot, the payload, the send, the wait for the child
+        self.build_log = list(m[1]) + [f"slot {t_slot * 1e3:.0f}ms", f"pickle {(t1 - t_) * 1e3:.0f}ms ({len(payload)} B)",
+                                       f"go {(t2 - t1) * 1e3:.0f}ms", f"ready wait {(t3 - t2) * 1e3:.0f}ms"]
 
     def _get(self):
         """outq.get() that notices a dead child (no hang if the drafter process died)"""
@@ -684,6 +713,16 @@ class FastDraftProc:
         finally:
             if self.p.is_alive():
                 self.p.terminate()
+            self.bufs = None
+            self.recs = None
+            if self.pooled and self.shm is not None:
+                # (round 14, NS14_SLOT_POOL=1) the drafter has exited (joined above): the block stays mapped and page-locked
+                # for this worker's next segment, whose drafter attaches to it by name (the child unregisters it from its own
+                # resource tracker, as below; this process's tracker unlinks it at exit)
+                _SLOT_POOL.setdefault(self._slot_key, []).append((self.shm, self.reg))
+                self.shm = None
+                self.reg = None
+                return
             if self.reg is not None:
                 import torch
                 from .draft_proc import REGISTERED
@@ -693,8 +732,6 @@ class FastDraftProc:
                 with torch.cuda.device(self.dev):
                     torch.cuda.cudart().cudaHostUnregister(self.reg[0])
                 self.reg = None
-            self.bufs = None
-            self.recs = None
             self.mm = None
             try:
                 self.shm.close()

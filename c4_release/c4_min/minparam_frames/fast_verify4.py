@@ -572,7 +572,19 @@ class PipelinedVerifier3(PipelinedVerifier2):
             out["tamper_read"] = tr                # (negative control) the drafter answers its tr-th READ wrongly
         return out
 
-    def run(self, chunk, max_tokens=None, frames=None, ckpt_every=1200.0, log_every=60.0, stop_at=None):
+    def close_draft(self):
+        """(round 14) the drafter's shutdown that run(defer_close=True) left to the caller: in the background, as run()
+        would have started it (the next run joins it first)"""
+        dp = getattr(self, "_dp_deferred", None)
+        self._dp_deferred = None
+        if dp is None:
+            return
+        th_c = threading.Thread(target=dp.close, kwargs=dict(only_dev=True), daemon=True)
+        th_c.start()
+        PipelinedVerifier3._closing.append(th_c)
+
+    def run(self, chunk, max_tokens=None, frames=None, ckpt_every=1200.0, log_every=60.0, stop_at=None, defer_close=False):
+        self._dp_deferred = None
         from .fastdraft import FastDraftProc, expand_host
         from .gpu_frames6 import MergedPositions, MergeViolation, V6Runner
         S, G, stream, host = self.S, self.G, self.stream, self.host
@@ -856,7 +868,12 @@ class PipelinedVerifier3(PipelinedVerifier2):
         self._dp = dp
         if os.environ.get("NS_FD_SPARE_NEXT") == "1":       # (round 10, persistent workers) the next segment's drafter
             from .fastdraft import prespawn
-            prespawn(stream.ref.prog, tuple(self.tool_args))
+            if os.environ.get("NS14_SPAWN_ASYNC", "1") == "1":
+                # (round 14) started by a thread: the process spawn (~90 ms) and the log line were on the main thread
+                # before its first dp.get(), i.e. before the first chunk of the segment was launched
+                threading.Thread(target=prespawn, args=(stream.ref.prog, tuple(self.tool_args)), daemon=True).start()
+            else:
+                prespawn(stream.ref.prog, tuple(self.tool_args))
         self.log(dict(event="fastdraft", spare=getattr(dp, "spare", None), build=dp.build_log, mode="records", hostdec=hostdec, ready_s=round(time.time() - t_seg, 3),
                       env={k: v for k, v in os.environ.items() if k.startswith("NS_FD")}))
         hp = HostPrintf(host) if os.environ.get("NS_FD_HOST_PRINTF", "1") == "1" else None
@@ -1268,7 +1285,12 @@ class PipelinedVerifier3(PipelinedVerifier2):
             finally:
                 if "TT" in locals():
                     TT.append(("stats", time.time()))
-                if v13 and os.environ.get("NS13_ASYNC_CLOSE", "1") == "1":
+                if defer_close and dp is not None:
+                    # (round 14) the caller closes the drafter when its own post-processing of the run is done
+                    # (e1m1_faithful.gpu computes the seam state first: the drafter's shutdown in the background -- its
+                    # process exit, the page-unlocking of its slots -- slowed that from 0.03 s to 0.26-0.55 s in half the runs)
+                    self._dp_deferred = dp
+                elif v13 and os.environ.get("NS13_ASYNC_CLOSE", "1") == "1":
                     # (v13) the drafter is not needed after the loop: its shutdown (process exit, unregistering its
                     # slots) runs in the background; the next run joins it first
                     th_c = threading.Thread(target=dp.close, kwargs=dict(only_dev=True), daemon=True)
