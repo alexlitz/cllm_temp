@@ -292,8 +292,12 @@ skipped and counted. The KV-cache / eviction path is not part of the ONNX graph.
 | local smoke (every 300th program of 1,096) | 3/3 pass (1,648 tokens), 1 long skipped | — |
 | corpus 1,096, 4 shards (queue `fonnx-*`) | **896/896 pass** (4 shards `fonnx-fp64-*-r2` PROVEN; 427,126 tokens; 200 programs > 3,000 tokens not checked). The first submission (`--max-tokens 8000`) was KILLED_MEMORY (dense N² attention); re-run as -r2 with 3,000. | **896/896 pass** (4 shards `fonnx-fp32-*-r2` PROVEN; 427,126 tokens; 200 > 3,000 tokens not checked) |
 
-Not done: ONNX of the MoE routing itself, i.e. a data-dependent top-1 expert (If/Gather). Its
-all-cells equivalent is the graph above. Also not done: an ONNX decoder with a KV cache.
+*Update 2026-12-23 (wave 14):* both are done. The top-1 routing is in the graph, with standard operators (router
+MatMul + Add, `ArgMax`, a step-row test with `Equal`, a mask `Gather`, `Where`), and the whole corpus passes in
+onnxruntime through one streaming-KV graph on all three MoE builds: 1,096/1,096 and 2,819,436 tokens each
+(`w14-onnx-moe-{fp64,fp32,mixedplan}-c1096-{0..3}of4`; route-mutant controls REFUTED 0/11, as intended). The table
+above, the dense graph on 896 programs, is the earlier state. Details: `CHECKLIST_ONNX_BUNDLER_QUINE.md` §11.
+Not done: this graph in the C4-C runtime (`c4onnx.c` has no `Equal` kernel).
 
 ### 4.5 MoE variant of llmvm-mixed, under its dtype plan (wave 8, 2026-12-19)
 

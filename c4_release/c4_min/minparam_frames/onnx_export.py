@@ -2,7 +2,8 @@
 *[draft — AI-written, pending review]*  docs/FRAMES_E1M1_MOE.md section "ONNX".
 
 The graph is the network itself, written with standard ONNX operators only (Gather, MatMul, Add,
-Sub, Mul, Div, Relu, Sigmoid, Exp, ReduceMax, ReduceSum, Max, Min, Mod, Cast, Where, ArgMax):
+Sub, Mul, Div, Relu, Sigmoid, Exp, ReduceMax, ReduceSum, Max, Min, Mod, Cast, Where, ArgMax; MoE
+builds add Equal for the step-row test of the top-1 router):
 
   inputs  tokens int64 [N] (local ids), positions int64 [N] (row indices; unbounded builds use
           pos mod pos_mod for the positional lane and exact integer distances clipped per head)
@@ -41,11 +42,17 @@ sys.path.insert(0, str(ROOT))
 import numpy as np  # noqa: E402
 
 
-def export(net, path, kv=False):
+def export(net, path, kv=False, moe=True, route_mutant=False):
     """kv=True: streaming export.  Extra inputs per head i (global order): pp{i} int64 [P_i] (cached
     row positions), pk{i} [P_i, dk], pv{i} [P_i, dv] (cached keys/values, as this graph emitted them);
     extra outputs ko{i}, vo{i}: the chunk's own keys/values.  The chunk's rows attend causally to the
-    cached rows and to each other; the host only chooses WHICH earlier rows stay cached."""
+    cached rows and to each other; the host only chooses WHICH earlier rows stay cached.
+
+    MoE builds (moe.moe_spec; the compiled layer carries "route"): with moe=True every MoE layer is
+    exported with its top-1 routing IN THE GRAPH: router MatMul + Add on the residual, ArgMax,
+    Gather of the routed expert's unit mask, Where(mask, h, 0).  moe=False exports every cell
+    ungated (= the non-MoE network).  route_mutant=True is the negative control: the router's
+    choice is rotated by one expert on step rows (must give token mismatches)."""
     import onnx
     from onnx import TensorProto, helper, numpy_helper
     dt = net.spec.dtype
@@ -102,8 +109,26 @@ def export(net, path, kv=False):
     C = const(np.array(net.spec.round_c, dt))
     C32 = const(np.array(net.C32, np.float32)) if getattr(net, "plan", None) else None
 
-    def ffn_pack(L, x, pdt, Cc):
-        """Wout @ h of one FFN pack on x (tensor of dtype pdt; weights cast to pdt); None if empty"""
+    step_idx = net.spec.lanes.get(net.spec.step_lane) if net.spec.step_lane else None  # ROLE_END_0
+    n_moe = [0]
+
+    def route_of(R, x):
+        """MoE layer: the routed expert per row, int64 [N].  e = ArgMax(x Wr^T + br) on step rows
+        (IS_STEP lane != 0); rows that are not step rows get the extra index len(experts), whose
+        mask row is all-true (core.Runner evaluates every unit on them)."""
+        n_moe[0] += 1
+        rl = op("Add", [op("MatMul", [x, const(np.ascontiguousarray(R["Wr"].T.astype(dt)), "Wr")]),
+                        const(R["br"].astype(dt), "br")])
+        e = op("ArgMax", [rl], "route", axis=1, keepdims=0)
+        st = op("Gather", [x, const(np.int64(step_idx))], axis=1)
+        if route_mutant:
+            e = op("Mod", [op("Add", [e, const(np.int64(1))]), const(np.int64(len(R["experts"])))])
+        return op("Where", [op("Equal", [st, zero]), const(np.int64(len(R["experts"]))), e], "route")
+
+    def ffn_pack(L, x, pdt, Cc, gate=None):
+        """Wout @ h of one FFN pack on x (tensor of dtype pdt; weights cast to pdt); None if empty.
+        gate = (route tensor, masks [routes, H] bool): top-1 MoE gate -- h of the units outside the
+        routed expert is replaced by 0 (Where), as core.Runner(moe="routed") does."""
         if L["H"] == 0:
             return None
         cst = lambda a, b="c": const(np.ascontiguousarray(np.asarray(a).astype(pdt)), b)
@@ -131,6 +156,12 @@ def export(net, path, kv=False):
         # h columns in unit order, then Wout
         order = np.concatenate([np.asarray(p[0], np.int64) for p in parts])
         hcat = op("Concat", [p[1] for p in parts], axis=1) if len(parts) > 1 else parts[0][1]
+        if gate is not None:
+            route, masks = gate
+            mk = np.concatenate([np.asarray(masks, bool)[:, order],
+                                 np.ones((1, len(order)), bool)])
+            keep = op("Gather", [const(mk, "moe_mask"), route], axis=0)
+            hcat = op("Where", [keep, hcat, const(np.array(0.0, pdt))])
         Wout = L["Wout"][:, order]
         return op("MatMul", [hcat, cst(Wout.T)])
 
@@ -177,15 +208,19 @@ def export(net, path, kv=False):
             # mixed-precision plan (core.Compiled(plan=...)): the fp64 cells on x; the fp32 cells on
             # Cast(x -> FLOAT) with FLOAT weights and the fp32 round constant, their FLOAT output
             # Cast back to DOUBLE; x = (x + d64) + d32 (core.Runner's order)
-            d64 = ffn_pack(layer["p64"]["all"], x, dt, C)
+            R = layer.get("route") if moe else None
+            route = route_of(R, x) if R else None      # router on the DOUBLE residual
+            d64 = ffn_pack(layer["p64"]["all"], x, dt, C, (route, R["masks_p64"]) if R else None)
             x32 = op("Cast", [x], to=TensorProto.FLOAT) if layer["p32"]["all"]["H"] else None
-            d32 = ffn_pack(layer["p32"]["all"], x32, np.float32, C32) if x32 else None
+            d32 = ffn_pack(layer["p32"]["all"], x32, np.float32, C32,
+                           (route, R["masks_p32"]) if R else None) if x32 else None
             if d64 is not None:
                 x = op("Add", [x, d64])
             if d32 is not None:
                 x = op("Add", [x, op("Cast", [d32], to=T)])
         else:
-            d = ffn_pack(layer["all"], x, dt, C)
+            R = layer.get("route") if moe else None
+            d = ffn_pack(layer["all"], x, dt, C, (route_of(R, x), R["masks"]) if R else None)
             if d is None:
                 continue
             x = op("Add", [x, d])
@@ -205,7 +240,10 @@ def export(net, path, kv=False):
     onnx.checker.check_model(model)
     onnx.save(model, str(path))
     ops = sorted({n.op_type for n in nodes})
-    return dict(nodes=len(nodes), initializers=len(inits), op_types=ops,
+    import hashlib
+    return dict(nodes=len(nodes), initializers=len(inits), op_types=ops, opset=17, ir_version=8,
+                moe_layers_in_graph=n_moe[0], kv_heads=hid[0],
+                sha256=hashlib.sha256(Path(path).read_bytes()).hexdigest(),
                 bytes=os.path.getsize(path))
 
 
@@ -304,7 +342,11 @@ def session(path, threads=2):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--kind", choices=("fp64", "fp32", "mixed", "mixed-plan"), default="fp64")
-    ap.add_argument("--variant", choices=("doom", "base"), default="doom")
+    ap.add_argument("--variant", choices=("doom", "base", "doom-moe"), default="doom")
+    ap.add_argument("--no-moe-routing", action="store_true",
+                    help="doom-moe: export every cell ungated (no router in the graph)")
+    ap.add_argument("--route-mutant", action="store_true",
+                    help="negative control: router choice rotated by one expert; mismatches expected")
     ap.add_argument("--corpus", default="1096")
     ap.add_argument("--every", type=int, default=40, help="corpus sample: every k-th program")
     ap.add_argument("--max-tokens", type=int, default=6000, help="skip longer streams (dense N^2)")
@@ -323,13 +365,22 @@ def main():
     t0 = time.time()
     if a.model is None:
         a.model = Path(f"/tmp/frame_net_{a.kind}_{a.variant}_{os.getpid()}.onnx")
-    info = export(net, a.model, kv=a.stream)
+    info = export(net, a.model, kv=a.stream, moe=not a.no_moe_routing, route_mutant=a.route_mutant)
+    if a.variant == "doom-moe" and not a.no_moe_routing:
+        assert info["moe_layers_in_graph"] == len(spec.moe["routers"]) > 0, info["moe_layers_in_graph"]
     info["export_s"] = round(time.time() - t0, 1)
     info["dtypes_in_graph"] = graph_dtypes(a.model)
     sess = session(a.model)
-    fetch24 = a.variant == "doom"
+    fetch24 = a.variant in ("doom", "doom-moe")
     rows, n_pass, n_bad, n_skip, toks = {}, 0, 0, 0, 0
+    part = a.out.with_suffix(".partial.json")       # resume: finished programs of an interrupted run
+    done = {}
+    if part.exists():
+        pj = json.loads(part.read_text())
+        if pj.get("sha256") == info["sha256"] and pj.get("args") == [a.stream, a.chunk, a.start_pos]:
+            done = pj["rows"]
     si, sn = map(int, a.shard.split("/"))
+    t_part = time.time()
     for k, (pid, desc, exp, code, reasons) in enumerate(VC.programs(a.corpus)):
         if k % a.every or (k // a.every) % sn != si or code is None or reasons:
             continue
@@ -344,6 +395,13 @@ def main():
         if len(seq) > a.max_tokens:
             n_skip += 1
             rows[str(pid)] = dict(verdict="skipped_long", tokens=len(seq))
+            continue
+        if str(pid) in done and done[str(pid)]["tokens"] == len(want):
+            rows[str(pid)] = done[str(pid)]
+            ok = rows[str(pid)]["verdict"] == "pass"
+            n_pass += ok
+            n_bad += not ok
+            toks += len(want)
             continue
         t1 = time.time()
         peak = None
@@ -363,19 +421,33 @@ def main():
                               tokens=len(want), s=round(time.time() - t1, 2),
                               **({"peak_cache_rows": int(peak)} if peak is not None else {}))
         print(pid, rows[str(pid)], flush=True)
+        if time.time() - t_part > 60:
+            t_part = time.time()
+            part.parent.mkdir(parents=True, exist_ok=True)
+            tmp = part.with_suffix(".tmp")
+            tmp.write_text(json.dumps(dict(sha256=info["sha256"], args=[a.stream, a.chunk, a.start_pos],
+                                           rows={k: v for k, v in rows.items() if v["verdict"] != "skipped_long"})))
+            os.replace(tmp, part)
     rep = dict(kind=a.kind, variant=a.variant, fingerprint=spec.fingerprint()[:16], export=info,
                start_pos=a.start_pos, corpus=a.corpus, every=a.every, passed=n_pass, failed=n_bad,
                skipped_long=n_skip, tokens_checked=toks, rows=rows, stream=a.stream, chunk=a.chunk,
-               min_tokens=a.min_tokens,
+               min_tokens=a.min_tokens, shard=a.shard, moe_routing_in_graph=info["moe_layers_in_graph"],
+               route_mutant=a.route_mutant, resumed_rows=len(done),
                onnxruntime=__import__("onnxruntime").__version__, optimisation="ORT_DISABLE_ALL")
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(rep, indent=1))
+    if part.exists():
+        part.unlink()
     line = (f"ONNX {a.variant} {a.kind} {spec.fingerprint()[:8]}: corpus {a.corpus} every {a.every}th shard {a.shard}: "
             f"{n_pass}/{n_pass + n_bad} programs every emitted token == reference in onnxruntime "
             f"({toks} tokens; {n_skip} longer than {a.max_tokens} skipped"
             + (f"; only streams longer than {a.min_tokens}" if a.min_tokens else "")
             + (f"; streaming KV export, chunk {a.chunk}, host keeps support rows minus proven-exact"
-               f" evictions" if a.stream else "") + ")")
+               f" evictions" if a.stream else "")
+            + (f"; top-1 MoE routing in the graph, {info['moe_layers_in_graph']} MoE layers"
+               if info["moe_layers_in_graph"] else "")
+            + ("; ROUTE MUTANT (negative control)" if a.route_mutant else "")
+            + f"; opset {info['opset']}, {info['bytes']} bytes, graph sha256 {info['sha256'][:16]})")
     print(("PROOF_RESULT: PROVEN " if n_bad == 0 and n_pass else "PROOF_RESULT: REFUTED ") + line)
     return 0 if n_bad == 0 and n_pass else 1
 

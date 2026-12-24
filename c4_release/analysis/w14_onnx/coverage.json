@@ -1,0 +1,319 @@
+{
+ "single-fp64": {
+  "shard_files": [
+   "w14-onnx-single-fp64-c1096-0of4.json",
+   "w14-onnx-single-fp64-c1096-1of4.json",
+   "w14-onnx-single-fp64-c1096-2of4.json",
+   "w14-onnx-single-fp64-c1096-3of4.json"
+  ],
+  "programs": 1096,
+  "passed": 1096,
+  "failed": [],
+  "tokens": 2819436,
+  "longest": 292916,
+  "peak_cache_rows": 1270,
+  "graphs": [
+   [
+    "368f92692450de83",
+    19595304,
+    2048,
+    743,
+    17,
+    0,
+    56,
+    "Add,ArgMax,Cast,Concat,Div,Exp,Gather,GreaterOrEqual,Identity,MatMul,Max,Min,Mod,Mul,Neg,ReduceMax,ReduceSum,Relu,Sigmoid,Sub,Transpose,Unsqueeze,Where",
+    "cc937c27"
+   ]
+  ],
+  "queue": {
+   "w14-onnx-single-fp64-c1096-0of4": [
+    "PROVEN",
+    1204.2
+   ],
+   "w14-onnx-single-fp64-c1096-1of4": [
+    "PROVEN",
+    647.9
+   ],
+   "w14-onnx-single-fp64-c1096-2of4": [
+    "PROVEN",
+    1143.7
+   ],
+   "w14-onnx-single-fp64-c1096-3of4": [
+    "PROVEN",
+    996.3
+   ]
+  },
+  "missing_vs_union": [],
+  "missing_vs_corpus": [],
+  "extra_vs_corpus": [],
+  "tokens_vs_corpus": [
+   2819436,
+   2819436
+  ]
+ },
+ "single-fp32": {
+  "shard_files": [
+   "w14-onnx-single-fp32-c1096-0of4.json",
+   "w14-onnx-single-fp32-c1096-1of4.json",
+   "w14-onnx-single-fp32-c1096-2of4.json",
+   "w14-onnx-single-fp32-c1096-3of4.json"
+  ],
+  "programs": 1096,
+  "passed": 1096,
+  "failed": [],
+  "tokens": 2819436,
+  "longest": 292916,
+  "peak_cache_rows": 1270,
+  "graphs": [
+   [
+    "7537734ef3b2d70c",
+    28133054,
+    2793,
+    1190,
+    17,
+    0,
+    56,
+    "Add,ArgMax,Cast,Concat,Div,Exp,Gather,GreaterOrEqual,Identity,MatMul,Max,Min,Mod,Mul,Neg,ReduceMax,ReduceSum,Relu,Sigmoid,Sub,Transpose,Unsqueeze,Where",
+    "8b5d4fe1"
+   ]
+  ],
+  "queue": {
+   "w14-onnx-single-fp32-c1096-0of4": [
+    "PROVEN",
+    706.1
+   ],
+   "w14-onnx-single-fp32-c1096-1of4": [
+    "PROVEN",
+    762.0
+   ],
+   "w14-onnx-single-fp32-c1096-2of4": [
+    "PROVEN",
+    883.2
+   ],
+   "w14-onnx-single-fp32-c1096-3of4": [
+    "PROVEN",
+    730.0
+   ]
+  },
+  "missing_vs_union": [],
+  "missing_vs_corpus": [],
+  "extra_vs_corpus": [],
+  "tokens_vs_corpus": [
+   2819436,
+   2819436
+  ]
+ },
+ "single-mixedplan": {
+  "shard_files": [
+   "w14-onnx-single-mixedplan-c1096-0of4.json",
+   "w14-onnx-single-mixedplan-c1096-1of4.json",
+   "w14-onnx-single-mixedplan-c1096-2of4.json",
+   "w14-onnx-single-mixedplan-c1096-3of4.json"
+  ],
+  "programs": 1096,
+  "passed": 1096,
+  "failed": [],
+  "tokens": 2819436,
+  "longest": 292916,
+  "peak_cache_rows": 1270,
+  "graphs": [
+   [
+    "f7c3a7a3e8f5aa31",
+    33880060,
+    2217,
+    821,
+    17,
+    0,
+    56,
+    "Add,ArgMax,Cast,Concat,Div,Exp,Gather,GreaterOrEqual,Identity,MatMul,Max,Min,Mod,Mul,Neg,ReduceMax,ReduceSum,Relu,Sigmoid,Sub,Transpose,Unsqueeze,Where",
+    "1b63ba67"
+   ]
+  ],
+  "queue": {
+   "w14-onnx-single-mixedplan-c1096-0of4": [
+    "PROVEN",
+    1165.7
+   ],
+   "w14-onnx-single-mixedplan-c1096-1of4": [
+    "PROVEN",
+    1146.0
+   ],
+   "w14-onnx-single-mixedplan-c1096-2of4": [
+    "PROVEN",
+    1259.9
+   ],
+   "w14-onnx-single-mixedplan-c1096-3of4": [
+    "PROVEN",
+    999.6
+   ]
+  },
+  "missing_vs_union": [],
+  "missing_vs_corpus": [],
+  "extra_vs_corpus": [],
+  "tokens_vs_corpus": [
+   2819436,
+   2819436
+  ]
+ },
+ "moe-fp64": {
+  "shard_files": [
+   "w14-onnx-moe-fp64-c1096-0of4.json",
+   "w14-onnx-moe-fp64-c1096-1of4.json",
+   "w14-onnx-moe-fp64-c1096-2of4.json",
+   "w14-onnx-moe-fp64-c1096-3of4.json"
+  ],
+  "programs": 1096,
+  "passed": 1096,
+  "failed": [],
+  "tokens": 2819436,
+  "longest": 292916,
+  "peak_cache_rows": 1270,
+  "graphs": [
+   [
+    "8e9e0cc43faca59c",
+    20200133,
+    2176,
+    839,
+    17,
+    16,
+    56,
+    "Add,ArgMax,Cast,Concat,Div,Equal,Exp,Gather,GreaterOrEqual,Identity,MatMul,Max,Min,Mod,Mul,Neg,ReduceMax,ReduceSum,Relu,Sigmoid,Sub,Transpose,Unsqueeze,Where",
+    "68fc2cb9"
+   ]
+  ],
+  "queue": {
+   "w14-onnx-moe-fp64-c1096-0of4": [
+    "PROVEN",
+    683.4
+   ],
+   "w14-onnx-moe-fp64-c1096-1of4": [
+    "PROVEN",
+    709.3
+   ],
+   "w14-onnx-moe-fp64-c1096-2of4": [
+    "PROVEN",
+    1143.6
+   ],
+   "w14-onnx-moe-fp64-c1096-3of4": [
+    "PROVEN",
+    999.5
+   ]
+  },
+  "missing_vs_union": [],
+  "missing_vs_corpus": [],
+  "extra_vs_corpus": [],
+  "tokens_vs_corpus": [
+   2819436,
+   2819436
+  ]
+ },
+ "moe-fp32": {
+  "shard_files": [
+   "w14-onnx-moe-fp32-c1096-0of4.json",
+   "w14-onnx-moe-fp32-c1096-1of4.json",
+   "w14-onnx-moe-fp32-c1096-2of4.json",
+   "w14-onnx-moe-fp32-c1096-3of4.json"
+  ],
+  "programs": 1096,
+  "passed": 1096,
+  "failed": [],
+  "tokens": 2819436,
+  "longest": 292916,
+  "peak_cache_rows": 1270,
+  "graphs": [
+   [
+    "4d1c30ef32e3660c",
+    31909803,
+    3633,
+    1820,
+    17,
+    105,
+    56,
+    "Add,ArgMax,Cast,Concat,Div,Equal,Exp,Gather,GreaterOrEqual,Identity,MatMul,Max,Min,Mod,Mul,Neg,ReduceMax,ReduceSum,Relu,Sigmoid,Sub,Transpose,Unsqueeze,Where",
+    "3adb06f6"
+   ]
+  ],
+  "queue": {
+   "w14-onnx-moe-fp32-c1096-0of4": [
+    "PROVEN",
+    354.1
+   ],
+   "w14-onnx-moe-fp32-c1096-1of4": [
+    "PROVEN",
+    441.4
+   ],
+   "w14-onnx-moe-fp32-c1096-2of4": [
+    "PROVEN",
+    497.9
+   ],
+   "w14-onnx-moe-fp32-c1096-3of4": [
+    "PROVEN",
+    498.3
+   ]
+  },
+  "missing_vs_union": [],
+  "missing_vs_corpus": [],
+  "extra_vs_corpus": [],
+  "tokens_vs_corpus": [
+   2819436,
+   2819436
+  ]
+ },
+ "moe-mixedplan": {
+  "shard_files": [
+   "w14-onnx-moe-mixedplan-c1096-0of4.json",
+   "w14-onnx-moe-mixedplan-c1096-1of4.json",
+   "w14-onnx-moe-mixedplan-c1096-2of4.json",
+   "w14-onnx-moe-mixedplan-c1096-3of4.json"
+  ],
+  "programs": 1096,
+  "passed": 1096,
+  "failed": [],
+  "tokens": 2819436,
+  "longest": 292916,
+  "peak_cache_rows": 1270,
+  "graphs": [
+   [
+    "4c5113d93fe1efe0",
+    34863289,
+    2365,
+    937,
+    17,
+    16,
+    56,
+    "Add,ArgMax,Cast,Concat,Div,Equal,Exp,Gather,GreaterOrEqual,Identity,MatMul,Max,Min,Mod,Mul,Neg,ReduceMax,ReduceSum,Relu,Sigmoid,Sub,Transpose,Unsqueeze,Where",
+    "d9005919"
+   ]
+  ],
+  "queue": {
+   "w14-onnx-moe-mixedplan-c1096-0of4": [
+    "PROVEN",
+    1673.9
+   ],
+   "w14-onnx-moe-mixedplan-c1096-1of4": [
+    "PROVEN",
+    1936.6
+   ],
+   "w14-onnx-moe-mixedplan-c1096-2of4": [
+    "PROVEN",
+    2222.2
+   ],
+   "w14-onnx-moe-mixedplan-c1096-3of4": [
+    "PROVEN",
+    1987.1
+   ]
+  },
+  "missing_vs_union": [],
+  "missing_vs_corpus": [],
+  "extra_vs_corpus": [],
+  "tokens_vs_corpus": [
+   2819436,
+   2819436
+  ]
+ },
+ "union_programs": 1096,
+ "corpus": {
+  "programs": 1096,
+  "tokens": 2819436
+ }
+}

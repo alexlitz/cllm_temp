@@ -26,6 +26,10 @@ weight and no package file was changed.
 
 *2026-12-19 (wave 8, §10):* **frame mixed** (llmvm-mixed under its dtype plan): (1) C4-C runtime **1,096/1,096** native (the runtime now mixes binary32 and binary64 tensors in one graph) and program 100000 on the reference c4 VM; (2) bundlers **1,096/1,096** (whole test_suite_1000); (3) quine: native, reference VM and frame network on GPU, output == source.
 
+*2026-12-23 (wave 14, §11):* ONNX export in onnxruntime: **one** streaming-KV graph for all 1,096 programs on the
+fp64, fp32 and mixed (plan) Doom-variant frame networks, and the top-1 MoE routing inside the graph on all three
+MoE builds; 1,096/1,096 programs and 2,819,436 tokens on each of the six (`w14-onnx-single-*`, `w14-onnx-moe-*`).
+
 ## 1. Audit (2026-12-17): what existed, against which model
 
 | artefact | where | model | state today |
@@ -517,3 +521,167 @@ step graph, 262,967 B, plus the 322-instruction printer); 356,154 data rows.
 
 Not run: the full quine through the C4-C runtime. Its cost is that of the fp32 quine (§5.1: the runtime attends over
 all ~356K data rows on every memory head), more than 19 days at the measured small-cache rates (*derived*).
+
+## 11. One ONNX graph for the whole corpus; the top-1 MoE routing in the graph (wave 14, 2026-12-23)
+
+*[draft — AI-written, pending review]*
+
+Branch `wave14-onnx-single-moe` (off `minflop-canonical` `ce8a9c65c`), not merged when this was written. It closes
+item 3 of `TODO_2026_12_21.md`: (a) the single-graph ONNX result, (b) ONNX with the top-1 MoE routing. Tool:
+`c4_min/minparam_frames/onnx_export.py` (commit `a8da5ecae`). No stored weight and no package file changed.
+Records: queue ids `w14-onnx-*` (27). Result files `analysis/w14_onnx/gates/` (one per job; per program the
+verdict, the first wrong token, the token count, seconds and the peak kept rows). Union and corpus check:
+`analysis/w14_onnx/coverage.py`, which writes `coverage.json`. Graph check: `analysis/w14_onnx/verify_graphs.py`
+(the graph files against the gate files; the graphs' opset, domains and routing nodes). Submission:
+`analysis/w14_onnx/submit.py`.
+
+Before this round the ONNX result of each frame network was the sum of two graphs: 896 programs through the dense
+graph and the 200 longer streams through the streaming-KV graph (`PROOF_CLOSE_2026_12.md` §3; mixed under the
+plan: `LLMVM_MIXED.md` §5.5). The MoE builds had no ONNX run with their routing (`FRAMES_E1M1_MOE.md` §5).
+Now each of the six builds below has **one** graph, the streaming-KV graph of §2, and all 1,096 programs go
+through it.
+
+### 11.1 What was exported
+
+**(a) Single graph.** `onnx_export.export(net, path, kv=True)` on the three Doom-variant frame networks, run as
+`--stream --chunk 512 --min-tokens 0 --max-tokens 100000000 --every 1 --shard i/4`. With `--stream` the tool runs
+every program through the streaming graph, so the dense graph is not built and no program is filtered by length.
+For a non-MoE build the graph is the one §2 describes; that it is unchanged by the commit is shown below.
+
+**(b) Top-1 MoE routing in the graph** (`--variant doom-moe`). Each MoE layer (a compiled layer that carries
+`route`) is written with its routing as standard operators on the residual `x`:
+router `MatMul(x, Wrᵀ)` + `Add(br)`, then `ArgMax` (axis 1), the expert id of each row; a step-row test, `Gather`
+of the IS_STEP lane of `x`, `Equal` to 0 and `Where`: rows that are not step rows get the index `len(experts)`, whose
+mask row is all-true, because `core.Runner` evaluates every unit on them; `Gather` (axis 0) of the unit-mask
+matrix `[routes, H]` by that index; `Where(mask, h, 0)` on the FFN activations before `Wout`. Under the dtype plan
+the router reads the DOUBLE residual and the mask is applied once per pack (fp64 cells, fp32 cells).
+`--no-moe-routing` exports every cell ungated, which is the non-MoE network. `--route-mutant` is the negative
+control of §11.4.
+
+Also in the same commit: a job resumes from `<out>.partial.json` when the graph sha256 and the run arguments are
+equal (none of the 24 gate jobs needed it: `resumed_rows` is 0 in every file); the result file and the result line
+carry the opset, the IR version, the number of MoE layers in the graph, the number of KV heads, the graph's sha256
+and size, and the shard.
+
+Non-MoE exports are byte-identical to those before the commit, as far as files on disk show: two streaming exports
+of `1b63ba67` from 2026-12-18 (`/tmp/frame_net_mixed-plan_doom_{3089437,3090543}.onnx`) hash to
+`f7c3a7a3e8f5aa31…`, the graph of the `w14-onnx-single-mixedplan-*` gates. No streaming file of fp64 or fp32 from
+before the commit was left on disk; for those the comparison is the committer's (sha256, three kinds, dense and
+streaming; commit `a8da5ecae`).
+
+### 11.2 The six graphs
+
+Read from the files the jobs wrote (onnx 1.20.0), 2026-12-23. `verify_graphs.py` on all 27 graph files (24 gate,
+3 control): sha256 and size equal to the gate files, node and initializer counts equal, opset 17 and IR version 8,
+every node in the default domain with a schema at opset 17, router `ArgMax` nodes 16 / 105 / 16 on the MoE graphs;
+`VERIFY_RESULT: OK`.
+
+| kind | variant | build | nodes | initializers | bytes | sha256, first 16 | MoE layers | initializers by element type | Cast targets |
+|---|---|---|---|---|---|---|---|---|---|
+| fp64 | doom | `cc937c27` | 2,048 | 743 | 19,595,304 | `368f92692450de83` | — | DOUBLE 499, INT64 244 | DOUBLE 57 |
+| fp32 | doom | `8b5d4fe1` | 2,793 | 1,190 | 28,133,054 | `7537734ef3b2d70c` | — | FLOAT 822, INT64 368 | FLOAT 57 |
+| mixed-plan | doom | `1b63ba67` | 2,217 | 821 | 33,880,060 | `f7c3a7a3e8f5aa31` | — | DOUBLE 482, FLOAT 69, INT64 270 | DOUBLE 73, FLOAT 16 |
+| fp64 | doom-moe | `68fc2cb9` | 2,176 | 839 | 20,200,133 | `8e9e0cc43faca59c` | 16 | DOUBLE 547, INT64 276, BOOL 16 | DOUBLE 57 |
+| fp32 | doom-moe | `3adb06f6` | 3,633 | 1,820 | 31,909,803 | `4d1c30ef32e3660c` | 105 | FLOAT 1,137, INT64 578, BOOL 105 | FLOAT 57 |
+| mixed-plan | doom-moe | `d9005919` | 2,365 | 937 | 34,863,289 | `4c5113d93fe1efe0` | 16 | DOUBLE 529, FLOAT 80, INT64 302, BOOL 26 | DOUBLE 73, FLOAT 16 |
+
+- Opset 17 (one opset import, the default domain) and IR version 8. Every node is in the default ONNX domain and
+  has a schema at opset 17: standard operators only.
+- 23 operator types: Add, ArgMax, Cast, Concat, Div, Exp, Gather, GreaterOrEqual, Identity, MatMul, Max, Min, Mod,
+  Mul, Neg, ReduceMax, ReduceSum, Relu, Sigmoid, Sub, Transpose, Unsqueeze, Where. The MoE graphs add `Equal`
+  (24). The 23 are the ones `c4onnx.c` has kernels for (§3); `Equal` is not among them (§11.5).
+- Interface, the same for all six. Inputs `tokens` int64 `[N]`, `positions` int64 `[N]`, and per head `i` (56 heads)
+  `pp{i}` int64 `[P_i]`, `pk{i}` `[P_i, dk]`, `pv{i}` `[P_i, dv]`. Outputs `logits_out` `[N, 268]` (FLOAT on fp32,
+  DOUBLE otherwise), `next` int64 `[N]`, and per head `ko{i}`, `vo{i}`.
+- The MoE graphs hold as many router `ArgMax` nodes and `Equal` nodes as the build has MoE layers (16, 105, 16),
+  and one BOOL mask per gated pack (16, 105, 26).
+- What runs in which width: the fp32 build has 6,992,643 FLOAT values; the plan graph has 3,061,439 DOUBLE and
+  2,314,687 FLOAT values, with 16 Casts to FLOAT and 73 back to DOUBLE.
+- The export is deterministic. The local smoke exports of 2026-12-23 14:08, made in other processes, have the same
+  sha256 as the gated graphs, and so have the two files from 2026-12-18.
+
+### 11.3 Gates (queue, 2026-12-23; all TEST)
+
+Command per job: `python3 -m c4_min.minparam_frames.onnx_export --kind K --variant V --every 1 --shard i/4
+--max-tokens 100000000 --stream --chunk 512 --model /dev/shm/w14onnx/q_<id>.onnx --out analysis/w14_onnx/gates/<id>.json`.
+
+| gates | records | queue verdict | programs | emitted tokens | queue wall, per shard |
+|---|---|---|---|---|---|
+| (a) one graph, fp64 `cc937c27` | `w14-onnx-single-fp64-c1096-{0..3}of4` | PROVEN × 4 | 4 × 274 = **1,096/1,096** | 622,539 + 672,134 + 827,779 + 696,984 = **2,819,436** | 648–1,204 s |
+| (a) one graph, fp32 `8b5d4fe1` | `w14-onnx-single-fp32-c1096-{0..3}of4` | PROVEN × 4 | **1,096/1,096** | 2,819,436 (the same four shard counts) | 706–883 s |
+| (a) one graph, mixed-plan `1b63ba67` | `w14-onnx-single-mixedplan-c1096-{0..3}of4` | PROVEN × 4 | **1,096/1,096** | 2,819,436 | 1,000–1,260 s |
+| (b) MoE, fp64 `68fc2cb9` | `w14-onnx-moe-fp64-c1096-{0..3}of4` | PROVEN × 4 | **1,096/1,096** | 2,819,436 | 683–1,144 s |
+| (b) MoE, fp32 `3adb06f6` | `w14-onnx-moe-fp32-c1096-{0..3}of4` | PROVEN × 4 | **1,096/1,096** | 2,819,436 | 354–498 s |
+| (b) MoE, mixed-plan `d9005919` | `w14-onnx-moe-mixedplan-c1096-{0..3}of4` | PROVEN × 4 | **1,096/1,096** | 2,819,436 | 1,674–2,222 s |
+
+Result lines, verbatim (shard 0/4 of each gate; the other shards differ only in `shard k/4` and the token count):
+
+```
+PROOF_RESULT: PROVEN ONNX doom fp64 cc937c27: corpus 1096 every 1th shard 0/4: 274/274 programs every emitted token == reference in onnxruntime (622539 tokens; 0 longer than 100000000 skipped; streaming KV export, chunk 512, host keeps support rows minus proven-exact evictions; opset 17, 19595304 bytes, graph sha256 368f92692450de83)
+PROOF_RESULT: PROVEN ONNX doom fp32 8b5d4fe1: corpus 1096 every 1th shard 0/4: 274/274 programs every emitted token == reference in onnxruntime (622539 tokens; 0 longer than 100000000 skipped; streaming KV export, chunk 512, host keeps support rows minus proven-exact evictions; opset 17, 28133054 bytes, graph sha256 7537734ef3b2d70c)
+PROOF_RESULT: PROVEN ONNX doom mixed-plan 1b63ba67: corpus 1096 every 1th shard 0/4: 274/274 programs every emitted token == reference in onnxruntime (622539 tokens; 0 longer than 100000000 skipped; streaming KV export, chunk 512, host keeps support rows minus proven-exact evictions; opset 17, 33880060 bytes, graph sha256 f7c3a7a3e8f5aa31)
+PROOF_RESULT: PROVEN ONNX doom-moe fp64 68fc2cb9: corpus 1096 every 1th shard 0/4: 274/274 programs every emitted token == reference in onnxruntime (622539 tokens; 0 longer than 100000000 skipped; streaming KV export, chunk 512, host keeps support rows minus proven-exact evictions; top-1 MoE routing in the graph, 16 MoE layers; opset 17, 20200133 bytes, graph sha256 8e9e0cc43faca59c)
+PROOF_RESULT: PROVEN ONNX doom-moe fp32 3adb06f6: corpus 1096 every 1th shard 0/4: 274/274 programs every emitted token == reference in onnxruntime (622539 tokens; 0 longer than 100000000 skipped; streaming KV export, chunk 512, host keeps support rows minus proven-exact evictions; top-1 MoE routing in the graph, 105 MoE layers; opset 17, 31909803 bytes, graph sha256 4d1c30ef32e3660c)
+PROOF_RESULT: PROVEN ONNX doom-moe mixed-plan d9005919: corpus 1096 every 1th shard 0/4: 274/274 programs every emitted token == reference in onnxruntime (622539 tokens; 0 longer than 100000000 skipped; streaming KV export, chunk 512, host keeps support rows minus proven-exact evictions; top-1 MoE routing in the graph, 16 MoE layers; opset 17, 34863289 bytes, graph sha256 4c5113d93fe1efe0)
+```
+
+The (b) graphs are the single graph too: the commands differ from (a) only in `--variant`, and their result files
+show `stream: true`, `min_tokens: 0`, nothing skipped, and streams of 71 tokens.
+
+What the gates compare, and the conditions:
+
+- **Runtime.** onnxruntime 1.23.2, `CPUExecutionProvider`, graph optimisations `ORT_DISABLE_ALL`, 2 intra-op
+  threads and 1 inter-op thread, this machine.
+- **Comparison.** For each corpus program the reference token stream (`run.reference_tokens`) is fed teacher-forced.
+  The graph's `next` (argmax over the 268 output ids) at every emitted position must equal the next reference
+  token. Tokens are compared, not logits. Each emitted prefix equals the reference's own, so greedy decoding would
+  produce the same stream.
+- **Host.** `StreamCaches` of §2, chunks of 512 rows. The host only selects which earlier rows stay cached: the
+  support rows, by the flag lane of the graph's own key, minus the proven-exact (D) and (Z) evictions. Every key and
+  value fed back is a graph output. The kept cache is at most 1,270 rows (on the 10,361-token programs), 893 rows on
+  the longest stream (292,916 tokens) and 41 on a 71-token one.
+- **Coverage.** Streams of 71 to 292,916 emitted tokens, no length cap, nothing skipped. The four shards split the
+  corpus by index and do not overlap. `coverage.py` finds for each gate: 1,096 programs, none missing and none
+  extra against the corpus (1,096 entries, all runnable, all halting, 2,819,436 reference tokens), one graph, four
+  PROVEN records.
+- **Builds.** The Doom variants and their MoE variants: opt-in, not approved by the owner (`FEATURE_MATRIX.md`,
+  "Builds").
+- **Scope.** A corpus run (TEST), not a proof. Exact on this runtime and CPU; not shown for every summation order.
+- The queue wall times come from a machine shared with other jobs. They are not a speed measurement.
+
+### 11.4 Negative control: the route mutant
+
+`--route-mutant` changes one thing in the gated graph: on step rows the router's choice is rotated by one expert,
+`e ← (e + 1) mod len(experts)`. The corpus gate must then fail.
+
+| record | build | queue verdict, 2026-12-23 | programs (every 100th) | first wrong emitted token |
+|---|---|---|---|---|
+| `w14-onnx-ctl-routemutant-fp64-c1096-every100` | fp64 `68fc2cb9` | **REFUTED**, as intended; 15.2 s; 23:06:17 | 0/11 pass, 11 `token_mismatch`, 17,196 tokens | 6, 6, 6, 11, 6, 11, 11, 11, 6, 11, 13 |
+| `w14-onnx-ctl-routemutant-fp32-c1096-every100` | fp32 `3adb06f6` | **REFUTED**, as intended; 10.2 s; 23:06:02 | 0/11, 17,196 tokens | the same eleven positions |
+| `w14-onnx-ctl-routemutant-mixedplan-c1096-every100` | mixed-plan `d9005919` | **REFUTED**, as intended; 15.4 s; 23:06:32 | 0/11, 17,196 tokens | the same eleven positions |
+
+```
+PROOF_RESULT: REFUTED ONNX doom-moe mixed-plan d9005919: corpus 1096 every 100th shard 0/1: 0/11 programs every emitted token == reference in onnxruntime (17196 tokens; 0 longer than 100000000 skipped; streaming KV export, chunk 512, host keeps support rows minus proven-exact evictions; top-1 MoE routing in the graph, 16 MoE layers; ROUTE MUTANT (negative control); opset 17, 34865113 bytes, graph sha256 47a73fda2fd131e8)
+```
+
+So the corpus gate fails when the routing is wrong, on every program tried: the routing nodes are live in the graph,
+and the (b) gates pass because of them. The wrong positions are the same on the three builds; the router's top-1 is
+`family(op)` on all of them (`fmoe-fp64-check`, `fmoe-fp32-check-r2`, `w8mx-moe-check-*`). The three mutant graphs
+hash `97f6fe847209b2ee`, `b047f1ccb71750fe`, `47a73fda2fd131e8`, the same as the local controls run before the
+gates were submitted (`analysis/w14_onnx/local/mut_*.json`: every 300th program, 0/4 on each build).
+
+Other local runs, in `analysis/w14_onnx/local/`, without queue records: the streaming MoE graphs on every 300th
+program, 4/4 on each build (6,864 tokens), on the graphs the gates later ran (same sha256); the dense MoE graphs
+(`kv_heads` 0; 1,659 / 3,116 / 1,848 nodes; 20,166,364 / 31,876,033 / 34,829,521 bytes) on every 40th program,
+24/24 on each build at ≤ 6,000 tokens (9,964 tokens), 4 long programs skipped.
+
+The single graph of (a) got no new control. Its host-side control is the one of `PROOF_CLOSE_2026_12.md` §3 (a host
+that keeps no cached rows gives a token mismatch; fp64 and fp32; local, 2026-12-17).
+
+### 11.5 Not done
+
+- **The all-fp64 graph of llmvm-mixed** (kind `mixed`, no plan) as one streaming graph. It has only the dense
+  result, 896/896 (`fmixed-onnx-c1096-*of4-r2`); the plan graph is the one in the matrix.
+- **The MoE graphs in the C4-C runtime.** Not run: `c4onnx.c` has no `Equal` kernel.
+- The MoE graphs on the dense path beyond the 24-program local runs; the base (non-Doom) variants, which have no
+  ONNX run at all; other runtimes, providers and machines.
