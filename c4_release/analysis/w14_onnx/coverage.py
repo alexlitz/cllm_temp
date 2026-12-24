@@ -2,10 +2,11 @@
 *[draft — AI-written, pending review]*
 
 For each (kind, single|moe): union of the per-program rows of the 4 shard files, compared with the
-runnable corpus ids of an existing whole-corpus record set; prints programs, tokens, failures,
-graph size / sha / op types, and the queue verdicts.
+corpus itself (the programs onnx_export.main() runs: code present, no reasons, reference halts) and
+with the other gates' unions; prints programs, tokens, failures, graph size / sha / op types, and the
+queue verdicts.  Writes analysis/w14_onnx/coverage.json.
 
-    python3 analysis/w14_onnx/coverage.py [--suffix-map id=suffix ...]
+    python3 analysis/w14_onnx/coverage.py
 """
 import glob
 import json
@@ -17,8 +18,28 @@ HERE = Path(__file__).resolve().parent
 DONE = os.path.expanduser("~/c4_runs/proof_queue/done")
 
 
+def corpus():
+    """id -> emitted reference tokens, for every program the gate loop runs (onnx_export.main(): code
+    present, no reasons, reference status 'halted').  None if the repo modules cannot be imported."""
+    try:
+        sys.path.insert(0, str(HERE.parents[1]))
+        from c4_min.minparam_frames import run as RR, validate_corpus as VC
+        run = {}
+        for pid, desc, exp, code, reasons in VC.programs("1096"):
+            if code is None or reasons:
+                continue
+            ref, want = RR.reference_tokens(code)
+            if ref["status"] == "halted":
+                run[str(pid)] = len(want)
+        return run
+    except Exception as e:
+        print("corpus not enumerated:", type(e).__name__, e)
+        return None
+
+
 def main():
     out = {}
+    runnable = corpus()
     for tag in ("single", "moe"):
         for kind in ("fp64", "fp32", "mixedplan"):
             rows, files, graphs, verdicts = {}, [], set(), {}
@@ -54,13 +75,24 @@ def main():
     full = set().union(*ids)
     for (k, v), s in zip(out.items(), ids):
         v["missing_vs_union"] = sorted(full - s)
+        if runnable is not None:
+            v["missing_vs_corpus"] = sorted(set(runnable) - s)
+            v["extra_vs_corpus"] = sorted(s - set(runnable))
+            v["tokens_vs_corpus"] = [v["tokens"], sum(runnable[p] for p in s)]
     out["union_programs"] = len(full)
+    if runnable is not None:
+        out["corpus"] = dict(programs=len(runnable), tokens=sum(runnable.values()))
     (HERE / "coverage.json").write_text(json.dumps(out, indent=1))
     for k, v in out.items():
-        if isinstance(v, dict):
+        if isinstance(v, dict) and "passed" in v:
             print(k, v["passed"], "/", v["programs"], "tokens", v["tokens"], "longest", v["longest"],
                   "peak rows", v["peak_cache_rows"], "missing", len(v["missing_vs_union"]),
                   "graphs", [(g[0], g[1], g[5]) for g in v["graphs"]], v["queue"])
+            if runnable is not None:
+                print("   vs corpus: missing", len(v["missing_vs_corpus"]), "extra", len(v["extra_vs_corpus"]),
+                      "tokens [gate, corpus]", v["tokens_vs_corpus"], "non-pass", v["failed"])
+    if runnable is not None:
+        print("corpus", out["corpus"])
     print("union", out["union_programs"])
 
 

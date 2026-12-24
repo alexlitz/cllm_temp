@@ -206,7 +206,11 @@ cites its record in FEATURE_MATRIX. The 2026-12-17 text of this section is in gi
    - [ ] Through the C4-C runtime: full size not run; reduced-data gate not recorded. mixed F and 0.5B not built.
 10. **Vanilla transformer: MoE, SwiGLU, vanilla attention; ONNX**
     - [x] F MoE variants PROVEN (`fmoe-fp64-check`/`-r2`, `fmoe-fp32-check-r2`), 1,096/1,096 each.
-    - [ ] ONNX of the MoE routing itself; a MoE variant of mixed.
+    - [x] ONNX of the MoE routing itself (2026-12-23, wave 14: top-1 routing in the graph, one streaming-KV graph,
+      1,096/1,096 on fp64 `68fc2cb9`, fp32 `3adb06f6`, mixed `d9005919`; `w14-onnx-moe-*`;
+      `CHECKLIST_ONNX_BUNDLER_QUINE.md` §11).
+    - [x] A MoE variant of mixed: `d9005919` (`w8mx-moe-check-allfp64`, under the plan `w8mx-moe-check-plan-h`,
+      both PROVEN 2026-12-19; `LLMVM_MIXED.md` §5.8).
     - [ ] 0.5B is a dense stock config: owner decision whether that satisfies the item.
 
 ### G.2 Beyond the checklist
