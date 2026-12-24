@@ -137,7 +137,9 @@ class _Fire:
     arithmetic at the sublayer's input) on the rows the kernels evaluate it on -- the step rows of the control's class
     ("step:" / "tail:"), the byte rows of its local index ("M:" / "P:") -- v2's row selection being the kernels' ("all" pack
     on step rows, "ns" on byte rows).  Installed on G2._ffn / G2.feed_chunk and G11.compare for one dropcell control; the
-    count covers the kernel chunks (not a safe retry) of the programs the control ran."""
+    count covers every stream chunk of the programs the control ran: a kernel chunk by the class the kernel assigned
+    (its cls), a chunk the kernels took and then re-ran in safe mode (a premise failed: the fast evaluation happened) by
+    v2's own OPC / role lanes.  The prompt chunk (chunk 0) and v9's non-kernel chunks are not counted."""
 
     def __init__(self, G2, spec, P, tag, cell):
         from c4_min.minparam_frames.gen11 import _part_names
@@ -156,6 +158,8 @@ class _Fire:
             names = _part_names(spec, P.plan, li, self.which, "float" if cast is not None else None)
             if cell in names:
                 self.part, self.unit, self.cast, self.C = pi, names.index(cell), cast, C
+                self.swpos = None if d[self.which] is None or not d[self.which]["sw"].numel() else int(
+                    (d[self.which]["sw"] == self.unit).nonzero()[0])
         assert hasattr(self, "part"), f"{cell}: not a unit of sublayer {li}'s {self.which} pack"
         x = next(x for x in spec.sub[li] if getattr(x, "name", None) == cell)
         self.kind = x.kind
@@ -163,6 +167,11 @@ class _Fire:
         self.L_ = None if self.rowtype == "step" else int(arg)
         if self.cls is not None:
             assert self.cls in {c["name"] for c in P.classes10}, tag
+        lanes = spec.lanes
+        self.opcl = sorted((l for l in lanes if l.startswith("OPC_")), key=lambda l: int(l.split("_")[1]))
+        self.opc_idx = [lanes[l] for l in self.opcl]
+        self.cls_of_op = {op: c["name"] for c in P.classes10 for op in c["ops"]}
+        self.role_idx = [lanes[l] for l in P.lay]
 
     def install(self):
         if not self.probe:
@@ -209,7 +218,7 @@ class _Fire:
                     elif self.kind == "round":
                         h = (pre + self.C) - self.C
                     elif self.kind == "swiglu":
-                        gg = d["Wg"](Xp, pcols)[self.unit]
+                        gg = d["Wg"](Xp, pcols)[self.swpos]        # the gate pack holds the swiglu units only
                         h = (gg / (1.0 + torch.exp(-gg))) * pre
                     else:
                         h = pre
@@ -227,21 +236,35 @@ class _Fire:
             if i >= len(self.chunks):
                 break
             cap = self.chunks[i].get(self.which)
-            if cap is None or inf is None or "v9" in inf:
-                continue                  # not evaluated by the kernel: a safe retry, or a non-kernel chunk
+            if cap is None or i == 0 or "v9" in inf:
+                continue                  # the prompt chunk, or a non-kernel chunk: the kernels did not take it
             f, rows = cap
-            c0 = int(inf["c0"])
+            kernel = inf is not None
+            opc = None if kernel else (X2[:, self.opc_idx] != 0)
+            role = None if (kernel or self.rowtype == "step") else (X2[:, self.role_idx] != 0)
+            c0 = int(inf["c0"]) if kernel else 0
             for j, r in enumerate(rows):
-                Lloc = (int(r) - c0) % 35
+                r = int(r)
                 if self.rowtype == "step":
-                    if Lloc != 0:
-                        continue
-                    if self.cls is not None:
-                        oc = int(inf["cls"][(int(r) - c0) // 35])
-                        if ("GENERIC" if oc == 255 else self.P.classes10[oc]["name"]) != self.cls:
+                    if kernel:
+                        if (r - c0) % 35 != 0:
                             continue
-                elif Lloc != self.L_:
-                    continue
+                        oc = int(inf["cls"][(r - c0) // 35])
+                        name = "GENERIC" if oc == 255 else self.P.classes10[oc]["name"]
+                    else:
+                        # a chunk the kernels took and re-ran in safe mode: the class from v2's own OPC one-hot
+                        hot = [k for k in np.nonzero(opc[r])[0]]
+                        name = self.cls_of_op.get(self.opcl[hot[0]], "GENERIC") if len(hot) == 1 else "GENERIC"
+                    if self.cls is not None and name != self.cls:
+                        continue
+                else:
+                    if kernel:
+                        Lloc = (r - c0) % 35
+                    else:
+                        rl = np.nonzero(role[r])[0]
+                        Lloc = int(rl[0]) if len(rl) == 1 else -1
+                    if Lloc != self.L_:
+                        continue
                 self.n += int(f[j])
 
 
