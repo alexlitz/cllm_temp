@@ -115,6 +115,8 @@ for what in "$@"; do
     fs25) one faiths25_${K}_${TAG} $S/refck_faith $S/prefix_faith_$K.pkl 25 ;;
     fa20) one faith20_${K}_${TAG} $S/refck_faith_walk7 $S/prefix_faith_$K.pkl ${FR:-20} --keys walk_7 --want $WANT7 ;;
     fa2) WA=(--keys walk_7); two faith2_${K}_${TAG} $S/refck_faith_walk7 $S/prefix_faith_$K.pkl $WB --keys walk_7 --want $WANT7 ;;
+    start) WA=("${E[@]}" --keys walk_7); IMG_DEV=${E[2]}; two start_${K}_${TAG} $S/refck_e_walk7 $S/prefix_e_$K.pkl 0,0 "${E[@]}" --keys walk_7 --want $WANT7 ;;   # (round 15) bring the e8d9b910 pair up and leave it idle (bounds 0,0: no segment)
+    startf) WA=("${F[@]}" --keys walk_7); IMG_DEV=${F[2]}; two startf_${K}_${TAG} $S/refck_r3_walk7 $S/prefix_r3_$K.pkl 0,0 "${F[@]}" --keys walk_7 --want $WANT7 ;;
     stop) stop_workers ;;
     status) status_workers ;;
   esac
