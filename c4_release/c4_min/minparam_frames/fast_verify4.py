@@ -891,6 +891,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
 
         lazy = v13 and rec11 and hasattr(G, "feed_records_lazy")
         lazyq = []                      # (v13) launched records chunks whose premise flags were not yet read
+        upl = [None, None] if os.environ.get("NS14_UPLOAD_T") == "1" else None    # (round 14, diagnostic) the upload's events
         mlazy = lazy and hasattr(G, "feed_records_merged_lazy") and os.environ.get("NS14_MLAZY", "1") == "1"
 
         def expand_dd(rd_, t_, info_):
@@ -1042,11 +1043,19 @@ class PipelinedVerifier3(PipelinedVerifier2):
                         # (v13) the upload on its own stream: it overlaps the previous chunk's kernels; the compute
                         # stream waits for it; the slot is released only after this chunk's completion event (hoster)
                         with torch.cuda.stream(cstream):
+                            if upl is not None:               # (round 14, diagnostic NS14_UPLOAD_T=1) the copy's own duration
+                                if upl[1] is not None and upl[1].query():    # on its stream, read one chunk later (no sync)
+                                    stats["upload_dev_ms"] = stats.get("upload_dev_ms", 0.0) + upl[1].elapsed_time(upl[0])
+                                    stats["upload_dev_n"] = stats.get("upload_dev_n", 0) + 1
+                                upl[0] = torch.cuda.Event(enable_timing=True)
+                                upl[0].record(cstream)
                             rd = torch.from_numpy(recs.view(np.int32)).to(dev, non_blocking=True)
                             if G._ctl13.get("copy_flip") == S["chunks"] + 1 and len(recs):
                                 rd[0, 1].bitwise_xor_(1)    # (negative control) one bit of the uploaded copy flipped
-                            cev = torch.cuda.Event()
+                            cev = torch.cuda.Event(enable_timing=upl is not None)
                             cev.record(cstream)
+                            if upl is not None:
+                                upl[1] = cev
                         torch.cuda.current_stream(dev).wait_event(cev)
                         rd.record_stream(torch.cuda.current_stream(dev))
                     else:
