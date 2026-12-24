@@ -336,6 +336,7 @@ def _child_spare(prog_bytes, tool_args, inq, outq):
     sp = os.environ.get("NS14_SPARE_CPUS", "draft")
     if sp != "worker":
         _pin_draft(os.environ.get("NS14_DRAFT_CPUS", "") if sp == "draft" else sp)
+    set_thp()                                          # (round 14) NS14_THP: a spawned child does not inherit the prctl
     try:
         import ctypes
         from .frref import FastRef
@@ -361,14 +362,12 @@ def _child_spare(prog_bytes, tool_args, inq, outq):
 def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
     import pickle
     _pin_draft()
+    set_thp()                                          # (round 14) NS14_THP: a spawned child does not inherit the prctl
     from multiprocessing import resource_tracker, shared_memory
     try:
         from .frref import FastRef
         shm = shared_memory.SharedMemory(name=shm_name)
-        try:
-            resource_tracker.unregister(shm._name, "shared_memory")
-        except Exception:                                              # noqa: BLE001
-            pass
+        _unregister_own(shm._name)          # (round 14) not the parent's registration: see _unregister_own
         t_ = time.perf_counter()
         logs = []
         prog, (keys, planar), st, block, cfg = pickle.loads(payload)
@@ -553,6 +552,73 @@ def prime_slot_pool(chunk, dev=None, nslot=None):
             REGISTERED.append(reg)
     _SLOT_POOL[key] = [(shm, reg)]
     return size, reg is not None
+
+
+def unlink_slot_pool(dev=None):
+    """(round 14) a worker's exit: close, page-unlock and unlink every pooled drafter block it created.  Before this the
+    blocks were never unlinked: 127 of them (147 MB each, 19 GB of /dev/shm) had accumulated over four days and filled the
+    tmpfs; the resource tracker did not remove them at the worker's exit.  -> the number of blocks removed"""
+    import torch
+    from .draft_proc import REGISTERED
+    n = 0
+    for key in list(_SLOT_POOL):
+        if dev is not None and key[1] != str(dev):
+            continue
+        for shm, reg in _SLOT_POOL.pop(key):
+            try:
+                if reg is not None:
+                    try:
+                        REGISTERED.remove(reg)
+                    except ValueError:
+                        pass
+                    d = torch.device(key[1]) if key[1] else torch.device("cuda", torch.cuda.current_device())
+                    with torch.cuda.device(d):
+                        torch.cuda.cudart().cudaHostUnregister(reg[0])
+            except Exception:                              # noqa: BLE001
+                pass
+            try:
+                shm.buf.release()
+            except Exception:                              # noqa: BLE001
+                pass
+            try:
+                shm.close()
+            except Exception:                              # noqa: BLE001
+                pass
+            try:
+                shm.unlink()
+                n += 1
+            except Exception:                              # noqa: BLE001
+                pass
+    return n
+
+
+def _unregister_own(name):
+    """a drafter process that attached to a block: 3.12 does not register an attached block, and a spawned child shares its
+    parent's resource tracker -- `resource_tracker.unregister` here could only remove the PARENT's registration (the one the
+    tracker unlinks at the parent's exit).  Only unregister if this process started its own tracker (never, for a spawned
+    child)."""
+    from multiprocessing import resource_tracker
+    if resource_tracker._resource_tracker._pid is not None:
+        try:
+            resource_tracker.unregister(name, "shared_memory")
+        except Exception:                                  # noqa: BLE001
+            pass
+
+
+def set_thp(mode=None):
+    """(round 14, measurement knob NS14_THP=off|on|force) transparent huge pages for THIS process and the mappings made
+    after: 'off' -> prctl(PR_SET_THP_DISABLE) (no anonymous huge page for this process; set again in a spawned child, which
+    does not inherit it across exec); 'force' -> nothing disabled (and fd_create's big mappings get MADV_HUGEPAGE);
+    'on' or unset -> the system default (THP [always]).  -> the mode or None"""
+    mode = os.environ.get("NS14_THP", "on") if mode is None else mode
+    if mode == "off":
+        import ctypes
+        try:
+            libc = ctypes.CDLL(None, use_errno=True)
+            libc.prctl(41, 1, 0, 0, 0)                  # PR_SET_THP_DISABLE
+        except Exception:                                  # noqa: BLE001
+            pass
+    return mode
 _SPARE = []                 # (round 10) [(prog, tool_args, process, inq, outq)]: one pre-started drafter process
 _SLOT_POOL = {}             # (round 14) (size, dev) -> [(SharedMemory, reg)]: a worker's drafter blocks, kept mapped and page-locked
 

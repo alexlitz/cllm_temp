@@ -1,0 +1,64 @@
+#!/bin/bash
+# run helper for the wave14 two-worker attribution: wraps r14tw/runs14.sh (= r13/runs13q.sh with the core sets as parameters)
+# with private locks (the shared bench locks are NOT taken: the machine is shared anyway and the coordinator takes the
+# final numbers), my results dir, the sampler, per-CCD DRAM-latency probes (memprobe chase) and a log of the GPU tenants
+# and the load average before / after each run.
+# usage: run.sh TAG WHAT...        (WHAT as runs13q.sh: walk walkf walk1 walk1f walk2 walk2f)
+# env: WC/HC/DC/HP/DP (core sets, see runs14.sh; DC="" unpinned), DEVS (space separated; default "cuda:0" for one-worker
+#      targets, "cuda:0 cuda:1" for two), DEV1 (cuda:0), SAMPLER=1, PROF=1 -> NS12_LOOPPROF=1, CHASE="39 47 55 63" (chasers),
+#      NOCHASE=1, BURN="shell command" started (own process group) WAIT seconds (default 1) before the run and killed after.
+MY=/home/alexlitz/c4_runs/wave14_netspeed_two_workers
+WT=/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a697116ed71bc421f/c4_release
+PY=/home/alexlitz/.pyenv/versions/3.12.6/bin/python3
+TAG=$1; shift
+export S=/dev/shm/w14f W=$MY/w O=$MY/results KIND=${KIND:-fp32} EV=${EV:-v14} TAG=$TAG
+export LOCK1=/dev/shm/w14f/own.lock LOCKQ=/dev/shm/w14f/ab_bench.lock
+export DEV1=${DEV1:-cuda:0}
+case "$1" in walk1*|walk|walkf|w20*) DEVS=${DEVS:-cuda:0} ;; *) DEVS="${DEVS:-cuda:0 cuda:1}" ;; esac
+export DEVS
+export WC=${WC-0} HC=${HC-16} DC=${DC-48} HP=${HP-1} DP=${DP-1}
+[ "${PROF:-1}" = 1 ] && export NS12_LOOPPROF=1
+mkdir -p $W $O
+LOG=$MY/runs.log
+echo "== $(date +%H:%M:%S) TAG=$TAG what=$* WC=$WC HC=$HC DC='$DC' HP=$HP DP=$DP HASH_THREADS=${NS_HASH_THREADS:-8} FD_WORKERS=${NS_FD_WORKERS:-4} DEVS='$DEVS' BURN='$BURN'" >> $LOG
+echo "   compute-apps before: $(nvidia-smi --query-compute-apps=pid,used_memory --format=csv,noheader 2>/dev/null | tr '\n' ';')  $(uptime)" >> $LOG
+BURNPID=""; CHPIDS=""
+if [ -n "$BURN" ]; then
+  setsid bash -c "$BURN" > $W/burn_$TAG.out 2>&1 &
+  BURNPID=$!
+  sleep ${WAIT:-1}
+fi
+if [ "${NOCHASE:-0}" != 1 ]; then
+  rm -f $MY/chase_${TAG}_*.jsonl
+  for c in ${CHASE:-39 47 55 63}; do
+    $MY/memprobe chase $c 128 60 > $MY/chase_${TAG}_$c.jsonl 2>/dev/null &
+    CHPIDS="$CHPIDS $!"
+  done
+fi
+if [ "${SAMPLER:-1}" = 1 ]; then
+  rm -f $MY/stop_$TAG
+  $PY $MY/sampler.py --out $MY/samples.jsonl --hz 10 --pin ${SPIN:-46} --stopfile $MY/stop_$TAG --match "gpu-serve|spawn_main" > $W/sampler_$TAG.out 2>&1 &
+  SPID=$!
+  sleep 0.5
+fi
+T0=$(date +%s.%N)
+ls /dev/shm/psm_* 2>/dev/null | sort > /dev/shm/w14f/psm_before_$TAG.txt
+echo "   buddyinfo before: $(grep 'zone *Normal' /proc/buddyinfo | sed 's/  */ /g') | AnonHugePages $(grep AnonHugePages /proc/meminfo | awk '{print $2}') kB, MemAvailable $(grep MemAvailable /proc/meminfo | awk '{print $2}') kB" >> $LOG
+bash $WT/analysis/doom_netspeed/r14tw/runs14.sh "$@" > $W/run_$TAG.out 2>&1
+RC=$?
+T1=$(date +%s.%N)
+# (round 14) the drafter's shared-memory blocks must not outlive the run: any new psm_* file that no live process maps is
+# logged as a leak and removed (the workers unlink theirs at exit; 127 leaked blocks had filled /dev/shm)
+LEAK=0
+for f in $(ls /dev/shm/psm_* 2>/dev/null | sort | comm -13 /dev/shm/w14f/psm_before_$TAG.txt -); do
+  if ! grep -lqs "$(basename $f)" /proc/[0-9]*/maps 2>/dev/null; then LEAK=$((LEAK + 1)); echo "   PSM LEAK (removed, unmapped): $f $(stat -c %s $f) bytes" >> $LOG; rm -f $f; fi
+done
+rm -f /dev/shm/w14f/psm_before_$TAG.txt
+echo "   buddyinfo after:  $(grep 'zone *Normal' /proc/buddyinfo | sed 's/  */ /g') | AnonHugePages $(grep AnonHugePages /proc/meminfo | awk '{print $2}') kB, MemAvailable $(grep MemAvailable /proc/meminfo | awk '{print $2}') kB" >> $LOG
+echo "   psm leak count: $LEAK  (psm_* files now: $(ls /dev/shm/psm_* 2>/dev/null | wc -l), /dev/shm used/free: $(df -h /dev/shm | tail -1 | awk '{print $3, $4}'))" >> $LOG
+if [ -n "$BURNPID" ]; then kill -TERM -- -$BURNPID 2>/dev/null; sleep 0.2; kill -KILL -- -$BURNPID 2>/dev/null; fi
+if [ "${SAMPLER:-1}" = 1 ]; then touch $MY/stop_$TAG; sleep 0.3; kill $SPID 2>/dev/null; fi
+for p in $CHPIDS; do kill $p 2>/dev/null; done
+echo "   rc=$RC wall=$(echo "$T1 - $T0" | bc)  compute-apps after: $(nvidia-smi --query-compute-apps=pid,used_memory --format=csv,noheader 2>/dev/null | tr '\n' ';')  $(uptime)" >> $LOG
+grep -E '"event": "(end|job_done)"' $W/run_$TAG.out | tail -2 | cut -c1-900 >> $LOG
+echo "rc=$RC"; grep -E '"event": "(end|job_done)"' $W/run_$TAG.out | tail -2 | cut -c1-900

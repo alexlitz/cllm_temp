@@ -521,6 +521,8 @@ def main():
         import torch
         from .doom_gpu import make_runner
         from .doom_run import build_net
+        from .fastdraft import set_thp
+        set_thp()                                       # (round 14, NS14_THP) this worker's anonymous huge pages: on / off
         t0 = time.time()
         spec, net = build_net(a.kind)
         G = make_runner(net, a.dev, ev=a.ev)
@@ -567,6 +569,24 @@ def main():
             # (round 14) the drafter's page-locked block made and registered now, not inside the first segment
             from .fastdraft import prime_slot_pool
             warm["slot"] = prime_slot_pool(int(os.environ.get("NS14_SLOT_CHUNK", "16800000")), a.dev)
+        def _worker_cleanup():
+            """(round 14) whatever way this worker ends: its drafter processes are closed and every drafter block it created
+            is page-unlocked and unlinked (the blocks had accumulated: 127 of them, 19 GB of /dev/shm)"""
+            for fn in (lambda: __import__("c4_min.minparam_frames.fast_verify4", fromlist=["PipelinedVerifier3"]).PipelinedVerifier3.join_closing(),
+                       lambda: __import__("c4_min.minparam_frames.fastdraft", fromlist=["unlink_slot_pool"]).unlink_slot_pool(a.dev)):
+                try:
+                    fn()
+                except Exception:                              # noqa: BLE001
+                    pass
+        import atexit
+        import signal as _sig
+        import sys
+        atexit.register(_worker_cleanup)
+        for _s in (_sig.SIGTERM, _sig.SIGINT, _sig.SIGHUP):     # a signal ends the worker through the normal exit path
+            try:
+                _sig.signal(_s, lambda *_: sys.exit(143))
+            except Exception:                                  # noqa: BLE001
+                pass
         jd = Path(a.jobs)
         jd.mkdir(parents=True, exist_ok=True)
         (jd / "ready.json").write_text(json.dumps(dict(pid=os.getpid(), dev=a.dev, kind=a.kind, ev=a.ev,

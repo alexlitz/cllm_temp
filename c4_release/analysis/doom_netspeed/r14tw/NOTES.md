@@ -467,3 +467,43 @@ slow → CCD B/D (or what lands on it). (3) the slow one follows cuda:1 → GPU;
 alone → the slot's cores or memory path; both at 13–14 → the two-worker interaction or the segment. (5) seg1's first 40 frames at
 14 → the spare's set-up; still 21 → not. (6) seg1 ≤ 15 with the knobs in a slow window → adopt them (they remove the binding stage).
 (7) which thread group's CPU per chunk rises where the per-step cost is 21. (8) the per-step host costs after idle vs now.
+
+## 21. The leak fixed; huge pages refuted; memory occupancy is a reproducible lever (13:00–14:40)
+
+* **The leak.** `multiprocessing` SharedMemory blocks (`psm_*`, 153,604,096 B = the drafter's block) were created by every
+  worker (one per run per worker) and never unlinked: 127 of them (19 GB) had filled `/dev/shm`. The resource tracker did not
+  remove them at the worker's exit (no tracker warning in the worker's stderr; the isolated patterns — create + exit, SystemExit,
+  SIGTERM, SIGKILL, a spawned child attached and alive, a child that calls `resource_tracker.unregister` — all unlink in a test
+  program, so the exact failure in the worker was not isolated). Fix, independent of the tracker: `fastdraft.unlink_slot_pool()`
+  closes, page-unlocks and unlinks every pooled block; the served worker registers it with `atexit` and turns SIGTERM / SIGINT /
+  SIGHUP into the normal exit path (after closing its drafters); the drafter children no longer call `resource_tracker.unregister`
+  (3.12 registers only created blocks, and a spawned child shares its parent's tracker, so that call could only remove the
+  worker's own registration — `fastdraft._unregister_own`, the same guard in `draft_proc`). `run.sh` diffs `/dev/shm/psm_*`
+  around every run, logs and removes any new unmapped block (`psm leak count`). Verified: `lk2` → 0. The 8 leaked blocks of
+  today's runs were removed (unmapped). (A `BufferError: cannot close exported pointers` still prints from `SharedMemory.__del__`
+  at the worker's exit — numpy views on the block outlive it; harmless, the block is unlinked.)
+* **Huge pages: not the mechanism.** `hugetest.c` (2 MB-aligned anonymous memory, `MADV_HUGEPAGE` confirmed in smaps: 256 MiB
+  AnonHugePages): random dependent loads 117 → 100 ns at idle (−14 %), 165–176 → 153–171 ns under 8 readers on two other CCDs;
+  one-thread streaming read 15.2 → 16.1 GB/s. End to end (`NS14_THP=off` = prctl `PR_SET_THP_DISABLE` in the worker and again in
+  the drafter children; the sampler confirms 376–400 MB → 94 / 0 MB AnonHugePages): off 32.16 / 32.25 fps against on 30.91 / 31.50,
+  segment 1 decode 9.0–9.6 against 12.2 / 9.4 ms per million steps — no slowdown without huge pages.
+* **Memory occupancy is a lever** (six alternating pairs, two-worker runs, loaded machine): with 16 GB more memory resident —
+  a dead tmpfs file (as the leak had it) or 16 GB of anonymous memory in a process — the host-side costs take the slow windows'
+  values and return when it is released: segment 1 decode 11.6–12.6 → 7.5–10.3 ms per million steps, hash submit 5.1–7.7 →
+  2.4–4.3, fast pass 5.5–6.3 → 2.2–4.3 ns/step, expanders 47–50 → 34–42, the per-step cost 18–20 → 13.4–16 (decode span 23.3–27.9
+  against 26.5–30.3 fps); the H2D copy 2.45 → 2.08–2.10 ms per chunk. Unchanged under it: requested P-states per CCD (3.6–4.2 GHz),
+  CCD temperatures, each thread group's share of CPU (hash pool 6.1–6.5 of 8 cores, host + main 1.1–1.3). Not seen by
+  single-thread probes: a fresh 256 MB allocation chases at 91–96 ns and reads at 17–18 GB/s at every fill level; under 8 readers
+  the chase reads 129–138 ns without and 154–158 ns with the 16 GB in two of three comparisons (a fill-level sweep is noisy, ±15 ns).
+  Kernel reclaim / compaction counters over the runs are small in both states (pgsteal_direct 400–512 pages, compact_stall 6–10).
+  Mechanism not identified: something about which physical pages or how much free memory the workers get under concurrency —
+  not CPU frequency, not TLB (huge pages), not the tmpfs as such. The 10:33 window ran with the 19 GB of leaked blocks present
+  and was fast — consistent if those cold tmpfs pages were swapped out at the time (37 GB are in swap); after the cleanup
+  (12:56–12:58) the first runs were at the medium state (segment 0 decode 7.1–8.6, segment 1 10.4–13.3 ms per million steps) and
+  crept up within the window, as every window does (W_u1 → W_u4: 32.4 → 26.5 fps).
+* **State logging** (task 4): the sampler records per sample the buddy allocator (`/proc/buddyinfo`), every matched process's
+  `smaps_rollup` (Rss, AnonHugePages, Shared_HugePages, Anonymous, Swap) and the reclaim / compaction / THP vmstat counters
+  (`vmdiff.py`, `hpcheck.py`, `freqcmp.py` read them); `run.sh` logs zone Normal's buddyinfo, AnonHugePages and MemAvailable
+  before and after every run, and the psm leak count. Zone Normal's free 2 MB blocks: 230 / 15 (orders 9 / 10) at 13:30 after
+  the cleanup, '1', '2' during the runs of 13:40 — consumed while runs go on, back when idle.
+* Tools copied to `r14tw/tools/` (the live copies stay in `~/c4_runs/wave14_netspeed_two_workers/`).
