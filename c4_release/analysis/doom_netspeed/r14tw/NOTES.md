@@ -411,3 +411,59 @@ Commit `4ee8f89a1` (the knobs, default off): **16 / 16 PROVEN** — `w14ns2a-gat
 `w14ns2a-srcid-fp32` (9 generated fp32 modules byte-identical to the base), `w14ns2a-loopctl14-fp32` (16 / 16 with the knobs on).
 Commit `2cc0f47bd` (start-up: pooled drafter slots primed at warm-up, shutdown after the seam, prespawn by a thread, 5 ms poll; docs):
 the same 16 jobs queued as `w14ns2b-*` (frozen copy `frozen_2cc0f47bd`).
+
+## 20. The third window (11:40), the code A/B, the layout test, and the per-step view (12:10–12:50)
+
+Per-step view (`perstep.py`, `tseries.py`): ms per million steps per 10-frame block, with the host thread's decode / hash-submit /
+dreq cost per million steps and the drafter's fast pass / expander ns per step.
+* **The per-frame decline in the long runs is the game's steps per frame** (3.9M → 2.0M over frames 1–160), not a warm-up:
+  segment 0's cost per step is flat at 15–17 ms per million steps. The GPU-bound floor is 13–14 (one GPU: 12.9).
+* **What sets 20–22 ms per million steps is the host thread's decode.** Fast window (10:33, Qc_u1): seg0 dec 6.5 + hash 2.3 +
+  dreq 0.6 = 9.4 ms/M ≈ 4.5 ms per chunk (GPU-bound, 13.4); seg1 dec 9.7 + 2.9 + 0.7 = 13.3 (14.0–14.5). Slow runs (R_u1, q1–q3,
+  the long run's seg1): seg1 dec 14–15 + 4–5 + 0.7 ≈ 20 ms/M ≈ 9.5 ms per chunk > the GPU's 6.2 → the host thread binds → 21.
+  Segment 1's decode costs ~1.5× segment 0's per step in every window (its frames store more per step), so it tips first; the
+  slow short runs show seg1 at 20–22 for frames 56–95 and 13.7–15.9 for 96–110 (content: fewer stores per step late in the walk);
+  the long run's seg1 (551–1099) stays at 21 throughout. The drafter follows the same state: fast pass 2.3–3.1 → 5–5.7 ns/step,
+  expanders 37–42 → 43–58.
+* **The slow slot is not fixed.** In the quiet windows it was worker 1 (segment 1); right now (12:45, loaded: the other session's
+  job and my gate jobs) the same 110-frame stream ALONE in worker 0's slot runs 15.1 / 15.7 fps with blocks at 20–24 ms/M
+  (`s0_1`, `s0_2`) and in worker 1's slot 19.9 / 19.5 at a steady 13–15 (`s1_1`, `s1_2`), decode 3.0–3.3 ms/chunk in both. So it
+  is whatever else lands on a slot's cores / memory path, and the 10:33 window was the cleanest state of the day (after 8 h idle:
+  the lowest per-step host costs measured: dec 6.5 / 9.7, expanders 37 / 42, fast 2.3 / 3.1). The 10:33 result did not recur with
+  either code (coordinator's A/B: 28–31 fps for bcacdb3c2 and 1ecd43388 alike) → machine state, not code. Layouts with the drafter
+  and hash on the worker's own CCD are worse (19.6–21.1 fps) → the default stays. Idle DRAM latency varied 87–127 ns between
+  sessions without tracking the runs' speed.
+* Within-run thread series (sampler, 10 Hz, runs Q_u1 / Q_u2 / u4 / v3): the hash pool 5.5–7 of 8 cores, expanders ~3 of 4, host +
+  main 1.2–1.5, **the spare drafter's set-up one full core for 60–100 % of every run** — flat over the run; no CPU-side trend
+  matches the 21 → 14 drop at frame ~96, which therefore is the host thread's load (store density), not a warming core.
+* New knobs for the window: `NS14_RESPAWN=0` (no next-segment drafter during the run), `walk55` (frames 1–55 on one worker; `W0`
+  picks the slot). The knobs of §10 (early hash + scan decode: decode 2.5–3.2 ms per chunk) target exactly the binding stage and
+  may now matter in a slow window (they did not at 10:33, where the host thread had slack).
+
+**Commands for the fourth window** (≤ 15 min; pause the queue; every run must be accepted, 110/110, recorded hashes):
+```
+cd ~/c4_runs/wave14_netspeed_two_workers
+# 1. baseline x4 (3 min)                                      -> the within-window spread of dec ms/M on seg1
+for r in 1 2 3 4; do NOCHASE=1 SAMPLER=0 ./run.sh W_u$r walk2; done
+# 2. core sets swapped x2 (1.5 min): worker 0 on CCD B/D, worker 1 on CCD A/C
+for r in 1 2; do WC=8 HC=24 DC=56 NOCHASE=1 SAMPLER=0 ./run.sh W_swap$r walk2; done
+# 3. GPU order swapped x2 (1.5 min): segment 0 on cuda:1, segment 1 on cuda:0
+for r in 1 2; do DEVS="cuda:1 cuda:0" NOCHASE=1 SAMPLER=0 ./run.sh W_gpu$r walk2; done
+# 4. the same frames in each slot alone (3 min): the 110-frame stream, then frames 1-55
+W0=0 DEVS=cuda:0 NOCHASE=1 SAMPLER=0 ./run.sh W_s0 walk1;  W0=1 DEVS=cuda:1 NOCHASE=1 SAMPLER=0 ./run.sh W_s1 walk1
+W0=0 DEVS=cuda:0 NOCHASE=1 SAMPLER=0 ./run.sh W_f0 walk55; W0=1 DEVS=cuda:1 NOCHASE=1 SAMPLER=0 ./run.sh W_f1 walk55
+# 5. no next-drafter during the run x2 (1.5 min)
+for r in 1 2; do NS14_RESPAWN=0 NOCHASE=1 SAMPLER=0 ./run.sh W_ns$r walk2; done
+# 6. the knobs on x2 (1.5 min): decode from the scan, hash at launch, pieces, spare on the worker's cores
+K="NS14_EARLY_HASH=1 NS14_DEC_ST=1 NS14_HASH_PIECE=65536 NS14_SPARE_CPUS=worker"
+for r in 1 2; do env $K NOCHASE=1 SAMPLER=0 ./run.sh W_k$r walk2; done
+# 7. with the sampler (on CPU 5, no chasers) x3 (2.5 min): the per-thread series
+for r in 1 2 3; do NOCHASE=1 SPIN=5 ./run.sh W_p$r walk2; done
+python3 perstep.py W_u1 W_u2 W_u3 W_u4 W_swap1 W_gpu1 W_ns1 W_k1 W_p1;  python3 tseries.py W_p1:0 W_p1:1
+# 8. COLD window (after >= 10 idle minutes): items 1 and 5 again as W_c1..3, W_cns
+```
+What each outcome means: (2) segment 1 still the 21-ms/M one → not the CCD pair (segment / index / GPU); segment 0 becomes
+slow → CCD B/D (or what lands on it). (3) the slow one follows cuda:1 → GPU; stays with segment 1 → not the GPU. (4) a slot slow
+alone → the slot's cores or memory path; both at 13–14 → the two-worker interaction or the segment. (5) seg1's first 40 frames at
+14 → the spare's set-up; still 21 → not. (6) seg1 ≤ 15 with the knobs in a slow window → adopt them (they remove the binding stage).
+(7) which thread group's CPU per chunk rises where the per-step cost is 21. (8) the per-step host costs after idle vs now.

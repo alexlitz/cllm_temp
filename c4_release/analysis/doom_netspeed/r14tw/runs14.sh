@@ -77,6 +77,7 @@ for what in "$@"; do
     walk) one walk110_${K}_${TAG} $S/refck_e_walk7 $S/prefix_e_$K.pkl 110 "${E[@]}" --keys walk_7 --want $WANT7 ;;
     walkf) one walkf110_${K}_${TAG} $S/refck_r3_walk7 $S/prefix_r3_$K.pkl 110 "${F[@]}" --keys walk_7 --want $WANT7 ;;
     walk1) WA=("${E[@]}" --keys walk_7); DEVS=${DEVS:-cuda:1} two walk1_${K}_${TAG} $S/refck_e_walk7 $S/prefix_e_$K.pkl 0,110 "${E[@]}" --keys walk_7 --want $WANT7 ;;
+    walk55) WA=("${E[@]}" --keys walk_7); DEVS=${DEVS:-cuda:1} two walk55_${K}_${TAG} $S/refck_e_walk7 $S/prefix_e_$K.pkl 0,55 "${E[@]}" --keys walk_7 --want $WANT7 ;;   # (round 14) frames 1-55 on ONE worker (W0 selects the slot)
     walk1f) WA=("${F[@]}" --keys walk_7); DEVS=${DEVS:-cuda:1} two walk1f_${K}_${TAG} $S/refck_r3_walk7 $S/prefix_r3_$K.pkl 0,110 "${F[@]}" --keys walk_7 --want $WANT7 ;;
     walk2) WA=("${E[@]}" --keys walk_7); two walk2_${K}_${TAG} $S/refck_e_walk7 $S/prefix_e_$K.pkl $WB "${E[@]}" --keys walk_7 --want $WANT7 ;;
     walk2f) WA=("${F[@]}" --keys walk_7); two walk2f_${K}_${TAG} $S/refck_r3_walk7 $S/prefix_r3_$K.pkl $WB "${F[@]}" --keys walk_7 --want $WANT7 ;;

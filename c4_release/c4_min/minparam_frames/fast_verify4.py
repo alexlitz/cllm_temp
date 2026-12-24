@@ -866,7 +866,9 @@ class PipelinedVerifier3(PipelinedVerifier2):
         if dp is None:
             dp = FastDraftProc(stream, cfg, self.depth + self.ring + 3, self.tool_args, dev=dev, mode="records")
         self._dp = dp
-        if os.environ.get("NS_FD_SPARE_NEXT") == "1":       # (round 10, persistent workers) the next segment's drafter
+        if (os.environ.get("NS_FD_SPARE_NEXT") == "1" and os.environ.get("NS14_RESPAWN", "1") == "1"):
+            # (round 10, persistent workers) the next segment's drafter; (round 14, NS14_RESPAWN=0: none during THIS run -- a
+            # measurement knob for single-segment jobs: the spare's set-up is one core for ~3 s on the drafter's cores)
             from .fastdraft import prespawn
             if os.environ.get("NS14_SPAWN_ASYNC", "1") == "1":
                 # (round 14) started by a thread: the process spawn (~90 ms) and the log line were on the main thread
