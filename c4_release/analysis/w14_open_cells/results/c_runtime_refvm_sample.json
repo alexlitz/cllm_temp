@@ -1,17 +1,10 @@
 {
- "generated": "2026-12-23 23:58:03",
+ "generated": "2026-12-24 10:03:24",
  "queue_snapshot": {
   "pending": [],
-  "running": [
-   "w14oc-bundle-refvm-mixed-100000",
-   "w14oc-c4onnx-refvm-fp32-100100",
-   "w14oc-c4onnx-refvm-fp32-100150",
-   "w14oc-c4onnx-refvm-fp32-100200",
-   "w14oc-c4onnx-refvm-fp32-101026",
-   "w14oc-c4onnx-refvm-mixed-100200",
-   "w14oc-c4onnx-refvm-mixed-101026"
-  ],
+  "running": [],
   "done": [
+   "w14oc-bundle-refvm-mixed-100000",
    "w14oc-bundlers-fp32-all-0of8",
    "w14oc-bundlers-fp32-all-1of8",
    "w14oc-bundlers-fp32-all-2of8",
@@ -28,13 +21,19 @@
    "w14oc-bundlers-fp64-all-5of8",
    "w14oc-bundlers-fp64-all-6of8",
    "w14oc-bundlers-fp64-all-7of8",
+   "w14oc-c4onnx-refvm-fp32-100100",
+   "w14oc-c4onnx-refvm-fp32-100150",
+   "w14oc-c4onnx-refvm-fp32-100200",
+   "w14oc-c4onnx-refvm-fp32-101026",
    "w14oc-c4onnx-refvm-fp64-100000",
    "w14oc-c4onnx-refvm-fp64-100100",
    "w14oc-c4onnx-refvm-fp64-100150",
    "w14oc-c4onnx-refvm-fp64-100200",
    "w14oc-c4onnx-refvm-fp64-101026",
    "w14oc-c4onnx-refvm-mixed-100100",
-   "w14oc-c4onnx-refvm-mixed-100150"
+   "w14oc-c4onnx-refvm-mixed-100150",
+   "w14oc-c4onnx-refvm-mixed-100200",
+   "w14oc-c4onnx-refvm-mixed-101026"
   ]
  },
  "item": "(c) the C4-C ONNX runtime (softfloat.c + exp64.c + c4onnx.c) as bytecode on the reference c4 VM, fp64 / fp32 / mixed, a stated sample",
@@ -187,35 +186,102 @@
     {
      "id": "w14oc-c4onnx-refvm-fp32-100100",
      "pid": 100100,
-     "state": "running"
+     "state": "done",
+     "verdict": "PROVEN",
+     "wall_s": 11211.3,
+     "finished": "2026-12-24 01:26:27",
+     "line": "PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: fp32 doom program 100100: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 11203.0 s",
+     "log": "/home/alexlitz/c4_runs/proof_queue/logs/w14oc-c4onnx-refvm-fp32-100100.log",
+     "timeout_s": 28800,
+     "report": "refvm_fp32_100100.json",
+     "emitted_tokens": 176,
+     "tokens_equal_reference": true,
+     "stdout_equals_native": true,
+     "exit": 1239,
+     "vm_s": 11203.0,
+     "fingerprint": "8b5d4fe1c21ba359",
+     "end": {
+      "prompt": "82",
+      "emitted": "176",
+      "halted": "1"
+     }
     },
     {
      "id": "w14oc-c4onnx-refvm-fp32-100150",
      "pid": 100150,
-     "state": "running"
+     "state": "done",
+     "verdict": "PROVEN",
+     "wall_s": 9989.9,
+     "finished": "2026-12-24 02:38:00",
+     "line": "PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: fp32 doom program 100150: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 9983.7 s",
+     "log": "/home/alexlitz/c4_runs/proof_queue/logs/w14oc-c4onnx-refvm-fp32-100150.log",
+     "timeout_s": 28800,
+     "report": "refvm_fp32_100150.json",
+     "emitted_tokens": 176,
+     "tokens_equal_reference": true,
+     "stdout_equals_native": true,
+     "exit": 31,
+     "vm_s": 9983.7,
+     "fingerprint": "8b5d4fe1c21ba359",
+     "end": {
+      "prompt": "82",
+      "emitted": "176",
+      "halted": "1"
+     }
     },
     {
      "id": "w14oc-c4onnx-refvm-fp32-100200",
      "pid": 100200,
-     "state": "running"
+     "state": "done",
+     "verdict": "PROVEN",
+     "wall_s": 9988.5,
+     "finished": "2026-12-24 02:40:32",
+     "line": "PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: fp32 doom program 100200: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 9980.0 s",
+     "log": "/home/alexlitz/c4_runs/proof_queue/logs/w14oc-c4onnx-refvm-fp32-100200.log",
+     "timeout_s": 28800,
+     "report": "refvm_fp32_100200.json",
+     "emitted_tokens": 176,
+     "tokens_equal_reference": true,
+     "stdout_equals_native": true,
+     "exit": 10,
+     "vm_s": 9980.0,
+     "fingerprint": "8b5d4fe1c21ba359",
+     "end": {
+      "prompt": "82",
+      "emitted": "176",
+      "halted": "1"
+     }
     },
     {
      "id": "w14oc-c4onnx-refvm-fp32-101026",
      "pid": 101026,
-     "state": "running"
+     "state": "done",
+     "verdict": "PROVEN",
+     "wall_s": 8656.2,
+     "finished": "2026-12-24 02:21:02",
+     "line": "PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: fp32 doom program 101026: 141 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 8647.4 s",
+     "log": "/home/alexlitz/c4_runs/proof_queue/logs/w14oc-c4onnx-refvm-fp32-101026.log",
+     "timeout_s": 28800,
+     "report": "refvm_fp32_101026.json",
+     "emitted_tokens": 141,
+     "tokens_equal_reference": true,
+     "stdout_equals_native": true,
+     "exit": 0,
+     "vm_s": 8647.4,
+     "fingerprint": "8b5d4fe1c21ba359",
+     "end": {
+      "prompt": "91",
+      "emitted": "141",
+      "halted": "1"
+     }
     }
    ],
    "totals": {
     "sample": 4,
-    "run": 0,
-    "proven": 0,
+    "run": 4,
+    "proven": 4,
     "other": [],
-    "not_run": [
-     "w14oc-c4onnx-refvm-fp32-100100",
-     "w14oc-c4onnx-refvm-fp32-100150",
-     "w14oc-c4onnx-refvm-fp32-100200",
-     "w14oc-c4onnx-refvm-fp32-101026"
-    ]
+    "not_run": []
    }
   },
   "mixed": {
@@ -276,23 +342,56 @@
     {
      "id": "w14oc-c4onnx-refvm-mixed-100200",
      "pid": 100200,
-     "state": "running"
+     "state": "done",
+     "verdict": "PROVEN",
+     "wall_s": 8807.2,
+     "finished": "2026-12-24 00:16:16",
+     "line": "PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: mixed-plan doom program 100200: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 8797.4 s",
+     "log": "/home/alexlitz/c4_runs/proof_queue/logs/w14oc-c4onnx-refvm-mixed-100200.log",
+     "timeout_s": 21600,
+     "report": "refvm_mixed_100200.json",
+     "emitted_tokens": 176,
+     "tokens_equal_reference": true,
+     "stdout_equals_native": true,
+     "exit": 10,
+     "vm_s": 8797.4,
+     "fingerprint": "1b63ba6770c464a7",
+     "end": {
+      "prompt": "82",
+      "emitted": "176",
+      "halted": "1"
+     }
     },
     {
      "id": "w14oc-c4onnx-refvm-mixed-101026",
      "pid": 101026,
-     "state": "running"
+     "state": "done",
+     "verdict": "PROVEN",
+     "wall_s": 7813.0,
+     "finished": "2026-12-24 00:23:37",
+     "line": "PROOF_RESULT: PROVEN C4-C ONNX runtime on the reference c4 VM: mixed-plan doom program 101026: 141 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 7805.1 s",
+     "log": "/home/alexlitz/c4_runs/proof_queue/logs/w14oc-c4onnx-refvm-mixed-101026.log",
+     "timeout_s": 21600,
+     "report": "refvm_mixed_101026.json",
+     "emitted_tokens": 141,
+     "tokens_equal_reference": true,
+     "stdout_equals_native": true,
+     "exit": 0,
+     "vm_s": 7805.1,
+     "fingerprint": "1b63ba6770c464a7",
+     "end": {
+      "prompt": "91",
+      "emitted": "141",
+      "halted": "1"
+     }
     }
    ],
    "totals": {
     "sample": 4,
-    "run": 2,
-    "proven": 2,
+    "run": 4,
+    "proven": 4,
     "other": [],
-    "not_run": [
-     "w14oc-c4onnx-refvm-mixed-100200",
-     "w14oc-c4onnx-refvm-mixed-101026"
-    ]
+    "not_run": []
    }
   }
  },

@@ -1,17 +1,10 @@
 {
- "generated": "2026-12-23 23:58:03",
+ "generated": "2026-12-24 10:03:24",
  "queue_snapshot": {
   "pending": [],
-  "running": [
-   "w14oc-bundle-refvm-mixed-100000",
-   "w14oc-c4onnx-refvm-fp32-100100",
-   "w14oc-c4onnx-refvm-fp32-100150",
-   "w14oc-c4onnx-refvm-fp32-100200",
-   "w14oc-c4onnx-refvm-fp32-101026",
-   "w14oc-c4onnx-refvm-mixed-100200",
-   "w14oc-c4onnx-refvm-mixed-101026"
-  ],
+  "running": [],
   "done": [
+   "w14oc-bundle-refvm-mixed-100000",
    "w14oc-bundlers-fp32-all-0of8",
    "w14oc-bundlers-fp32-all-1of8",
    "w14oc-bundlers-fp32-all-2of8",
@@ -28,19 +21,57 @@
    "w14oc-bundlers-fp64-all-5of8",
    "w14oc-bundlers-fp64-all-6of8",
    "w14oc-bundlers-fp64-all-7of8",
+   "w14oc-c4onnx-refvm-fp32-100100",
+   "w14oc-c4onnx-refvm-fp32-100150",
+   "w14oc-c4onnx-refvm-fp32-100200",
+   "w14oc-c4onnx-refvm-fp32-101026",
    "w14oc-c4onnx-refvm-fp64-100000",
    "w14oc-c4onnx-refvm-fp64-100100",
    "w14oc-c4onnx-refvm-fp64-100150",
    "w14oc-c4onnx-refvm-fp64-100200",
    "w14oc-c4onnx-refvm-fp64-101026",
    "w14oc-c4onnx-refvm-mixed-100100",
-   "w14oc-c4onnx-refvm-mixed-100150"
+   "w14oc-c4onnx-refvm-mixed-100150",
+   "w14oc-c4onnx-refvm-mixed-100200",
+   "w14oc-c4onnx-refvm-mixed-101026"
   ]
  },
  "item": "(b) a bundle on the reference c4 VM, mixed F (kind mixed-plan), program 100000",
  "what_it_checks": "bundler.py's bundle (ONE C file: C4-C ONNX runtime + the mixed-plan step graph + program 100000's bytecode; payload in a string literal, no stdin) compiled by compiler32 (api.compile_c) and run as bytecode on the package reference c4 VM with the opt-in above_data loader layout (stdlib __heap_ptr set by the loader; no wrapper, no preset): every emitted token == the reference stream incl. HALT, and the VM's stdout == the native gcc -m32 build's stdout",
  "note_verdict_line": "the record's detail reads 'None VM steps': the tool asks ref_trace_compiler_abi for a step count, which that function does not return (abi.py:274); the wall time is the measure recorded",
  "id": "w14oc-bundle-refvm-mixed-100000",
- "state": "running",
- "report": null
+ "state": "done",
+ "verdict": "PROVEN",
+ "wall_s": 8774.8,
+ "finished": "2026-12-24 00:41:41",
+ "line": "PROOF_RESULT: PROVEN C4-C ONNX runtime BUNDLE on the reference c4 VM: mixed-plan doom program 100000: 176 emitted tokens == reference: True; stdout == native gcc build: True; None VM steps, 8767.1 s",
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/w14oc-bundle-refvm-mixed-100000.log",
+ "timeout_s": 28800,
+ "cmd": "C4ONNX_BUILD=/tmp/w14oc_q_bundle_mixed C4ONNX_MODEL=/tmp/w14oc_q_bundle_mixed.onnx /home/alexlitz/.pyenv/versions/3.12.6/bin/python3 -m c4_min.onnx_c4.refvm_run --bundle --select --kind mixed-plan --pid 100000 --out analysis/w14_open_cells/bundle_refvm_mixed_100000.json",
+ "report": {
+  "result_file": "bundle_refvm_mixed_100000.json",
+  "bundle": true,
+  "kind": "mixed-plan",
+  "variant": "doom",
+  "fingerprint": "1b63ba6770c464a7",
+  "pid": 100000,
+  "emitted_requested": 176,
+  "ref_vm": {
+   "exit": 768,
+   "steps": null,
+   "pc": 30365,
+   "n_code": 30565,
+   "s": 8767.1
+  },
+  "end": {
+   "prompt": "82",
+   "emitted": "176",
+   "halted": "1"
+  },
+  "onnx_bytes": 266165,
+  "refvm_stdout_equals_native": true,
+  "tokens_equal_reference": true,
+  "refvm_stdout_tail": "0 0 0 259 142 2 0 0 260 252 255 0 0 261 0 0 1 0 262 142 2 0 0 263 252 255 0 0 142 2 0 0 257 258 3 0 0 0 259 114 0 0 0 260 252 255 0 0 261 0 0 1 0 262 142 2 0 0 264 0 0 0 0 0 0 0 0 257 258 4 0 0 0 259 0 3 0 0 260 0 0 1 0 261 0 0 1 0 262 0 0 0 0 264 0 0 0 0 0 0 0 0 257 258 5 0 0 0 259 0 3 0 0 260 0 0 1 0 261 0 0 1 0 262 0 0 0 0 264 0 0 0 0 0 0 0 0 257 307\nEND prompt=82 emitted=176 halted=1\nEXIT 768\n",
+  "n_refvm_tokens": 176
+ }
 }
