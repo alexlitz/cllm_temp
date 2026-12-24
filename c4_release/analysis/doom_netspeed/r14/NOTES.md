@@ -123,10 +123,24 @@ exercised by this gate).
   one fired 1 (caught on the first PSH row of program 1, row 116). The premise-only ones write a lane the emission-entry
   premise checks (the `NB_*` next-byte lanes, the `SPM4` stack marker): the kernel rejects the chunk before a lane is
   compared -- a weaker catch by the gate's own design (the re-run is what is detected).
+* 02:45–10:03: stopped by the usage limit (the prebuild finished meanwhile, 17 modules; the queue ran all 16 shards).
+* 10:05, all 31 controls on cuda:0 directly (`results14/controls_v14_mixed_cuda0_dev.{json,log}`, 65 s): **31/31 caught —
+  24 by the lane / token comparison, 1 by the draft-token check, 6 by a run-time premise only, 0 vacuous, 0 not caught.**
+  The sixteen float32-part controls: 12 by the comparison (`s5`, `s9`, `s25`, `s37`, `s39`, `s41`, `s43` at the predicted
+  token; `s15`, `s17`, `s19`, `s21`, `s23` at the cell's own recorded lane on the first firing row), 4 by a premise only
+  (`s7`, `s11`, `s13`, `p32`), plus the round constant (premise only). `s43_tail_psh` flips the token of row 116 (T's lanes
+  are not recorded, so this is the only way a T cell can be caught). `s37` needs 19 programs, `s39` two, the rest one.
+* 10:06: `w14nsm-controls-mixed-cuda0` and `-cuda1` queued from the same frozen copy (`675e1bc2b`; `c4_min/` and
+  `hf_release/` identical to the branch head): **both PROVEN, 80.4 s each, at 10:07:52 and 10:09:12, line for line the
+  same as the development run.**
+* 10:12: all 19 queue records of `w14nsm*` PROVEN (16 shard re-gates + 2 controls + fp32 shard 0 again on cuda:1), collected
+  into `results14/gates/` with `queue_records.json`; §3.29, FEATURE_MATRIX and TODO written.
 
-## 4. To do
+## 4. Final state
 
-1. When the prebuild ends: run the 16 new controls on cuda:0; read catch type (comparison / premise) and `fired` per
-   control (`s43_tail_psh` is the one to watch: T's step-row lanes are not recorded, so it is caught only if a token flips).
-2. Final records: controls for mixed on cuda:0 and cuda:1 through the proof queue (`w14nsm-controls-mixed-cuda{0,1}`).
-3. docs §3.29; FEATURE_MATRIX (the fewer-steps row's mixed cell, §5 "Network Doom speed"); TODO_2026_12_21 known limits.
+* Branch `wave14-netspeed-mixed-control`, not merged. Gate code unchanged since `675e1bc2b` (every record's commit).
+* Removed as dead scratch (finished round-13 `loopctl14` jobs, no open files, created 2026-12-23 before this task began):
+  `/dev/shm/lc14_6vvdpjvf`, `/dev/shm/lc14_gc66kkad` (14 GB). My own scratch: `/dev/shm/w14f/mc/` (deleted at the end).
+  `/dev/shm/lc13_reda1b1s` (2.2 GB, 2026-12-21, same kind) left alone.
+* Open by design: 6 premise-only catches; T's step-row lanes not recorded; sublayer 3's float32 cell never evaluated; the
+  input kernel's `IN` call site not exercised by this gate; controls on shard 0's programs only.
