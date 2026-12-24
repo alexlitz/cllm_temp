@@ -142,10 +142,16 @@ class FrameLog:
         self.path = os.path.join(d, FRAMES_TSV)
         self.off = 0
         self.skipped = 0
-        self.reset_on_truncate = True
         if skip_existing:
-            self.off = self._size()
-            self.skipped = self._count_lines()
+            # start after the last complete line: a partial trailing line completes later
+            try:
+                with open(self.path, "rb") as f:
+                    data = f.read()
+            except FileNotFoundError:
+                data = b""
+            cut = data.rfind(b"\n")
+            self.off = cut + 1
+            self.skipped = data.count(b"\n")
 
     def _size(self):
         try:

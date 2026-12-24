@@ -137,7 +137,9 @@ class PoissonBot:
         self.next_t = now + self.rng.expovariate(1 / self.mean)
 
     def poll(self, now):
-        while now >= self.next_t:
+        n = 0
+        while now >= self.next_t and n < 64:  # a bounded burst per loop iteration keeps the loop responsive
+            n += 1
             if self.held is None:
                 self.held = self.rng.choice(POISSON_KEYS)
                 self.keys.key_event(self.held, True)
@@ -265,13 +267,13 @@ class TermKeys:
         import tty
         self.keys, self.hold_s, self.termios = keys, hold_s, termios
         self.fd = sys.stdin.fileno()
-        if not tty.isatty(self.fd):
+        if not os.isatty(self.fd):
             raise SystemExit("--keyboard without a window needs a terminal on stdin (or use --display window)")
         self.old = termios.tcgetattr(self.fd)
         new = list(self.old)
         new[3] &= ~(termios.ECHO | termios.ICANON)
-        new[6][termios.VMIN] = 0
-        new[7][termios.VTIME] = 0
+        new[6][termios.VMIN] = 1     # cc[VMIN]: a read after select() returns at least one byte
+        new[6][termios.VTIME] = 0
         termios.tcsetattr(self.fd, termios.TCSANOW, new)
         self.held = {}  # name -> release time
         self.state = 0  # 0 normal, 1 after ESC, 2 after ESC [
@@ -376,7 +378,7 @@ class DisplayWindow:
 
     def show(self, k, b):
         pg = self.pg
-        s = pg.image.frombuffer(b, (self.w, self.h), "RGB")
+        s = pg.image.frombuffer(b, (self.w, self.h), "RGB").convert()  # the display's format (scale needs it)
         pg.transform.scale(s, (self.w * self.scale, self.h * self.scale), self.screen)
         pg.display.flip()
         return time.time()
@@ -418,6 +420,8 @@ class FrontEnd:
     # ---- the loop
     def run(self):
         a = self.a
+        # first act: announce the front-end (no key held); a driver may wait for keys.json
+        self.keys.initial()
         info = lp.wait_info(self.d, timeout=a.wait_s)
         if info is None:
             print(json.dumps({"error": f"no {lp.INFO} in {self.d} within {a.wait_s} s", "dir": self.d}))
@@ -430,7 +434,6 @@ class FrontEnd:
         self.make_keys(a, w, h)
         flog = lp.FrameLog(self.d, skip_existing=True)
         self.skipped_at_join = flog.skipped
-        self.keys.initial()
         # doom_play: "a key-event thread starts when frame 0 is verified" -> the Poisson players
         # start at the first frame shown
         signal.signal(signal.SIGINT, lambda *_: self.stop("sigint"))

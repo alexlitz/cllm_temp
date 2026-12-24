@@ -110,6 +110,9 @@ class Mock:
         self.P = 1.0 / a.fps
         self.L = a.latency_ms / 1e3
         self.depth = a.window if a.lead == "inf" else min(a.window, a.lead_i + 1)
+        # the sustained period: one frame per P, and a frame needs L through a pipeline `depth`
+        # frames deep (smooth when the pipeline cannot keep up: no same-instant pairs)
+        self.Pp = max(self.P, self.L / self.depth)
         self.w, self.h = a.w, a.h
         self.stop = threading.Event()
         self.lock = threading.Lock()
@@ -183,14 +186,15 @@ class Mock:
         for k in range(min(self.depth, N)):
             commit_mono[k] = self.commit(k)
         next_commit = self.depth
-        v = a.boot_ms / 1e3
+        S = a.boot_ms / 1e3  # scheduled verification time of the next frame (no drift, no bursts)
+        S_prev = None
         cadence = []
         for k in range(N):
             if self.stop.is_set():
                 break
             now = time.perf_counter() - m0
-            if v > now:
-                self.stop.wait(v - now)
+            if S > now:
+                self.stop.wait(S - now)
             # frame k is verified now; its verification commits batch k+depth (lead rule)
             if next_commit < N:
                 commit_mono[next_commit] = self.commit(next_commit)
@@ -205,8 +209,8 @@ class Mock:
             if k > 0:
                 cadence.append(self.V_mono[k] - self.V_mono[k - 1])
             if k + 1 < N:
-                # frame k+1: its slot on the fixed grid, or L after its batch was committed
-                v = max(self.V_mono[0] + (k + 1) * self.P, commit_mono[k + 1] + self.L)
+                # V_k = max(V_{k-1} + P', commit_k + L), on scheduled times
+                S, S_prev = max(S + self.Pp, commit_mono[k + 1] + self.L), S
         self.stop.set()
         th.join(timeout=1)
         self.summarize(N, cadence)
@@ -215,7 +219,7 @@ class Mock:
         a = self.a
         lat = [e["latency"] for e in self.events if "latency" in e]
         c2v = [(self.V_unix[k] - self.commits[k]["t"]) for k in sorted(self.commits) if k in self.V_unix]
-        p_cad = max(self.P, self.L / self.depth)
+        p_cad = self.Pp
         with open(os.path.join(self.d, "mock_events.jsonl"), "w") as f:
             for e in self.events:
                 f.write(json.dumps(e) + "\n")
