@@ -205,3 +205,20 @@ earlier rounds, 4 GB of my own harness outputs — the harness saves a full chec
 index 137,641,041). The remaining controls: in progress (02:50). Gate submission for the commit prepared
 (`r14/freeze14.sh`, `r14/submit14.py`: netspeed gate 4 shards per GPU + safe-mode retry + controls, src_identity,
 loop_controls14 with the knobs on).
+
+## 11. Knobs A/B, first attempts (02:20–02:45; the machine shared, cuda:1 contended by another agent's run)
+
+*Series 5 — the pieces hashed in Python* (`hashlib.update()` per 128 KB piece on a hash thread): **a regression**. One worker,
+off → on: 19.80 / 19.46 → **10.84 / 10.90 fps**; the main thread's launch sections doubled (`feed_rec` 3.0 → 6.2 ms,
+`after` 0.9 → 2.9 ms per chunk): sixteen interpreter-lock acquire/release pairs per block on each hash thread (×17 blocks
+per chunk) plus the feeder thread starved the main thread of the lock. Two workers (v1, v2) also slower (worker 0: 9.7 / 9.2
+against 11.8 / 14.1 off). Every run exact with the recorded hashes.
+*Series 6 — the pieces hashed in C* (`fd_hash_pieces` in fastdraft.c: OpenSSL SHA256_Init/Update/Final passed in, one
+native call per block, 8 group tasks per chunk; validated against hashlib on synthetic records incl. a block not starting
+at a record; `test_piece.py`: `PIECE_DIGESTS_IDENTICAL`): one worker, off / on alternating: fps **20.10 / 19.83, 19.96 /
+19.58** (−1 to −2 %); expanders **16.1 / 8.0, 14.6 / 8.4 ns/step** (the hash buffers gone from the hash CCD's L3);
+main thread `feed_rec` 3.0 → 2.5 ms, `after` 0.9 → 1.7 ms (a GPU wait: the main thread gets further ahead); host thread
+`dec` 3.2 → 3.5 ms per chunk: with one worker the decode is bound by its ~139K random store accesses per chunk, not by the
+record stream, so the scan path does not help it here (under two workers' congestion it did, series 5: 4.7 → 3.4 and
+4.3 → 2.4 ms per chunk). Loop-level checks with the knobs on (the Python pieces, before series 6): 16 / 16 as in round 12
+(§10). The C pieces path's own loop-level run: pending (10:05).
