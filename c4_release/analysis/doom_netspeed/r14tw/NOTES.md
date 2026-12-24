@@ -550,3 +550,7 @@ million steps under it against ≈ 8–10 without); (5) buddyinfo, huge pages an
   memory is taken while the machine is quiet should keep their speed (*derived*; the next fix to build and confirm).
 * Write-up: `FRAMES_DOOM_FAITHFUL.md` §3.31 rewritten from the measured numbers (points to §3.28 for windows 1–3);
   `FEATURE_MATRIX.md` §3.1 fp32 row, caveat paragraph and §5 bullet; `TODO_2026_12_21.md` speed bullet, owner-decision text, known limits.
+* Gates of the leak-fix commit `a1af1e7a2` (`w14ns2c-*`): **16 / 16 PROVEN** (gate shards both GPUs, safe-mode retries, controls
+  12 / 12 per device, src identity, loop controls with the knobs on). The branch is ready to merge; the docs commit `ee3cf8419` is
+  docs only. Next fix to build and confirm in a window: worker and drafter memory taken once while the machine is quiet (persistent
+  processes across segments; the drafter's per-segment copies pre-allocated at the warm-up and reset per segment).
