@@ -159,3 +159,26 @@ round-12 path that made the decode 2.4× cheaper but was not adopted because the
 when the chunk is launched rather than after the GPU accepts it, so the scan is ready when the host thread needs it; the
 host thread then streams 21 MB/frame instead of 115; (F3) the spare's set-up off the drafter's cores (done, opt-in);
 (F4) placements to measure: drafter on the worker's CCD (DP=0), fewer hash threads.
+
+## 9. Series 4 (02:08–02:14): where the decode's records are, and the PCIe hypothesis
+
+`decbench.py` = the loop's own decode (`fd_dec_apply2`) over a 16.8M-row chunk of synthetic records (29 % stores over
+90 pages), one pass, pinned to CPU 5 (CCD A), median of 8:
+
+| records | ms per 15.4 MB chunk | GB/s |
+|---|---|---|
+| written by this thread just before (local L3) | **0.362** | 42.5 |
+| evicted to DRAM (a 64 MB sweep between passes) | 1.102 | 13.9 |
+| written just before by a thread on CCD D (dirty in that CCD's L3) | **1.650** | 9.3 |
+| written just before by a thread on CCD C | 1.532 | 10.0 |
+| in DRAM, with 16 streaming readers on CCDs B and D | 1.710 (+55 %) | 9.0 |
+| in the local L3, with the same 16 readers | **0.358 (unchanged)** | 42.9 |
+
+So the decode's cost is set by where the records live: 3–5× from another CCD's L3 / DRAM than from the local L3, and
+only in that regime does other CCDs' traffic hurt (the pipeline: 2.4 ms per chunk quiet with one worker, 4.5–5.6 with two).
+
+DMA burner (`dmaburn.py`: a pinned-memory → cuda:1 copy loop, no compute) next to one worker on cuda:0, alternating:
+baseline 19.6 / 19.8 fps; the loop at 11–20 GB/s: **16.26 / 17.12 fps** (decode +34 / +41 %, hash submit +26 %, fast
+pass +95 / +152 %, expanders +70 / +93 %); the same loop at 3 GB/s (the pipeline's own upload rate is 2.4 GB/s per
+worker): 19.34 fps, decode +4 %, fast pass +4 %. → PCIe / DMA reads through the I/O die act like the CPU streams at high
+rates (H3 shown at 11–20 GB/s), but the pipeline's own upload is below the regime.
