@@ -3270,6 +3270,79 @@ KIND=fp32 bash $A/r13/runs13.sh fa20 fa2                        # fp32 on the fa
 bash $A/r13/freeze13.sh COMMIT; $PY $A/r13/submit13.py $W/frozen_COMMIT COMMIT TAG; $PY $A/r13/collect13.py w14ns
 ```
 
+### 3.28 Re-measurement on a quiet machine, and what did not reproduce (2026-12-23 23:25 – 2026-12-24 00:25)
+
+*[draft — AI-written, pending review]* The owner asked for the most important speed results to be re-measured on a less busy
+machine. Same runs as §3.26 / §3.27 (`r13/runs13q.sh` = `runs13.sh` with the bench lock overridable; results
+`results13/*_q*.json`), every run 110/110 frames == refvm, stream hashes == the recorded ones, two-GPU runs accepted with their
+seams equal. **Window:** 23:25:04–23:46:30. The proof-queue runner and its seven running jobs were stopped (SIGSTOP, resumed
+with SIGCONT at 23:46:30; nothing killed), the other agent's GPU run was not active, and — by its written agreement — the
+video-analysis session's one remaining `esc2_sim.py` process was stopped for the window. Nothing else ran: both GPUs had no
+other compute process, and the only running processes were the measured ones.
+
+| fp32 `8b5d4fe1`, walk_7 1–110 | §3.26 (2026-12-22, shared machine) | **quiet machine** |
+|---|---|---|
+| One GPU, decode, `e8d9b910` | 21.46 | **21.46 / 21.41** |
+| One GPU, decode, `ff751b71` | 23.75 | **23.64 / 23.44** |
+| One warm worker, decode / with start-up, `e8d9b910` | 20.60 / 19.24 | **20.55 / 19.22** |
+| One warm worker, `ff751b71` | 22.65 / 21.09 | **22.44 / 21.07** |
+| Two GPUs, decode (unrounded span), `e8d9b910` | **38.45 / 38.13 / 38.44** | **32.15 / 32.16 / 31.38** |
+| Two GPUs, decode, `ff751b71` | **41.80 / 40.60** (36.50 cold) | **33.97 / 33.06 / 35.24** |
+| Two GPUs, with warm-worker start-up, `e8d9b910` | 34.16 / 33.73 / 33.72 | **29.15 / 29.22 / 28.39** |
+| Two GPUs, with warm-worker start-up, `ff751b71` | 36.47 / 35.91 | **30.39 / 30.03 / 31.61** |
+
+**The one-GPU figures reproduce to the second decimal; the two-GPU figures of §3.26 do not.** On the quiet machine two
+GPUs give 31.4–32.2 fps by decode wall on `e8d9b910` and 33.1–35.2 on `ff751b71` (28.4–29.2 / 30.0–31.6 with start-up),
+against 38.1–38.5 / 40.6–41.8 (33.7–34.2 / 35.9–36.5) on 2026-12-22. So **35 fps on two GPUs is not reached by these
+measurements**; §3.26's "reached by decode wall" stood on the three runs of one session.
+
+*Later runs the same night, none above 35.2.* 23:53, queue resumed (eight jobs, load 12–14): 35.12 / 31.95 by decode span
+(30.44 / 28.45 with start-up). 23:58–00:04, queue frozen again, **the code of 2026-12-22 (`60e2670bd`, a detached worktree,
+`r12/runs12q.sh`) against the current code, alternating**: 2026-12-22 code 27.80, 25.01 / 26.28, 27.11; current code
+24.69, 25.61 / 30.12, 28.47 (`results13/ab_dec22_code/`, `results13/segments_walk2*_fp32_a*.json`). **The code version is
+not the cause.** 00:05–00:23, with another agent's long run again on cuda:1 and the queue loaded (load 19–33): 19.8–30.1
+(`*_b1`, `*_d*`, `*_e*`, `*_f*`, `*_s*`, `*_p*`). A test of one explanation — CPU frequency ramping after idle, by keeping the
+workers' SMT-sibling threads busy (`*_p*` against `*_s*`) — showed nothing (20.2 against 20.2, 21.9 against 22.5 on that
+loaded machine), but it was run under load and is not a clean test.
+
+*Where the time goes.* Per frame and per worker, host-side (`host_stats`, `draft_stats`):
+
+| fp32, `e8d9b910` | 2026-12-22, one worker | quiet, one worker | 2026-12-22, two workers (cuda:0 / cuda:1) | quiet, two workers (cuda:0 / cuda:1) |
+|---|---|---|---|---|
+| record decode | 16.1 ms | 16.0 ms | 26.1 / 23.7 ms | **41.0 / 27.5 ms** |
+| stream hash | 6.9 ms | 6.7 ms | 8.7 / 8.3 ms | 13.0 / 10.5 ms |
+| drafter ("fast") | 3.1 ms | 2.7 ms | 7.9 / 5.9 ms | **18.8 / 14.2 ms** |
+
+A lone worker's host work is identical on both dates. With two workers every host-side part is slower on both dates, and
+more so on the quiet night. That the drafter, the hash threads and the decode thread (each on its own cores) slow down
+together points at something they share, not at one of them; what that is, and why it cost less on 2026-12-22, was not
+found. **What binds two GPUs is the host side with two workers, not the kernels** (§3.26 item "what binds now" said the
+kernels and "contention … located (decode, hash) but not explained"; it stands, and it is larger than §3.26 measured).
+
+*The other rows, quiet machine (all reproduce §3.27 within its ranges; the noise is gone).*
+
+| | fp64 `cc937c27` | mixed `1b63ba67` |
+|---|---|---|
+| One GPU, decode, `e8d9b910` / `ff751b71` | **7.69 / 7.69**; **8.58 / 8.61** | **9.29 / 9.30**; **10.38 / 10.37** |
+| One warm worker, `e8d9b910` / `ff751b71` | 7.62 / 7.44; 8.48 / 8.22 | 9.19 / 8.92; 10.21 / 9.84 |
+| Two GPUs, decode, `e8d9b910` (3 runs) / `ff751b71` | **14.68 / 14.45 / 14.54**; **16.34 / 16.28 / 16.20** | **17.59 / 17.54 / 17.45**; **19.62 / 19.52 / 19.46** |
+| Two GPUs, with start-up | 13.87 / 13.69 / 13.87; 15.33 / 15.35 / 15.21 | 16.24 / 16.48 / 16.01; 18.26 / 18.26 / **15.44** |
+| Faithful image, scripted 1–25, one GPU | 1.87 | 2.29 |
+
+(one mixed run on `ff751b71` was slow with start-up, 15.44, its decode span normal.) These builds are kernel-bound, which is
+why two workers do not hurt them: two GPUs give 1.9× one on fp64 and 1.9× on mixed.
+
+*The faithful image with fp32 (v14), walk_7 1–110, every frame == refvm, hash `e0ef359a…`:* **5.41** fps on one GPU
+(§3.27: 3.80 on the shared machine); on two GPUs **7.75 / 7.52** and **7.59 / 7.35** (decode span / with start-up; §3.27:
+7.01 / 5.56 and 6.78 / 5.38).
+
+*The mixed network's controls, queued in §3.27.* Landed by 00:25: `cmp14`, `cmp14-preds`, `loopctl14` (16 checks), the five
+`cmp14` controls and the five merge controls, all PROVEN; the fp32 re-gate on cuda:0 with 12/12 controls. **Not passed:
+`controls-mixed-cuda0` and `-cuda1` are REFUTED — 15 of 16 controls caught on each device, and `fp32_part_cell_removed_imm`
+(a float32-part cell removed from the IMM class) ran through all 95 programs of shard 0 on both devices without being
+caught.** That is one of the two controls written for the float32-part generator, so until it is understood the mixed
+figures above stand on the gate comparison and the other controls only (§3.27 says what that means).
+
 ## 4. Lean faithful image
 
 `analysis/frames_e1m1/lean/build_lean.py` gained `--src`: the lean patches applied to the

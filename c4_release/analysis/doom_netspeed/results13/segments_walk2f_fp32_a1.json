@@ -1,0 +1,560 @@
+{
+ "kind": "fp32",
+ "bounds": [
+  0,
+  55,
+  110
+ ],
+ "devs": [
+  "cuda:1",
+  "cuda:0"
+ ],
+ "evaluator": "v14",
+ "long_lived": false,
+ "served": true,
+ "accepted": true,
+ "segments": [
+  {
+   "i": 0,
+   "dev": "cuda:1",
+   "rc": 0,
+   "exact": true,
+   "first_bad": null,
+   "tokens": 6409020765,
+   "stream_sha256": "9aafb4a9621b652f1a08785e32ae3d67c6542cbcd34bc794b92ad0f7ba20aae0",
+   "decode_wall_s": 2.8,
+   "gpu_s": 2.0,
+   "frames": [
+    [
+     1,
+     true
+    ],
+    [
+     2,
+     true
+    ],
+    [
+     3,
+     true
+    ],
+    [
+     4,
+     true
+    ],
+    [
+     5,
+     true
+    ],
+    [
+     6,
+     true
+    ],
+    [
+     7,
+     true
+    ],
+    [
+     8,
+     true
+    ],
+    [
+     9,
+     true
+    ],
+    [
+     10,
+     true
+    ],
+    [
+     11,
+     true
+    ],
+    [
+     12,
+     true
+    ],
+    [
+     13,
+     true
+    ],
+    [
+     14,
+     true
+    ],
+    [
+     15,
+     true
+    ],
+    [
+     16,
+     true
+    ],
+    [
+     17,
+     true
+    ],
+    [
+     18,
+     true
+    ],
+    [
+     19,
+     true
+    ],
+    [
+     20,
+     true
+    ],
+    [
+     21,
+     true
+    ],
+    [
+     22,
+     true
+    ],
+    [
+     23,
+     true
+    ],
+    [
+     24,
+     true
+    ],
+    [
+     25,
+     true
+    ],
+    [
+     26,
+     true
+    ],
+    [
+     27,
+     true
+    ],
+    [
+     28,
+     true
+    ],
+    [
+     29,
+     true
+    ],
+    [
+     30,
+     true
+    ],
+    [
+     31,
+     true
+    ],
+    [
+     32,
+     true
+    ],
+    [
+     33,
+     true
+    ],
+    [
+     34,
+     true
+    ],
+    [
+     35,
+     true
+    ],
+    [
+     36,
+     true
+    ],
+    [
+     37,
+     true
+    ],
+    [
+     38,
+     true
+    ],
+    [
+     39,
+     true
+    ],
+    [
+     40,
+     true
+    ],
+    [
+     41,
+     true
+    ],
+    [
+     42,
+     true
+    ],
+    [
+     43,
+     true
+    ],
+    [
+     44,
+     true
+    ],
+    [
+     45,
+     true
+    ],
+    [
+     46,
+     true
+    ],
+    [
+     47,
+     true
+    ],
+    [
+     48,
+     true
+    ],
+    [
+     49,
+     true
+    ],
+    [
+     50,
+     true
+    ],
+    [
+     51,
+     true
+    ],
+    [
+     52,
+     true
+    ],
+    [
+     53,
+     true
+    ],
+    [
+     54,
+     true
+    ],
+    [
+     55,
+     true
+    ]
+   ],
+   "seed": {
+    "memory_frames": 614637,
+    "seed_tokens": 21512365,
+    "prefill_s": 0.0,
+    "seed_s": 0.1,
+    "start_step": 109877024,
+    "cache": 2578784,
+    "by_role": {
+     "marker": 1,
+     "gather_byte": 24,
+     "gather_flag": 3,
+     "prog_byte": 7,
+     "prog_op": 1,
+     "instart": 1,
+     "fetch": 431996,
+     "emit": 2,
+     "memory": 2146749
+    },
+    "frames_before": 1,
+    "n_input": 1910101
+   },
+   "process_wall_s": 4.2,
+   "run_t_abs": [
+    1798088496.5250576,
+    1798088500.1769805
+   ]
+  },
+  {
+   "i": 1,
+   "dev": "cuda:0",
+   "rc": 0,
+   "exact": true,
+   "first_bad": null,
+   "tokens": 6081201140,
+   "stream_sha256": "1e9dc629db1d9061753df3bbdfd6c45255bcaf518c33747af02632a702c52f33",
+   "decode_wall_s": 2.7,
+   "gpu_s": 1.7,
+   "frames": [
+    [
+     56,
+     true
+    ],
+    [
+     57,
+     true
+    ],
+    [
+     58,
+     true
+    ],
+    [
+     59,
+     true
+    ],
+    [
+     60,
+     true
+    ],
+    [
+     61,
+     true
+    ],
+    [
+     62,
+     true
+    ],
+    [
+     63,
+     true
+    ],
+    [
+     64,
+     true
+    ],
+    [
+     65,
+     true
+    ],
+    [
+     66,
+     true
+    ],
+    [
+     67,
+     true
+    ],
+    [
+     68,
+     true
+    ],
+    [
+     69,
+     true
+    ],
+    [
+     70,
+     true
+    ],
+    [
+     71,
+     true
+    ],
+    [
+     72,
+     true
+    ],
+    [
+     73,
+     true
+    ],
+    [
+     74,
+     true
+    ],
+    [
+     75,
+     true
+    ],
+    [
+     76,
+     true
+    ],
+    [
+     77,
+     true
+    ],
+    [
+     78,
+     true
+    ],
+    [
+     79,
+     true
+    ],
+    [
+     80,
+     true
+    ],
+    [
+     81,
+     true
+    ],
+    [
+     82,
+     true
+    ],
+    [
+     83,
+     true
+    ],
+    [
+     84,
+     true
+    ],
+    [
+     85,
+     true
+    ],
+    [
+     86,
+     true
+    ],
+    [
+     87,
+     true
+    ],
+    [
+     88,
+     true
+    ],
+    [
+     89,
+     true
+    ],
+    [
+     90,
+     true
+    ],
+    [
+     91,
+     true
+    ],
+    [
+     92,
+     true
+    ],
+    [
+     93,
+     true
+    ],
+    [
+     94,
+     true
+    ],
+    [
+     95,
+     true
+    ],
+    [
+     96,
+     true
+    ],
+    [
+     97,
+     true
+    ],
+    [
+     98,
+     true
+    ],
+    [
+     99,
+     true
+    ],
+    [
+     100,
+     true
+    ],
+    [
+     101,
+     true
+    ],
+    [
+     102,
+     true
+    ],
+    [
+     103,
+     true
+    ],
+    [
+     104,
+     true
+    ],
+    [
+     105,
+     true
+    ],
+    [
+     106,
+     true
+    ],
+    [
+     107,
+     true
+    ],
+    [
+     108,
+     true
+    ],
+    [
+     109,
+     true
+    ],
+    [
+     110,
+     true
+    ]
+   ],
+   "seed": {
+    "memory_frames": 626549,
+    "seed_tokens": 21929285,
+    "prefill_s": 0.0,
+    "seed_s": 0.1,
+    "start_step": 292991903,
+    "cache": 2612656,
+    "by_role": {
+     "marker": 1,
+     "gather_byte": 24,
+     "gather_flag": 3,
+     "prog_byte": 7,
+     "prog_op": 1,
+     "instart": 1,
+     "fetch": 431996,
+     "emit": 2,
+     "memory": 2180621
+    },
+    "frames_before": 56,
+    "n_input": 1913955
+   },
+   "process_wall_s": 4.2,
+   "run_t_abs": [
+    1798088496.5437703,
+    1798088499.2206218
+   ]
+  }
+ ],
+ "seams": [
+  {
+   "between": [
+    0,
+    1
+   ],
+   "step": 292991903,
+   "equal": true,
+   "differing": [],
+   "seam_out": true
+  }
+ ],
+ "frames_equal": 110,
+ "frames": 110,
+ "tokens": 12490221905,
+ "wall_all_s": 4.2,
+ "max_decode_wall_s": 2.8,
+ "verified_fps_decode": 39.28571,
+ "verified_fps_wall": 26.0557,
+ "decode_span_s": 3.652,
+ "verified_fps_decode_span": 30.121,
+ "wall_span_s": 4.222,
+ "verified_fps_wall_span": 26.056,
+ "total_s": 4.2
+}
