@@ -3167,11 +3167,26 @@ the kernel level on this box.
 **6. Speed** (loop v4 + v14, 16.8M-row chunks, kernel options `tok,fcarry`, 8 hash threads on their own CCD,
 asynchronous hash; every frame == refvm; definitions as §3.26: one GPU = frames after the first / the time between
 the first and the last frame; two GPUs = 110 frames / the longest per-device decode wall (unrounded span); "with
-start-up" = 110 frames / (first segment start to last segment end) on persistent, warmed workers. ⟦COND⟧):
+start-up" = 110 frames / (first segment start to last segment end) on persistent, warmed workers. e8d9b910 (397,250,687 steps for frames 1–110) and ff751b71 (356,863,483 steps), seeded at the frame-0 reference checkpoint (frame 55 for the second segment on two GPUs), replayed walk_7 keys; the one-GPU and one-worker runs on cuda:0, the two-GPU runs on cuda:1 + cuda:0; every run 110/110 frames == refvm with no merge fallback; stream hashes f24ee2ee… / 59079f2a…, round 11's; every two-GPU run accepted, its seam equal. **The machine was shared throughout** (2026-12-23, 15:16–17:04): the proof queue's CPU-only jobs (its slots full) and another agent's long correctness runs on cuda:1, taken between this round's two-GPU measurements, with their host threads. Nothing was re-measured on a quiet machine, and the ranges are as wide as that leaves them.):
 
-⟦SPEED⟧
+Verified fps (`results13/walk110_*`, `walkf110_*` = one GPU, in time order `m1`, `fin1`, `fin2`; `segments_*` = one served worker and two served workers):
 
-**7. What binds, and what was not done for speed.** ⟦BINDS⟧
+| | fp64 `cc937c27` | mixed `1b63ba67` | fp32 (§3.26) |
+|---|---|---|---|
+| One GPU, decode, `e8d9b910` | **7.76 / 7.59 / 6.93** | **7.96 / 7.15 / 9.22** | 21.46 |
+| One GPU, decode, `ff751b71` | **8.42 / 8.55 / 6.96** | **9.78 / 9.60 / 10.35** | 23.75 |
+| One warm worker, decode / with start-up, `e8d9b910` | 7.52 / 7.25 | 9.01 / 8.40 | 20.60 / 19.24 |
+| One warm worker, `ff751b71` | 8.39 / 8.00 | 9.98 / 9.33 | 22.65 / 21.09 |
+| Two GPUs, decode (unrounded span), `e8d9b910` | **12.91 / 14.46 / 14.40** | **17.37 / 16.94 / 16.70** | 38.45 / 38.13 / 38.44 |
+| Two GPUs, decode, `ff751b71` | **15.97 / 16.06** | **18.94 / 18.98** | 41.80 / 40.60 (36.50 cold) |
+| Two GPUs, with warm-worker start-up, `e8d9b910` | 11.52 / 13.54 / 13.61 | 16.23 / 15.64 / 15.54 | 34.16 / 33.73 / 33.72 |
+| Two GPUs, with warm-worker start-up, `ff751b71` | 15.00 / 14.60 | 17.37 / 17.38 | 36.47 / 35.91 |
+
+Like for like with the v9 path on one recorded stream (`e8d9b910`, scripted frames 1–10, 36,276,387 steps, one GPU, 10/10 frames, hash e26b99eb…): fp64 **7.63** fps against 0.693 (11.0×), mixed **9.18** against 0.641 (14.3×).
+
+*The faithful image.* Scripted frames 1–25 on one GPU (375,680,323 steps, 25/25 frames, hash 8c883187…): fp64 **1.89**, mixed **2.31** verified fps (fp32: 3.46 with v13, §3.25). fp32 with v14 on walk_7 1–110 (1,586,466,945 steps, 14.4M a frame, every frame == refvm, hash e0ef359a…): **3.80** fps on one GPU; on two GPUs, the first measurement of the faithful image on two, **7.01 / 5.56** by decode span and 6.78 / 5.38 with start-up, two runs nine minutes apart on the busy machine. No fp64 or mixed run on the faithful image goes past scripted frame 25.
+
+**7. What binds, and what was not done for speed.** The kernels, on both builds and on either count of GPUs. Item 5's back-to-back figures are 37.7–37.8 ns per VM step on fp64 and 31.7 on mixed, against 14.9–15.4 on fp32, so a 3.61M-step frame needs 136 ms (fp64) or 114 ms (mixed) of kernel time, which alone caps one GPU at 7.3 / 8.7 fps and two at 14.7 / 17.5; the measured decode rates are 6.9–7.8 / 7.2–9.2 on one GPU and 12.9–14.5 / 16.7–17.4 on two. The host thread is not the limit on either build. Not done for speed: float32-exact lanes of the fp64 network evaluated in `float` (item 0), and any kernel-level optimisation for `double` (item 11).
 
 **8. Exactness: what is proven, what is checked, what is assumed.**
 * *Static, per build* (queue, CPU, real weights, negative controls refuted): `check_v11 --kind K` — S1–S5 with the
@@ -3196,10 +3211,24 @@ start-up" = 110 frames / (first segment start to last segment end) on persistent
   proven — and a different order would change no token (item 1).
 * *Assumed*: nothing new.
 
-**9. Gates** (queue; `r13/submit13.py`; frozen copy `~/c4_runs/wave14_netspeed_fp64_mixed/frozen_⟦COMMIT⟧`; generated
+**9. Gates** (queue; `r13/submit13.py`; frozen copy `~/c4_runs/wave14_netspeed_fp64_mixed/frozen_67d39faa3`; generated
 modules prebuilt by `r13/precompile13.py`; records `results13/gates/`):
 
-⟦GATES⟧
+Netspeed gate (`netspeed_gate12 --ev v14`, the prompt its own chunk, then 280-row chunks, buffers NaN-filled before every chunk; four shards per device; `r13/gate_summary13.py` over the collected records):
+
+| build | device | shards | programs | step rows through the kernels | lanes bit-identical to v2 | proven-zero values == +0 in v2 | cache states == v2's |
+|---|---|---|---|---|---|---|---|
+| fp64 | cuda:0 | 4/4 | 380/380 | 183,750 | 2,682,314 | 101,962,540 | 1,179 |
+| fp64 | cuda:1 (and every chunk again in safe mode: +4/4) | 4/4 | 380/380 | 183,750 | 2,682,314 | 101,962,540 | 1,179 |
+| mixed | cuda:0 | 4/4 | 380/380 | 183,750 | 3,170,343 | 180,067,150 | 1,179 |
+| mixed | cuda:1 (and every chunk again in safe mode: +4/4) | 4/4 | 380/380 | 183,750 | 3,170,343 | 180,067,150 | 1,179 |
+| fp32 (re-gate of the shared-source changes) | cuda:1 | 4/4 | 380/380 | 183,750 | 3,249,067 | 200,975,250 | 1,179 |
+
+Every shard PROVEN, every opcode class of the build covered in each; no kernel chunk fell back; 4 of the 4,480 order-sensitive sink values differ between v2's two chunkings on fp64 and on mixed (item 1: the eight lanes of a chunk that holds a single step row). Controls, each run until caught: **fp64 14/14 on cuda:0 and 14/14 on cuda:1** (round 12's twelve, the sink cell removed from the DIVMOD class after 14 programs, its sum taken left to right after 13); fp32 12/12 on cuda:1.
+
+Other records, all PROVEN: `v11static`, `front11`, `in14-static` on fp64, mixed and fp32; `store12` in the build's float type, 16/16 shards on fp64 and 16/16 on mixed (`w14nsb-store12-*`; the first domain, `w14nsa-store12-*`, is 16 REFUTED for the reason in item 8) and shard 0 on fp32; `lazy13-static`; `srcid-fp32` (9/9 modules byte-identical); `guard13` on fp64 and mixed; `merge-head` on all three builds; `merge-cross` on fp64; and on fp64 only: `cmp14`, `cmp14-preds`, its five controls, the five `merge-ctl` controls, `loopctl14`. The one record that is not PROVEN, `w14nsc-merge-cross-mixed`, was killed by the queue's memory limit (6 GB); it was then run directly, outside the queue, on the same frozen commit at 21:51 on 2026-12-23 (peak host memory 15.1 GB, cuda:1 under the bench lock): `PROOF_RESULT: PROVEN merged request chunks == serial feeds on 6 Doom requests (mixed-plan, v14): every residual lane, predictions, caches`.
+
+**Queued at 21:55 on 2026-12-23, no results yet:** mixed's gate controls on both devices (14 each: round 12's twelve, the two sink controls, a float32-part cell removed, the float32 round constant doubled), its five merge controls, `cmp14`, `cmp14-preds`, the five `cmp14` controls and `loopctl14`; and the fp32 re-gate on cuda:0 with its controls. Until they land the mixed network's v14 path has passed every static check, the gate comparison on both devices, `merge-head`, `merge-cross` and `guard13`, and **no negative control of its own**: the two that exercise the float32-part generator are among the queued jobs. Its speed figures above stand on that; fp32's record-mode comparisons are round 12's, whose module source is byte-identical (item 4).
 
 **10. The stream hash at host-thread exit (v14 robustness fix, its own commit `df909a1b6`).** The host thread's last
 act was a bare `hflush(True)`: a block-digest task that raised there killed the thread, the join returned, and the

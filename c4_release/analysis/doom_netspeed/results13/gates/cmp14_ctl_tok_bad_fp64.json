@@ -1,0 +1,36 @@
+{
+ "kind": "fp64",
+ "seed": "/dev/shm/w14f/seed_e_fp64",
+ "chunk": 2100000,
+ "ctl": "tok_bad",
+ "preds": false,
+ "chunks": [
+  {
+   "kind": "first(tokens)",
+   "rows": 2100000,
+   "a_preds_ref": true,
+   "preds_equal": true,
+   "caches_equal": true,
+   "pass": true
+  },
+  {
+   "kind": "records",
+   "rows": 2100000,
+   "lazy": true,
+   "premise_ok": true,
+   "mismatch": 1,
+   "a_preds_ref": true,
+   "caches_equal": false,
+   "next_pos_equal": true,
+   "pass": false
+  }
+ ],
+ "kopt": null,
+ "seconds": 6.8,
+ "requests": 0,
+ "stats": {
+  "v14": true,
+  "v13_lazy_chunks": 1
+ },
+ "pass": false
+}
