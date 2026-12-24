@@ -38,7 +38,7 @@ for d in recs:
     det = d.get("detail") or ""
     print(f"{d['id']} | {d['verdict']} | {d['wall_s']} s | {det if full else det[:160]}")
     if "-controls-" in d["id"]:
-        r = next((json.load(open(f)) for f in sorted(out.glob("controls_v14_*.json")) if d["id"].endswith(f.split("_")[-1].split(".")[0])), None)
+        r = next((json.load(open(f)) for f in sorted(out.glob("controls_v14_*.json")) if f.stem.endswith(d["id"].rsplit("-", 1)[-1])), None)
         if r:
             for k, v in (r.get("controls") or {}).items():
                 print(f"    control {k}: caught {v.get('caught')} fired {v.get('fired')} after {v.get('n_programs')} programs -- {v.get('by')}")

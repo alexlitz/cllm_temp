@@ -1,5 +1,29 @@
 [
  {
+  "id": "w14nsm-controls-mixed-cuda0",
+  "verdict": "PROVEN",
+  "wall_s": 80.4,
+  "detail": "v14+fcarry+tok+poison evaluator (store; M split 0), mixed-plan 1b63ba67 (both shard 0/4, cuda:0): 0/0 programs, 0 rows (0 through v12's kernels, 0 steps, 0 v12 chunks, 0 re-run in safe mode): every prediction == reference == v2; 0 recorded (row, lane) values bit-identical to v2; 0 proven-zero values exactly +0 in v2; 0 values of non-v12 rows bit-identical; 0 cache states == v2's (0 read from the store's table); coverage: layout classes 0/35, opcode classes 0/13 {}; store {\"builds\": 154, \"lsm_syn",
+  "claim": "TEST (negative controls, each run over shard 0's programs until caught; the list is netspeed_gate12.control_list of commit 675e1bc2b for the build): round 12's twelve (stale store slot, wrong step tag, overlay entry dropped, byte-row cell removed, memory-key cell removed from P, IMM-class cell removed, memory head pruned on LI, stale cache descriptor, wrong draft token, weight flip, carried fetch weight halved, carried fetch immediate + 1); the sink cell removed from the DIVMOD class; the sink sum left to right instead of torch's order; the float32 round constant doubled; one float32 cell removed per float32 part of the FFN sublayers (sublayers 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 37, 39 on the step row of a class where it fires, 41 on byte row 34 of M, 43 on the step row of T, and one memory-key cell of sublayer 5 on byte row 32 of P) -- every one caught, and every dropped-cell control with fired >= 1 (the dropped cell non-zero in v2 on at least one row the kernels evaluated it on: a catch with fired == 0 is vacuous and fails the job)",
+  "cmd": "NS7_POISON=1 flock /home/alexlitz/c4_runs/gpu_bench.lock /home/alexlitz/.pyenv/versions/3.12.6/bin/python3 -m c4_min.minparam_frames.netspeed_gate12 --ev v14 --kind mixed-plan --what both --n-battery 2 --shard 0/4 --chunk 280 --dev cuda:0 --controls --controls-only --out analysis/doom_netspeed/results14/gates/controls_v14_mixed_cuda0.json",
+  "cwd": "/home/alexlitz/c4_runs/wave14_netspeed_mixed_control/frozen_675e1bc2b/c4_release",
+  "finished": "2026-12-24 10:07:52",
+  "method": "TEST",
+  "domain": "sampled"
+ },
+ {
+  "id": "w14nsm-controls-mixed-cuda1",
+  "verdict": "PROVEN",
+  "wall_s": 80.4,
+  "detail": "v14+fcarry+tok+poison evaluator (store; M split 0), mixed-plan 1b63ba67 (both shard 0/4, cuda:1): 0/0 programs, 0 rows (0 through v12's kernels, 0 steps, 0 v12 chunks, 0 re-run in safe mode): every prediction == reference == v2; 0 recorded (row, lane) values bit-identical to v2; 0 proven-zero values exactly +0 in v2; 0 values of non-v12 rows bit-identical; 0 cache states == v2's (0 read from the store's table); coverage: layout classes 0/35, opcode classes 0/13 {}; store {\"builds\": 154, \"lsm_syn",
+  "claim": "TEST (negative controls, each run over shard 0's programs until caught; the list is netspeed_gate12.control_list of commit 675e1bc2b for the build): round 12's twelve (stale store slot, wrong step tag, overlay entry dropped, byte-row cell removed, memory-key cell removed from P, IMM-class cell removed, memory head pruned on LI, stale cache descriptor, wrong draft token, weight flip, carried fetch weight halved, carried fetch immediate + 1); the sink cell removed from the DIVMOD class; the sink sum left to right instead of torch's order; the float32 round constant doubled; one float32 cell removed per float32 part of the FFN sublayers (sublayers 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 37, 39 on the step row of a class where it fires, 41 on byte row 34 of M, 43 on the step row of T, and one memory-key cell of sublayer 5 on byte row 32 of P) -- every one caught, and every dropped-cell control with fired >= 1 (the dropped cell non-zero in v2 on at least one row the kernels evaluated it on: a catch with fired == 0 is vacuous and fails the job)",
+  "cmd": "NS7_POISON=1 flock /home/alexlitz/c4_runs/gpu_bench.lock /home/alexlitz/.pyenv/versions/3.12.6/bin/python3 -m c4_min.minparam_frames.netspeed_gate12 --ev v14 --kind mixed-plan --what both --n-battery 2 --shard 0/4 --chunk 280 --dev cuda:1 --controls --controls-only --out analysis/doom_netspeed/results14/gates/controls_v14_mixed_cuda1.json",
+  "cwd": "/home/alexlitz/c4_runs/wave14_netspeed_mixed_control/frozen_675e1bc2b/c4_release",
+  "finished": "2026-12-24 10:09:12",
+  "method": "TEST",
+  "domain": "sampled"
+ },
+ {
   "id": "w14nsm-gate-fp32-cuda0-s0of4",
   "verdict": "PROVEN",
   "wall_s": 96.4,
