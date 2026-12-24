@@ -215,7 +215,9 @@ printed. The lite printf is 639 instructions (5.1K prompt tokens); the full one 
   because the input section sits next to the kept frames.
 * **One re-prefill per request.** In tool mode every printf is a request, so cost is quadratic
   in the number of calls. Neural stdout needs no request.
-* **argv** is not wired (the corpus adapter runs `main()` without arguments).
+* **argv** is wired for programs linked by `io05b_link.compile_io(..., argv=...)` (§5; gated
+  2/2, neural and tool, `argv_{neural,tool}.json`); only the corpus adapter runs `main()`
+  without arguments.
 * `printf` output is bounded by VM speed: 29 steps per character, 35 tokens per step.
 
 Proposed FEATURE_MATRIX text (0.5B column, I/O row):
