@@ -295,29 +295,52 @@ _SHA = []
 
 
 def native_sha256():
-    """the address of OpenSSL's SHA256(data, len, out) for fastdraft.c fd_hash_blocks, or None (NS14_HASH_NATIVE=0, no
-    libcrypto, or its digests of test inputs differ from hashlib.sha256's)"""
+    """OpenSSL's SHA256 for fastdraft.c, or None (no libcrypto, or a digest of the test inputs differs from hashlib.sha256's):
+    (sha, lc, init, update, final) = the addresses of SHA256(data, len, out) (fd_hash_blocks; used with NS14_HASH_NATIVE=1)
+    and of SHA256_Init / SHA256_Update / SHA256_Final (fd_hash_pieces; used with NS14_HASH_PIECE > 0, round 14).  The
+    pieces path is validated through fd_hash_pieces itself on synthetic records (one to three pieces, a block not starting
+    at a record) against hashlib's digest of the same tokens."""
     if _SHA:
         return _SHA[0]
     fn = None
-    if os.environ.get("NS14_HASH_NATIVE", "0") == "1":      # (measured, not adopted: default off)
-        try:
-            import ctypes as ct
-            import ctypes.util
-            import hashlib
-            lc = ct.CDLL(ctypes.util.find_library("crypto"))
-            f = lc.SHA256
-            f.restype = ct.c_void_p
-            f.argtypes = [ct.c_void_p, ct.c_size_t, ct.c_void_p]
-            ok = True
-            for msg in (b"", b"abc", bytes(range(256)) * 9000):
-                out = ct.create_string_buffer(32)
-                f(msg, len(msg), out)
-                ok = ok and out.raw == hashlib.sha256(msg).digest()
-            if ok:
-                fn = (ct.cast(f, ct.c_void_p).value, lc)
-        except Exception:                     # noqa: BLE001
-            fn = None
+    try:
+        import ctypes as ct
+        import ctypes.util
+        import hashlib
+        lc = ct.CDLL(ctypes.util.find_library("crypto"))
+        f, fi, fu, ff = lc.SHA256, lc.SHA256_Init, lc.SHA256_Update, lc.SHA256_Final
+        f.restype = ct.c_void_p
+        f.argtypes = [ct.c_void_p, ct.c_size_t, ct.c_void_p]
+        fi.restype = ct.c_int
+        fi.argtypes = [ct.c_void_p]
+        fu.restype = ct.c_int
+        fu.argtypes = [ct.c_void_p, ct.c_void_p, ct.c_size_t]
+        ff.restype = ct.c_int
+        ff.argtypes = [ct.c_void_p, ct.c_void_p]
+        ok = True
+        for msg in (b"", b"abc", bytes(range(256)) * 9000):
+            out = ct.create_string_buffer(32)
+            f(msg, len(msg), out)
+            ok = ok and out.raw == hashlib.sha256(msg).digest()
+        if ok:
+            from .fastdraft import IDS, lib
+            L = lib()
+            recs_ = np.random.default_rng(1).integers(0, 2 ** 16, size=(2000, 8), dtype=np.uint32)
+            recs_[:, 7] = 0
+            ref_ = np.empty(2000 * 35 + 1, np.uint16)
+            ai, au, af = (ct.cast(x, ct.c_void_p).value for x in (fi, fu, ff))
+            for t0_, ntok_, pc_ in ((0, 35, 7), (0, 35 * 1000 - 3, 64), (0, 2000 * 35, 97), (37, 35 * 1500 - 37 + 1, 13)):
+                buf_ = np.empty(pc_, np.uint16)
+                dig_ = np.empty(32, np.uint8)
+                L.fd_expand_range(IDS.ctypes.data, recs_.ctypes.data, 2000, t0_, t0_ + ntok_, ref_.ctypes.data)
+                r_ = L.fd_hash_pieces(IDS.ctypes.data, recs_.ctypes.data, 2000, t0_, t0_ + ntok_, pc_, buf_.ctypes.data,
+                                       ai, au, af, dig_.ctypes.data)
+                ok = ok and r_ == 0 and dig_.tobytes() == hashlib.sha256(ref_[:ntok_].tobytes()).digest()
+        if ok:
+            fn = (ct.cast(f, ct.c_void_p).value, lc, ct.cast(fi, ct.c_void_p).value, ct.cast(fu, ct.c_void_p).value,
+                  ct.cast(ff, ct.c_void_p).value)
+    except Exception:                     # noqa: BLE001
+        fn = None
     _SHA.append(fn)
     return fn
 
@@ -454,19 +477,34 @@ def hash_records_async(V, recs, ntok, scan=False):
                     h.update(mv_)
                 return h.digest()
         sha = native_sha256()
-        if sha is not None:
+        nat = os.environ.get("NS14_HASH_NATIVE", "0") == "1"
+        if sha is not None and (nat or (PC > 0 and BT % PC == 0)):
             ng = min(nb, nt)
             cuts = [nb * g // ng for g in range(ng + 1)]
+            if nat:
 
-            def grp(j0, j1, o=o):
-                b = getattr(tl, "buf", None)
-                if b is None:
-                    b = tl.buf = np.empty(BT, np.uint16)
-                dg = np.empty(32 * (j1 - j0), np.uint8)
-                k = L.fd_hash_blocks(IDS.ctypes.data, rp, nrec, o, BT, j0, j1, b.ctypes.data, sha[0], dg.ctypes.data, None)
-                if k < 0:
-                    raise AssertionError("stream hash: a block is not fully covered by the records")
-                return dg.tobytes()
+                def grp(j0, j1, o=o):
+                    b = getattr(tl, "buf", None)
+                    if b is None:
+                        b = tl.buf = np.empty(BT, np.uint16)
+                    dg = np.empty(32 * (j1 - j0), np.uint8)
+                    k = L.fd_hash_blocks(IDS.ctypes.data, rp, nrec, o, BT, j0, j1, b.ctypes.data, sha[0], dg.ctypes.data, None)
+                    if k < 0:
+                        raise AssertionError("stream hash: a block is not fully covered by the records")
+                    return dg.tobytes()
+            else:
+
+                def grp(j0, j1, o=o):                           # (round 14) each block in PC-token pieces, ONE native call per
+                    b = getattr(tl, "pbuf", None)               # block (no interpreter lock between the pieces)
+                    if b is None:
+                        b = tl.pbuf = np.empty(PC, np.uint16)
+                    dg = np.empty(32 * (j1 - j0), np.uint8)
+                    for j in range(j0, j1):
+                        k = L.fd_hash_pieces(IDS.ctypes.data, rp, nrec, o + j * BT, o + (j + 1) * BT, PC, b.ctypes.data,
+                                             sha[2], sha[3], sha[4], dg.ctypes.data + 32 * (j - j0))
+                        if k < 0:
+                            raise AssertionError("stream hash: a block is not fully covered by the records")
+                    return dg.tobytes()
             futs += [pool.submit(grp, cuts[g], cuts[g + 1]) for g in range(ng)]
         else:
             futs += [pool.submit(digp if PC > 0 and BT % PC == 0 else dig, j) for j in range(nb)]

@@ -90,6 +90,8 @@ def lib():
         L.fd_dec_apply2.restype = I64
         L.fd_hash_blocks.argtypes = [P, P, I64, I64, I64, I64, I64, P, P, P, P]
         L.fd_hash_blocks.restype = I64
+        L.fd_hash_pieces.argtypes = [P, P, I64, I64, I64, I64, P, P, P, P, P]
+        L.fd_hash_pieces.restype = I64
         L.fd_dec_scan.argtypes = [P, I64, I64, P]
         L.fd_dec_scan.restype = I64
         L.fd_dec_apply_st.argtypes = [P, I64, I64, P, I64, I32, P, P]

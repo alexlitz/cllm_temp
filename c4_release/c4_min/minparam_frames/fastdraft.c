@@ -350,6 +350,26 @@ int64_t fd_hash_blocks(const int32_t *ids, const Rec *rec, int64_t n, int64_t o,
     return k;
 }
 
+/* (round 14) tokens [t0, t1) of the records' stream, in pieces of PC tokens expanded into buf (PC uint16) and hashed by
+ * OpenSSL's SHA256_Init / Update / Final (passed in; the same family of functions as the `sha` of fd_hash_blocks): the
+ * digest of exactly the bytes fd_expand_range writes for [t0, t1) -- the same bytes hashlib.sha256 digests as one block --
+ * without a 2 MB buffer per thread.  -> dig (32 bytes).  -1: a piece not fully covered by the records. */
+typedef int (*fd_sha_init_fn)(void *);
+typedef int (*fd_sha_update_fn)(void *, const unsigned char *, size_t);
+typedef int (*fd_sha_final_fn)(unsigned char *, void *);
+int64_t fd_hash_pieces(const int32_t *ids, const Rec *rec, int64_t n, int64_t t0, int64_t t1, int64_t PC, uint16_t *buf,
+                       fd_sha_init_fn init, fd_sha_update_fn update, fd_sha_final_fn final, unsigned char *dig) {
+    unsigned char ctx[512] __attribute__((aligned(16)));     /* OpenSSL's SHA256_CTX is 112 bytes on 64-bit */
+    init(ctx);
+    for (int64_t t = t0; t < t1; t += PC) {
+        int64_t e = t + PC < t1 ? t + PC : t1;
+        if (fd_expand_range(ids, rec, n, t, e, buf) != e - t) return -1;
+        update(ctx, (const unsigned char *)buf, (size_t)(2 * (e - t)));
+    }
+    final(dig, ctx);
+    return 0;
+}
+
 /* PUTCHAR bytes of n records (stdout order) -> out; returns the count */
 int64_t fd_dec_put(const Rec *rec, int64_t n, uint8_t *out) {
     int64_t k = 0;
