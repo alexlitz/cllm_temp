@@ -158,11 +158,11 @@ class _Fire:
             names = _part_names(spec, P.plan, li, self.which, "float" if cast is not None else None)
             if cell in names:
                 self.part, self.unit, self.cast, self.C = pi, names.index(cell), cast, C
-                self.swpos = None if d[self.which] is None or not d[self.which]["sw"].numel() else int(
-                    (d[self.which]["sw"] == self.unit).nonzero()[0])
         assert hasattr(self, "part"), f"{cell}: not a unit of sublayer {li}'s {self.which} pack"
         x = next(x for x in spec.sub[li] if getattr(x, "name", None) == cell)
         self.kind = x.kind
+        if self.kind == "swiglu":            # the gate pack holds the swiglu units only: the unit's row there
+            self.swpos = int((self.L["parts"][self.part][0][self.which]["sw"] == self.unit).nonzero()[0])
         self.cls = None if self.rowtype == "byte" or arg == "0" else arg
         self.L_ = None if self.rowtype == "step" else int(arg)
         if self.cls is not None:
@@ -236,7 +236,7 @@ class _Fire:
             if i >= len(self.chunks):
                 break
             cap = self.chunks[i].get(self.which)
-            if cap is None or i == 0 or "v9" in inf:
+            if cap is None or i == 0 or (inf is not None and "v9" in inf):
                 continue                  # the prompt chunk, or a non-kernel chunk: the kernels did not take it
             f, rows = cap
             kernel = inf is not None
