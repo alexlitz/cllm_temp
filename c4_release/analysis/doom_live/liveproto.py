@@ -43,8 +43,17 @@ def pct(v, p):
 
 
 def stats_ms(v):
-    """n / p50 / p95 / max in milliseconds of a list of seconds."""
-    return {"n": len(v), "p50": pct(v, 0.5), "p95": pct(v, 0.95), "max": max(v) if v else None}
+    """n / min / p50 / p95 / max / mean in MILLISECONDS of a list of SECONDS."""
+    if not v:
+        return {"n": 0, "min": None, "p50": None, "p95": None, "max": None, "mean": None}
+    return {"n": len(v), "min": min(v) * 1e3, "p50": pct(v, 0.5) * 1e3, "p95": pct(v, 0.95) * 1e3,
+            "max": max(v) * 1e3, "mean": sum(v) / len(v) * 1e3}
+
+
+def stats_us(v):
+    """the same in MICROSECONDS of a list of seconds."""
+    d = stats_ms(v)
+    return {k: (x * 1e3 if isinstance(x, float) else x) for k, x in d.items()}
 
 
 def ensure_dir(d):
@@ -69,8 +78,17 @@ def write_json_atomic(d, name, obj):
 
 def write_keys(d, t, seq, keys):
     """keys.json for one key change.  `t` is the event's time, captured by the caller before any
-    other work; returns the time just after keys.json is in place."""
-    return write_json_atomic(d, KEYS, {"t": t, "seq": seq, "keys": sorted(keys)})
+    other work; returns the time just after keys.json is in place.  The same file as
+    write_json_atomic, through raw os calls: a key press costs ~100 us here (tmpfs)."""
+    tmp = _tmp(d, KEYS)
+    body = ('{"t":%r,"seq":%d,"keys":[%s]}' % (t, seq, ",".join('"%s"' % k for k in sorted(keys)))).encode("ascii")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
+    try:
+        os.write(fd, body)
+    finally:
+        os.close(fd)
+    os.rename(tmp, os.path.join(d, KEYS))
+    return time.time()
 
 
 def read_keys(d):

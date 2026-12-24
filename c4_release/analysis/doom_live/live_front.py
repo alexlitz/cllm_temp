@@ -1,0 +1,660 @@
+#!/usr/bin/env python3
+"""live_front.py -- the human-facing front-end of interactive realtime Doom: keyboard capture,
+display, the bots, and the latency accounting.
+
+*[draft -- AI-written, pending review]*
+
+    # with the GPU driver (or the mock, or the doom_play adapter) serving DIR:
+    python3 live_front.py --dir /dev/shm/llmvm_live/s1 --keyboard --display window --scale 3
+    python3 live_front.py --dir DIR --bot busy   --display none      # Poisson player, mean 250 ms
+    python3 live_front.py --dir DIR --bot slow   --display ppm:/tmp/ppm
+    python3 live_front.py --dir DIR --bot reactive:5 --display window:2
+    python3 mock_driver.py --dir DIR --fps 30 --latency-ms 60 --lead 1 &      # a stand-in for the driver
+
+Key source (one of):
+  --bot busy | slow          the two Poisson players of DOOM_MIRROR_DRAFT.md §5.1 / peers/doom_peer.py
+                             `random:MEAN:SEED`: press / release of one of right, left, up, ctrl, one key
+                             held at a time, exponential intervals, mean 250 ms (busy) / 1000 ms (slow)
+  --bot poisson:MEAN_MS:SEED the same with any mean (stress tests)
+  --bot reactive[:SEED]      the reactive bot of peers/doom_peer.py (bot): decides from each frame it
+                             reads -- turns toward motion or brightness, holds forward, fires when the
+                             centre changes, strafes and turns when blocked
+  --keyboard                 a human: in an X11 window (arrows or WASD = up/down/left/right, Ctrl = fire,
+                             Alt, Shift, Space, Enter, Esc, Tab, Backspace, , . digits and letters as the
+                             deployed page's KEYMAP) or at a terminal in raw mode (terminals report no
+                             modifier press and no key release: f = ctrl, r = shift, u = alt, and a key
+                             stays held --term-hold ms after its last press)
+
+Display (one of): --display window[:SCALE] (SDL2 through pygame, nearest-neighbour, 2-4x, default 3),
+--display none, --display ppm:OUTDIR (one P6 file per frame).  A frame is shown only after the driver
+has verified it (its frames.tsv line) and never ahead of another; the display time of every frame is
+recorded.
+
+Accounting (exact by construction, from the front-end's own records and the driver's):
+  * every key event has the time t written in keys.json;
+  * its batch is the driver's first commit (events.jsonl, in k order) whose event_t >= t, checked
+    to include it (the previous commit's event_t < t <= this event_t, commit time >= t, and the
+    frames.tsv event_t of frame k equals the commit's);
+  * its latency = display time of frame k minus t.  p50 / p95 / max per key source and per key name.
+  * verified fps = frames displayed per second of wall time: first displayed frame to last
+    (fps.first_to_last), from the first displayed frame to the end (fps.to_end), and the steady
+    state after the first second (fps.after_1s: frames displayed at >= first + 1 s, over the
+    time from first + 1 s to the last).
+  * the front-end's own overhead: keys.write_us (event time -> keys.json in place), display_lag_ms
+    (verified_t of a frame -> on screen), display.show_ms (the blit / file write), loop_ms.
+Written to DIR/summary_front.json and printed as one JSON line on stdout (progress goes to stderr).
+
+Stop: the driver's summary.json appears and every frame in frames.tsv is shown; --seconds S after
+info.json appeared; --max-frames N; the window is closed; Ctrl+C, Ctrl+D or SIGTERM.
+"""
+import argparse
+import json
+import os
+import random
+import select
+import signal
+import sys
+import time
+
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):  # a shared box: one thread
+    os.environ.setdefault(_v, "1")
+os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
+import numpy as np  # noqa: E402
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import liveproto as lp  # noqa: E402
+from keymap import NAME_TO_CODE  # noqa: E402
+
+POISSON_KEYS = ["right", "left", "up", "ctrl"]  # the peer's RIGHT, LEFT, UP, FIRE
+
+
+class KeyState:
+    """The held keys (names, with a count: two physical keys may map to one name) and the
+    keys.json writer: one atomic write per change of the held set."""
+
+    def __init__(self, d):
+        self.d = d
+        self.counts = {}
+        self.cur = set()
+        self.seq = 0
+        self.events = []  # every key event: (t, seq_of_write_or_None, name, down)
+        self.writes = []  # every keys.json write: (t, seq, keys, t_in_place)
+        self.repeats_ignored = 0
+
+    def held(self):
+        return {n for n, c in self.counts.items() if c > 0}
+
+    def initial(self):
+        t = time.time()
+        self._write(t, set())
+
+    def key_event(self, name, down):
+        """A physical key went down or up.  The event time is captured first, before any other
+        work; keys.json is rewritten only when the held set changes."""
+        t = time.time()
+        c = self.counts.get(name, 0)
+        if down:
+            changed = c == 0
+            c += 1
+        else:
+            changed = c == 1
+            c = max(0, c - 1)
+        if c == 0:
+            self.counts.pop(name, None)
+        else:
+            self.counts[name] = c
+        if changed:
+            self.cur = self.held()
+            self._write(t, self.cur, event=(name, down))
+        else:
+            self.repeats_ignored += 1
+            self.events.append((t, None, name, down))
+
+    def release_all(self):
+        for n in sorted(self.held()):
+            self.key_event(n, False)
+
+    def _write(self, t, keys, event=None):
+        self.seq += 1
+        t2 = lp.write_keys(self.d, t, self.seq, keys)
+        self.writes.append((t, self.seq, sorted(keys), t2))
+        if event is not None:
+            self.events.append((t, self.seq, event[0], event[1]))
+
+
+# ---------------------------------------------------------------- key sources
+class PoissonBot:
+    """peers/doom_peer.py `random:MEAN:SEED`: key changes (press / release of one of right, left,
+    up, ctrl) at exponential intervals; one key held at a time."""
+
+    def __init__(self, keys, mean_ms, seed):
+        self.keys, self.mean, self.rng = keys, mean_ms / 1e3, random.Random(seed)
+        self.held = None
+        self.next_t = None
+        self.name = "poisson"
+
+    def start(self, now):
+        self.next_t = now + self.rng.expovariate(1 / self.mean)
+
+    def poll(self, now):
+        while now >= self.next_t:
+            if self.held is None:
+                self.held = self.rng.choice(POISSON_KEYS)
+                self.keys.key_event(self.held, True)
+            else:
+                self.keys.key_event(self.held, False)
+                self.held = None
+            self.next_t += self.rng.expovariate(1 / self.mean)
+
+
+class ReactiveBot:
+    """peers/doom_peer.py Bot, on the RGB frame instead of palette indices: luminance from the
+    bytes it reads."""
+
+    UP, FIRE, LEFT, RIGHT, STRAFE_L, STRAFE_R = "up", "ctrl", "left", "right", "comma", "period"
+
+    def __init__(self, keys, w, h, seed):
+        self.keys = keys
+        self.w, self.h = w, h
+        self.prev = None
+        self.rng = random.Random(seed)
+        self.held = set()
+        self.blocked = 0
+        self.turn = None
+        self.vh = int(h * 0.84)  # above the status bar
+        self.decide_ms = []
+
+    def frame(self, b):
+        t0 = time.perf_counter()
+        a = np.frombuffer(b, dtype=np.uint8).reshape(self.h, self.w, 3)[: self.vh]
+        L = a[..., 0] * np.float32(0.299) + a[..., 1] * np.float32(0.587) + a[..., 2] * np.float32(0.114)
+        want = {self.UP}
+        cols = L.mean(axis=0)
+        third = self.w // 3
+        left, right = cols[:third].mean(), cols[-third:].mean()
+        if self.prev is not None:
+            d = np.abs(L - self.prev)
+            dc = d.mean(axis=0)
+            c = d[self.vh // 3: 2 * self.vh // 3, third: 2 * third].mean()
+            if c > 6.0:
+                want.add(self.FIRE)
+            moved = d.mean()
+            if moved < 0.4:
+                self.blocked += 1
+            else:
+                self.blocked = 0
+            ml, mr = dc[:third].mean(), dc[-third:].mean()
+            if max(ml, mr) > 3.0 and abs(ml - mr) > 1.0:
+                self.turn = self.LEFT if ml > mr else self.RIGHT
+            elif abs(left - right) > 4.0:
+                self.turn = self.LEFT if left > right else self.RIGHT
+            else:
+                self.turn = None
+        self.prev = L
+        if self.blocked >= 3:
+            want.add(self.STRAFE_L if self.rng.random() < 0.5 else self.STRAFE_R)
+            want.add(self.RIGHT if self.rng.random() < 0.5 else self.LEFT)
+            if self.blocked > 12:
+                self.blocked = 0
+        elif self.turn is not None:
+            want.add(self.turn)
+        for k in sorted(self.held - want):
+            self.keys.key_event(k, False)
+        for k in sorted(want - self.held):
+            self.keys.key_event(k, True)
+        self.held = want
+        self.decide_ms.append((time.perf_counter() - t0) * 1e3)
+
+
+class PygameKeys:
+    """The X11 window's keyboard: the page's KEYMAP plus WASD as aliases of the arrows."""
+
+    BIND = None  # built lazily against pygame's constants
+
+    def __init__(self, keys, pygame):
+        self.keys, self.pg = keys, pygame
+        if PygameKeys.BIND is None:
+            K = pygame
+            b = {K.K_UP: "up", K.K_DOWN: "down", K.K_LEFT: "left", K.K_RIGHT: "right",
+                 K.K_w: "up", K.K_s: "down", K.K_a: "left", K.K_d: "right",
+                 K.K_LCTRL: "ctrl", K.K_RCTRL: "ctrl", K.K_LALT: "alt", K.K_RALT: "alt",
+                 K.K_LSHIFT: "shift", K.K_RSHIFT: "shift",
+                 K.K_SPACE: "space", K.K_RETURN: "enter", K.K_KP_ENTER: "enter", K.K_ESCAPE: "esc",
+                 K.K_TAB: "tab", K.K_BACKSPACE: "backspace", K.K_COMMA: "comma", K.K_PERIOD: "period"}
+            for i in range(10):
+                b[getattr(K, f"K_{i}")] = str(i)
+                b[getattr(K, f"K_KP{i}")] = str(i)
+            for c in "abcdefghijklmnopqrstuvwxyz":
+                b.setdefault(getattr(K, f"K_{c}"), c)
+            PygameKeys.BIND = b
+        self.down = {}  # pygame key -> name (repeats of a held key are ignored)
+
+    def poll(self, now):
+        for e in self.pg.event.get():
+            if e.type == self.pg.QUIT:
+                return "window closed"
+            if e.type == self.pg.WINDOWFOCUSLOST and self.down:
+                self.keys.release_all()
+                self.down.clear()
+                continue
+            if e.type == self.pg.KEYDOWN:
+                n = self.BIND.get(e.key)
+                if n is not None and e.key not in self.down:
+                    self.down[e.key] = n
+                    self.keys.key_event(n, True)
+            elif e.type == self.pg.KEYUP:
+                n = self.down.pop(e.key, None)
+                if n is not None:
+                    self.keys.key_event(n, False)
+        return None
+
+
+class TermKeys:
+    """A human at the terminal, stdin in raw(ish) mode: no echo, no line editing, signals kept
+    (Ctrl+C still interrupts).  A terminal reports key presses (and autorepeat) but no key release
+    and no modifier press on its own, so: WASD / arrows = directions, f = ctrl (fire), r = shift
+    (run), u = alt, and a key stays held --term-hold ms after its last press or repeat.  Ctrl+D
+    quits."""
+
+    BIND = {"w": "up", "a": "left", "s": "down", "d": "right", "f": "ctrl", "r": "shift", "u": "alt",
+           " ": "space", "\r": "enter", "\n": "enter", "\t": "tab", "\x7f": "backspace", "\x08": "backspace",
+           ",": "comma", ".": "period"}
+
+    def __init__(self, keys, hold_s):
+        import termios
+        import tty
+        self.keys, self.hold_s, self.termios = keys, hold_s, termios
+        self.fd = sys.stdin.fileno()
+        if not tty.isatty(self.fd):
+            raise SystemExit("--keyboard without a window needs a terminal on stdin (or use --display window)")
+        self.old = termios.tcgetattr(self.fd)
+        new = list(self.old)
+        new[3] &= ~(termios.ECHO | termios.ICANON)
+        new[6][termios.VMIN] = 0
+        new[7][termios.VTIME] = 0
+        termios.tcsetattr(self.fd, termios.TCSANOW, new)
+        self.held = {}  # name -> release time
+        self.state = 0  # 0 normal, 1 after ESC, 2 after ESC [
+        self.esc_since = None
+
+    def close(self):
+        self.termios.tcsetattr(self.fd, self.termios.TCSANOW, self.old)
+
+    def press(self, ch):
+        if ch == "\x1b":
+            n = "esc"
+        else:
+            n = self.BIND.get(ch)
+            if n is None and (ch.isdigit() or "a" <= ch <= "z"):
+                n = ch
+        if n is None:
+            return
+        now = time.time()
+        if n in self.held:
+            self.held[n] = now + self.hold_s  # autorepeat or a second press: stays held
+        else:
+            self.held[n] = now + self.hold_s
+            self.keys.key_event(n, True)
+
+    def poll(self, now):
+        r, _, _ = select.select([self.fd], [], [], 0)
+        if r:
+            data = os.read(self.fd, 256)
+            if not data:
+                return "stdin closed"
+            for ch in data.decode("utf-8", "replace"):
+                if ch == "\x04":
+                    return "ctrl-d"
+                if self.state == 0:
+                    if ch == "\x1b":
+                        self.state, self.esc_since = 1, now
+                    else:
+                        self.press(ch)
+                elif self.state == 1:
+                    if ch in "[O":
+                        self.state = 2
+                    else:
+                        self.press("\x1b")  # the ESC stood alone
+                        self.state = 0
+                        if ch == "\x1b":
+                            self.state, self.esc_since = 1, now
+                        else:
+                            self.press(ch)
+                else:  # after ESC [ or ESC O
+                    m = {"A": "up", "B": "down", "C": "right", "D": "left"}.get(ch)
+                    if m:
+                        self.press(m)
+                    self.state = 0
+        if self.state == 1 and now - self.esc_since >= 0.03:  # a lone Escape
+            self.press("\x1b")
+            self.state = 0
+        for n in [n for n, until in self.held.items() if now >= until]:
+            del self.held[n]
+            self.keys.key_event(n, False)
+        return None
+
+
+# ---------------------------------------------------------------- displays
+class DisplayNone:
+    name = "none"
+
+    def __init__(self, w, h):
+        pass
+
+    def show(self, k, b):
+        return time.time()
+
+    def close(self):
+        pass
+
+
+class DisplayPPM:
+    def __init__(self, w, h, outdir):
+        self.w, self.h, self.outdir = w, h, outdir
+        os.makedirs(outdir, exist_ok=True)
+        self.name = f"ppm:{outdir}"
+
+    def show(self, k, b):
+        with open(os.path.join(self.outdir, f"f{k}.ppm"), "wb") as f:
+            f.write(b"P6\n%d %d\n255\n" % (self.w, self.h))
+            f.write(b)
+        return time.time()
+
+    def close(self):
+        pass
+
+
+class DisplayWindow:
+    def __init__(self, w, h, scale):
+        import pygame
+        self.pg = pygame
+        pygame.init()
+        self.w, self.h, self.scale = w, h, scale
+        self.screen = pygame.display.set_mode((w * scale, h * scale), vsync=0)
+        pygame.display.set_caption(f"llmvm live  ({w}x{h} x{scale})")
+        self.name = f"window:{scale}x"
+
+    def show(self, k, b):
+        pg = self.pg
+        s = pg.image.frombuffer(b, (self.w, self.h), "RGB")
+        pg.transform.scale(s, (self.w * self.scale, self.h * self.scale), self.screen)
+        pg.display.flip()
+        return time.time()
+
+    def caption(self, text):
+        self.pg.display.set_caption(text)
+
+    def close(self):
+        self.pg.display.quit()
+        self.pg.quit()
+
+
+# ---------------------------------------------------------------- the front-end
+class FrontEnd:
+    def __init__(self, a):
+        self.a = a
+        self.d = lp.ensure_dir(a.dir)
+        self.keys = KeyState(self.d)
+        self.shown = []  # (k, verified_t, event_t, display_t)
+        self.show_ms = []
+        self.loop_ms = []
+        self.raw_errors = 0
+        self.order_errors = 0
+        self.last_k = -1
+        self.stop_reason = None
+        self.t_start = time.time()
+        self.t_info = None
+        self.info = None
+        self.bot = None
+        self.reactive = None
+        self.kbd = None
+        self.display = None
+        self.bot_started = False
+
+    def stop(self, reason):
+        if self.stop_reason is None:
+            self.stop_reason = reason
+
+    # ---- the loop
+    def run(self):
+        a = self.a
+        info = lp.wait_info(self.d, timeout=a.wait_s)
+        if info is None:
+            print(json.dumps({"error": f"no {lp.INFO} in {self.d} within {a.wait_s} s", "dir": self.d}))
+            return 2
+        self.t_info = time.time()
+        self.info = info
+        w, h = int(info["w"]), int(info["h"])
+        self.size = w * h * 3
+        self.display = self.make_display(a.display, w, h)
+        self.make_keys(a, w, h)
+        flog = lp.FrameLog(self.d, skip_existing=True)
+        self.skipped_at_join = flog.skipped
+        self.keys.initial()
+        # doom_play: "a key-event thread starts when frame 0 is verified" -> the Poisson players
+        # start at the first frame shown
+        signal.signal(signal.SIGINT, lambda *_: self.stop("sigint"))
+        signal.signal(signal.SIGTERM, lambda *_: self.stop("sigterm"))
+        last_status = 0.0
+        try:
+            while not self.stop_reason:
+                t_loop = time.perf_counter()
+                now = time.time()
+                if self.kbd is not None:
+                    r = self.kbd.poll(now)
+                    if r:
+                        self.stop(r)
+                        break
+                if self.bot is not None and self.bot_started:
+                    self.bot.poll(time.time())
+                rows = flog.poll()
+                if rows:
+                    for (k, vt, et) in rows:
+                        self.show_frame(k, vt, et)
+                if a.seconds and now - self.t_info >= a.seconds:
+                    self.stop(f"--seconds {a.seconds}")
+                if a.max_frames and len(self.shown) >= a.max_frames:
+                    self.stop(f"--max-frames {a.max_frames}")
+                if self.stop_reason is None and lp.read_json_if_present(self.d, lp.SUMMARY) is not None:
+                    # the driver is done: show what it wrote last, then stop
+                    for (k, vt, et) in flog.poll():
+                        self.show_frame(k, vt, et)
+                    self.stop("driver finished (summary.json)")
+                    break
+                self.loop_ms.append((time.perf_counter() - t_loop) * 1e3)
+                if not a.quiet and now - last_status >= 1.0 and self.shown:
+                    last_status = now
+                    n = len(self.shown)
+                    fps = (n - 1) / (self.shown[-1][3] - self.shown[0][3]) if n >= 2 else 0.0
+                    lag = (self.shown[-1][3] - self.shown[-1][1]) * 1e3 if n else 0.0
+                    msg = f"frame {self.last_k}  {fps:.2f} fps  display lag {lag:.1f} ms  keys.json writes {len(self.keys.writes)}"
+                    print(msg, file=sys.stderr, flush=True)
+                    if hasattr(self.display, "caption"):
+                        self.display.caption(f"llmvm live  {msg}")
+                time.sleep(a.poll_s)
+        finally:
+            if isinstance(self.kbd, TermKeys):
+                self.kbd.close()
+        return 0
+
+    def make_display(self, spec, w, h):
+        kind, _, arg = spec.partition(":")
+        if kind == "none":
+            return DisplayNone(w, h)
+        if kind == "ppm":
+            if not arg:
+                raise SystemExit("--display ppm:OUTDIR needs OUTDIR")
+            return DisplayPPM(w, h, arg)
+        if kind == "window":
+            scale = int(arg) if arg else self.a.scale
+            if not 2 <= scale <= 4:
+                raise SystemExit("window scale must be 2..4")
+            return DisplayWindow(w, h, scale)
+        raise SystemExit(f"unknown --display {spec!r}")
+
+    def make_keys(self, a, w, h):
+        if a.keyboard:
+            if isinstance(self.display, DisplayWindow):
+                import pygame
+                self.kbd = PygameKeys(self.keys, pygame)
+                self.key_source = "keyboard(window)"
+            else:
+                self.kbd = TermKeys(self.keys, a.term_hold / 1e3)
+                self.key_source = "keyboard(terminal)"
+            return
+        bot = a.bot or "busy"
+        kind, _, arg = bot.partition(":")
+        if kind in ("busy", "slow"):
+            self.bot = PoissonBot(self.keys, 250.0 if kind == "busy" else 1000.0, a.seed)
+            self.key_source = kind
+        elif kind == "poisson":
+            mean, _, seed = arg.partition(":")
+            self.bot = PoissonBot(self.keys, float(mean), int(seed) if seed else a.seed)
+            self.key_source = bot
+        elif kind == "reactive":
+            seed = int(arg) if arg else a.seed
+            self.reactive = ReactiveBot(self.keys, w, h, seed)
+            self.key_source = f"reactive:{seed}"
+        else:
+            raise SystemExit(f"unknown --bot {bot!r}")
+
+    def show_frame(self, k, verified_t, event_t):
+        if self.bot is not None and not self.bot_started:
+            self.bot_started = True
+            self.bot.start(time.time())
+        b = lp.read_raw(self.d, k, self.size)
+        if b is None:
+            self.raw_errors += 1
+            self.shown.append((k, verified_t, event_t, None))
+            return
+        if self.reactive is not None:
+            self.reactive.frame(b)  # the bot reacts to the frame it just read, before the display
+        t0 = time.perf_counter()
+        dt = self.display.show(k, b)
+        self.show_ms.append((time.perf_counter() - t0) * 1e3)
+        self.shown.append((k, verified_t, event_t, dt))
+        if k <= self.last_k:
+            self.order_errors += 1
+        self.last_k = k
+
+    # ---- the accounting
+    def account(self):
+        commits = sorted((c for c in lp.read_jsonl(os.path.join(self.d, lp.EVENTS)) if c.get("event") == "key_commit"),
+                         key=lambda c: int(c["k"]))
+        shown_by_k = {}
+        for (k, vt, et, dt) in self.shown:
+            shown_by_k.setdefault(k, (vt, et, dt))
+        # cross-check frames.tsv against the commits
+        tsv_et = {k: et for (k, vt, et, dt) in self.shown}
+        mism = 0
+        for c in commits:
+            k = int(c["k"])
+            if k in tsv_et and abs(float(tsv_et[k]) - float(c["event_t"])) > 1e-6:
+                mism += 1
+        out = []
+        prev_et = 0.0
+        j = 0
+        for (t, seq, name, down) in self.keys.events:
+            if seq is None:
+                continue  # a repeat of a held key: no change, no keys.json write
+            while j < len(commits) and not (float(commits[j]["event_t"]) >= t):
+                prev_et = float(commits[j]["event_t"])
+                j += 1
+            rec = {"t": t, "seq": seq, "name": name, "down": down, "k": None}
+            if j < len(commits):
+                c = commits[j]
+                k = int(c["k"])
+                rec["k"] = k
+                rec["commit_t"] = float(c["t"])
+                rec["included"] = (prev_et < t <= float(c["event_t"]) and float(c["t"]) >= t - 1e-6)
+                if not rec["included"]:
+                    rec["error"] = "commit does not include the event"
+                elif k in shown_by_k and shown_by_k[k][2] is not None:
+                    rec["verified_t"] = shown_by_k[k][0]
+                    rec["display_t"] = shown_by_k[k][2]
+                    rec["latency"] = shown_by_k[k][2] - t
+                else:
+                    rec["unresolved"] = "frame not displayed" if k in shown_by_k else "frame not seen yet"
+            else:
+                rec["unresolved"] = "not committed (after the last commit)"
+            out.append(rec)
+        return out, mism
+
+    def summarize(self):
+        a = self.a
+        events, tsv_mismatch = self.account()
+        lat = [e["latency"] for e in events if "latency" in e and e.get("included", True)]
+        bad = [e for e in events if "error" in e]
+        unres = [e for e in events if "unresolved" in e]
+        shown = [s for s in self.shown if s[3] is not None]
+        by_name = {}
+        for e in events:
+            d = by_name.setdefault(e["name"], {"down": 0, "up": 0, "latency": []})
+            d["down" if e["down"] else "up"] += 1
+            if "latency" in e:
+                d["latency"].append(e["latency"])
+        t_end = time.time()
+        fps = {}
+        if len(shown) >= 2:
+            t0, t1 = shown[0][3], shown[-1][3]
+            fps["first_to_last"] = (len(shown) - 1) / (t1 - t0) if t1 > t0 else None
+            fps["to_end"] = (len(shown) - 1) / (t_end - t0) if t_end > t0 else None
+            cut = t0 + 1.0
+            after = [s for s in shown if s[3] >= cut]
+            fps["n_after_1s"] = len(after)
+            fps["after_1s"] = ((len(after) - 1) / (after[-1][3] - after[0][3])) if len(after) >= 2 and after[-1][3] > after[0][3] else None
+        else:
+            fps = {"first_to_last": None, "to_end": None, "after_1s": None, "n_after_1s": 0}
+        s = {
+            "what": "live front-end: keys.json -> display latency and verified fps, on the front-end's own clock",
+            "dir": self.d, "key_source": getattr(self, "key_source", None), "display": getattr(self.display, "name", None),
+            "info": self.info, "t_start": self.t_start, "t_info": self.t_info, "t_end": t_end,
+            "session_s": (t_end - self.t_info) if self.t_info else None,
+            "frames": {"rows": len(self.shown), "displayed": len(shown), "skipped_at_join": getattr(self, "skipped_at_join", 0),
+                       "raw_errors": self.raw_errors, "order_errors": self.order_errors,
+                       "first_k": shown[0][0] if shown else None, "last_k": self.last_k,
+                       "event_t_tsv_vs_events_mismatch": tsv_mismatch},
+            "fps": fps,
+            "display_lag_ms": lp.stats_ms([s[3] - s[1] for s in shown]),
+            "display_show_ms": lp.stats_ms([x / 1e3 for x in self.show_ms]),      # the blit / flip / file write
+            "loop_ms": lp.stats_ms([x / 1e3 for x in self.loop_ms]),              # one main-loop iteration
+            "bot_decide_ms": lp.stats_ms([x / 1e3 for x in self.reactive.decide_ms]) if self.reactive else None,
+            "keys": {"events": len(events), "writes": len(self.keys.writes), "repeats_ignored": self.keys.repeats_ignored,
+                     "write_us": lp.stats_us([w[3] - w[0] for w in self.keys.writes]),  # event time -> keys.json in place
+                     "by_name": {n: {"down": d["down"], "up": d["up"], "latency_ms": lp.stats_ms(d["latency"])} for n, d in by_name.items()}},
+            "latency_ms": dict(lp.stats_ms(lat), errors=len(bad), unresolved=len(unres),
+                               unresolved_reasons={r: sum(1 for e in unres if e["unresolved"] == r) for r in sorted({e["unresolved"] for e in unres})}),
+            "events": events,
+            "stop_reason": self.stop_reason,
+            "driver_summary": lp.read_json_if_present(self.d, lp.SUMMARY),
+        }
+        lp.write_json_atomic(self.d, lp.SUMMARY_FRONT, s)
+        return s
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--dir", default="/dev/shm/llmvm_live/default")
+    ap.add_argument("--bot", default=None, help="busy | slow | poisson:MEAN_MS:SEED | reactive[:SEED]  (default busy)")
+    ap.add_argument("--keyboard", action="store_true", help="a human: X11 window (with --display window) or raw terminal")
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--display", default="none", help="window[:SCALE] | none | ppm:OUTDIR")
+    ap.add_argument("--scale", type=int, default=3, help="window scale 2..4 (default 3)")
+    ap.add_argument("--term-hold", type=float, default=250.0, help="terminal keyboard: ms a key stays held after its last press")
+    ap.add_argument("--seconds", type=float, default=0.0, help="stop this long after info.json appeared")
+    ap.add_argument("--max-frames", type=int, default=0)
+    ap.add_argument("--wait-s", type=float, default=60.0, help="give up if info.json does not appear")
+    ap.add_argument("--poll-s", type=float, default=0.0005, help="main loop sleep (s)")
+    ap.add_argument("--quiet", action="store_true")
+    a = ap.parse_args()
+    if a.keyboard and a.bot:
+        raise SystemExit("--keyboard and --bot are exclusive")
+    fe = FrontEnd(a)
+    rc = fe.run()
+    s = fe.summarize()
+    print(json.dumps(s), flush=True)
+    return rc
+
+
+if __name__ == "__main__":
+    sys.exit(main())

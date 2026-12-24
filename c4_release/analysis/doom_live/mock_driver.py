@@ -126,7 +126,12 @@ class Mock:
 
     # ---- key watcher: the pipeline's key thread ----
     def watch(self):
+        """The pipeline's key thread: every keys.json snapshot whose held set differs from the
+        previous one is an event (the front-end's initial empty write is the baseline).  A
+        snapshot that the next one overtook between two polls cannot be seen (counted); the
+        committed batch, a diff, is the same."""
         last_seq = -1
+        prev = set()  # the game starts with no key held: an empty first snapshot is no event
         while not self.stop.is_set():
             o = lp.read_keys(self.d)
             if o is not None and o["seq"] != last_seq:
@@ -134,9 +139,11 @@ class Mock:
                     self.missed += o["seq"] - last_seq - 1
                 last_seq = o["seq"]
                 seen = time.time()
-                with self.lock:
-                    self.queue.append({"t": float(o["t"]), "seq": int(o["seq"]), "keys": set(o["keys"])})
-                    self.watch_lag.append(seen - float(o["t"]))
+                self.watch_lag.append(seen - float(o["t"]))
+                if set(o["keys"]) != prev:
+                    with self.lock:
+                        self.queue.append({"t": float(o["t"]), "seq": int(o["seq"]), "keys": set(o["keys"])})
+                prev = set(o["keys"])
             time.sleep(self.a.poll_s)
 
     def commit(self, k):
@@ -216,10 +223,10 @@ class Mock:
         fps_m = ((n - 1) / (self.V_mono[n - 1] - self.V_mono[0])) if n >= 2 else None
         pred = {"cadence_ms": p_cad * 1e3, "fps": 1 / p_cad, "latency_ms_min": self.depth * p_cad * 1e3,
                 "latency_ms_mean": (self.depth + 0.5) * p_cad * 1e3, "latency_ms_max": (self.depth + 1) * p_cad * 1e3}
-        meas = {"fps": fps_m, "cadence_ms": stats_ms([c * 1e3 for c in cadence]),
-                "latency_ms": stats_ms([x * 1e3 for x in lat]),
-                "commit_to_verified_ms": stats_ms([x * 1e3 for x in c2v]),
-                "keys_watch_lag_ms": stats_ms([x * 1e3 for x in self.watch_lag]),
+        meas = {"fps": fps_m, "cadence_ms": stats_ms(cadence),
+                "latency_ms": stats_ms(lat),
+                "commit_to_verified_ms": stats_ms(c2v),
+                "keys_watch_lag_ms": stats_ms(self.watch_lag),
                 "snapshots_missed_by_watcher": self.missed}
         s = {"what": "mock_driver: CPU stand-in for the live driver (directory protocol of liveproto.py)",
              "dir": self.d, "fps_requested": a.fps, "latency_ms": a.latency_ms, "lead": a.lead, "window": a.window,
