@@ -122,3 +122,40 @@ Tool note: `run.sh`'s cleanup line read `$TAG_` (a different, empty variable) an
 files at the start of each run — the chasers ran in series 1 and 2, their files survived only for the last run of each
 (fixed 01:53; `${TAG}`); the probes print CLOCK_MONOTONIC and `analyze.py` now converts with the sampler's epoch offset.
 The sampler is pinned to CPU 46 since 01:30 (the chaser on CPU 39 halved it).
+
+## 7. Series 3 (01:57–02:03): two workers (worker 0 on cuda:0, worker 1 on the contended cuda:1), alternating default (t)
+##    vs the spare's set-up on the worker's cores (s: `NS14_SPARE_CPUS=worker`, opt-in knob in fastdraft.py)
+
+| run | worker 0 fps | dec ms/frame | dec ms/chunk | fast ns/step | exp ns/step | hash CPU per 2 MB block | host thread CPU | spare set-up CPU (where) | DRAM latency probes mean/max ns (cpu39, 47, 55, 63) |
+|---|---|---|---|---|---|---|---|---|---|
+| t1 | 13.80 | 35.0 | 4.52 | 4.24 | 36.9 | 2.37 | 2.38 s / 4.5 s | 2.22 s (drafter cores) | 141/165, 142/171, 149/205, 151/198 |
+| s1 | 14.00 | 39.3 | 5.08 | 4.49 | 40.3 | 2.52 | 2.87 s / 4.4 s | 1.25 s (worker cores) | 141/176, 135/164, 148/206, 164/261 |
+| t2 | 13.43 | 37.9 | 4.90 | 4.41 | 39.5 | 2.53 | 2.60 s / 4.6 s | 2.52 s (drafter cores) | 135/158, 126/141, 153/223, 167/257 |
+| s2 | 14.36 | 34.7 | 4.48 | 3.27 | 32.4 | 2.14 | 2.47 s / 4.3 s | 0.99 s (worker cores) | 135/180, 133/178, 147/227, 150/242 |
+
+Worker 1 (contended GPU) 9.7–10.0 fps in all four, its main thread 70–82 % busy (the shared GPU). Every run 110/110 exact,
+seams equal, hashes `21c76e45…` / `a9101f3f…`. With two workers the hash threads' CPU per block is 1.6–1.9× one worker's
+(1.5 ms), the expanders' 2×, the fast pass's 2–3×, the decode's 1.5–1.7×, with small run-queue waits; the latency probes on
+the two hash/drafter CCDs rise to 147–167 ns mean with maxima 205–261 ns (one worker: 117–143 / 170). The spare's set-up
+(1.0–2.5 s of one core per run, 20 % of the drafter side's CPU) runs where intended with the knob; its effect alone is
+within noise here (+0.2 / +1.0 fps on worker 0). → the knob is kept as a candidate (opt-in, to become the default with the
+gate), but the dominant cost is elsewhere: memory.
+
+## 8. Attribution (02:05) and the fix direction
+
+**Cause**: with two workers their combined memory traffic — per worker per frame 115.6 MB of records written on its
+hash/drafter CCD and read three times (GPU DMA, hash expansion, the host thread's decode on another CCD), 253 MB of expanded
+tokens written through eight 2 MB hash buffers, five 6 MB expander memory copies — pushes the I/O die / DRAM into the
+congested regime (`memprobe chase`: 127 → 224–490 ns; in the two-worker runs the probes on the hash/drafter CCDs read
+147–167 ns mean, maxima 205–261 ns), and every latency-sensitive host thread of BOTH workers slows in execution (not in
+waiting): the decode's 15.4 MB record stream, the hash blocks, the expanders' random accesses, the fast pass. A second
+worker's CPU load or heat does not do this (16 compute burners: nothing); 10–25 GB/s of streaming reads from the other CCDs
+do (dose–response). The one-GPU figures are unaffected because one worker's traffic stays below the regime.
+
+Fix candidates, none of which changes a token, the stream hash or a cache: (F1) hash the stream in 128 KB pieces instead of
+2 MB buffers (SHA-256 is a stream hash: the same digest) — removes the 16 MB of buffers from the hash CCD's L3 and the
+buffer traffic; (F2) the decode from the scan the hash threads make of the records (`fd_dec_scan`/`fd_dec_apply_st`, the
+round-12 path that made the decode 2.4× cheaper but was not adopted because the host thread waited for it) — submitted
+when the chunk is launched rather than after the GPU accepts it, so the scan is ready when the host thread needs it; the
+host thread then streams 21 MB/frame instead of 115; (F3) the spare's set-up off the drafter's cores (done, opt-in);
+(F4) placements to measure: drafter on the worker's CCD (DP=0), fewer hash threads.
