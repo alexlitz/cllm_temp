@@ -652,3 +652,6 @@ the pair runs.
 * Gates: commit `92a5ade31` (`w14ns2d-*`): 18 / 18 landed PROVEN (live gate both GPUs + control). Commit `52ff7f48e` (fix + timeouts +
   stop escalation; `w14ns2e-*`, 21 jobs incl. `live-long-{cuda0,cuda1}`): queued.
 * Docs: `FRAMES_DOOM_FAITHFUL.md` §3.32, `FEATURE_MATRIX.md` §3.1 row / caveat / §5, `TODO` bullet + known limits, from these numbers.
+* End to end through the harness after the fix: `WB=0,550,1099 PERSIST=1 NS15_LIVE_DRAFT=1 ./run.sh QL1 walk2; ... QL2 walk2` (two long
+  runs back to back through one pair, both workers, the gate job sharing the GPUs): both accepted 1099/1099, seams equal, no hang, no
+  leaked block after `stop`.
