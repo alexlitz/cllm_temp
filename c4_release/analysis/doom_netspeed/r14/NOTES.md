@@ -115,6 +115,14 @@ exercised by this gate).
   shard takes twice §3.27's time there. The fp64 / fp32 shards need one device only: their pending cuda:1 jobs are replaced
   by cuda:0 ones (`DEV1=cuda:0`, 02:08; fp32 shard 1 stays on cuda:1, where it was already running). The mixed cuda:1
   shards stay on cuda:1 (the brief wants both devices).
+* 02:08, the seven controls whose modules were built (cuda:0, 6 s of controls): `round_constant_doubled` premise only;
+  `s5_psh` **comparison** (prediction differs at row 117: v11 1 v2 2; `half#136` lin → `PC_lo`), `s9_psh` **comparison**
+  (prediction differs at row 127: v11 0 v2 252; `dispatch#1393` swiglu → `SPN_lo`), `s15_psh` **comparison** (M row 116: lanes
+  `QSP1_b0`, `qsp1_sq0` differ; `bytes_id#1460` lin → `QSP1_b0`); `s7_psh` premise only (`norm_id#1364` lin → `SPM4_lo`),
+  `s11_psh` premise only (`bytes_id#1605` lin → `NB_MA_0`), `s13_psh` premise only (`bytes_id#1441` lin → `NB_SP_0`); every
+  one fired 1 (caught on the first PSH row of program 1, row 116). The premise-only ones write a lane the emission-entry
+  premise checks (the `NB_*` next-byte lanes, the `SPM4` stack marker): the kernel rejects the chunk before a lane is
+  compared -- a weaker catch by the gate's own design (the re-run is what is detected).
 
 ## 4. To do
 
