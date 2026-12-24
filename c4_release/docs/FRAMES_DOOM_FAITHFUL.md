@@ -3579,12 +3579,14 @@ Not the network: the shipped package under its own sound verifier, as the wave-8
 
 | | mixed R (`c4-vm-minflop-mixed`, `MixedFullISAVM`) | fp32 R (`c4-vm-minflop-fp32`) |
 |---|---|---|
-| drafted steps accepted | **1,124,761,600 of 1,124,761,600** (`all_accepted` true) | running, not collected |
-| frames 0–60 == reference | **61/61** | running, not collected |
-| wall | 25,544 s (3 workers, 44,032 accepted steps/s; 318–388 s per frame after frame 0; 2026-12-23 23:57 → 12-24 07:03) | started 2026-12-24 00:16; at 10:04 draft frame 49 of 61 after 35,233 s (~1.8 h left, *derived*) |
-| record | `w14oc-faithful-combat7-mixed` **PROVEN** (TEST), 25,548.8 s queue wall; json `analysis/runtime_w8/results/faithful_e1m1_mixed_combat_7_61f_w3.json` | `w14oc-faithful-combat7-fp32` (queue, running at the time of writing) |
+| drafted steps accepted | **1,124,761,600 of 1,124,761,600** (`all_accepted` true) | **1,124,761,600 of 1,124,761,600** (`all_accepted` true) |
+| frames 0–60 == reference | **61/61** | **61/61** |
+| wall | 25,544 s (3 workers, 44,032 accepted steps/s; 318–388 s per frame after frame 0; 2026-12-23 23:57 → 12-24 07:03) | 43,844 s (3 workers, 25,654 accepted steps/s; 2026-12-24 00:16 → 12:27) |
+| record | `w14oc-faithful-combat7-mixed` **PROVEN** (TEST), 25,548.8 s queue wall; json `analysis/runtime_w8/results/faithful_e1m1_mixed_combat_7_61f_w3.json` | `w14oc-faithful-combat7-fp32` **PROVEN** (TEST), 43,848.1 s queue wall; collected 2026-12-24 14:35 by the coordinator |
 
 Verbatim: `PROOF_RESULT: PROVEN faithful image b0737433 on the mixed runtime package (MixedFullISAVM, …/hf_release/c4-vm-minflop-mixed) under its sound verifier: accepted 1,124,761,600 of 1,124,761,600 drafted steps (all_accepted True); frames verified 61 (0..60), == reference 61 (keys combat_7; 0 without a reference); wall 25544 s, 44,032 accepted steps/s, 3 workers; resumes 0; per-frame wall after frame 0 318-388 s`.
+
+Verbatim: `PROOF_RESULT: PROVEN faithful image b0737433 on the fp32 runtime package (Fp32LimbFullISAVM, …/hf_release/c4-vm-minflop-fp32) under its sound verifier: accepted 1,124,761,600 of 1,124,761,600 drafted steps (all_accepted True); frames verified 61 (0..60), == reference 61 (keys combat_7; 0 without a reference); wall 43844 s, 25,654 accepted steps/s, 3 workers;`
 
 ### 3.30 The mixed network's uncaught control (2026-12-24)
 
