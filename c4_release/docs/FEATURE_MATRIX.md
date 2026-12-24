@@ -19,7 +19,7 @@ draft, and a ported step function. §5 (open cells) was rebuilt from scratch; co
 | **0.5B** | `llmvm-qwen2.5-0.5b` | stock `Qwen2ForCausalLM`, Qwen2.5-0.5B config, `input_ids` only | token-level model |
 | **fp64 F** | frame network of `llmvm-fp64` | 35-byte-token frame network (`c4_min/minparam_frames`, float64) | token-level, checklist form |
 | **fp32 F** | frame network of `llmvm-fp32` | same, float32 16-bit half-limbs | token-level, checklist form |
-| **mixed F** | `llmvm-mixed` frame network | fp32 frame build with the fp64 build's MUL, SHR and DIV/MOD cells (`kind="mixed"`) | token-level, checklist form |
+| **mixed F** | `llmvm-mixed` frame network | fp32 frame build with the fp64 build's MUL and DIV/MOD cells (`kind="mixed"`); its SHR is the fp32 barrel shifter (only mixed R swaps SHR too), and its attention sublayers and rounding constant are float64 | token-level, checklist form |
 | **fp64 R** | `llmvm-fp64` runtime | state-vector package `hf_release/c4-vm-minflop` | fast path, not checklist form by design |
 | **fp32 R** | `llmvm-fp32` runtime | `hf_release/c4-vm-minflop-fp32` | as fp64 R |
 | **mixed R** | `llmvm-mixed` runtime | local package `hf_release/c4-vm-minflop-mixed` (`MixedFullISAVM`) | as fp64 R |
@@ -84,7 +84,7 @@ One row per `TESTING_CHECKLIST.md` item.
 
 | rule | 0.5B | fp64 F | fp32 F | mixed F | fp64 R | fp32 R | mixed R |
 |---|---|---|---|---|---|---|---|
-| 32-bit everything | **measured** (32-bit registers, addresses, words) | **measured** (4-byte fields, one float64 per value) | **measured** (16-bit half-limbs) | **measured** (half-limbs; fp64 words inside MUL/SHR/DIV/MOD) | **measured** | **measured** | **measured** |
+| 32-bit everything | **measured** (32-bit registers, addresses, words) | **measured** (4-byte fields, one float64 per value) | **measured** (16-bit half-limbs) | **measured** (half-limbs; fp64 words inside MUL/DIV/MOD; SHR is the fp32 barrel shifter) | **measured** | **measured** | **measured** |
 | Causal + token input | **measured**; rebasing past 2^24 is the labelled exception | **measured** | **measured** | **measured** | **n.a.** (state vector, host loader) | **n.a.** | **n.a.** |
 | 35-byte-token step frame | **measured** | **measured** (0.5B codec; Doom variant adds 9-token entries and 4 opcode tokens, opt-in) [^fdoom] | **measured** | **measured** (Doom-variant codec) | **n.a.** (one `step()` per instruction; the frame form is fp64 F) | **n.a.** | **n.a.** |
 | Full c4 ISA in-model | **proven** on opt-in builds: signed setup `sdm-05b-l2-*of32` 32/32 shards (six 12-06 REFUTED records void, re-run PROVEN), `sdm-05b-l23-r2`, `sdm-05b-l12`; **measured** `sdm-05b-gpu-464` 464/464, `-battery5200`, `-cpu-battery` 320/320, `-gpu-edge` 20,402/20,402, `-gpu-corpus88-r3` 88/88 (all on `c92176ac`) [^sdm05b]. I/O in v3+io / v5i | **proven**: base 30 opcodes Z3; I/O 36; Doom variant 40 (`fdoom-fp64-stepcore-z3`); signed `sdm-frames-fp64-stepcore` [^fdoom] [^pclose] | **proven**: base 30/30; I/O 36; signed `sdm-frames-fp32-stepcore-nodiv` (28) + `-div-r2` + `-mod-r2`; Doom variant `fdoom-fp32-stepcore-z3-nodiv` (38) + `-div-r2` + `-mod-r2`. The first `-divmod` records (INCONCLUSIVE, query timeout) stand [^pclose] | **proven** in both configurations by the r4 split: under the dtype plan `fmixed-stepcore-z3-plan-r4-nodiv` + `-div-{ffft,tf,tt}`, all fp64 `-allfp64-r4-nomod` + `-mod-{ffft,tf,tt}` (8 records, `CLOSEOUT_2026_12_18.md` §6). Earlier `-r2`/`-r3` INCONCLUSIVE (Z3 `unknown`), r1 REFUTED on the defective `ec3f93d1`. **measured** negdiv 272/272 (fp64 evaluation and plan) [^mixF] [^mixP] | **proven**: composed step, v2 no step bound [^p64]; signed v3 cells [^sdiv] | **proven**: composed step for every step count [^p32]; signed v2 [^sdiv] | **proven**: `rt2-mixed-step-z3-s{0..3}of4` (opcodes 0–33, 38, 39), `rt2-mixed-units`, `mixed-pkg-units` [^mixR] |
@@ -195,8 +195,8 @@ v12 10.34 → v13 12.5 (scripted 1–10) / 13.52 (walk_7) [^fns] … [^fns11] �
 
 | configuration | rate | source |
 |---|---|---|
-| native pipeline, rule C1′ (opt-in), faithful image, walk_7 600 frames == refvm, 2 GPUs + 24 CPU threads (2026-12-20) | **121.7 fps** contended / **137.3** quiet; compact translation 161.5 / 178.8; lean image 187.2 / 178.1. Before the speedup on the same metric: 59.5–70.0 | [^dnf] |
-| same, default rule C0–C7 (26 frames) | faithful 24.7 → **40.1** contended, 30.5 → **46.7** quiet; lean 79.2 / 73.2 | [^dnf] |
+| native pipeline, rule C1′ (opt-in), faithful image, walk_7 600 frames == refvm; 24 CPU verifier threads with 2 GPUs attached that checked 9,860 steps (padded) / 16,762 (compact) of 7.5·10^9 / 5.2·10^9 drafted steps per run and 0 on the lean image (`gpu[*].gpuSteps`, `contended_walk7/tp9`, `quiet/qw_c1p/tput/b8_*`); **best of two runs** (2026-12-20) | **121.7 fps** contended / **137.3** quiet; compact translation 161.5 / 178.8; lean image 187.2 / 178.1. Before the speedup on the same metric: 59.5–70.0 | [^dnf] |
+| same pipeline's default rule C0–C7 (`doom_rt`), 26 scripted frames; **CPU only**: 20 verifier threads + 8 expanders, no GPU; **medians** (3 contended, 2 quiet runs) | faithful 24.7 → **40.1** contended (39.8–42.3), 30.5 → **46.7** quiet (45.2–48.2); lean 79.2 (63.3–79.7) / 73.2 (68.3–78.1) | [^dnf] |
 | same, fewer-steps images, CPU only (2 verifier threads) | `ff751b71` 78.6 fps, `e8d9b910` 67.5 (same session) | [^dso3] |
 | 10-minute bot soak (compact faithful) | 60,769 frames == refvm at 101.3 fps; latency p50 25.8 / p95 32.4 ms | [^dnf] |
 | earlier metric (26 frames, faithful, C1′) | 63.92 contended / 75.25 quiet | [^mir] |

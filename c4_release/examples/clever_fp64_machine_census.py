@@ -89,8 +89,10 @@ DT = torch.float64
 #   add/sub = 2  §591 add(1)+mask(1)                          [swiglu_add + fp_mask]
 #   mul     = 4  3 PARALLEL §593 half-products(1)+2-stage place-value combine(2)+mask(1)
 #                [mul_direct_halves :130-142] — NOT the 8-column radix-256 schoolbook.
-#   div/mod = 7  recip-sink(2)+qf §593(1)+§555 magic-floor(1)+±1 correct×2(2)+rem&mask(1)
+#   div/mod = 6  recip-sink(2)+qf §593(1)+§555 magic-floor(1)+±1 correct×1(1)+rem&mask(1)
 #                [divmod_logsink_batched :84-121] — the DEEPEST fp64-whole op.
+#                (Was written as 7 here with two ±1 rounds; the built cell runs ONE
+#                round, `for _ in range(1)`, so the count is 6 — see c4_census.py.)
 #   bitwise = 3  §593 per-bit product batched(1)+combine(1)+recombine&mask(1)  [_bitwise_candidates]
 #   cmp     = 2  signed fold(1)+order predicates from one Δ(1)  [_step_candidates :294-305]
 #   shift   = 2  §597 scale(1)+mask/fold(1)                     [ShiftCell §597]
@@ -384,8 +386,9 @@ def print_census(mc: MachineCensus):
     print(f"    UNROLLED-DEPTH FIX: the OLD U=598 mis-applied the fp32-limb schoolbook/carry")
     print(f"      depths (mul=20, add=11) to the fp64-WHOLE machine AND left div/bitwise/cmp/")
     print(f"      shift at the op-family 'one reused cell = 1' (a MIXED convention).  The")
-    print(f"      MEASURED in-model depths (add2/mul4/div7/bitwise3/cmp2/shift2, one consistent")
-    print(f"      convention) make DIV the deepest op (R31 x depth7 = 217).  See")
+    print(f"      MEASURED in-model depths (add2/mul4/div6/bitwise3/cmp2/shift2, one consistent")
+    print(f"      convention) make DIV the deepest op (div R 134->31 at depth 6; the looped")
+    print(f"      total 217 below is not R31 x depth, that product was a coincidence).  See")
     print(f"      docs/UNROLLED_FULLISA_SPEC.md §1.")
     print(f"    RESULT (all 4 bases): distinct {mc.distinct} / looped {mc.looped_positions}"
           f" / UNROLLED {mc.unrolled_positions} / positions {mc.positions}  "

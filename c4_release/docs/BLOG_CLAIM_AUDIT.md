@@ -27,6 +27,14 @@ claim-bearing lines group into ~107 distinct claims).
   457,520 nnz).
 - **FIX:** "about 150 layers to 22" → **137 → 22** (commit `eed17a92`: "inline+FF depth
   137 → 35"; 22L via `76f65e47` / `47459e4c`).
+  *[draft — AI-written, pending review]* **Correction (2026-12-23):** this FIX was wrong; the
+  draft's "about 150 → 22" is the recorded chain, with 28 in between. 150 L = strategy F
+  radix-2^16 with carries as FFN ripples (commit `9c0860ecb`, recovered: "150L single-forward,
+  99.971%=31390/31399", not exact) → 28 L = the same recurrence with one-attention-layer carries
+  (commit `3083af23e`; `docs/recovered/c4_min/DIV_RADIX_ATTN_SRT.md`: "collapses F's 150 L → 48 L
+  (radix-2^8) / 28 L (radix-2^16)") → 22 L = the reciprocal-multiply divide on those carry layers
+  (commit `47459e4c3`: 31,399/31,399 byte-exact). `eed17a92`'s 137 → 35 is the August inline+FF
+  fit-solver divide, a different construction. Detail: `BLOG_EVIDENCE_2026_12_23.md` §2a.
 
 ## Self-hosting — PASS
 - 20.93M verified steps, byte-identical 4 ways, 2.92 s warm (7.16M steps/s):

@@ -2,19 +2,37 @@
 
 The unchanged Qwen2.5-0.5B config has hidden 896, 24 layers, 14q/2kv heads,
 head 64, FFN 4864, vocab 151936, rope_theta 1e6 and tied embeddings (494,032,768
-parameters). Execution uses only input_ids and the default causal KV cache:
+parameters). Execution uses only input_ids and the causal KV cache:
 prefill the program/seed tokens, then one forward and argmax per emitted token.
 Each instruction emits a 35-token frame, followed by a stop token on HALT.
 
-The byte-coherent memory path uses all 32 address and value bits. Eight
-nibble phase pairs encode addresses; slow RoPE and recency select emitted
-store bytes, with BOS and emitted-zero sinks for absent bytes. This has a finite positional
-horizon, not unrestricted 32-bit memory conformance. Instruction fetch still
-matches 16 index bits; finite RoPE reach still limits program/history length.
-Measured program gates and limitations are in
-analysis/autonomous_qwen05b/cam32_word_gate.json and
-docs/AUTONOMOUS_QWEN05B_RESUME.md. Later instruction and byte-memory gates are
-recorded separately; strict-frame DIV/MOD composition remains unfinished.
+The byte-coherent memory path of this first version uses all 32 address and
+value bits. Eight nibble phase pairs encode addresses; slow RoPE and recency
+select emitted store bytes, with BOS and emitted-zero sinks for absent bytes.
+That has a finite positional horizon, not unrestricted 32-bit memory
+conformance. Instruction fetch still matches 16 index bits; finite RoPE reach
+still limits program/history length. Measured program gates and limitations of
+this version are in analysis/autonomous_qwen05b/cam32_word_gate.json and
+docs/AUTONOMOUS_QWEN05B_RESUME.md.
+
+Status of the later builds (the autonomous_qwen05b_*.py modules built on this
+file and its frozen *_base copies; as recorded in docs/FEATURE_MATRIX.md and the
+docs/REBUILD_05B_*.md docs):
+  * DIV/MOD is finished: an order-free radix-16 divide (v4,
+    docs/REBUILD_05B_V4_DIVIDE.md; every accumulator exact in every fp32
+    summation order), c4.c signed semantics in the v5i line; gates 464/464 and
+    5,200/5,200.
+  * v5 (docs/REBUILD_05B_V5_UNBOUNDED.md) has no position counter and no
+    recency lane: positions come from RoPE anchor readouts, and the host keeps
+    a bounded KV cache (1,302-1,510 rows) by evicting superseded rows. Exact
+    for positions below 2^24, the stock fp32 RoPE limit.
+  * The recommended build is v5i + mul + cmp, state-dict sha256 7621d7b1
+    (docs/REBUILD_05B_V5_MUL.md sections 4.5 and 5; a research build, not yet
+    the default): corpus 1,096/1,096 (2,819,436 tokens), DIV/MOD 464/464 and
+    5,200/5,200, 29/29 proofs PROVEN; the same weights as a rank-2 ONNX graph
+    1,096/1,096 in onnxruntime and through c4onnx.c. Pending: the owner's
+    acceptance of v5's protocol changes (eviction, 33-token prompt header,
+    signed DIV/MOD).
 
 RMSNorm uses three exact-power anchors and gamma=2**20. The anchors are
 cancelled by three ordinary final-layer FFN units before tied-logit readout.
@@ -1373,7 +1391,7 @@ def _wire(model, B: Bands, ffn: FFN):
     nib_decode(21, B.B_BITS[0], B.BNIB[0])
     nib_decode(21, B.B_BITS[0] + 4, B.BNIB[0] + 16)
 
-    # ---- nibble adder LUTs (L5 lo, L6 hi) ----------------------------------
+    # ---- nibble adder LUTs (L22 lo, L23 hi) --------------------------------
     for x in range(16):                  # LO nibble LUT (slots 0..15)
         for y in range(16):
             for c in (0, 1):

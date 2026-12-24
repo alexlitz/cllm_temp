@@ -144,7 +144,9 @@ def build_system_prompt(c_path: str, out_path: str = _SP_PATH) -> None:
 
 def _load_words(code_words, data, argv):
     ops = [w & 0xFF for w in code_words]
-    # the imm field is a 24-bit signed value (IMM -1 is 0xFFFFFF), as in c4.c
+    # the imm field is bits 8..31 of the word, a 24-bit two's-complement value sign-extended
+    # to 32 bits (IMM -1 is 0xFFFFFF): this package's `op | imm << 8` packing (compiler32.py).
+    # c4.c itself stores the operand as the NEXT full int word (`i = *pc++; a = *pc++`).
     imms = [((w >> 8) & 0xFFFFFF) - (1 << 24) if (w >> 8) & 0x800000 else (w >> 8) & 0xFFFFFF
             for w in code_words]
     code = tag_syscalls(ops, imms, len(ops))

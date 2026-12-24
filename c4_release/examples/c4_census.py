@@ -133,7 +133,7 @@ def _fp64_alu_cells():
 #                — the DEEPEST fp64-whole op; consistent in-model count, NOT the
 #                fp-family "one reused cell = 1" (which left div incomparable to mul/add).
 #                Was 7 (two ±1 rounds); the fp64 sink reciprocal is ~48.8 correct bits
-#                (rel-err 2.04e-15) so floor(a·recip) is within ±1 for the whole range
+#                (rel-err 2.109e-15, exhausted: `minparam-div64-s*`) so floor(a·recip) is within ±1 for the whole range
 #                and ONE ±1 round is byte-exact — measured over 2,041,370 cases (W=0
 #                FAILs 88 off-by-one, W=1 BYTE-EXACT).  NO Newton stage (the neural-block
 #                build's Newton was an in-model RoPE-phase artifact, absent in the sink).
@@ -271,7 +271,8 @@ def build_fp64_whole(frame: bool = False) -> MachineCensus:
     emb = sum(_embed_framing_nonzero().values())
     comps.append(Component("embed + unembed (LM-head decode)", R=emb, depth=1, values=[]))
     # max op-chain depth for N-unrolled: the deepest MEASURED fp64-whole op chain =
-    # DIV/MOD (7 in-model layers), the §653 log-sink.  (Was mis-set to mul=20 under
+    # DIV/MOD (6 in-model layers, one ±1 round; see _FP64_DEPTH), the §653 log-sink.
+    # (Was mis-set to mul=20 under
     # the stale fp32-limb schoolbook depth; the fp64-whole direct MUL is 4.)
     return MachineCensus(
         tag="fp64-whole (Fp64WholeFullISAVM)", components=comps,
