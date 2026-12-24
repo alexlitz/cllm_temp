@@ -126,6 +126,15 @@ def _child(stream, cfg, slots_mm, nslot, cap, inq, outq):
                 b = bufs[k]
                 b[0] = prev
                 have = len(carry)
+                rest = None
+                if have > ck:
+                    # (2026-12-23) a resumed run: the checkpoint's stream buffer is what the previous piece's
+                    # drafter had generated ahead of the parent when that piece stopped at its frame count
+                    # (up to nslot chunks, 42M tokens for a 4.2M chunk) -- more than one slot holds.  Only the
+                    # first ck tokens are this chunk's; the rest is carried on to the next chunks.  They are the
+                    # same reference tokens either way, and every one is still compared with the network's
+                    # prediction; before this, the slice assignment raised and the parent hung in dp.state().
+                    rest, carry, have = carry[ck:], carry[:ck], ck
                 b[1:1 + have] = carry
                 # stops already in the carry (generated for the previous chunk, past its end)
                 stops = sorted(kk - n for kk in events if n <= kk < n + have)
@@ -171,6 +180,8 @@ def _child(stream, cfg, slots_mm, nslot, cap, inq, outq):
                 ptail = np.concatenate([ptail, full[max(0, t + 1 - 2 * F):t + 1]])[-2 * F:]
                 nxt_prev = int(full[t]) if len(full) > t else prev
                 carry = full[t + 1:].copy()
+                if rest is not None and len(rest):
+                    carry = np.concatenate([carry, rest]) if len(carry) else rest
                 outq.put(("item", n, t, k, ev, dreqs))
                 if halted:
                     outq.put(("end",))
@@ -285,9 +296,24 @@ class DraftProc:
         self._pending_state = []
         self._stash = []
 
+    def _get(self, timeout=5.0):
+        """outq.get() that raises instead of hanging when the child has exited: the parent holds the queue's
+        write end too, so a dead child never gives EOF (2026-12-23: a resume whose child raised in its first
+        chunk left the parent blocked here for hours, holding the GPU)."""
+        while True:
+            try:
+                return self.outq.get(timeout=timeout)
+            except queue.Empty:
+                if self.p.is_alive():
+                    continue
+                try:
+                    return self.outq.get_nowait()
+                except queue.Empty:
+                    raise RuntimeError("drafter process exited without an answer (exit code %r)" % (self.p.exitcode,)) from None
+
     def _recv(self):
         while True:
-            m = self._stash.pop(0) if self._stash else self.outq.get()
+            m = self._stash.pop(0) if self._stash else self._get()
             if m[0] == "state":
                 self._pending_state.append(m[1])
                 continue
@@ -309,7 +335,7 @@ class DraftProc:
     def state(self):
         self.inq.put(("state",))
         while not self._pending_state:
-            m = self.outq.get()
+            m = self._get()
             if m[0] == "state":
                 self._pending_state.append(m[1])
             else:
