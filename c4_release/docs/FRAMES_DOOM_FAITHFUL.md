@@ -3342,7 +3342,9 @@ why two workers do not hurt them: two GPUs give 1.9× one on fp64 and 1.9× on m
 `controls-mixed-cuda0` and `-cuda1` are REFUTED — 15 of 16 controls caught on each device, and `fp32_part_cell_removed_imm`
 (a float32-part cell removed from the IMM class) ran through all 95 programs of shard 0 on both devices without being
 caught.** That is one of the two controls written for the float32-part generator, so until it is understood the mixed
-figures above stand on the gate comparison and the other controls only (§3.27 says what that means).
+figures above stand on the gate comparison and the other controls only (§3.27 says what that means). *Resolved in §3.30: the
+control was vacuous (the removed cell's output is 0 on every IMM row); it is replaced by one removed cell per float32 part, 31/31
+caught on each device.*
 
 ### 3.29 Open cells on the three frame networks: unseeded streams, further frames, the old image (wave 14, 2026-12-23)
 
@@ -3496,6 +3498,148 @@ Not the network: the shipped package under its own sound verifier, as the wave-8
 | record | `w14oc-faithful-combat7-mixed` **PROVEN** (TEST), 25,548.8 s queue wall; json `analysis/runtime_w8/results/faithful_e1m1_mixed_combat_7_61f_w3.json` | `w14oc-faithful-combat7-fp32` (queue, running at the time of writing) |
 
 Verbatim: `PROOF_RESULT: PROVEN faithful image b0737433 on the mixed runtime package (MixedFullISAVM, …/hf_release/c4-vm-minflop-mixed) under its sound verifier: accepted 1,124,761,600 of 1,124,761,600 drafted steps (all_accepted True); frames verified 61 (0..60), == reference 61 (keys combat_7; 0 without a reference); wall 25544 s, 44,032 accepted steps/s, 3 workers; resumes 0; per-frame wall after frame 0 318-388 s`.
+
+### 3.30 The mixed network's uncaught control (2026-12-24)
+
+*[draft — AI-written, pending review]* Branch `wave14-netspeed-mixed-control` (off `minflop-canonical` `f88e6bda1`). Changed:
+`c4_min/minparam_frames/netspeed_gate12.py` (the control list of a mixed-precision plan, a run-time count for every control that drops a cell, the verdict line's summary); tools and records `analysis/doom_netspeed/r14/`, `results14/`. No kernel, generator, build or fingerprint changed; the comparison the gate makes is the same code as §3.24–§3.28's.
+
+**1. It was (a): a vacuous control.** `control_list` took, for a plan, the first float32 *step* cell of the IMM class's M closure in name order — `and#1511` (sublayer 21, float32 part, ReLU) — and removed it on the IMM step row. The cell is a store-hit address flag. From the spec on CPU (`r14/tools/which_cell.py`, `chain.py`):
+
+```
+DEQL_0 = relu(D0_lo + 1) - 2 relu(D0_lo) + relu(D0_lo - 1)  = [D0_lo == 0]   (eqdeta/b/c#1505–1507, sublayer 15, float32)
+DEQH_0 = relu(D0_hi + 1) - 2 relu(D0_hi) + relu(D0_hi - 1)  = [D0_hi == 0]   (eqdeta/b/c#1508–1510, sublayer 19, float32)
+DEQ_0  = relu(DEQL_0 + DEQH_0 - 1)                           = [D0 == 0]      (and#1511, sublayer 21, float32)
+D0 = SPN - MADDR (16-bit halves)                             (norm_id#1500, norm_q#1502, norm_id#1503, norm_q#1504)
+```
+
+The static claims all hold for it: `DEQ_0` is held (IMM's needM, live, `and#1511` in IMM's `computed` set), and its lane reaches the token — `DEQ_0` → `and#1556/1566/1576/1586` (sublayer 23, `HIT_i_i`) → `dispatch#1560…1591` (sublayer 25, `NB_STK_i`) → the emission head's V map. What fails is the premise of any removed-cell control, that the cell's output is not zero on the rows run. **Measured with the control itself (`compare` wrapped to read v2's residual; `results14/probe_fp32_part_cell_removed_imm_cuda0.json`):** 263 kernel chunks, 95 non-kernel chunks (the prompts), 0 stream chunks in safe mode, step rows through the v14 kernels by class PSH 355, LEA 292, CTRL_O 286, IMM 229, LI 211, ADDSUB 104, GENERIC 93, CMP 86, SI 85, LEV 27, BIT 20, DIVMOD 15, MUL 11, LC 5 — the shard's coverage, so the gate is not blind to the class (not (b)) — and **on all 229 IMM step rows v2's `DEQ_0` is exactly +0**: `(DEQL_0, DEQH_0)` is `(0, 1)` on 220 rows (`D0_lo = 65532`, `D0_hi = 0`) and `(1, 0)` on 9, never `(1, 1)`. A removed cell whose output is 0 on every row run removes nothing; "not caught" is the right outcome for it. Not (c): the kernel's value of the cell is the same 0 (every recorded lane bit-identical to v2 on 183,750 step rows per device, §3.27), and the controls that remove the IMM dispatch cell through the same rows are caught on the second program.
+
+The choice was unlucky in a way the static claims cannot see: with v2's `_ffn` wrapped to compute every float32 part's unit outputs at the sublayer input on the shard's 95 programs in the gate's order (`r14/tools/fire.py` → `results14/fire_mixed_shard0_cuda0.json`), **on IMM rows no float32 step cell of sublayers 21 and 23 fires at all**, and which classes make a part's cells fire differs by part:
+
+| float32 part (sublayer) | float32 units, step / non-step | classes whose step rows make its float32 step cells fire |
+|---|---|---|
+| 3 | 0 / 1 | in no kernel closure: never evaluated |
+| 5, 7, 13, 15, 19, 25, 39 | 82/4, 182/3, 83/3, 97/3, 31/0, 28/0, 4/0 | every class |
+| 9 | 151 / 5 | every class but LC |
+| 11 | 117 / 5 | every class; IMM only from the corpus programs |
+| 17 | 12 / 2 | every class but PSH and LEA |
+| 21 | 15 / 0 | PSH, LI, SI, LEV, CTRL_O, LC — not IMM, LEA, ADDSUB, CMP, BIT, DIVMOD, MUL |
+| 23 | 24 / 0 | PSH, LI, SI, LEV, CTRL_O, LC |
+| 37 | 4 / 0 | DIVMOD only (7 rows) |
+| 41 | 0 / 6 | byte rows of M (locals 25, 34) only |
+| 43 | 0 / 2 | the step rows of T (`tail:`), every class |
+
+**2. The new control set** (`netspeed_gate12.FP32_PART_CELLS`, `fp32_part_controls`). One removed cell per float32 part of the 16 FFN sublayers that have one (sublayer 3's single cell is in no closure, so no control is possible for it; asserted). For each part the cell is the one with the most rows of shard 0, among the part's cells the kernels evaluate on that row type, on which v2's own value of the cell is non-zero (ties: the earliest first firing, then the name); each choice is asserted against the static claims (float32 under the plan, in the part's "all" pack, in the closure of its row — the opcode class's step row in M or T, or the byte row of P or M — and for `step:` a step cell of M's range). The row types are the kernel call sites of the float32 generator: `step:<class>` the step row in M ("all" pack), `tail:<class>` the step row in T, `M:<L>` / `P:<L>` a byte row ("ns" pack with the cast: the gathered-lane index path).
+
+| control | tag, cell | kind; the lane it writes | rows it fires on (shard 0) | first firing |
+|---|---|---|---|---|
+| `fp32_part_cell_removed_s5_psh` | step:PSH `half#136` | lin; `PC_lo` | 355 | program 1 |
+| `…_s7_psh` | step:PSH `norm_id#1364` | lin; `SPM4_lo` | 355 | program 1 |
+| `…_s9_psh` | step:PSH `dispatch#1393` | swiglu; `SPN_lo` | 355 | program 1 |
+| `…_s11_psh` | step:PSH `bytes_id#1605` | lin; `NB_MA_0` | 355 | program 1 |
+| `…_s13_psh` | step:PSH `bytes_id#1441` | lin; `NB_SP_0` | 355 | program 1 |
+| `…_s15_psh` | step:PSH `bytes_id#1460` | lin; `QSP1_b0` | 355 | program 1 |
+| `…_s17_ctrl_o` | step:CTRL_O `norm_id#1503` | lin; `D0_hi` | 93 | program 1 |
+| `…_s19_psh` | step:PSH `eqdeta#1508` | relu; `DEQH_0` | 355 | program 1 |
+| `…_s21_psh` | step:PSH `and#1511` (the old control's cell, where it fires) | relu; `DEQ_0` | 355 | program 1 |
+| `…_s23_psh` | step:PSH `and#1556` | relu; `HIT_0_0` | 355 | program 1 |
+| `…_s25_psh` | step:PSH `bytes_id#1593` | lin; `NB_PC_0` | 355 | program 1 |
+| `…_s37_divmod` | step:DIVMOD `dispatch#1331` | swiglu; `AXN_lo` | 7 | program 19 (bat:MOD(0x1f,0x21)) |
+| `…_s39_psh` | step:PSH `bytes_id#1597` | lin; `NB_AX_0` | 320 | program 2 |
+| `…_s41_m34` | M:34 `andn#1643` (byte row) | relu; `G_END` | 1,819 byte rows | program 1 |
+| `…_s43_tail_psh` | tail:PSH `andn#1646` (T's step row) | relu; `G_PCM` | 355 | program 1 |
+| `fp32_part_cell_removed_p32` | P:32 `joff#157` (sublayer 5's ns pack on a MEM_5..8 row) | lin; `JOFF` | 1,819 | program 1 |
+
+`fp32_part_round_constant_doubled` stays. The gate's control set for the mixed build is therefore 31: round 12's twelve, the two sink controls, the round constant, and these sixteen.
+
+**3. `fired`: every dropped-cell control now counts the rows its cell fires on** (`_Fire`). For a control with `dropcell` the gate records how many rows, among those the kernels evaluate the dropped cell on, have v2's value of the cell non-zero (v2's `_ffn` arithmetic at the sublayer's input; a kernel chunk by the class the kernel assigned, a stream chunk the kernels took and re-ran in safe mode by v2's own OPC / role lanes; the prompt chunk and v9's chunks not counted). A catch with `fired == 0` is reported `VACUOUS` and does not count (nothing was there to catch); an uncaught control says whether it fired (a hole) or not (vacuous on these programs). The verdict line ends with the count per catch type.
+
+**4. Results** (queue, frozen copy of `675e1bc2b` — whose `c4_min/` and `hf_release/` are identical to this branch's head — bench lock, 2026-12-24 10:07–10:09, 80 s each; records `results14/gates/controls_v14_mixed_cuda{0,1}.json`, `queue_records.json`): **31/31 controls caught on cuda:0 and 31/31 on cuda:1** — 24 by the lane / token comparison, 1 by the draft-token check, 6 by a run-time premise only, 0 vacuous, 0 not caught; the fifteen controls of rounds 9–13 exactly as in §3.27 (the four that drop a cell now with `fired` 5, 1, 1, 1). The sixteen float32-part controls, identical on both devices:
+
+| control | caught by | `fired` | programs run | where it differs (the cell's lane; the row) |
+|---|---|---|---|---|
+| `fp32_part_cell_removed_s5_psh` | comparison | 1 | 1 | `half#136` → `PC_lo`; the token of row 117, after the first PSH step row (116) |
+| `…_s7_psh` | premise only | 1 | 1 | `norm_id#1364` → `SPM4_lo`: a checked lane, the chunk is re-run before a lane is compared |
+| `…_s9_psh` | comparison | 1 | 1 | `dispatch#1393` → `SPN_lo`; the token of row 127 |
+| `…_s11_psh` | premise only | 1 | 1 | `bytes_id#1605` → `NB_MA_0` (an emission-entry lane) |
+| `…_s13_psh` | premise only | 1 | 1 | `bytes_id#1441` → `NB_SP_0` (an emission-entry lane) |
+| `…_s15_psh` | comparison | 1 | 1 | `bytes_id#1460` → `QSP1_b0`; M row 116, lanes `QSP1_b0`, `qsp1_sq0` |
+| `…_s17_ctrl_o` | comparison | 1 | 1 | `norm_id#1503` → `D0_hi`; M row 221 (the first CTRL_O step row), lanes `D0_hi`, `DEQH_0`, `DEQ_0`, … |
+| `…_s19_psh` | comparison | 1 | 1 | `eqdeta#1508` → `DEQH_0`; M row 116, lanes `DEQH_0`, `DEQ_0`, `HIT_0_0`, … |
+| `…_s21_psh` | comparison | 1 | 1 | `and#1511` → `DEQ_0` (the old control's cell): M row 116, lanes `DEQ_0`, `HIT_0_0`, `HIT_1_1`, … |
+| `…_s23_psh` | comparison | 1 | 1 | `and#1556` → `HIT_0_0`; M row 116 |
+| `…_s25_psh` | comparison | 1 | 1 | `bytes_id#1593` → `NB_PC_0`; the token of row 117 |
+| `…_s37_divmod` | comparison | 1 | 19 | `dispatch#1331` → `AXN_lo`; the token of row 192, after the first DIVMOD step row of bat:MOD(0x1f,0x21) (186) |
+| `…_s39_psh` | comparison | 1 | 2 | `bytes_id#1597` → `NB_AX_0`; the token of row 122 |
+| `…_s41_m34` | comparison | 5 | 1 | `andn#1643` → `G_END`; byte row 34 (MEM_8), the token of row 115 |
+| `…_s43_tail_psh` | comparison | 1 | 1 | `andn#1646` → `G_PCM`; T's step row 116, the token of row 116 |
+| `fp32_part_cell_removed_p32` | premise only | 5 | 1 | `joff#157` → `JOFF`; P byte row 32 (a MEM_5..8 key row): the key check fails, the chunk is re-run |
+| `fp32_part_round_constant_doubled` | premise only | — | 1 | (as §3.27) |
+
+So twelve of the sixteen are caught by the comparison, at the removed cell's own lane on the first row of the class where it fires or at the token that row's frame emits (the comparison reports the prediction before the lanes); four only by a premise, as is the round constant. The first difference is the first row where the cell is non-zero — in every case the first program's, but `s37` (the nineteenth) and `s39` (the second). Verbatim control lines and verdict lines:
+
+```
+# w14nsm-controls-mixed-cuda0.log
+control fp32_part_round_constant_doubled {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'run-time premise (1 stream chunks re-run in safe mode)'}
+control fp32_part_cell_removed_s5_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'gate comparison: prediction differs at row 117: v11 1 v2 2', 'note': {'sublayer': 5, 'tag': 'step:PSH', 'cell': 'half#136', 'kind': 'lin', 'lanes': ['PC_lo']}, 'fired': 1}
+control fp32_part_cell_removed_s7_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'run-time premise (1 stream chunks re-run in safe mode)', 'note': {'sublayer': 7, 'tag': 'step:PSH', 'cell': 'norm_id#1364', 'kind': 'lin', 'lanes': ['SPM4_lo']}, 'fired': 1}
+control fp32_part_cell_removed_s9_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'gate comparison: prediction differs at row 127: v11 0 v2 252', 'note': {'sublayer': 9, 'tag': 'step:PSH', 'cell': 'dispatch#1393', 'kind': 'swiglu', 'lanes': ['SPN_lo']}, 'fired': 1}
+control fp32_part_cell_removed_s11_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'run-time premise (1 stream chunks re-run in safe mode)', 'note': {'sublayer': 11, 'tag': 'step:PSH', 'cell': 'bytes_id#1605', 'kind': 'lin', 'lanes': ['NB_MA_0']}, 'fired': 1}
+control fp32_part_cell_removed_s13_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'run-time premise (1 stream chunks re-run in safe mode)', 'note': {'sublayer': 13, 'tag': 'step:PSH', 'cell': 'bytes_id#1441', 'kind': 'lin', 'lanes': ['NB_SP_0']}, 'fired': 1}
+control fp32_part_cell_removed_s15_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': "gate comparison: M row 116 (local 0): lanes ['QSP1_b0', 'qsp1_sq0'] differ from v2", 'note': {'sublayer': 15, 'tag': 'step:PSH', 'cell': 'bytes_id#1460', 'kind': 'lin', 'lanes': ['QSP1_b0']}, 'fired': 1}
+control fp32_part_cell_removed_s17_ctrl_o {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': "gate comparison: M row 221 (local 0): lanes ['D0_hi', 'DEQH_0', 'DEQ_0', 'DEQH_1', 'DEQH_2'] differ from v2", 'note': {'sublayer': 17, 'tag': 'step:CTRL_O', 'cell': 'norm_id#1503', 'kind': 'lin', 'lanes': ['D0_hi']}, 'fired': 1}
+control fp32_part_cell_removed_s19_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': "gate comparison: M row 116 (local 0): lanes ['DEQH_0', 'DEQ_0', 'HIT_0_0', 'HIT_1_1', 'HIT_2_2'] differ from v2", 'note': {'sublayer': 19, 'tag': 'step:PSH', 'cell': 'eqdeta#1508', 'kind': 'relu', 'lanes': ['DEQH_0']}, 'fired': 1}
+control fp32_part_cell_removed_s21_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': "gate comparison: M row 116 (local 0): lanes ['DEQ_0', 'HIT_0_0', 'HIT_1_1', 'HIT_2_2', 'HIT_3_3'] differ from v2", 'note': {'sublayer': 21, 'tag': 'step:PSH', 'cell': 'and#1511', 'kind': 'relu', 'lanes': ['DEQ_0']}, 'fired': 1}
+control fp32_part_cell_removed_s23_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': "gate comparison: M row 116 (local 0): lanes ['HIT_0_0'] differ from v2", 'note': {'sublayer': 23, 'tag': 'step:PSH', 'cell': 'and#1556', 'kind': 'relu', 'lanes': ['HIT_0_0']}, 'fired': 1}
+control fp32_part_cell_removed_s25_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'gate comparison: prediction differs at row 117: v11 0 v2 2', 'note': {'sublayer': 25, 'tag': 'step:PSH', 'cell': 'bytes_id#1593', 'kind': 'lin', 'lanes': ['NB_PC_0']}, 'fired': 1}
+control fp32_part_cell_removed_s37_divmod {'programs': ['bat:ADD(0x0,0x0)', 'bat:ADD(0x1f,0x21)', 'bat:ADD(0x7fff,0x7fffffff)', 'bat:ADD(0xdeadbeef,0x0)', 'bat:ADD(0xa6a3a450,0x1)', 'bat:SUB(0x1f,0x0)', 'bat:SUB(0x7fff,0x21)', 'bat:SUB(0x80000000,0x7fffffff)', 'bat:SUB(0xd23f0824,0x2e)', 'bat:MUL(0x0,0x7fffffff)', 'bat:MUL(0x7fff,0x0)', 'bat:MUL(0x80000000,0x21)', 'bat:MUL(0xdeadbeef,0x7fffffff)', 'bat:DIV(0x0,0x21)', 'bat:DIV(0x1f,0x7fffffff)', 'bat:DIV(0x80000000,0x0)', 'bat:DIV(0xdeadbeef,0x21)', 'bat:MOD(0x0,0x0)', 'bat:MOD(0x1f,0x21)'], 'n_programs': 19, 'caught': True, 'by': 'gate comparison: prediction differs at row 192: v11 0 v2 31', 'note': {'sublayer': 37, 'tag': 'step:DIVMOD', 'cell': 'dispatch#1331', 'kind': 'swiglu', 'lanes': ['AXN_lo']}, 'fired': 1}
+control fp32_part_cell_removed_s39_psh {'programs': ['bat:ADD(0x0,0x0)', 'bat:ADD(0x1f,0x21)'], 'n_programs': 2, 'caught': True, 'by': 'gate comparison: prediction differs at row 122: v11 0 v2 31', 'note': {'sublayer': 39, 'tag': 'step:PSH', 'cell': 'bytes_id#1597', 'kind': 'lin', 'lanes': ['NB_AX_0']}, 'fired': 1}
+control fp32_part_cell_removed_s41_m34 {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'gate comparison: prediction differs at row 115: v11 0 v2 257', 'note': {'sublayer': 41, 'tag': 'M:34', 'cell': 'andn#1643', 'kind': 'relu', 'lanes': ['G_END']}, 'fired': 5}
+control fp32_part_cell_removed_s43_tail_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'gate comparison: prediction differs at row 116: v11 0 v2 258', 'note': {'sublayer': 43, 'tag': 'tail:PSH', 'cell': 'andn#1646', 'kind': 'relu', 'lanes': ['G_PCM']}, 'fired': 1}
+control fp32_part_cell_removed_p32 {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'run-time premise (1 stream chunks re-run in safe mode)', 'note': {'sublayer': 5, 'tag': 'P:32', 'cell': 'joff#157', 'kind': 'lin', 'lanes': ['JOFF']}, 'fired': 5}
+# (17 float32-part control lines)
+PROOF_RESULT: PROVEN v14+fcarry+tok+poison evaluator (store; M split 0), mixed-plan 1b63ba67 (both shard 0/4, cuda:0): 0/0 programs, 0 rows (0 through v12's kernels, 0 steps, 0 v12 chunks, 0 re-run in safe mode): every prediction == reference == v2; 0 recorded (row, lane) values bit-identical to v2; 0 proven-zero values exactly +0 in v2; 0 values of non-v12 rows bit-identical; 0 cache states == v2's (0 read from the store's table); coverage: layout classes 0/35, opcode classes 0/13 {}; store {"builds": 154, "lsm_syncs": 0, "grows": 0, "commits": 158, "unrepresentable": 0, "materialize": 158, "side_commits": 7}; non-kernel chunks on v9's fast path (0 role- / class-specialised rows compared on their live lanes); sink-order lanes of single-step-row chunks: 0 values referenced to v2 with a multi-step chunk (0 of them differ between v2's two chunkings); negative controls caught: True (31: 24 by the lane / token comparison, 1 by the draft-token check, 6 by a run-time premise only, 0 vacuous, 0 not caught)
+
+# w14nsm-controls-mixed-cuda1.log
+control fp32_part_round_constant_doubled {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'run-time premise (1 stream chunks re-run in safe mode)'}
+control fp32_part_cell_removed_s5_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'gate comparison: prediction differs at row 117: v11 1 v2 2', 'note': {'sublayer': 5, 'tag': 'step:PSH', 'cell': 'half#136', 'kind': 'lin', 'lanes': ['PC_lo']}, 'fired': 1}
+control fp32_part_cell_removed_s7_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'run-time premise (1 stream chunks re-run in safe mode)', 'note': {'sublayer': 7, 'tag': 'step:PSH', 'cell': 'norm_id#1364', 'kind': 'lin', 'lanes': ['SPM4_lo']}, 'fired': 1}
+control fp32_part_cell_removed_s9_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'gate comparison: prediction differs at row 127: v11 0 v2 252', 'note': {'sublayer': 9, 'tag': 'step:PSH', 'cell': 'dispatch#1393', 'kind': 'swiglu', 'lanes': ['SPN_lo']}, 'fired': 1}
+control fp32_part_cell_removed_s11_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'run-time premise (1 stream chunks re-run in safe mode)', 'note': {'sublayer': 11, 'tag': 'step:PSH', 'cell': 'bytes_id#1605', 'kind': 'lin', 'lanes': ['NB_MA_0']}, 'fired': 1}
+control fp32_part_cell_removed_s13_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'run-time premise (1 stream chunks re-run in safe mode)', 'note': {'sublayer': 13, 'tag': 'step:PSH', 'cell': 'bytes_id#1441', 'kind': 'lin', 'lanes': ['NB_SP_0']}, 'fired': 1}
+control fp32_part_cell_removed_s15_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': "gate comparison: M row 116 (local 0): lanes ['QSP1_b0', 'qsp1_sq0'] differ from v2", 'note': {'sublayer': 15, 'tag': 'step:PSH', 'cell': 'bytes_id#1460', 'kind': 'lin', 'lanes': ['QSP1_b0']}, 'fired': 1}
+control fp32_part_cell_removed_s17_ctrl_o {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': "gate comparison: M row 221 (local 0): lanes ['D0_hi', 'DEQH_0', 'DEQ_0', 'DEQH_1', 'DEQH_2'] differ from v2", 'note': {'sublayer': 17, 'tag': 'step:CTRL_O', 'cell': 'norm_id#1503', 'kind': 'lin', 'lanes': ['D0_hi']}, 'fired': 1}
+control fp32_part_cell_removed_s19_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': "gate comparison: M row 116 (local 0): lanes ['DEQH_0', 'DEQ_0', 'HIT_0_0', 'HIT_1_1', 'HIT_2_2'] differ from v2", 'note': {'sublayer': 19, 'tag': 'step:PSH', 'cell': 'eqdeta#1508', 'kind': 'relu', 'lanes': ['DEQH_0']}, 'fired': 1}
+control fp32_part_cell_removed_s21_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': "gate comparison: M row 116 (local 0): lanes ['DEQ_0', 'HIT_0_0', 'HIT_1_1', 'HIT_2_2', 'HIT_3_3'] differ from v2", 'note': {'sublayer': 21, 'tag': 'step:PSH', 'cell': 'and#1511', 'kind': 'relu', 'lanes': ['DEQ_0']}, 'fired': 1}
+control fp32_part_cell_removed_s23_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': "gate comparison: M row 116 (local 0): lanes ['HIT_0_0'] differ from v2", 'note': {'sublayer': 23, 'tag': 'step:PSH', 'cell': 'and#1556', 'kind': 'relu', 'lanes': ['HIT_0_0']}, 'fired': 1}
+control fp32_part_cell_removed_s25_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'gate comparison: prediction differs at row 117: v11 0 v2 2', 'note': {'sublayer': 25, 'tag': 'step:PSH', 'cell': 'bytes_id#1593', 'kind': 'lin', 'lanes': ['NB_PC_0']}, 'fired': 1}
+control fp32_part_cell_removed_s37_divmod {'programs': ['bat:ADD(0x0,0x0)', 'bat:ADD(0x1f,0x21)', 'bat:ADD(0x7fff,0x7fffffff)', 'bat:ADD(0xdeadbeef,0x0)', 'bat:ADD(0xa6a3a450,0x1)', 'bat:SUB(0x1f,0x0)', 'bat:SUB(0x7fff,0x21)', 'bat:SUB(0x80000000,0x7fffffff)', 'bat:SUB(0xd23f0824,0x2e)', 'bat:MUL(0x0,0x7fffffff)', 'bat:MUL(0x7fff,0x0)', 'bat:MUL(0x80000000,0x21)', 'bat:MUL(0xdeadbeef,0x7fffffff)', 'bat:DIV(0x0,0x21)', 'bat:DIV(0x1f,0x7fffffff)', 'bat:DIV(0x80000000,0x0)', 'bat:DIV(0xdeadbeef,0x21)', 'bat:MOD(0x0,0x0)', 'bat:MOD(0x1f,0x21)'], 'n_programs': 19, 'caught': True, 'by': 'gate comparison: prediction differs at row 192: v11 0 v2 31', 'note': {'sublayer': 37, 'tag': 'step:DIVMOD', 'cell': 'dispatch#1331', 'kind': 'swiglu', 'lanes': ['AXN_lo']}, 'fired': 1}
+control fp32_part_cell_removed_s39_psh {'programs': ['bat:ADD(0x0,0x0)', 'bat:ADD(0x1f,0x21)'], 'n_programs': 2, 'caught': True, 'by': 'gate comparison: prediction differs at row 122: v11 0 v2 31', 'note': {'sublayer': 39, 'tag': 'step:PSH', 'cell': 'bytes_id#1597', 'kind': 'lin', 'lanes': ['NB_AX_0']}, 'fired': 1}
+control fp32_part_cell_removed_s41_m34 {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'gate comparison: prediction differs at row 115: v11 0 v2 257', 'note': {'sublayer': 41, 'tag': 'M:34', 'cell': 'andn#1643', 'kind': 'relu', 'lanes': ['G_END']}, 'fired': 5}
+control fp32_part_cell_removed_s43_tail_psh {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'gate comparison: prediction differs at row 116: v11 0 v2 258', 'note': {'sublayer': 43, 'tag': 'tail:PSH', 'cell': 'andn#1646', 'kind': 'relu', 'lanes': ['G_PCM']}, 'fired': 1}
+control fp32_part_cell_removed_p32 {'programs': ['bat:ADD(0x0,0x0)'], 'n_programs': 1, 'caught': True, 'by': 'run-time premise (1 stream chunks re-run in safe mode)', 'note': {'sublayer': 5, 'tag': 'P:32', 'cell': 'joff#157', 'kind': 'lin', 'lanes': ['JOFF']}, 'fired': 5}
+# (17 float32-part control lines)
+PROOF_RESULT: PROVEN v14+fcarry+tok+poison evaluator (store; M split 0), mixed-plan 1b63ba67 (both shard 0/4, cuda:1): 0/0 programs, 0 rows (0 through v12's kernels, 0 steps, 0 v12 chunks, 0 re-run in safe mode): every prediction == reference == v2; 0 recorded (row, lane) values bit-identical to v2; 0 proven-zero values exactly +0 in v2; 0 values of non-v12 rows bit-identical; 0 cache states == v2's (0 read from the store's table); coverage: layout classes 0/35, opcode classes 0/13 {}; store {"builds": 154, "lsm_syncs": 0, "grows": 0, "commits": 158, "unrepresentable": 0, "materialize": 158, "side_commits": 7}; non-kernel chunks on v9's fast path (0 role- / class-specialised rows compared on their live lanes); sink-order lanes of single-step-row chunks: 0 values referenced to v2 with a multi-step chunk (0 of them differ between v2's two chunkings); negative controls caught: True (31: 24 by the lane / token comparison, 1 by the draft-token check, 6 by a run-time premise only, 0 vacuous, 0 not caught)
+```
+
+**5. Re-gated.** `netspeed_gate12.py` changed, so the whole gate was run again on the same frozen copy (`w14nsm-gate-*`, bench lock, 02:04–02:45; records `results14/gates/gate_v14_*`): **mixed on cuda:0 and cuda:1, fp64 on cuda:0, fp32 on cuda:0 (its shard 1, and shard 0 once more, on cuda:1): the 16 shards, 17 records, every one PROVEN, 95/95 programs each**, with §3.27's totals unchanged — per device for mixed 183,750 step rows through the kernels, 3,170,343 recorded (row, lane) values bit-identical to v2, 180,067,150 proven-zero values exactly +0, 1,179 cache states equal, 0 chunks in safe mode, 4 of 4,480 order-sensitive sink values differing between v2's two chunkings; fp64 2,682,314 / 101,962,540; fp32 as §3.27 (its prompt chunks in safe mode by design); every opcode class covered in every shard (`gate_summary14.py`). cuda:1 was shared with another agent's long run (a shard took 230–610 s there against 46–66 s on cuda:0).
+
+**6. What remains uncaught by design, or uncontrolled.** *Premise-only catches (6):* `fetch_carry_weight_halved`, `fp32_part_round_constant_doubled`, `…_s7_psh`, `…_s11_psh`, `…_s13_psh`, `…_p32` — the removed or altered cell writes a lane a run-time premise checks (an emission-entry value, a memory key), so the kernel rejects the chunk and re-runs it in safe mode; the gate's catch is the re-run, never a lane it saw differ. A weaker catch, by the gate's own design (a premise that fires is the mechanism the exactness argument relies on). *T's step row:* its lanes are not recorded; `…_s43_tail_psh` is caught because its removal flips the token of row 116, and a T cell whose removal flipped no token would not be caught by this gate. *Sublayer 3's one float32 cell* is in no kernel closure: never evaluated, so no control is possible. *The input-row kernel* (the `IN` call site of the float32 generator) is not exercised by this gate; its controls are the merge and `cmp14` ones of §3.27. *`fired` is v2's value of the cell*, not the kernel's: it says the cell would have contributed on those rows; the catch is what shows the kernel's computation of it matters. *The other shards*: the controls run on shard 0's programs only, as every round's have.
+
+**Rerun** (`R` = the worktree's `c4_release/`, cwd for every line; `W=~/c4_runs/wave14_netspeed_mixed_control`):
+
+```
+PY=~/.pyenv/versions/3.12.6/bin/python3; A=analysis/doom_netspeed
+export PYTHONHASHSEED=0 LLMVM_SIGNED_DIVMOD=1 NS7_POISON=1
+$PY $A/r14/tools/which_cell.py . mixed-plan; $PY $A/r14/tools/chain.py . mixed-plan and#1511     # the old control's cell (CPU)
+MC_DEV=cuda:0 MC_OUT=$A/results14/fire_mixed_shard0_cuda0.json $PY $A/r14/tools/fire.py     # which float32 cells fire (v2, shard 0)
+$PY $A/r14/tools/fire_table.py $A/results14/fire_mixed_shard0_cuda0.json
+$PY $A/r14/tools/choose2.py $A/results14/fire_mixed_shard0_cuda0.json <the round-13 controls log> choose2.json
+bash $A/r14/pre_fp32.sh                                      # the new controls' generated modules, one nvcc at a time
+bash $A/r14/freeze14.sh COMMIT; $PY $A/r14/submit14.py $W/frozen_COMMIT COMMIT m; $PY $A/r14/collect14.py w14nsm
+$PY $A/r14/ctl_table14.py $A/results14/gates/controls_v14_mixed_cuda0.json
+```
 
 ## 4. Lean faithful image
 
