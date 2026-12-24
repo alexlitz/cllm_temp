@@ -15,13 +15,16 @@ EDITS = [
      "found uncaught was shown to be vacuous and replaced by one removed cell per float32 part, §3.29) [^fns13]"),
     ("docs/FEATURE_MATRIX.md",
      "the mixed network's record-mode comparisons,\n  loop controls and 30 of its 32 negative controls passed, its `fp32_part_cell_removed_imm` control was not caught on either device (§3.28,\n  open);",
-     "the mixed network's record-mode comparisons,\n  loop controls and all 47 of its negative controls passed (its one uncaught control of §3.28 was vacuous — the removed cell's\n  output is 0 on every IMM row — and is replaced by one removed cell per float32 part, each caught, §3.29);"),
+     "the mixed network's record-mode comparisons,\n  loop controls and all 47 of its negative controls passed (its one uncaught control of §3.28 was vacuous — the removed cell's\n  output is 0 on every IMM row — and is replaced by one removed cell per float32 part, each caught: 25 of the 31 gate controls by the\n"
+     "comparison, 6 by a run-time premise only, §3.29);"),
     ("docs/TODO_2026_12_21.md",
      "the float64 kernels costing 2.1–2.5× fp32's per step; the mixed network's `fp32_part_cell_removed_imm` control was not caught (§3.28).",
      "the float64 kernels costing 2.1–2.5× fp32's per step; the mixed network's uncaught control of §3.28 was vacuous and is replaced (§3.29)."),
     ("docs/TODO_2026_12_21.md",
      "the mixed network's `fp32_part_cell_removed_imm` control was not caught on either device (§3.28); its other 30, its record-mode and loop checks passed.",
-     "the mixed network's 31 gate controls, its record-mode and loop checks pass (round 14, §3.29: the control not caught in §3.28 removed a cell whose output is 0 on every IMM row)."),
+     "the mixed network's 31 gate controls, its record-mode and loop checks pass (round 14, §3.29: the control not caught in §3.28 removed a cell\n"
+     "  whose output is 0 on every IMM row; 6 of the 31 are caught by a run-time premise only, T's step-row lanes are not recorded, sublayer 3's one\n"
+     "  float32 cell is never evaluated and uncontrolled)."),
 ]
 for rel, old, new in EDITS:
     p = root / rel
