@@ -629,3 +629,26 @@ segment.  What is not: which physical pages the fast state has, nor a way to res
 caches and compacting memory need root; the owner could try `sync; echo 3 > /proc/sys/vm/drop_caches; echo 1 >
 /proc/sys/vm/compact_memory` before a session — untested).  The window's (7)–(9) decide whether the start state even matters once
 the pair runs.
+
+## 25. The sixth window: the decision; the hang and its fix; sustained gate (15:30–16:00)
+
+* **The decision** (coordinator's window 15:14–15:30, queue frozen, other session's stages exited 15:13:36, 100 s idle): through ONE
+  persistent pair started quiet (P_e1's, e8d9b910) — P_e1 39.35 / 36.44, P_e2 39.07 / 36.45; 16 GB held: P_p16 39.30 / 36.48; 35 GB
+  held: P_p46 39.53 / 35.87; released: P_rel 39.85 / 37.05; then the 1,099-frame run through the same pair P_L2 53.62 / 53.08. Fresh
+  workers started under 16 GB (fifth window): 31.75. **Workers started quiet keep their speed whatever is loaded afterwards.** The pairs in
+  the quiet state: e8d9b910 P_u1–3 36.47 / 34.19 (a pair's first run), 39.67 / 37.08, 38.72 / 36.42, long 52.50 / 52.06; ff751b71
+  P_uf1–3 38.98 / 35.85, 42.38 / 39.06, 43.52 / 40.48, long 58.82 / 58.15 → the stretch (35 with start-up) met in five of six short runs
+  on e8d9b910 and six of six on ff751b71. Start-up through a pair (`startup.py`): 0.20–0.28 s per run = seed phase 0.15–0.18 s (ckpt
+  0.05, prefix 0.04, seed tokens 0.03, device copies 0.003, seed feed 0.04–0.05; the drafter's reset inside) + first frame 0.13–0.16 s +
+  seam 0.02 s; H2D copy 2.3–2.5 ms per chunk.
+* **The hang** (P_L3, the second long run back to back): the drafter child in a futex wait, its parent in `outq.get()`, the tool waiting
+  forever. Cause: the mid-segment reset waited with `fd_wait(0, r_pub)` — by round index over the 16,384-slot ring — satisfiable only
+  while the drafter had published fewer rounds than that (short runs: yes; after a 70,000-round long run: never). Fix: `fd_sync` (every
+  expander has consumed every published round). Also: `fast_segments --job-timeout` (default 900 s; the job is reported failed and a result
+  written), `runs15.sh` returns non-zero and stops the pair when a run has no accepted result, `stop_workers` escalates SIGTERM → SIGKILL and
+  removes unmapped blocks, `run.sh` exits with the runner's status.
+* **Sustained gate** `live_gate.py --long`: two 1,099-frame jobs back to back through one worker (cuda:0, loaded machine): **PROVEN** —
+  both jobs 1099/1099, seams equal, per-quarter fps 27.4 / 31.9 (job 1) and 27.1 / 31.6 (job 2) per segment, 3 resets, no leaked block.
+* Gates: commit `92a5ade31` (`w14ns2d-*`): 18 / 18 landed PROVEN (live gate both GPUs + control). Commit `52ff7f48e` (fix + timeouts +
+  stop escalation; `w14ns2e-*`, 21 jobs incl. `live-long-{cuda0,cuda1}`): queued.
+* Docs: `FRAMES_DOOM_FAITHFUL.md` §3.32, `FEATURE_MATRIX.md` §3.1 row / caveat / §5, `TODO` bullet + known limits, from these numbers.
