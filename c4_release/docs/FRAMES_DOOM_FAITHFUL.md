@@ -3433,6 +3433,33 @@ within two runs after the release. The windows above that gave 26–32 fps were 
 jobs, the other session's jobs, the leaked blocks while they were in RAM). The mechanism is not identified; huge pages were
 tested and are not it (same rate with them switched off). The investigation's own account is its §3.31.
 
+**Sixth quiet window (2026-12-24, 15:14:02–15:30:22): workers that keep their memory.** *[draft — AI-written, pending review]* The
+investigation's persistent worker pair and persistent drafter (branch `wave14-netspeed-two-workers` at `8f6bb8dbd`, drafter
+commit `92a5ade31`; opt-in `PERSIST=1 NS15_LIVE_DRAFT=1`; not merged when this was written, gates `w14ns2d-*` landing). The
+other session's stages had all exited at 15:13:36; the queue was frozen with its one gate job; 100 s idle; then the pair was
+started as the first thing on the machine. fp32, walk_7, no probes; the 14 runs that completed are exact and accepted:
+
+| two GPUs, verified fps, decode span / with warm-worker start-up | `e8d9b910` | `ff751b71` |
+|---|---|---|
+| frames 1–110 through one pair, first run (includes the pair's start) | 36.47 / 34.19 | 38.98 / 35.85 |
+| frames 1–110, second and third runs through the same pair | **39.67 / 37.08**; **38.72 / 36.42** | **42.38 / 39.06**; **43.52 / 40.48** |
+| frames 1–1099 through the same pair | 52.50 / 52.06 | 58.82 / 58.15 |
+| a fresh pair, instrumented; then its second run | 39.35 / 36.44; 39.07 / 36.45 | — |
+| **the same pair with 16 GB of memory held resident** | **39.30 / 36.48** (per device 20.53 / 20.38 fps) | — |
+| **the same pair with 19 GB more held (35 GB in all)** | **39.53 / 35.87** (20.53 / 21.26) | — |
+| after the release | 39.85 / 37.05 | — |
+| frames 1–1099 through that pair after all of the above | 53.62 / 53.08 (1099/1099) | — |
+
+Per device 20.4–21.4 fps on `e8d9b910` throughout, record decode 5.9–6.5 ms per million steps on segment 0 and 7.0–9.8 on
+segment 1. **So workers started on a quiet machine keep their speed whatever is loaded afterwards**: with 35 GB held resident
+around them the same 110-frame run gives 39.5 fps, where fresh workers started under 16 GB gave 31.75 in the fifth window. And
+**with a persistent pair the 110-frame run passes 35 fps with warm-worker start-up counted** in five of six runs on `e8d9b910`
+(36.42–37.08) and six of six on `ff751b71` (35.85–40.48). One defect, open when this was written: the second 1,099-frame run
+sent back to back through one pair hung — worker 1 logged its seed and then blocked on a pipe read for nine minutes, the parent
+waited, the run helper returned 0 for a run without a result, and the stop command left the hung worker alive (stopped by the
+coordinator by PID at 15:30). Short runs in a row and a long run after them were fine. Results
+`~/c4_runs/wave14_netspeed_two_workers/results/segments_*_fp32_P_*.json`.
+
 ### 3.29 Open cells on the three frame networks: unseeded streams, further frames, the old image (wave 14, 2026-12-23)
 
 *[draft — AI-written, pending review]* Branch `wave14-open-cells-gpu`. The cells listed in `FEATURE_MATRIX.md` §5
@@ -3579,12 +3606,14 @@ Not the network: the shipped package under its own sound verifier, as the wave-8
 
 | | mixed R (`c4-vm-minflop-mixed`, `MixedFullISAVM`) | fp32 R (`c4-vm-minflop-fp32`) |
 |---|---|---|
-| drafted steps accepted | **1,124,761,600 of 1,124,761,600** (`all_accepted` true) | running, not collected |
-| frames 0–60 == reference | **61/61** | running, not collected |
-| wall | 25,544 s (3 workers, 44,032 accepted steps/s; 318–388 s per frame after frame 0; 2026-12-23 23:57 → 12-24 07:03) | started 2026-12-24 00:16; at 10:04 draft frame 49 of 61 after 35,233 s (~1.8 h left, *derived*) |
-| record | `w14oc-faithful-combat7-mixed` **PROVEN** (TEST), 25,548.8 s queue wall; json `analysis/runtime_w8/results/faithful_e1m1_mixed_combat_7_61f_w3.json` | `w14oc-faithful-combat7-fp32` (queue, running at the time of writing) |
+| drafted steps accepted | **1,124,761,600 of 1,124,761,600** (`all_accepted` true) | **1,124,761,600 of 1,124,761,600** (`all_accepted` true) |
+| frames 0–60 == reference | **61/61** | **61/61** |
+| wall | 25,544 s (3 workers, 44,032 accepted steps/s; 318–388 s per frame after frame 0; 2026-12-23 23:57 → 12-24 07:03) | 43,844 s (3 workers, 25,654 accepted steps/s; 2026-12-24 00:16 → 12:27) |
+| record | `w14oc-faithful-combat7-mixed` **PROVEN** (TEST), 25,548.8 s queue wall; json `analysis/runtime_w8/results/faithful_e1m1_mixed_combat_7_61f_w3.json` | `w14oc-faithful-combat7-fp32` **PROVEN** (TEST), 43,848.1 s queue wall; collected 2026-12-24 14:35 by the coordinator |
 
 Verbatim: `PROOF_RESULT: PROVEN faithful image b0737433 on the mixed runtime package (MixedFullISAVM, …/hf_release/c4-vm-minflop-mixed) under its sound verifier: accepted 1,124,761,600 of 1,124,761,600 drafted steps (all_accepted True); frames verified 61 (0..60), == reference 61 (keys combat_7; 0 without a reference); wall 25544 s, 44,032 accepted steps/s, 3 workers; resumes 0; per-frame wall after frame 0 318-388 s`.
+
+Verbatim: `PROOF_RESULT: PROVEN faithful image b0737433 on the fp32 runtime package (Fp32LimbFullISAVM, …/hf_release/c4-vm-minflop-fp32) under its sound verifier: accepted 1,124,761,600 of 1,124,761,600 drafted steps (all_accepted True); frames verified 61 (0..60), == reference 61 (keys combat_7; 0 without a reference); wall 43844 s, 25,654 accepted steps/s, 3 workers;`
 
 ### 3.30 The mixed network's uncaught control (2026-12-24)
 
@@ -3870,7 +3899,7 @@ opt-in knobs) **16 / 16 PROVEN** — `w14ns2a-gate-fp32-cuda{0,1}-s{0..3}of4` (9
 `-retry-s{0..3}of4` (every chunk re-run in safe mode), `-controls-fp32-cuda{0,1}` (12 / 12 controls caught per device), `-srcid-fp32` (9 generated
 fp32 modules byte-identical to the base), `-loopctl14-fp32` (16 / 16 with the knobs on: Doom frames 1–3, hash `1b1ed732…`, in_w / in_drop at
 137,641,041, tok_bad 16,800,001, copy_flip 67,200,006, tamper_read 141,342,326, piece_nocommit 35,700,001). Commit `2cc0f47bd` (start-up fixes)
-**16 / 16 PROVEN** (`w14ns2b-*`). Commit `a1af1e7a2` (leak fix, `NS14_THP`, logging): the same 16 jobs queued as `w14ns2c-*`.
+**16 / 16 PROVEN** (`w14ns2b-*`). Commit `a1af1e7a2` (leak fix, `NS14_THP`, logging): the same 16 jobs (`w14ns2c-*`) **16 / 16 PROVEN**, finished 2026-12-24 before the merge.
 
 **8. What remains.** The mechanism of the memory lever and a worker made insensitive to it (persistent worker and drafter processes whose
 memory is taken once while the machine is quiet; the drafter's per-segment copies pre-allocated and reset instead of re-created); start-up on
