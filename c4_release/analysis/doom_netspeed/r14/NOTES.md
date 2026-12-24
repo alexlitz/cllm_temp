@@ -111,6 +111,10 @@ exercised by this gate).
   between). 01:50: the 16 gate shards of commit `675e1bc2b` queued (`w14nsm-gate-{mixed-plan-cuda0,mixed-plan-cuda1,
   fp64-cuda1,fp32-cuda1}-s{0..3}of4`, frozen copy `~/c4_runs/wave14_netspeed_mixed_control/frozen_675e1bc2b`, records to
   `results14/gates/`); they run no controls and do not need the new modules. 01:51 the queue starts them (fp32 cuda:1 first).
+  02:04 `fp32-cuda1-s0of4` PROVEN in 609.6 s: cuda:1 is shared with another agent's long run (98 % utilisation), so a
+  shard takes twice §3.27's time there. The fp64 / fp32 shards need one device only: their pending cuda:1 jobs are replaced
+  by cuda:0 ones (`DEV1=cuda:0`, 02:08; fp32 shard 1 stays on cuda:1, where it was already running). The mixed cuda:1
+  shards stay on cuda:1 (the brief wants both devices).
 
 ## 4. To do
 
