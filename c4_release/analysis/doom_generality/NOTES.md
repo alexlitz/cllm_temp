@@ -1,0 +1,56 @@
+# NOTES — wave15-generality (the fast frame pipeline on programs other than the Doom images)
+
+*[draft — AI-written, pending review]*  Branch `wave15-generality` (off `minflop-canonical` `f4be85375`).
+Task: measure, every token checked, how the through-the-network pipeline (fp32 Doom build `8b5d4fe1`,
+evaluator v14, native drafter, verify loop v4) behaves on other programs, and what decides its speed.
+Deliverables: results per program here, docs/GENERALITY_2026_12_24.md, FEATURE_MATRIX cells measured only.
+
+Scratch: `~/c4_runs/wave15_generality/` (W, logs + results copies), `/dev/shm/w15g` (S: checkpoints,
+prefix caches, run dirs).  Existing round-13/14 scratch reused read-only: `/dev/shm/w14f/refck_*`,
+`prefix_*_fp32.pkl`.
+
+## 0. What the pipeline assumes about a program (read from the code, 2026-12-24 ~16:30)
+
+Generic (no Doom logic): `frref.c`/`FastRef` (frame ISA: 4-byte slots, signed DIV/MOD, shift < 32, guard
+against touching [min(0xC00000, cur), 0xE00000) outside the stubs), `fastdraft.c` + `gen_fastpass.py`
+(the mirror is generated per program, cached by program hash), `doom_gpu.Verifier`,
+`fast_verify4.PipelinedVerifier3` (records mode), `fast_segments.py` (segments at frame boundaries with
+seam checks), `doom_frames.prepare/translate/stubs/prompt_layout` (any c4vm32-ABI `(op, imm)` program).
+
+Doom-specific (hard-wired in `e1m1_faithful.gpu`, `gpu-serve`, the drafter's `_child_fast/_child_spare`):
+* the tool: `E1M1Tool(wad, script=load_keys(keys))` with `E.read_wad()` (doom1.wad sha-checked) in the
+  worker AND in every drafter process (`EF.make_tool(keys, planar, EF.E.read_wad())`, `tool_args=(keys, planar)`);
+* the frame rule of `E1M1Tool.scan`: a stdout line >= 100,000 chars with a hex prefix = one frame;
+  `decode_frame_line` needs exactly 128,000 chars = 64,000 bytes (plain hex or `%08x` words with `--wordhex`);
+  after each frame line the batch for the next frame is "owed"; the next fd-0 READ takes pending+owed bytes;
+  a missing batch is `ff 00`.  `keys` may be a PATH to a key file `(u32 batch, u32 len, bytes)...`;
+* frames must be detected at a request (the loop asserts no frame is detected outside a request);
+* the build: `doom_run.build_net` = `M.build(io="tool", signed_divmod=True, unbounded=True, fetch24=True, ext_io=True)`;
+  the v11–v14 kernels are generated per build and the static proofs (check_v11 / front11 / in14) were run
+  for the three Doom-variant builds only;
+* per-image artefacts: reference checkpoints `frameKK_read.pkl` (`e1m1_faithful ref --ckpt-dir`),
+  the prefix cache (`--prefix-cache`, CPU prefill, made if missing), seeds (`--frames 0 --ev v6`).
+
+So a NEW program runs through the stock pipeline unchanged if it: is compiled to a C4IMG32 image by
+`src/compiler.py` (c4 subset, stdlib memory.c4, heap base set as build_interactive_image does), prints one
+frame per iteration as a 128,000-char hex line through printf requests (PRTF), then calls `read(0, buf, n)`
+(the frame-detecting request), and touches no file.  That is the route taken for the new programs.
+
+## 1. Status log (newest last)
+
+* 16:30 branch + this file; read the docs and the evaluator entry points.
+* 16:20–16:34 same-session baselines (machine quiet: load 1–2, 50 GiB available, no other GPU compute
+  process; nvidia-smi logged in `~/c4_runs/wave15_generality/<run>.state`), fp32 `8b5d4fe1`, v14, one GPU
+  cuda:1, bench lock held, `tools/run_one.sh` (= runs13q.sh `one`):
+  - `e8d9b910` walk_7 1–110: 110/110 == refvm, stream `f24ee2ee…`, **21.58 fps**, 12.84 ns/step (decode 5.05 s;
+    fresh process: seed phase 22.5 s).
+  - faithful `b0737433` walk_7 1–110 (full translation, plain hex): 110/110, stream `e0ef359a…`, **5.41 fps**,
+    12.83 ns/step — reproduces §3.28's 5.41.
+  - OLD image `34e412e3` (574,721 instr, full translation, 128,000 putchar per frame), scripted frames 1–25:
+    **25/25 == `doom_interactive_level32_ref.json`** (c4vm32's frames; `e1m1_faithful ref` 26/26, 6.7 s),
+    **4.05 fps**, 12.92 ns/step, 18.3M steps/frame, stream `f849b24a…` (first v14 run of this image).
+    Reference checkpoints `/dev/shm/w15g/refck_old` (frames 0,5,10,12,20,24), prefix cache
+    `/dev/shm/w15g/prefix_old_fp32.pkl` (8,085,223 rows, CPU prefill ~2 min).
+  So the per-step cost is flat across the three Doom images (12.8–12.9 ns); fps = steps per frame alone.
+  Results copied to `~/c4_runs/wave15_generality/*.json`; the three result/log files are also committed under
+  `results/` (`results/2026-12-24_baselines/`).

@@ -1,0 +1,12 @@
+== faith_walk110_fp32_a 2026-12-24_16:31:22 kind=fp32 dev=cuda:1 ev=v14 chunk=16800000 frames=110 ckpt=/dev/shm/w14f/refck_faith_walk7/frame00_read.pkl img=analysis/doom_fidelity/doom_fidelity.c4img
+0, 56 MiB, 0 %
+1, 844 MiB, 0 %
+2124483, 29 MiB
+1949221, 109 MiB
+load: 1.26 1.61 3.29  free: 50 GiB available
+== done 2026-12-24_16:32:15 rc=0
+0, 56 MiB, 0 %
+1, 843 MiB, 0 %
+2124483, 29 MiB
+1949221, 109 MiB
+load: 2.84 1.95 3.31

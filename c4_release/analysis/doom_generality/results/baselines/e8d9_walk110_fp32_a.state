@@ -1,0 +1,12 @@
+== e8d9_walk110_fp32_a 2026-12-24_16:30:03 kind=fp32 dev=cuda:1 ev=v14 chunk=16800000 frames=110 ckpt=/dev/shm/w14f/refck_e_walk7/frame00_read.pkl img=/home/alexlitz/c4_runs/steps_opt/r2_e_o2.c4img
+0, 56 MiB, 0 %
+1, 844 MiB, 0 %
+2124483, 29 MiB
+1949221, 109 MiB
+load: 0.98 1.61 3.43  free: 50 GiB available
+== done 2026-12-24_16:30:36 rc=0
+0, 56 MiB, 0 %
+1, 845 MiB, 0 %
+2124483, 29 MiB
+1949221, 109 MiB
+load: 1.97 1.77 3.42

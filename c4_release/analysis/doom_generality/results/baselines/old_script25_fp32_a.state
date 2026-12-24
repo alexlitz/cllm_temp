@@ -1,0 +1,12 @@
+== old_script25_fp32_a 2026-12-24_16:32:48 kind=fp32 dev=cuda:1 ev=v14 chunk=16800000 frames=25 ckpt=/dev/shm/w15g/refck_old/frame00_read.pkl img=analysis/browser_webgpu/web/doom_interactive_level32.c4img
+0, 56 MiB, 0 %
+1, 843 MiB, 0 %
+2124483, 29 MiB
+1949221, 109 MiB
+load: 1.83 1.79 3.21  free: 50 GiB available
+== done 2026-12-24_16:33:26 rc=0
+0, 56 MiB, 0 %
+1, 843 MiB, 1 %
+2124483, 29 MiB
+1949221, 109 MiB
+load: 3.02 2.05 3.24
