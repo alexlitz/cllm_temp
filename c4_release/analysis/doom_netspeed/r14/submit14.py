@@ -46,7 +46,8 @@ def add(jid, target, claim, cmd, gpu=True, timeout=1150, domain="sampled", metho
 
 GATE = ("NS7_POISON=1 flock {LOCK} {PY} -m c4_min.minparam_frames.netspeed_gate12 --ev v14 --kind {kind} --what both "
         "--n-battery 2 --shard {shard} --chunk 280 --dev {dev} --out {out}")
-for kind, devs in (("mixed-plan", ("cuda:0", "cuda:1")), ("fp64", ("cuda:1",)), ("fp32", ("cuda:1",))):
+for kind, devs in (("mixed-plan", ("cuda:0", "cuda:1")), ("fp64", (os.environ.get("DEV1", "cuda:1"),)),
+                   ("fp32", (os.environ.get("DEV1", "cuda:1"),))):
     for dev in devs:
         d = dev.replace(":", "")
         for i in range(4):
