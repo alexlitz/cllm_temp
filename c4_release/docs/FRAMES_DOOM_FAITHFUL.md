@@ -3369,6 +3369,35 @@ periods did not coincide for 0.2–0.7 s, and start-up adds 0.4–0.6 s. Why the
 device 15.7–20.2) is not yet explained (candidates: the GPUs' thermal state during the night runs; which worker sits on which
 GPU). Open; the investigation continues, and no setting from it is a result until gated.
 
+**Third quiet window (2026-12-24, 11:40:00–11:49:23).** *[draft — AI-written, pending review]* The same investigation's `run.sh`
+on its branch at `1ecd43388` (the start-up changes: the drafter's block created and page-locked once at warm-up and reused,
+the drafter's shutdown after the seam, the next drafter prespawned by a thread; gated as `w14ns2b-*`, queued when this was
+written), queue runner and its running jobs frozen, and — by its written agreement — the video-analysis session's one
+process stopped for the window. No probes. fp32, walk_7, every run == refvm, accepted, seams equal. Results
+`~/c4_runs/wave14_netspeed_two_workers/results/segments_*_fp32_R_*.json`.
+
+| two GPUs, verified fps | `e8d9b910` | `ff751b71` |
+|---|---|---|
+| **frames 1–1099 (550 / 549 per GPU), two runs: decode / with start-up** | **42.38 / 41.37**; **43.78 / 43.32** | **51.15 / 50.43**; **49.22 / 48.59** |
+| frames 1–110 only (55 per GPU), three runs: decode | 27.98 / 29.35 / 28.20 | 31.17 / 30.73 / 30.57 |
+| frames 1–110 only, with start-up | 26.09 / 27.39 / 26.30 | 26.30 / 28.44 / 28.40 |
+| frames 1–110, the three host-side settings on: decode / with start-up | 27.33 / 25.47 | 32.50 / 30.02 |
+
+One warm worker (frames 1–110, one GPU): 20.82 / 22.85 decode, 19.23 / 21.69 with start-up. **Over the whole 1,099-frame walk
+the network checks Doom at 41–51 fps with start-up counted**, twice on each image. The walk is not uniform: frames 1–110 take
+3.60M VM steps per frame and the rest 2.54M on average (2.0–3.2M by block), so the long rate is higher than the 110-frame
+rate. **In the same window the heavy opening 110 frames ran at 28–31 fps**, per device 14.6–16.9 against 20.1–20.8 in the
+second window: the second window's 35–37 on `e8d9b910` did not recur. Two further measurements the same hour (queue frozen,
+the other session's process stopped): the code of the second window (`bcacdb3c2`, a detached worktree) against `1ecd43388`,
+alternating three times on `e8d9b910` — 30.20 / 30.98 / 28.12 against 30.45 / 29.61 / 31.34, and 30.37 / 31.53 with the
+pooled block switched off: **the start-up changes do not cost steady-state speed, and the difference between the two windows
+is machine state, not code** (results `segments_walk2_fp32_AB2_*.json`). A layout with drafter, hash threads and host thread of
+each worker on one CCD was clearly worse on a loaded machine (19.6–21.1 against 27.2–31.1 for the default layout, alternating;
+`segments_walk2_fp32_LY_*.json`). GPU state in the second window, from the investigation's sampler: 1875 MHz on cuda:0 and
+1695 MHz on cuda:1 throughout, 171–190 W, 61–78 °C, no throttle reason active. Open: what makes the heavy stretch's
+two-worker rate 94–97 % of the one-GPU rate in one window and 68–86 % in others (segment 1, frames 55–110, is the lighter
+half at 3.50M steps per frame and is the slower device in the slow windows).
+
 ### 3.29 Open cells on the three frame networks: unseeded streams, further frames, the old image (wave 14, 2026-12-23)
 
 *[draft — AI-written, pending review]* Branch `wave14-open-cells-gpu`. The cells listed in `FEATURE_MATRIX.md` §5
