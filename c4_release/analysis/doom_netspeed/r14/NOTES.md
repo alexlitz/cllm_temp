@@ -182,3 +182,26 @@ baseline 19.6 / 19.8 fps; the loop at 11–20 GB/s: **16.26 / 17.12 fps** (decod
 pass +95 / +152 %, expanders +70 / +93 %); the same loop at 3 GB/s (the pipeline's own upload rate is 2.4 GB/s per
 worker): 19.34 fps, decode +4 %, fast pass +4 %. → PCIe / DMA reads through the I/O die act like the CPU streams at high
 rates (H3 shown at 11–20 GB/s), but the pipeline's own upload is below the regime.
+
+## 10. The fix under test (02:20–02:45): three host-side knobs, opt-in in `fast_verify4.py` / `fastdraft.py` (commit c8a2e11cc)
+
+* `NS14_HASH_PIECE=65536`: each 2 MB stream-hash block is expanded and hashed in 64K-token (128 KB) pieces
+  (`hashlib.sha256().update()` per piece) instead of one 2 MB buffer per thread — SHA-256 is a stream hash, the digest of the
+  same bytes in the same order is the same. Removes 8 × 2 MB of buffers from the hash CCD's L3 and the buffer traffic.
+  CPU check (`test_piece.py`, random records, 4 cases incl. a carried partial block and a HALT token): folded chain and
+  carried `V.hb` identical for 2 MB / 64K / 16K pieces, async and sync: `PIECE_DIGESTS_IDENTICAL`.
+* `NS14_EARLY_HASH=1` (+ `NS14_DEC_ST=1`): a feeder thread submits a chunk's hash (and the host decode's record scan) when
+  the chunk is LAUNCHED; the host thread takes the futures after the GPU accepted the chunk (they are ready), folds them in
+  accepted order as before, and decodes from the scan (`host_records_st`: 2.8 MB per chunk instead of streaming 15.4 MB of
+  records from another CCD). Only the timing moves: the fold order, the slot release (after the digests) and the bytes are as
+  before; a rejected chunk is never folded.
+* `NS14_SPARE_CPUS=worker`: the next segment's drafter does its set-up on the worker's cores, not on the drafter's.
+
+Loop-level checks (`r12/loop_controls14.py`, Doom e8d9b910 scripted 1–3, cuda:0, knobs on): base, v13, kopt_off, sync_hash,
+rollback, rollback_merged, in_fallback exact with round 11's hash `1b1ed732…`; the first attempt at piece_retry hit
+`OSError: Disk quota exceeded` in the final checkpoint save (`/dev/shm` 81 % full: 16 GB of stale lc13/lc14 checkpoint dirs of
+earlier rounds, 4 GB of my own harness outputs — the harness saves a full checkpoint per check); rerun with
+`NS_NO_FINAL_CKPT=1` (as the measurement runner sets): base and piece_retry exact, `1b1ed732…`, in_w caught (mismatch at
+index 137,641,041). The remaining controls: in progress (02:50). Gate submission for the commit prepared
+(`r14/freeze14.sh`, `r14/submit14.py`: netspeed gate 4 shards per GPU + safe-mode retry + controls, src_identity,
+loop_controls14 with the knobs on).
