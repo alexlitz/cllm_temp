@@ -167,8 +167,8 @@ host copy of the reference checkpoint's memory, fed in as store frames).
 |---|---|---|---|---|
 | Doom title boot → HALT (3,568,231,241 tokens, evaluator v2) | 3.10M tok/s, 1,153 s decode [^fdf] | 3.07M tok/s, 1,161 s [^fdf] | 1.56M tok/s, 2,294 s (plan, shared GPU) [^mixP] | **not done** (boot stopped by owner decision) |
 | Faithful E1M1 image `b0737433`, at the start (evaluator v2, 2026-12-18/19) | 0.0067 verified fps (script 1–25; 139–160 s per frame); walk_7 / combat_7 0.0096–0.0101 [^fdf] [^fdx] | 0.0081–0.0104 [^fdf32] [^fdx] | 0.0072–0.0084 [^mixW8] [^fdc] | — |
-| Faithful image, best now | **1.89** verified fps one GPU (script 1–25, evaluator v14, loop v4) [^fns13]; 0.165 before (v9 path) [^fns8] | **3.80** on one GPU and **7.01 / 5.56** on two GPUs by decode span (6.78 / 5.38 with warm-worker start-up), walk_7 1–110, 110/110 frames == refvm, evaluator v14 [^fns13]; 3.46 on one GPU (script 1–25, v13) [^fns11] | **2.31** verified fps one GPU (script 1–25, v14) [^fns13]; 0.158 before (v9 path) [^fns8] | — |
-| **Fewer-steps images (opt-in, not canonical), best now** — `e8d9b910` 3.61M / `ff751b71` 3.24M steps per walk_7 frame | **v14: one GPU 6.93–7.76 / 6.96–8.55; two GPUs 12.9–14.5 / 16.0 by decode wall, 11.5–13.6 / 14.6–15.0 with warm-worker start-up** (walk_7 1–110, 110/110 frames; 7.63 against 0.693 on the recorded scripted 1–10 stream) [^fns13]; before v14: 0.693 one GPU (v9, `e8d9b910` scripted); 0.985 two GPUs (v8, decode) [^fns6] [^fns7] | **one GPU 21.46 / 23.75; two GPUs 38.1–38.5 / 40.6–41.8 by decode wall, 33.7–34.2 / 35.9–36.5 with warm-worker start-up** (walk_7 1–110, v14, `FRAMES_DOOM_FAITHFUL.md` §3.26; v13: 13.52 / 14.99 and 24.44 / 26.83 [^fns11]) | **v14: one GPU 7.15–9.22 / 9.60–10.35; two GPUs 16.7–17.4 / 18.9–19.0 by decode wall, 15.5–16.2 / 17.4 with warm-worker start-up** (walk_7 1–110, 110/110 frames; 9.18 against 0.641 on the recorded scripted 1–10 stream; the gate comparison on both devices and every static check passed, its negative controls and record-mode comparisons were still queued on 2026-12-23) [^fns13]; before v14: 0.641 one GPU (v9); 1.053 two GPUs (v9, decode, contended) [^fns7] | — |
+| Faithful image, best now | **1.89** verified fps one GPU (script 1–25, evaluator v14, loop v4) [^fns13]; 0.165 before (v9 path) [^fns8] | **5.41** on one GPU and **7.75 / 7.59** on two GPUs by decode span (7.52 / 7.35 with warm-worker start-up) on a quiet machine, walk_7 1–110, 110/110 frames == refvm, evaluator v14; 3.80 and 7.01 / 5.56 on the shared machine (§3.27, §3.28) [^fns13]; 3.46 on one GPU (script 1–25, v13) [^fns11] | **2.31** verified fps one GPU (script 1–25, v14) [^fns13]; 0.158 before (v9 path) [^fns8] | — |
+| **Fewer-steps images (opt-in, not canonical), best now** — `e8d9b910` 3.61M / `ff751b71` 3.24M steps per walk_7 frame | **v14: one GPU 6.93–7.76 / 6.96–8.55; two GPUs 12.9–14.5 / 16.0 by decode wall, 11.5–13.6 / 14.6–15.0 with warm-worker start-up** (walk_7 1–110, 110/110 frames; quiet machine, §3.28: one GPU 7.69 / 8.58–8.61, two GPUs 14.5–14.7 / 16.2–16.3; 7.63 against 0.693 on the recorded scripted 1–10 stream) [^fns13]; before v14: 0.693 one GPU (v9, `e8d9b910` scripted); 0.985 two GPUs (v8, decode) [^fns6] [^fns7] | **one GPU 21.46 / 23.75; two GPUs 31.4–32.2 / 33.1–35.2 by decode wall on a quiet machine, 28.4–29.2 / 30.0–31.6 with warm-worker start-up** (walk_7 1–110, v14, `FRAMES_DOOM_FAITHFUL.md` §3.28; 38.1–38.5 / 40.6–41.8, 33.7–34.2 / 35.9–36.5 in the three runs of 2026-12-22, §3.26, not reproduced in 14 later runs; v13: 13.52 / 14.99 and 24.44 / 26.83 [^fns11]) | **v14: one GPU 7.15–9.22 / 9.60–10.35; two GPUs 16.7–17.4 / 18.9–19.0 by decode wall, 15.5–16.2 / 17.4 with warm-worker start-up** (walk_7 1–110, 110/110 frames; 9.18 against 0.641 on the recorded scripted 1–10 stream; quiet machine, §3.28: one GPU 9.29–9.30 / 10.37–10.38, two GPUs 17.5–17.6 / 19.5–19.6; the gate comparison on both devices, every static check and 30 of 32 negative controls passed, `fp32_part_cell_removed_imm` not caught) [^fns13]; before v14: 0.641 one GPU (v9); 1.053 two GPUs (v9, decode, contended) [^fns7] | — |
 | self-host L2 (compiler compiles itself, ~0.9–1.05G tokens) | 314K tok/s (3,341 s); host-free 361–380K [^shf] [^shhf] | 301K; selfio 488K; host-free 340–351K [^shf] [^shhf] | 519K (1,737.6 s) [^mixW8] | — |
 | other | chunked CPU verify 29–41× the plain loop [^fspeed] | — | GPU teacher-forced 0.89–1.57M tok/s per chunk (`ec3f93d1`) [^mixF] | speculation B=1 515–1,096 tok/s; 3,893–7,939 tok/s at 64 lanes [^tp05]; v5 runner with eviction + speculation 712–840 tok/s (CPU, 1 thread) [^v5] |
 
@@ -183,8 +183,8 @@ the lanes a static proof on the real weights says are read, those are gated bit-
 covered by the static proof (proven exactly +0 or never read), not computed. **Run-time premises** (the role one-hot,
 the emission head's value range, the certificates of the attention lookups, the store's visibility rule) are checked
 on every chunk, and a chunk whose premise fails is re-run on the safe path (since v13 in ≤ 2.1M-row pieces). 35 fps is
-reached on two GPUs by decode wall with v14 (38.1–38.5 / 40.6–41.8) but not on `e8d9b910` with warm-worker start-up
-counted (33.7–34.2). Program-specialised evaluation was evaluated and not
+**not reached**: on a quiet machine two GPUs give 31.4–32.2 / 33.1–35.2 fps by decode wall with v14 (§3.28); 38.1–38.5 / 40.6–41.8 was
+measured in three runs on 2026-12-22 and not reproduced in 14 later runs. Program-specialised evaluation was evaluated and not
 built (≤ ~1.15×, [^fps7]).
 
 Per-round history, fp32 one GPU, verified fps (image changes marked): v2 ~0.01 (faithful) → v3 0.021 (faithful) →
@@ -267,13 +267,16 @@ cells (or parts of cells) that are **pending** or **not done**, nothing else. "D
   The base (non-Doom) variants of the three frame networks have no ONNX run at all.
 * **Faithful E1M1 on the frame networks:** unseeded streams for combat_7 and the script (walk_7 0–110 unseeded done
   on fp64 F / fp32 F); frames past 110 (walk_7) / 100 (combat_7); live keyboard input (all runs replay key traces).
-* **Network Doom speed (§3.1 (2)):** 35 fps through the network is reached by decode wall with evaluator v14
-  (fp32, two GPUs, fewer-steps images: 38.1–38.5 / 40.6–41.8; `FRAMES_DOOM_FAITHFUL.md` §3.26) but not on `e8d9b910`
-  once warm-worker start-up is counted (33.7–34.2; `ff751b71` 35.9–36.5); one GPU 21.46 / 23.75; fp64 and mixed have evaluators v11–v14 since round 13 (§3.27) but are not realtime: one GPU 6.9–8.6 / 7.2–10.4,
-  two GPUs 12.9–16.0 / 16.7–19.0 by decode wall, their kernels costing 2.1–2.5× fp32's per step (float32-exact lanes not evaluated in
-  `float`); the mixed network's v14 negative controls and record-mode comparisons were still queued on 2026-12-23; v14's record-mode
-  paths are tested, not proven; the faithful image on two GPUs is measured for fp32 only (7.01 / 5.56 by decode span, v14; 3.80 on one
-  GPU), and for fp64 / mixed not past scripted frame 25.
+* **Network Doom speed (§3.1 (2)): 35 fps through the network is not reached.** fp32, two GPUs, fewer-steps images: 31.4–32.2 / 33.1–35.2 fps
+  by decode wall on a quiet machine, 28.4–29.2 / 30.0–31.6 with warm-worker start-up (`FRAMES_DOOM_FAITHFUL.md` §3.28); 38.1–38.5 /
+  40.6–41.8 (33.7–34.2 / 35.9–36.5) in three runs on 2026-12-22 (§3.26), not reproduced in 14 later runs, the code version ruled out by
+  an A/B with the 2026-12-22 code. What binds two GPUs is the host side with two workers (record decode, hash and drafter each 1.5–2.5×
+  slower per frame than with one), cause not found. One GPU 21.46 / 23.75 (reproduces). fp64 and mixed have evaluators v11–v14 since round 13
+  (§3.27) but are not realtime: one GPU 7.7–8.6 / 9.3–10.4, two GPUs 14.5–16.3 / 17.5–19.6 by decode wall on the quiet machine, their
+  kernels costing 2.1–2.5× fp32's per step (float32-exact lanes not evaluated in `float`); the mixed network's record-mode comparisons,
+  loop controls and 30 of its 32 negative controls passed, its `fp32_part_cell_removed_imm` control was not caught on either device (§3.28,
+  open); v14's record-mode paths are tested, not proven; the faithful image on two GPUs is measured for fp32 only (7.75 / 7.59 by decode
+  span on the quiet machine; 5.41 on one GPU), and for fp64 / mixed not past scripted frame 25.
 * **fp64 R:** a literal forward of the R step itself (for a stricter L5b on R).
 * **fp32 R:** a literal forward of the R step; browser demo; combat_7 on the faithful image.
 * **mixed R:** own-forward; ISA depth 2/3; host-embed; fitting a named host; stock-code (vanilla) carrier; census
