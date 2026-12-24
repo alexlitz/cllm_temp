@@ -77,19 +77,38 @@ two() {   # NAME REFCK PREFIX BOUNDS ARGS...   (persistent: the worker pair is s
   DL=$(IFS=,; echo "${devs[*]}"); SL=$(IFS=,; echo "${sds[*]}")
   # (two GPUs: cuda:1 is also the GPU of other agents' long correctness runs -- its lock is taken as well)
   NS_PREFIX_MEMO=1 NS_NO_FINAL_CKPT=1 flock ${LOCK1:-/home/alexlitz/c4_runs/gpu1_long.lock} flock $LOCK bash $D/r13/paused.sh $PY -m c4_min.minparam_frames.fast_segments --kind $KIND --bounds $bd \
-      --devs $DL --ev $EV --chunk $CHUNK "$@" --refck $rc --prefix-cache $px --out $S/seg_$n --serve $SL > $W/seg_$n.out 2>&1
-  cp $S/seg_$n/result.json $O/segments_$n.json
-  for f in $S/seg_$n/seg*/result.json; do i=$(basename $(dirname $f)); cp $f $O/segments_${n}_$i.json; done
+      --devs $DL --ev $EV --chunk $CHUNK --job-timeout ${JOB_TIMEOUT:-900} "$@" --refck $rc --prefix-cache $px --out $S/seg_$n --serve $SL > $W/seg_$n.out 2>&1
+  RC=$?
+  # (round 15) a run without an accepted result is a failure: non-zero, and the pair (possibly hung) is stopped so the next run
+  # does not queue behind it
+  if [ -f $S/seg_$n/result.json ]; then
+    cp $S/seg_$n/result.json $O/segments_$n.json
+    for f in $S/seg_$n/seg*/result.json; do [ -f "$f" ] && { i=$(basename $(dirname $f)); cp $f $O/segments_${n}_$i.json; }; done
+  fi
+  OK=0; [ -f $O/segments_$n.json ] && [ "$($PY -c "import json,sys; r=json.load(open(sys.argv[1])); print('yes' if r.get('accepted') else 'no')" $O/segments_$n.json 2>/dev/null)" = yes ] && OK=1
   rm -rf $S/seg_$n
   tail -c 600 $W/seg_$n.out; echo
+  if [ $RC -ne 0 ] || [ $OK -ne 1 ]; then
+    echo "== $(date +%H:%M:%S) TAG=$TAG FAILED (rc=$RC accepted=$OK): stopping the pair" >> $LOG
+    stop_workers
+    return 1
+  fi
+  return 0
 }
-stop_workers() {   # the pair is stopped only on request: their exit unlinks the drafter blocks
+stop_workers() {   # the pair is stopped only on request: their exit unlinks the drafter blocks; a worker that does not exit
+                  # within 20 s of the stop file is sent SIGTERM, after 15 more SIGKILL (a hung worker must not outlive the run)
   for sd in $S/serve_*; do
     [ -f $sd/pid ] || continue
     p=$(cat $sd/pid); touch $sd/stop
-    for t in $(seq 1 60); do kill -0 $p 2>/dev/null || break; sleep 0.5; done
-    kill -0 $p 2>/dev/null && kill $p
+    for t in $(seq 1 40); do kill -0 $p 2>/dev/null || break; sleep 0.5; done
+    if kill -0 $p 2>/dev/null; then kill $p; for t in $(seq 1 30); do kill -0 $p 2>/dev/null || break; sleep 0.5; done; fi
+    kill -0 $p 2>/dev/null && { kill -9 $p; sleep 1; }
     echo "worker $sd (pid $p) stopped $(date +%H:%M:%S)" >> $LOG; rm -f $sd/pid
+  done
+  # a killed worker leaves its block: remove blocks no live process maps
+  for f in /dev/shm/psm_*; do
+    [ -f "$f" ] || continue
+    n=$(basename $f); grep -lqs "$n" /proc/[0-9]*/maps 2>/dev/null || rm -f "$f"
   done
 }
 status_workers() {

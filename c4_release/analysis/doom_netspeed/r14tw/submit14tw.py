@@ -84,6 +84,14 @@ if os.environ.get("LIVE", "0") == "1":
             "process the same across the four segments; no psm_* block outlives the worker",
             f"NS_NO_FINAL_CKPT=1 flock {LOCK} {PY} analysis/doom_netspeed/r14tw/live_gate.py --dev {dev} --out {out_dir}/live_gate_{dev.replace(':', '')}.jsonl",
             timeout=1500, mem=6)
+    if os.environ.get("LONG", "0") == "1":
+        for dev in ("cuda:0", "cuda:1"):
+            add(f"{T}-live-long-{dev.replace(':', '')}", f"persistent drafter, sustained: two 1,099-frame jobs back to back through one worker, {dev} (commit {commit})",
+                "TEST (fp32 8b5d4fe1, e8d9b910, NS15_LIVE_DRAFT=1, one served worker, two jobs of frames 1-1099 = 550 / 549 back to back): the second "
+                "job's first segment resets the kept drafter after a long run (more rounds than the ring holds -- the former hang); every job "
+                "accepted: 1099/1099 frames == refvm, the seam at 550 equal; per-quarter rates reported; no psm_* block outlives the worker",
+                f"NS_NO_FINAL_CKPT=1 flock {LOCK} {PY} analysis/doom_netspeed/r14tw/live_gate.py --dev {dev} --long --out {out_dir}/live_long_{dev.replace(':', '')}.jsonl",
+                timeout=2400, mem=6)
     add(f"{T}-live-ctl-cuda1", f"control of the persistent drafter's reset: stale pages not zeroed (commit {commit})",
         "TEST (negative control NS15_LIVE_CTL=1): fd_reset leaves the previous segment's pages in the drafter's copies; the next segment's draft is "
         "then wrong and the network's comparison must FAIL a job (caught)",

@@ -481,7 +481,8 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
                   elif m[0] == "reset":
                       # (round 15) the parent ended this segment on its side (the last segment stops by frame count while the
                       # drafter is ahead): every published round is still expanded, then the segment is abandoned
-                      fd.L.fd_wait(fd.ctx, 0, fd.L.fd_rounds(fd.ctx))
+                      fd.L.fd_sync(fd.ctx)            # every expander has consumed every published round (a wait by round index
+                                         # would never end once a long run published more rounds than the ring holds)
                       return m
 
           while True:

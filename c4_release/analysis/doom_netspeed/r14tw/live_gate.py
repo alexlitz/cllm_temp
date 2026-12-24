@@ -26,6 +26,9 @@ ap.add_argument("--out", default=None)
 ap.add_argument("--cpus", default="0-7,32-39", help="the worker's core set (taskset)")
 ap.add_argument("--hash-cpus", default="16-23")
 ap.add_argument("--draft-cpus", default="48-55")
+ap.add_argument("--long", action="store_true", help="the sustained test: two jobs of frames 1-1099 (550 / 549) back to back through the "
+                "same worker -- the second job's first segment resets the kept drafter after a long run (more rounds than the ring holds)")
+ap.add_argument("--job-timeout", type=float, default=600.0)
 a = ap.parse_args()
 S = os.environ.get("S", "/dev/shm/w14f")
 IMG = "/home/alexlitz/c4_runs/steps_opt/r2_e_o2.c4img"
@@ -74,9 +77,12 @@ try:
         raise SystemExit(0)
     say(dict(event="ready", s=round(time.time() - t0, 1)))
     results = []
+    bounds = "0,550,1099" if a.long else "0,55,110"
+    nfr = 1099 if a.long else 110
     for job in (1, 2):
         d = work / f"job{job}"
-        r = subprocess.run([PY, "-m", "c4_min.minparam_frames.fast_segments", "--kind", "fp32", "--bounds", "0,55,110", "--devs", a.dev,
+        r = subprocess.run([PY, "-m", "c4_min.minparam_frames.fast_segments", "--kind", "fp32", "--bounds", bounds, "--devs", a.dev,
+                           "--job-timeout", str(a.job_timeout),
                            "--ev", "v14", "--chunk", "16800000", "--keys", "walk_7", "--want", WANT, "--refck", f"{S}/refck_e_walk7",
                            "--prefix-cache", f"{S}/prefix_e_fp32.pkl", "--out", str(d), "--serve", str(jd)] + common,
                           cwd=ROOT, env=env, capture_output=True, text=True)
@@ -102,8 +108,27 @@ try:
         verdict = "PROVEN" if caught else "REFUTED"
         say(dict(event="verdict", verdict=verdict, accepted=results[0] and results[0].get("accepted")))
     else:
-        ok = all(r is not None and r.get("accepted") and r.get("frames_equal") == 110 and all(s["equal"] for s in r["seams"])
-                 and [s["stream_sha256"][:8] for s in r["segments"]] == REC for r in results)
+        hashes_ok = True
+        for res in results:
+            if not a.long:
+                hashes_ok = hashes_ok and res is not None and [s["stream_sha256"][:8] for s in res["segments"]] == REC
+        ok = all(r is not None and r.get("accepted") and r.get("frames_equal") == nfr and all(s["equal"] for s in r["seams"])
+                 for r in results) and hashes_ok
+        if a.long:
+            for job, res in enumerate(results, 1):
+                if res is None:
+                    continue
+                for sg in res["segments"]:
+                    q = json.loads((work / f"job{job}" / f"seg{sg['i']}" / "result.json").read_text())
+                    fv = q["frames_verified"]
+                    n = len(fv)
+                    parts = []
+                    for k in range(4):
+                        x0, x1 = fv[k * n // 4], fv[min((k + 1) * n // 4, n) - 1]
+                        if x1["k"] > x0["k"]:
+                            parts.append(round((x1["k"] - x0["k"]) / (x1["seg_wall_s"] - x0["seg_wall_s"]), 1))
+                    say(dict(event="quarters", job=job, seg=sg["i"], dev=sg["dev"], fps_per_quarter=parts,
+                             whole=round((fv[-1]["k"] - fv[0]["k"]) / (fv[-1]["seg_wall_s"] - fv[0]["seg_wall_s"]), 1)))
         # the drafter was kept and reset: segment 1 of job 1 came from the warm-up spare or a fresh process, the other three
         # from the reset path (spare false, no unpickle / init in the build log)
         resets = [x for x in fds[1:] if x.get("spare") is False and not any(b.startswith(("unpickle", "fastdraft_init")) for b in x.get("build", []))]
@@ -126,6 +151,6 @@ finally:
         verdict = "REFUTED"
     if out:
         out.close()
-    print(f"PROOF_RESULT: {verdict} persistent drafter ({'control' if a.control else 'two jobs of two segments through one worker'}, {a.dev})",
+    print(f"PROOF_RESULT: {verdict} persistent drafter ({'control' if a.control else ('two 1,099-frame jobs back to back' if a.long else 'two jobs of two segments through one worker')}, {a.dev})",
           flush=True)
 raise SystemExit(0 if verdict == "PROVEN" else 1)

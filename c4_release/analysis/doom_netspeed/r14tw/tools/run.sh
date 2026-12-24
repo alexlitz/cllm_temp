@@ -67,3 +67,4 @@ for p in $CHPIDS; do kill $p 2>/dev/null; done
 echo "   rc=$RC wall=$(echo "$T1 - $T0" | bc)  compute-apps after: $(nvidia-smi --query-compute-apps=pid,used_memory --format=csv,noheader 2>/dev/null | tr '\n' ';')  $(uptime)" >> $LOG
 grep -E '"event": "(end|job_done)"' $W/run_$TAG.out | tail -2 | cut -c1-900 >> $LOG
 echo "rc=$RC"; grep -E '"event": "(end|job_done)"' $W/run_$TAG.out | tail -2 | cut -c1-900
+exit $RC
