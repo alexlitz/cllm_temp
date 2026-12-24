@@ -497,6 +497,15 @@ def main():
     n_ok = sum(r.get("verdict") == "pass" for r in rows)
     bad = [k for k, r in rep["rows"].items() if r.get("verdict") != "pass"]
     ctl_ok = all(v.get("caught") for v in rep.get("controls", {}).values())
+    # (round 14) how each control was caught: by the lane / token comparison, by the draft-token check, by a run-time
+    # premise only (the chunk re-run in safe mode: a weaker catch), or not at all (vacuous or a hole)
+    ct = rep.get("controls", {})
+    _b = lambda v: str(v.get("by") or "")   # noqa: E731
+    ctl_sum = (f" ({len(ct)}: {sum(1 for v in ct.values() if v.get('caught') and _b(v).startswith('gate comparison:'))} by the "
+               f"lane / token comparison, {sum(1 for v in ct.values() if v.get('caught') and _b(v).startswith('prediction of row'))} "
+               f"by the draft-token check, {sum(1 for v in ct.values() if v.get('caught') and _b(v).startswith('run-time premise'))} "
+               f"by a run-time premise only, {sum(1 for v in ct.values() if 'VACUOUS' in _b(v))} vacuous, "
+               f"{sum(1 for v in ct.values() if not v.get('caught') and 'VACUOUS' not in _b(v))} not caught)") if ct else ""
     cov_ok = retry or a.controls_only or (not zero_layout and not zero_opc)
     store_ok = retry or a.controls_only or tot["store_table_states"] > 0
     line = (f"{rep['ev']} evaluator (store; M split {G.msplit}), {a.kind} {spec.fingerprint()[:8]} ({a.what} shard {a.shard}, {a.dev}"
@@ -512,7 +521,7 @@ def main():
                f"class-specialised rows compared on their live lanes); sink-order lanes of single-step-row chunks: "
                f"{tot['sink_order_values']} values referenced to v2 with a multi-step chunk "
                f"({tot['sink_order_values_differing_in_v2']} of them differ between v2's two chunkings)")
-            + ("" if not a.controls else f"; negative controls caught: {ctl_ok}"))
+            + ("" if not a.controls else f"; negative controls caught: {ctl_ok}{ctl_sum}"))
     ok = not bad and ctl_ok and cov_ok and store_ok
     print(("PROOF_RESULT: PROVEN " if ok else "PROOF_RESULT: REFUTED ") + line + (f"; failing {bad[:5]}" if bad else "")
           + ("" if cov_ok else f"; ZERO COVERAGE {zero_layout} {zero_opc}") + ("" if store_ok else "; STORE NEVER COMPARED"))
