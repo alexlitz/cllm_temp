@@ -13,6 +13,11 @@ coverage fails) with V12Runner, and:
     a wrong step tag (one store entry's position moved a step later), and the round-9 set (a byte-row cell removed, a
     memory-key cell removed from P, an IMM-class cell removed, a memory head pruned on LI, an overlay entry dropped, a
     stale committed-cache descriptor, a wrong draft token, a weight flip).
+  * (round 14, docs §3.29) every control that drops a cell also records `fired`: the number of rows, among those the
+    kernels evaluate the dropped cell on, where v2's own value of the cell is non-zero.  A cell whose output is 0 on
+    every row run cannot be missed, so a catch with fired == 0 is reported as vacuous and does not count, and an uncaught
+    control says whether it fired (a hole) or not (vacuous on these programs).  The mixed build's float32 parts get one
+    removed-cell control each (FP32_PART_CELLS: the cell chosen where it fires).
 
     python -m c4_min.minparam_frames.netspeed_gate12 --what both --shard 0/4 --dev cuda:1 --out x.json [--controls]
 """
@@ -36,6 +41,7 @@ sys.path.insert(0, str(ROOT.parent / "hf_release/c4-vm-minflop"))
 sys.path.insert(0, str(ROOT / "tests"))
 
 import numpy as np  # noqa: E402
+import torch  # noqa: E402
 
 from c4_min.minparam_frames import netspeed_gate8 as G8M  # noqa: E402
 from c4_min.minparam_frames import netspeed_gate11 as G11  # noqa: E402
@@ -58,6 +64,185 @@ def run_one(G, G2, spec, P, seq, first, chunk, cov, tamper=None):
     info["store_table_states"] = sum(1 for m in modes if m == "ht")
     info["v12_chunks"] = info.get("v11_chunks", 0)
     return p, ok, info
+
+
+# (round 14, mixed 1b63ba67) one removed cell per float32 part of the FFN sublayers: sublayer -> (tag, cell).  A part is the
+# plan's float32 half of a sublayer (core.Compiled(plan=...): gen11.ffn evaluates it in `float`, the cast of every read
+# register, float32 literals, the float32 round constant).  tag: "step:<class>" the step row of an opcode class in M (a step
+# cell of the part), "tail:<class>" the step row in T, "M:<L>" / "P:<L>" a byte row.  The cell is chosen where it FIRES: among
+# the part's cells the kernels evaluate on that row type (a static claim: in the class's closure, or the byte row's), the one
+# with the most rows of shard 0 on which v2's own value of the cell is non-zero (measured 2026-12-24 with v2's _ffn wrapped,
+# docs/FRAMES_DOOM_FAITHFUL.md §3.29; ties: the earliest first firing, then the name).  Round 13's single control took the
+# first float32 step cell of the IMM class in name order, and#1511 = relu(DEQL_0 + DEQH_0 - 1) = [SP == MADDR], whose output
+# is 0 on every IMM row of the shard (and on every LEA / ADDSUB / CMP / BIT / DIVMOD / MUL row): nothing to miss.  Sublayer
+# 3's one float32 cell is in no kernel closure (never evaluated): no control is possible for it.
+FP32_PART_CELLS = {
+    5: ("step:PSH", "half#136"), 7: ("step:PSH", "norm_id#1364"), 9: ("step:PSH", "dispatch#1393"),
+    11: ("step:PSH", "bytes_id#1605"), 13: ("step:PSH", "bytes_id#1441"), 15: ("step:PSH", "bytes_id#1460"),
+    17: ("step:CTRL_O", "norm_id#1503"), 19: ("step:PSH", "eqdeta#1508"), 21: ("step:PSH", "and#1511"),
+    23: ("step:PSH", "and#1556"), 25: ("step:PSH", "bytes_id#1593"), 37: ("step:DIVMOD", "dispatch#1331"),
+    39: ("step:PSH", "bytes_id#1597"), 41: ("M:34", "andn#1643"), 43: ("tail:PSH", "andn#1646"),
+    # the byte rows of P (the MEM_5..8 rows' memory-key entries): the ns pack of a float32 part with the cast (its own
+    # gathered lanes, gpu_frames4: a code path of its own)
+    "P": ("P:32", "joff#157"),
+}
+
+
+def fp32_part_controls(G, spec, net):
+    """the removed-cell controls of the float32 parts (FP32_PART_CELLS), each checked against the static claims: the cell is
+    a float32 cell of the sublayer, in the part's "all" pack, in the closure of its row (the opcode class's step row in M /
+    T, or the byte row of P / M) and -- "step:" -- a step cell of a sublayer of M; every float32 part not in the table has
+    no cell in any closure.  -> [(tag, how)] with how["note"] the cell, its tag and the lanes it writes"""
+    from c4_min.minparam_frames.core import Head
+    from c4_min.minparam_frames.gen11 import _part_names
+    P = G._p11
+    plan = net.plan
+    cells = {x.name: x for L in spec.sub for x in L if not isinstance(x, Head)}
+    sli = {x.name: s for s, L in enumerate(spec.sub) for x in L}
+    byname = {c["name"]: c for c in P.classes10}
+    in_closure = set().union(*(set(st["incM"]) | set(st["incT"]) for st in P.MT_step.values()),
+                             *(set(r["inc"]) for r in P.M_rows.values()), *(set(r["inc"]) for r in P.P_rows.values()),
+                             set(P.P_step["inc"]))
+    parts = {li: [x.name for x in L if not isinstance(x, Head) and plan[x.name] == "fp32"] for li, L in enumerate(spec.sub)}
+    parts = {li: ns for li, ns in parts.items() if ns}
+    out = []
+    for key, (tag, cell) in FP32_PART_CELLS.items():
+        li = sli[cell]
+        if key != "P":
+            assert key == li and li in parts, (key, li)
+        assert plan[cell] == "fp32" and cell in _part_names(spec, plan, li, "all", "float"), (tag, cell, li)
+        kind, _, arg = tag.partition(":")
+        if kind in ("step", "tail"):
+            cls = byname[arg]
+            st = P.MT_step[cls["id"]]
+            assert cell in (st["incM"] if kind == "step" else st["incT"]), (tag, cell)
+            assert (li < P.Be) == (kind == "step") and (kind != "step" or cells[cell].step), (tag, cell, li, P.Be)
+            name = f"fp32_part_cell_removed_s{li}_" + (arg.lower() if kind == "step" else f"tail_{arg.lower()}")
+        else:
+            L = int(arg)
+            assert cell in (P.M_rows[L]["inc"] if kind == "M" else P.P_rows[L]["inc"]), (tag, cell)
+            assert cell in _part_names(spec, plan, li, "ns", "float"), (tag, cell)       # the ns pack (byte rows)
+            name = f"fp32_part_cell_removed_{key.lower()}{L}" if key == "P" else f"fp32_part_cell_removed_s{li}_m{L}"
+        out.append((name, dict(ctl=dict(dropcell=(tag, cell)),
+                               note=dict(sublayer=li, tag=tag, cell=cell, kind=cells[cell].kind,
+                                         lanes=[l for l, w in cells[cell].out if float(w) != 0.0]))))
+    for li, ns in parts.items():
+        if li not in FP32_PART_CELLS:
+            assert not (set(ns) & in_closure), f"sublayer {li}: float32 cells in a closure but no control {sorted(set(ns) & in_closure)[:3]}"
+    return out
+
+
+class _Fire:
+    """(round 14) the rows a DROPPED cell fires on: v2's own value of the cell (its unit output, gpu_frames2._ffn's
+    arithmetic at the sublayer's input) on the rows the kernels evaluate it on -- the step rows of the control's class
+    ("step:" / "tail:"), the byte rows of its local index ("M:" / "P:") -- v2's row selection being the kernels' ("all" pack
+    on step rows, "ns" on byte rows).  Installed on G2._ffn / G2.feed_chunk and G11.compare for one dropcell control; the
+    count covers the kernel chunks (not a safe retry) of the programs the control ran."""
+
+    def __init__(self, G2, spec, P, tag, cell):
+        from c4_min.minparam_frames.gen11 import _part_names
+        self.G2, self.spec, self.P, self.tag, self.cell = G2, spec, P, tag, cell
+        self.n, self.chunks, self.on = 0, [], False
+        kind, _, arg = tag.partition(":")
+        self.probe = kind != "IN"
+        if not self.probe:
+            return
+        li = next(s for s, L in enumerate(spec.sub) if any(getattr(x, "name", None) == cell for x in L))
+        self.L = G2.L[li]
+        assert self.L is not None and self.L["kind"] == "ffn", (cell, li)
+        self.rowtype = "byte" if kind in ("M", "P", "IN") and arg not in ("0",) else "step"
+        self.which = "ns" if self.rowtype == "byte" else "all"
+        for pi, (d, C, cast) in enumerate(self.L["parts"]):
+            names = _part_names(spec, P.plan, li, self.which, "float" if cast is not None else None)
+            if cell in names:
+                self.part, self.unit, self.cast, self.C = pi, names.index(cell), cast, C
+        assert hasattr(self, "part"), f"{cell}: not a unit of sublayer {li}'s {self.which} pack"
+        x = next(x for x in spec.sub[li] if getattr(x, "name", None) == cell)
+        self.kind = x.kind
+        self.cls = None if self.rowtype == "byte" or arg == "0" else arg
+        self.L_ = None if self.rowtype == "step" else int(arg)
+        if self.cls is not None:
+            assert self.cls in {c["name"] for c in P.classes10}, tag
+
+    def install(self):
+        if not self.probe:
+            return
+        self.o_ffn, self.o_feed = self.G2._ffn, self.G2.feed_chunk
+        self.o_cmp = G11.compare
+        self.G2._ffn = self._ffn
+        self.G2.feed_chunk = self._feed
+        G11.compare = self._compare
+
+    def remove(self):
+        if not self.probe:
+            return
+        self.G2._ffn, self.G2.feed_chunk, G11.compare = self.o_ffn, self.o_feed, self.o_cmp
+        self.on = False
+
+    def begin(self):
+        """before each program: the captures of the last program (and of v2_stream) are dropped"""
+        self.chunks = []
+        self.on = True
+
+    def _feed(self, toks, positions=None, commit=True, record=False):
+        self.chunks.append({})
+        return self.o_feed(toks, positions=positions, commit=commit, record=record)
+
+    def _ffn(self, L, X):
+        if self.on and L is self.L:
+            d = self.L["parts"][self.part][0][self.which]
+            stepm = X[self.G2.step_idx] != 0
+            rows = torch.nonzero(stepm if self.rowtype == "step" else ~stepm).squeeze(1)
+            if rows.numel():
+                allrows = rows.shape[0] == X.shape[1]
+                if self.cast is None:
+                    Xp, pcols = X, (None if allrows else rows)
+                else:
+                    Xp = (X[d["inl"]] if allrows else X[d["inl"].unsqueeze(1), rows.unsqueeze(0)]).to(self.cast).contiguous()
+                    pcols = None
+                if self.kind == "sink":
+                    f = torch.ones(rows.shape[0], dtype=torch.bool, device=X.device)       # never 0
+                else:
+                    pre = d["Win"](Xp, pcols)[self.unit]
+                    if self.kind == "relu":
+                        h = torch.clamp(pre, min=0.0)
+                    elif self.kind == "round":
+                        h = (pre + self.C) - self.C
+                    elif self.kind == "swiglu":
+                        gg = d["Wg"](Xp, pcols)[self.unit]
+                        h = (gg / (1.0 + torch.exp(-gg))) * pre
+                    else:
+                        h = pre
+                    f = h != 0
+                self.chunks[-1][self.which] = (f.cpu().numpy(), rows.cpu().numpy())
+        return self.o_ffn(L, X)
+
+    def _compare(self, spec, P, r11, r2, cov, alt=None):
+        self.count(r11, r2)
+        self.chunks = []                  # alt()'s v2 run (the whole stream as one chunk) appends here: discarded
+        return self.o_cmp(spec, P, r11, r2, cov, alt=alt)
+
+    def count(self, r11, r2):
+        for i, ((a, b, p11, X11, inf, safe), (_, _, p2, X2, _, _)) in enumerate(zip(r11, r2)):
+            if i >= len(self.chunks):
+                break
+            cap = self.chunks[i].get(self.which)
+            if cap is None or inf is None or "v9" in inf:
+                continue                  # not evaluated by the kernel: a safe retry, or a non-kernel chunk
+            f, rows = cap
+            c0 = int(inf["c0"])
+            for j, r in enumerate(rows):
+                Lloc = (int(r) - c0) % 35
+                if self.rowtype == "step":
+                    if Lloc != 0:
+                        continue
+                    if self.cls is not None:
+                        oc = int(inf["cls"][(int(r) - c0) // 35])
+                        if ("GENERIC" if oc == 255 else self.P.classes10[oc]["name"]) != self.cls:
+                            continue
+                elif Lloc != self.L_:
+                    continue
+                self.n += int(f[j])
 
 
 def control_list(G, spec, net):
@@ -94,11 +279,9 @@ def control_list(G, spec, net):
         ctls.append(("sink_cell_removed_divmod", dict(ctl=dict(dropcell=("step:DIVMOD", sinks[0])))))
         ctls.append(("sink_sum_left_to_right", dict(ctl=dict(sink_order="seq"))))
     plan = getattr(net, "plan", None)
-    if plan is not None:                     # (round 13, mixed) a float32 cell of a CTRL class / of a byte row removed
-        f32m = next((n for n in sorted(P.MT_step[imm["id"]]["incM"]) if plan.get(n) == "fp32" and cells[n].step), None)
-        if f32m is not None:
-            ctls.append(("fp32_part_cell_removed_imm", dict(ctl=dict(dropcell=("step:IMM", f32m)))))
-        ctls.append(("fp32_part_round_constant_doubled", dict(ctl=dict(c32_bad=1))))
+    if plan is not None:                     # (round 13 / 14, mixed) the float32 parts: the round constant doubled, and one
+        ctls.append(("fp32_part_round_constant_doubled", dict(ctl=dict(c32_bad=1))))   # cell of each part removed
+        ctls += fp32_part_controls(G, spec, net)
     only = os.environ.get("NS12_GATE_CTLS")
     if only:
         ctls = [c for c in ctls if c[0] in only.split(",")]
@@ -115,6 +298,7 @@ def controls(G, G2, spec, net, todo, chunk, RR, C, dev):
         for k, v in how.get("env", {}).items():
             os.environ[k] = v
         saved = None
+        fire = None
         try:
             if "ctl" in how:
                 G.ctl11 = how["ctl"]
@@ -126,6 +310,9 @@ def controls(G, G2, spec, net, todo, chunk, RR, C, dev):
                 hd["V4"].w.view(-1)[0] = hd["V4"].w.view(-1)[0] * 3.0
                 G._mods11 = {}
                 G._mods12 = {}
+            if how.get("ctl", {}).get("dropcell"):
+                fire = _Fire(G2, spec, P, *how["ctl"]["dropcell"])     # (round 14) the rows the dropped cell fires on
+                fire.install()
             for name, code in prog:
                 if name.startswith("mic:"):
                     want, _ = G11.v2_stream(G2, [t - C.VBASE for t in C.build_prompt(code, fetch24=True)], C)
@@ -140,6 +327,8 @@ def controls(G, G2, spec, net, todo, chunk, RR, C, dev):
                 if how.get("tamper"):
                     tam = len(prompt) + min(40, len(seq) - len(prompt) - 2)
                 cov = dict(layout={}, opcode={})
+                if fire is not None:
+                    fire.begin()
                 p, ok, info = run_one(G, G2, spec, P, seq, len(prompt), chunk, cov, tamper=tam)
                 used.append(name)
                 if tam is not None:
@@ -163,7 +352,22 @@ def controls(G, G2, spec, net, todo, chunk, RR, C, dev):
                 P.heads[P.emis][1]["V4"].w.copy_(saved)
                 G._mods11 = {}
                 G._mods12 = {}
-        out[tag] = dict(programs=used, n_programs=len(used), caught=caught, by=by)
+            if fire is not None:
+                fire.remove()
+        rec = dict(programs=used, n_programs=len(used), caught=caught, by=by)
+        if "note" in how:
+            rec["note"] = how["note"]
+        if fire is not None:
+            # a dropped cell whose output is 0 on every row run changed nothing: a catch then came from somewhere else and
+            # shows nothing about the comparison -- it does not count
+            rec["fired"] = fire.n
+            if caught and fire.n == 0:
+                rec["caught"] = False
+                rec["by"] = f"{by}; VACUOUS: the dropped cell fired on no row run"
+            elif not caught:
+                rec["by"] = ("the dropped cell fired on no row run (vacuous on these programs)" if fire.n == 0 else
+                             f"fired on {fire.n} rows but nothing differed (a hole)")
+        out[tag] = rec
         print("control", tag, out[tag], flush=True)
     return out
 
