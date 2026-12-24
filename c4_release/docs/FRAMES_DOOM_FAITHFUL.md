@@ -3399,6 +3399,20 @@ The choice was unlucky in a way the static claims cannot see: with v2's `_ffn` w
 
 **3. `fired`: every dropped-cell control now counts the rows its cell fires on** (`_Fire`). For a control with `dropcell` the gate records how many rows, among those the kernels evaluate the dropped cell on, have v2's value of the cell non-zero (v2's `_ffn` arithmetic at the sublayer's input; a kernel chunk by the class the kernel assigned, a stream chunk the kernels took and re-ran in safe mode by v2's own OPC / role lanes; the prompt chunk and v9's chunks not counted). A catch with `fired == 0` is reported `VACUOUS` and does not count (nothing was there to catch); an uncaught control says whether it fired (a hole) or not (vacuous on these programs). The verdict line ends with the count per catch type.
 
+**Rerun** (`R` = the worktree's `c4_release/`, cwd for every line; `W=~/c4_runs/wave14_netspeed_mixed_control`):
+
+```
+PY=~/.pyenv/versions/3.12.6/bin/python3; A=analysis/doom_netspeed
+export PYTHONHASHSEED=0 LLMVM_SIGNED_DIVMOD=1 NS7_POISON=1
+$PY $A/r14/tools/which_cell.py . mixed-plan; $PY $A/r14/tools/chain.py . mixed-plan and#1511     # the old control's cell (CPU)
+MC_DEV=cuda:0 MC_OUT=$A/results14/fire_mixed_shard0_cuda0.json $PY $A/r14/tools/fire.py     # which float32 cells fire (v2, shard 0)
+$PY $A/r14/tools/fire_table.py $A/results14/fire_mixed_shard0_cuda0.json
+$PY $A/r14/tools/choose2.py $A/results14/fire_mixed_shard0_cuda0.json <the round-13 controls log> choose2.json
+bash $A/r14/pre_fp32.sh                                      # the new controls' generated modules, one nvcc at a time
+bash $A/r14/freeze14.sh COMMIT; $PY $A/r14/submit14.py $W/frozen_COMMIT COMMIT m; $PY $A/r14/collect14.py w14nsm
+$PY $A/r14/ctl_table14.py $A/results14/gates/controls_v14_mixed_cuda0.json
+```
+
 ## 4. Lean faithful image
 
 `analysis/frames_e1m1/lean/build_lean.py` gained `--src`: the lean patches applied to the
