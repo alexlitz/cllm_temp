@@ -295,18 +295,23 @@ class FastDraft:
 
 
 # ------------------------------------------------------------------ the drafter process (DraftProc's interface)
-def _pin_draft():
-    """(round 12) the drafter process (and the expander threads it starts) on its own cores: NS14_DRAFT_CPUS='48-55'"""
-    spec = os.environ.get("NS14_DRAFT_CPUS", "")
-    if not spec:
-        return
+def _cpu_set(spec):
+    """'16-23,48' -> {16, ..., 23, 48}"""
     cpus = set()
     for part in spec.split(","):
         lo, _, hi = part.strip().partition("-")
         if lo:
             cpus.update(range(int(lo), int(hi or lo) + 1))
+    return cpus
+
+
+def _pin_draft(spec=None):
+    """(round 12) the drafter process (and the expander threads it starts) on its own cores: NS14_DRAFT_CPUS='48-55'"""
+    spec = os.environ.get("NS14_DRAFT_CPUS", "") if spec is None else spec
+    if not spec:
+        return
     try:
-        os.sched_setaffinity(0, cpus)
+        os.sched_setaffinity(0, _cpu_set(spec))
     except OSError:
         pass
 
@@ -314,10 +319,21 @@ def _pin_draft():
 def _child_spare(prog_bytes, tool_args, inq, outq):
     """(round 10, start-up) a drafter process started BEFORE its segment is known: the program, the tool and the
     reference stepper built and the mirror library loaded; then it waits for its segment ("go": the stream state and
-    configuration) and continues exactly as _child_fast (fr.load(state) on the stepper built here)"""
+    configuration) and continues exactly as _child_fast (fr.load(state) on the stepper built here).
+    (round 14) The set-up -- unpickling the program, the tool and its WAD, the reference stepper, dlopen of the 56-111 MB
+    mirror library: 1-3 s of one core -- runs on the cores the process inherits (the worker's own taskset), NOT on the
+    drafter's: a spare is started at the beginning of every segment for the NEXT one, and on the drafter's cores (the SMT
+    siblings of the hash threads, round 12's placement) its set-up competes with the running segment's fast pass, its
+    expanders and its hash.  NS14_SPARE_CPUS='draft' restores that (the set-up on NS14_DRAFT_CPUS), a CPU list pins the
+    set-up there.  When the spare becomes the drafter, _child_fast pins the process to the drafter's cores before its
+    expander threads start, as before.  Affinity only: nothing computed differs.
+    NS14_SPARE_CPUS: 'draft' (DEFAULT for now = round-12 behaviour, the set-up on NS14_DRAFT_CPUS) | 'worker' (the inherited
+    affinity) | a CPU list."""
     import pickle
     import traceback
-    _pin_draft()
+    sp = os.environ.get("NS14_SPARE_CPUS", "draft")
+    if sp != "worker":
+        _pin_draft(os.environ.get("NS14_DRAFT_CPUS", "") if sp == "draft" else sp)
     try:
         import ctypes
         from .frref import FastRef
