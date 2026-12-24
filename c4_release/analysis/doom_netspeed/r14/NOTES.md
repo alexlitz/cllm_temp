@@ -92,3 +92,33 @@ runs' own `host_stats` / `draft_stats` / fps (sections 1b, 4) do not depend on t
    negative controls before it is a result), or a cheaper spare start-up; measure its share with two workers.
 7. Re-validate sampler + chasers on one traced run, then get per-CCD latency and per-thread CPU for 1- vs 2-worker runs
    in the quiet window (the coordinator freezes the machine; cuda:1 is contended until ~02:45).
+
+## 6. Series 2 (01:42–01:48): one worker on cuda:0 next to controlled loads on the second worker's CCDs (8-15, 24-31)
+
+One worker (default layout), alternating; every run 110/110 exact, stream hash `f24ee2ee…`; machine shared (load 14–22,
+another agent's run on cuda:1 — not used by these runs). Baselines reproduce (m0 19.99, m1 20.00, m2 20.02 fps by decode span).
+Per frame and per worker, from the runs' own `host_stats` / `draft_stats`:
+
+| arm | streaming reads on CCDs B+D | fps | decode ms | hash submit ms | decode ms/chunk | fast pass ns/step | expanders ns/step |
+|---|---|---|---|---|---|---|---|
+| m0 | — | **19.99** | 24.5 | 10.1 | 3.26 | 1.44 | 16.4 |
+| r10 | 10.2 GB/s (16 × 0.64) | **18.53** | 28.8 (+17%) | 12.4 (+23%) | 3.83 | 1.86 (+29%) | 20.5 (+25%) |
+| c1 | — (16 compute burners, 16 cores at 100 %) | **20.16** | 23.2 | 9.6 | 3.08 | 1.29 | 16.9 |
+| r25 | 24–31 GB/s | **17.27** | 31.7 (+29%) | 14.8 (+46%) | 4.22 | 2.49 (+73%) | 27.0 (+65%) |
+| m1 | — | **20.00** | 24.8 | 9.5 | 3.30 | 1.16 | 18.3 |
+| rx | unthrottled, 23 GB/s | **16.15** | 31.6 (+28 %) | 16.5 (+74 %) | 4.20 | 1.94 (+67 %) | 21.5 (+17 %) |
+| r10b | 10.0 GB/s | **19.05** | 27.7 (+13 %) | 11.8 (+25 %) | 3.69 | 1.69 (+46 %) | 19.8 (+8 %) |
+| c2 | — (16 compute burners) | **19.97** | 23.9 | 10.0 | 3.17 | 1.20 | 15.5 |
+
+Hash threads' CPU per 2 MB block (sampler): 1.50 ms (m0) → 1.65 (r10) → 1.94 (r25). **Sixteen busy cores on the other CCDs,
+without memory traffic, change nothing** (their CCDs at 83–92 °C). **Streaming reads from the other CCDs reproduce the
+two-worker pattern with a dose–response**: decode, hash submit, fast pass and expanders all slower together, fps −5 % at
+10 GB/s, −14 % at 25 GB/s, −19 % at 23 GB/s unthrottled (the second worker's own traffic is larger than 25 GB/s: it writes
+and re-reads 115.6 MB of records per frame three ways, and writes 253 MB of expanded tokens). → **H1 (heat/power/all-core
+busy/scheduling) excluded; the memory system is the shared resource.** DRAM-latency probes during the baseline run
+(`memprobe chase`, one per CCD): 117–143 ns mean (max 170 on the hash/drafter CCD).
+
+Tool note: `run.sh`'s cleanup line read `$TAG_` (a different, empty variable) and so deleted every earlier run's chaser
+files at the start of each run — the chasers ran in series 1 and 2, their files survived only for the last run of each
+(fixed 01:53; `${TAG}`); the probes print CLOCK_MONOTONIC and `analyze.py` now converts with the sampler's epoch offset.
+The sampler is pinned to CPU 46 since 01:30 (the chaser on CPU 39 halved it).
