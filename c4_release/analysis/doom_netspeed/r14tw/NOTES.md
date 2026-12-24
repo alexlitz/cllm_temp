@@ -402,3 +402,12 @@ python3 decomp.py "results/segments_walk2*_fp32_R_*.json"      # the decompositi
 ```
 Rates: `verified_fps_decode_span` and `verified_fps_wall_span` in each `results/segments_*.json`. Gates for the start-up commit:
 `r14tw/freeze14tw.sh HEAD` then `r14tw/submit14tw.py <frozen> <commit> b` (the same 16 jobs as for `4ee8f89a1`).
+
+## 19. Gates (queue), 11:50
+
+Commit `4ee8f89a1` (the knobs, default off): **16 / 16 PROVEN** — `w14ns2a-gate-fp32-cuda0-s{0..3}of4`,
+`w14ns2a-gate-fp32-cuda1-s{0..3}of4` (95/95 programs per shard, every prediction == reference == v2), `w14ns2a-gate-fp32-cuda1-retry-s{0..3}of4`
+(every chunk re-run in safe mode), `w14ns2a-controls-fp32-cuda{0,1}` (12 / 12 controls caught on each device),
+`w14ns2a-srcid-fp32` (9 generated fp32 modules byte-identical to the base), `w14ns2a-loopctl14-fp32` (16 / 16 with the knobs on).
+Commit `2cc0f47bd` (start-up: pooled drafter slots primed at warm-up, shutdown after the seam, prespawn by a thread, 5 ms poll; docs):
+the same 16 jobs queued as `w14ns2b-*` (frozen copy `frozen_2cc0f47bd`).
