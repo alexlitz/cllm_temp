@@ -221,7 +221,7 @@ plain "not done" (G.3). Owner decisions are listed once, at the end, in the orde
      (`w8mx-bundlers-all-{0..7}of8`); fp64 F and fp32 F (wave 14, 2026-12-23, `w14oc-bundlers-{fp64,fp32}-all-{0..7}of8`,
      8 shards of 137 programs each): the `system_prompt.c` listing == compiler32, the C4-C bundler's output == the Python
      bundler's byte for byte, the bundle's tokens == the reference stream (2,819,436 per network) and its exit == the
-     reference exit mod 256 — WAVE14_A. *(was "110/110 every 10th" for fp64 F / fp32 F; "the other 986 programs")*
+     reference exit mod 256 — **1,096/1,096 on each network** (`results/a_bundlers_whole_corpus.json`). *(was "110/110 every 10th" for fp64 F / fp32 F; "the other 986 programs")*
    - [x] A bundle on the reference c4 VM, program 100000: fp32 F and fp64 F `hp-bundle-refvm-{fp32,fp64}-100000`
      PROVEN (TEST) with the opt-in `above_data` loader and no preset (the 12-18 "local PASS with the `__heap_ptr`
      preset" is superseded; matrix §6 row 22); mixed F: wave 14 `w14oc-bundle-refvm-mixed-100000`, WAVE14_B.
@@ -302,9 +302,10 @@ plain "not done" (G.3). Owner decisions are listed once, at the end, in the orde
 - [x] 0.5B signed setup `sdm-05b-l2-*of32` PROVEN 32/32 (crash-window REFUTED records void); `sdm-05b-l23-r2`,
   `-gpu-edge`, `-cpu-battery`, `-gpu-corpus88-r3` PROVEN.
 - [x] 0.5B v5 + `mul` merged (b2901d160); v5i+mul+cmp edge 20,402/20,402.
-- [ ] 0.5B certifier: a corpus88 run on the v5i line is not run (the certified interval forward certified 11/11
-  programs). The comparison-flag programs certify on the cmp build `7621d7b1`, not on v5c+mul itself (matrix Known
-  limits).
+- [ ] 0.5B certifier: a corpus88 run on the v5i line is not run; the certified interval forward certified 11/11 programs
+  (matrix §1 row 1, TODO Known limits). The 8 comparison-flag programs of v5c+mul were not certified on that build (the
+  12-18 text of this section); the recommended cmp build `7621d7b1` carries the corpus 1,096/1,096 and the divide edge
+  set 20,402/20,402.
 - [x] FEATURE_MATRIX final pass (2026-12-18) and the 2026-12-21 consistency pass (seven columns; §5 rebuilt).
 - [x] This section brought in line with the 12-21 matrix (2026-12-23).
 
@@ -335,7 +336,7 @@ Owner decisions (as in `TODO_2026_12_21.md`):
 - [ ] `in_wrap` default for the non-Doom unbounded I/O frame builds.
 - [ ] `above_data` loader default (the bundle-on-reference-VM passes depend on the opt-in layout).
 - [ ] Whether dense 0.5B satisfies "MoE" in `TESTING_CHECKLIST.md`.
-- [ ] WAVE14_OWNER Extend the fp64 / fp32 bundler gates from 110 to 1,096 (the 0.5B and mixed already ran the whole corpus).
+- [x] Extend the fp64 / fp32 bundler gates from 110 to 1,096: **done 2026-12-23** (wave 14: 1,096/1,096 on each network, `w14oc-bundlers-{fp64,fp32}-all-{0..7}of8`); nothing left to decide.
 - [ ] Compact translation in the native pipeline (driver-side choice, 31% fewer steps on the faithful image).
 - [ ] Continue the network speed work, or stop.
 - [ ] `llmvm-mixed`: name; variant of llmvm-fp32 or a fourth canonical model; package status (local, not uploaded).

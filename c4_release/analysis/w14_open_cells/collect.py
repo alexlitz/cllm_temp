@@ -217,7 +217,8 @@ def item_c(recs):
         done = [p for p in net["programs"] if p.get("verdict")]
         net["totals"] = dict(sample=len(net["programs"]), run=len(done),
                              proven=sum(p["verdict"] == "PROVEN" for p in done),
-                             other={p["verdict"] for p in done if p["verdict"] != "PROVEN"} or set())
+                             other=sorted({p["verdict"] for p in done if p["verdict"] != "PROVEN"}),
+                             not_run=[p["id"] for p in net["programs"] if not p.get("verdict")])
         out["networks"][kind] = net
     out["program_desc"] = {}
     a = item_a(recs)          # the descriptions of the sample programs, from the bundler rows when they exist
@@ -232,9 +233,10 @@ def item_c(recs):
     return out
 
 
-def write(path, obj):
+def write(path, obj, indent=None):
+    """compact JSON by default (the per-program rows of (a) are long); indent=1 for the small files"""
     with open(path, "w") as f:
-        json.dump(obj, f, indent=1, sort_keys=False)
+        json.dump(obj, f, indent=indent, sort_keys=False, separators=(",", ": ") if indent else (",", ":"))
         f.write("\n")
 
 
@@ -268,7 +270,7 @@ def main():
             pending=[k for k, v in recs.items() if v["_state"] == "pending"],
             running=[k for k, v in recs.items() if v["_state"] == "running"],
             done=[k for k, v in recs.items() if v["_state"] == "done"]), **obj)
-        write(f"{HERE}/results/{name}.json", obj)
+        write(f"{HERE}/results/{name}.json", obj, indent=None if name.startswith("a_") else 1)
         print("wrote", f"results/{name}.json")
 
 

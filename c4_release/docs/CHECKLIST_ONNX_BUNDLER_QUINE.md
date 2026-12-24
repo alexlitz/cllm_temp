@@ -445,8 +445,8 @@ files). Results in `analysis/w14_open_cells/`: the gate outputs `bundle_{fp64,fp
 `results/` with one file per item below (`a_bundlers_whole_corpus.json`, `b_bundle_refvm_mixed.json`,
 `c_runtime_refvm_sample.json`: every shard and program with its verdict line verbatim, plus totals).
 
-**Wall times.** The coordinator froze the proof queue from 23:25 to 00:10 that night (SIGSTOP / SIGCONT, a quiet machine
-for other measurements). The wall times of the jobs running across that window include the 45-minute pause.
+**Wall times.** The coordinator froze the proof queue from 23:25 to 23:46:30 that night (SIGSTOP / SIGCONT, a quiet machine
+for other measurements). The wall times of the jobs running across that window include the 21.5-minute pause.
 
 ### 11.1 Bundler gates over the whole corpus (fp64 F, fp32 F)
 
@@ -459,7 +459,7 @@ the 1,096) to the whole corpus, as the 0.5B (§9.3) and mixed F (§10.3) already
 
 | network | shards PROVEN | programs | listing == compiler32 | C4-C bundler == Python bundler | tokens == reference | exit == reference | emitted tokens | result |
 |---|---|---|---|---|---|---|---|---|
-| fp64 `cc937c27` (`.onnx` 217,596 B) | WAVE14_A_FP64_SHARDS | WAVE14_A_FP64_PROGS | WAVE14_A_FP64_L | WAVE14_A_FP64_B | WAVE14_A_FP64_T | WAVE14_A_FP64_E | WAVE14_A_FP64_TOK | WAVE14_A_FP64_RES |
+| fp64 `cc937c27` (`.onnx` 217,596 B) | 8/8 | 1,096 | 1,096 | 1,096 | 1,096 | 1,096 | 2,819,436 | **1,096/1,096** |
 | fp32 `8b5d4fe1` (`.onnx` 295,639 B) | 8/8 | 1,096 | 1,096 | 1,096 | 1,096 | 1,096 | 2,819,436 | **1,096/1,096** |
 
 Verdict line of every shard record (`w14oc-bundlers-{fp64,fp32}-all-{0..7}of8`), verbatim:
@@ -474,11 +474,11 @@ and the same with `fp32` for the fp32 shards.
 | 3of8 | 3,285.1, 20:49:14 | 2,846.8, 14:55:49 |
 | 4of8 | 1,485.1, 20:20:46 | 1,579.1, 14:34:42 |
 | 5of8 | 601.7, 20:11:04 | 859.4, 14:22:42 |
-| 6of8 | WAVE14_A_FP64_S6 | 5,050.2, 22:52:00 |
+| 6of8 | 8,258.4, 23:51:30 | 5,050.2, 22:52:00 |
 | 7of8 | 1,005.3, 20:20:25 | 1,229.9, 14:28:52 |
 
 Shard 6 holds program 100734 (`rec_fib_9: fib(12)`, 292,916 emitted tokens): fp32 4,350.8 s for that program alone,
-fp64 WAVE14_A_FP64_100734. Its timeout was 18,000 s for that reason (the other shards 7,200 s). Bundle sizes for
+fp64 7,791.9 s (the 21.5-minute freeze of the queue included). Its timeout was 18,000 s for that reason (the other shards 7,200 s). Bundle sizes for
 program 100000: fp64 704,356 B of C, 299,960 B executable; fp32 914,354 B, 377,784 B.
 
 ### 11.2 A bundle on the reference c4 VM (mixed F)

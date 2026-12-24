@@ -1,0 +1,46 @@
+{
+ "generated": "2026-12-23 23:58:03",
+ "queue_snapshot": {
+  "pending": [],
+  "running": [
+   "w14oc-bundle-refvm-mixed-100000",
+   "w14oc-c4onnx-refvm-fp32-100100",
+   "w14oc-c4onnx-refvm-fp32-100150",
+   "w14oc-c4onnx-refvm-fp32-100200",
+   "w14oc-c4onnx-refvm-fp32-101026",
+   "w14oc-c4onnx-refvm-mixed-100200",
+   "w14oc-c4onnx-refvm-mixed-101026"
+  ],
+  "done": [
+   "w14oc-bundlers-fp32-all-0of8",
+   "w14oc-bundlers-fp32-all-1of8",
+   "w14oc-bundlers-fp32-all-2of8",
+   "w14oc-bundlers-fp32-all-3of8",
+   "w14oc-bundlers-fp32-all-4of8",
+   "w14oc-bundlers-fp32-all-5of8",
+   "w14oc-bundlers-fp32-all-6of8",
+   "w14oc-bundlers-fp32-all-7of8",
+   "w14oc-bundlers-fp64-all-0of8",
+   "w14oc-bundlers-fp64-all-1of8",
+   "w14oc-bundlers-fp64-all-2of8",
+   "w14oc-bundlers-fp64-all-3of8",
+   "w14oc-bundlers-fp64-all-4of8",
+   "w14oc-bundlers-fp64-all-5of8",
+   "w14oc-bundlers-fp64-all-6of8",
+   "w14oc-bundlers-fp64-all-7of8",
+   "w14oc-c4onnx-refvm-fp64-100000",
+   "w14oc-c4onnx-refvm-fp64-100100",
+   "w14oc-c4onnx-refvm-fp64-100150",
+   "w14oc-c4onnx-refvm-fp64-100200",
+   "w14oc-c4onnx-refvm-fp64-101026",
+   "w14oc-c4onnx-refvm-mixed-100100",
+   "w14oc-c4onnx-refvm-mixed-100150"
+  ]
+ },
+ "item": "(b) a bundle on the reference c4 VM, mixed F (kind mixed-plan), program 100000",
+ "what_it_checks": "bundler.py's bundle (ONE C file: C4-C ONNX runtime + the mixed-plan step graph + program 100000's bytecode; payload in a string literal, no stdin) compiled by compiler32 (api.compile_c) and run as bytecode on the package reference c4 VM with the opt-in above_data loader layout (stdlib __heap_ptr set by the loader; no wrapper, no preset): every emitted token == the reference stream incl. HALT, and the VM's stdout == the native gcc -m32 build's stdout",
+ "note_verdict_line": "the record's detail reads 'None VM steps': the tool asks ref_trace_compiler_abi for a step count, which that function does not return (abi.py:274); the wall time is the measure recorded",
+ "id": "w14oc-bundle-refvm-mixed-100000",
+ "state": "running",
+ "report": null
+}
