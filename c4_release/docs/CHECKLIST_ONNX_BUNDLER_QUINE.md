@@ -26,6 +26,11 @@ weight and no package file was changed.
 
 *2026-12-19 (wave 8, §10):* **frame mixed** (llmvm-mixed under its dtype plan): (1) C4-C runtime **1,096/1,096** native (the runtime now mixes binary32 and binary64 tensors in one graph) and program 100000 on the reference c4 VM; (2) bundlers **1,096/1,096** (whole test_suite_1000); (3) quine: native, reference VM and frame network on GPU, output == source.
 
+*2026-12-23/24 (wave 14, §11):* **frame fp64** and **frame fp32** (2) bundlers over the whole corpus **1,096/1,096** each
+(supersedes the 110/110 above); (1) the C4-C runtime on the reference c4 VM beyond program 100000 on a stated sample — fp64
+5/5 (its first runs outside a bundle), fp32 4/4, mixed 4/4; **frame mixed** (2) a bundle itself on the reference VM: program
+100000 PROVEN.
+
 ## 1. Audit (2026-12-17): what existed, against which model
 
 | artefact | where | model | state today |
