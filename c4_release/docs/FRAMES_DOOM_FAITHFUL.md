@@ -3398,6 +3398,41 @@ each worker on one CCD was clearly worse on a loaded machine (19.6–21.1 agains
 two-worker rate 94–97 % of the one-GPU rate in one window and 68–86 % in others (segment 1, frames 55–110, is the lighter
 half at 3.50M steps per frame and is the slower device in the slow windows).
 
+**Fourth quiet window (2026-12-24, 12:30:05–12:52:56).** *[draft — AI-written, pending review]* The investigation's separation
+experiments, fp32, `e8d9b910`, two GPUs, every run exact (`segments_*_fp32_W_*.json`). Baseline, four runs: 32.37, 28.66, 28.00,
+26.47 fps by decode span (the other session's jobs were stopped from about 12:30:01, before this window, so none of the four is
+perturbed; the first run after a pause is the fastest, as after the clean-up below). Core sets swapped between the workers:
+27.51, 26.22. GPU order swapped: 26.29, 25.37. No next drafter started during the run: 28.74, 27.43. The three host-side
+settings on: 30.30, 25.97. Sampler on: 28.05, 25.27, 24.14. **The same 110 frames alone in one worker's slot: 20.84 and
+20.70 fps (21.41 and 21.25 per device); frames 1–55 alone: 20.77 in each slot.** So each worker runs at full speed alone and
+the two slow each other down, following neither core set, GPU, worker index nor the spare drafter. The cold leg did not run:
+`/dev/shm` was full. The cause was 127 shared-memory blocks of 154 MB (19 GB) that every worker had created since 2026-12-20
+and never unlinked; at 12:54 they were deleted after checking that no live process had any of them mapped. With the machine
+still idle, three runs right after (12:56–12:58): **32.11 / 32.50 / 31.73** (per device 20.30 / 19.78, 19.71 / 16.98, 19.01 /
+16.41; decode 7.1–8.6 ms per million steps on segment 0 against 8.8–10.4 before).
+
+**Fifth quiet window (2026-12-24, 13:40:05–13:48:32).** *[draft — AI-written, pending review]* The investigation's branch at
+`99f4f4b57` (start-up changes and the leak fix; knobs off), queue frozen, the other session's stages stopped by its owner,
+nothing else on the machine. fp32, walk_7, every run exact and accepted:
+
+| two GPUs, verified fps | `e8d9b910` | `ff751b71` |
+|---|---|---|
+| **frames 1–110 (55 per GPU), three runs: decode / with warm-worker start-up** | **38.97 / 32.61**; **38.18 / 31.27**; **37.94 / 32.16** | **35.82 / 30.88**; **43.15 / 35.85**; **38.38 / 30.79** |
+| frames 1–110, with the sampler on | 37.80 / 31.31; 37.88 / 34.14 | — |
+| **frames 1–1099 (550 / 549 per GPU): decode / with start-up** | **53.45 / 51.81** | **58.01 / 57.12** |
+| frames 1–110 with 16 GB of memory held resident | 31.75 / 26.02 | — |
+| frames 1–110 right after the release | 33.32 / 28.01 | — |
+
+Per device on `e8d9b910` in the three baseline runs: 20.00–20.45 fps on each (95–98 % of one GPU's 21.46); record decode
+6.5–6.7 ms per million steps on segment 0 and 9.1–9.7 on segment 1. **So 35 fps by decode wall is reached in three consecutive
+quiet runs on both images** (and in two more runs with the sampler on). With warm-worker start-up counted, the 110-frame runs
+are 30.8–32.6 on `e8d9b910` and 30.8–35.9 on `ff751b71`; the 1,099-frame runs are 51.8 and 57.1 with start-up.
+**The condition is the machine's resident memory:** with 16 GB more held resident the same 110-frame run fell from about 38 to
+31.75 fps (per device 18.18 / 16.46; decode 8.0 / 10.7 ms per million steps, hash 4.0 / 5.9), and it was back at 37.8–37.9
+within two runs after the release. The windows above that gave 26–32 fps were taken with more memory resident (the queue's
+jobs, the other session's jobs, the leaked blocks while they were in RAM). The mechanism is not identified; huge pages were
+tested and are not it (same rate with them switched off). The investigation's own account is its §3.31.
+
 ### 3.29 Open cells on the three frame networks: unseeded streams, further frames, the old image (wave 14, 2026-12-23)
 
 *[draft — AI-written, pending review]* Branch `wave14-open-cells-gpu`. The cells listed in `FEATURE_MATRIX.md` §5
