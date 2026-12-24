@@ -1045,7 +1045,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
                         with torch.cuda.stream(cstream):
                             if upl is not None:               # (round 14, diagnostic NS14_UPLOAD_T=1) the copy's own duration
                                 if upl[1] is not None and upl[1].query():    # on its stream, read one chunk later (no sync)
-                                    stats["upload_dev_ms"] = stats.get("upload_dev_ms", 0.0) + upl[1].elapsed_time(upl[0])
+                                    stats["upload_dev_ms"] = stats.get("upload_dev_ms", 0.0) + upl[0].elapsed_time(upl[1])
                                     stats["upload_dev_n"] = stats.get("upload_dev_n", 0) + 1
                                 upl[0] = torch.cuda.Event(enable_timing=True)
                                 upl[0].record(cstream)

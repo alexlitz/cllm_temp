@@ -286,3 +286,39 @@ recorded: `upload` is the enqueue time; the next step is a CUDA-event timing of 
   measure (the upload of dirty-in-L3 records is the prime suspect; the per-run swing of ~14 % at one worker has the same
   signature: the main thread's own work lower, its GPU wait longer).
 * Gates: the loop-level checks with the C-pieces path (10:40, cuda:0) and the queue jobs (`r14/submit14.py`) — §15.
+
+## 15. Loop-level checks with the C-pieces path (10:27–10:42, cuda:0, knobs on, `NS_NO_FINAL_CKPT=1`), the gate submission,
+##     the upload's duration, and the commands for the quiet window
+
+`r12/loop_controls14.py` (`lc14_cpieces.log` / `.json`): base, v13, kopt_off, sync_hash, rollback, rollback_merged, in_fallback,
+piece_retry exact with `1b1ed732…`; in_sq_invisible and in_addr_premise exact (recorded, as in round 12); caught: in_w and in_drop
+(mismatch at index 137,641,041), tok_bad (16,800,001), copy_flip (67,200,006), tamper_read (141,342,326), piece_nocommit
+(35,700,001) — **16 / 16 as in round 12**.
+Gate jobs for commit `4ee8f89a1` (frozen copy `~/c4_runs/wave14_netspeed_two_workers/frozen_4ee8f89a1`) queued 10:43 through the proof
+queue (`r14/submit14.py`): `w14ns2a-gate-fp32-cuda{0,1}-s{0..3}of4` (12 incl. the safe-mode retries on cuda:1),
+`w14ns2a-controls-fp32-cuda{0,1}`, `w14ns2a-srcid-fp32`, `w14ns2a-loopctl14-fp32` (knobs on). They take `gpu_bench.lock` one at a
+time; results land in the frozen copy's `analysis/doom_netspeed/results14/gates/` and in `~/c4_runs/proof_queue/done/`.
+Upload timing (`NS14_UPLOAD_T=1`, one worker on cuda:1, 10:45, three runs knobs off 20.43 / 20.27 / 20.15 fps, one on 20.18): the
+H2D copy of a chunk's 15.4 MB takes **1.25–1.32 ms** on its own stream (≈12 GB/s from the page-locked tmpfs pages; 0.93 ms with the
+knobs on), against ~6.5 ms of kernels it overlaps with — the upload does not stall the GPU in these runs (all of them "fast" runs).
+The diagnostic printed the value with the sign reversed in those four runs; fixed in the code afterwards.
+(Timestamps: series 7 ran 10:06–10:22, series 8 10:23–10:30; the §13 heading's "10:30–10:37" is an estimate that was off.)
+
+**Commands for the quiet window** (fp32 `8b5d4fe1`, evaluator v14, loop v4; `R=~/c4_runs/wave14_netspeed_two_workers/run.sh`;
+every run must print `accepted: true`, `frames_equal == frames`, and the recorded hashes `f24ee2ee…` / `59079f2a…` for the whole
+walk and `21c76e45…` / `a9101f3f…`, `9aafb4a9…` / `1e9dc629…` for the segments):
+```
+cd ~/c4_runs/wave14_netspeed_two_workers
+# A. as before (knobs off, round-12 placement): the §3.28 rows once more, for the same window
+./run.sh Q_o1 walk1; ./run.sh Q_o1f walk1f; ./run.sh Q_u1 walk2; ./run.sh Q_uf1 walk2f
+# B. the knobs on, alternating with A
+K="NS14_EARLY_HASH=1 NS14_DEC_ST=1 NS14_HASH_PIECE=65536 NS14_SPARE_CPUS=worker"
+env $K ./run.sh Q_k1 walk1; env $K ./run.sh Q_k1f walk1f; env $K ./run.sh Q_v1 walk2; env $K ./run.sh Q_vf1 walk2f
+# C. placement: the drafter on the worker's own CCD (DC=""), knobs off
+DC="" ./run.sh Q_x1 walk2; DC="" ./run.sh Q_x1f walk2f
+# repeat A / B once more (Q_o2, Q_u2, Q_uf2, Q_k2, Q_v2, Q_vf2), alternating
+```
+`run.sh` = `r14/runs14.sh` (= `runs13q.sh` + core-set parameters) with private locks (`LOCK1=own.lock`, `LOCKQ=ab_bench.lock`),
+the sampler and four DRAM-latency probes; results in `results/segments_*.json`, the per-run log in `runs.log`. Decode span =
+`verified_fps_decode_span`, with start-up = `verified_fps_wall_span` in each `segments_*.json`. NOTE: the queued gate jobs take
+`gpu_bench.lock`; pause the queue (SIGSTOP as before) for the window.
