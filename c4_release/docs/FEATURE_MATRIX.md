@@ -251,20 +251,21 @@ cells (or parts of cells) that are **pending** or **not done**, nothing else. "D
   divisor (`w14-cifs-divgate`: 25 of 34 programs; `w14-cifs-mem`: `chained`). Not attempted: a certifier run on plain
   v5 `b64acf40` or on v5i+mul `380633b4`.
 * **fp64 F:** the C4-C runtime on the reference VM beyond the 5-program sample 100000–101026 (1,091 programs; one program
-  takes 1–3 h there); *(2026-12-23)* the bundler gate over the whole corpus is closed (1,096/1,096); stock-Qwen2 code (softmax1 + ALiBi); L5a;
+  takes 1–3 h there); *(2026-12-23)* the bundler gate over the whole corpus is closed (1,096/1,096); *(2026-12-23)* L5a closed (`addsi` / `cnt5` / `sum` PROVEN;
+  `FRAMES_DOOM_FAITHFUL.md` §3.29); stock-Qwen2 code (softmax1 + ALiBi);
   own-forward (emulation A); host-embed (D); fitting a named host (census only); SGD stability; training from random;
   browser demo; packaging (proposal pending owner); CPU plain-loop Doom (not attempted; the GPU verify path is the
   Doom path).
 * **fp32 F:** as fp64 F (the C4-C runtime on the reference VM: 5-program sample, outside a bundle; the bundler gate over
-  the whole corpus closed *(2026-12-23)*, 1,096/1,096); plus ISA depth 3 on
-  the unbounded build; Doom E1M1 on the old image (GPU lane gate only); the reduced-data quine gate through the C4-C
+  the whole corpus closed *(2026-12-23)*, 1,096/1,096); *(2026-12-23)* ISA depth 3 on the
+  unbounded build closed (`w14oc-isa-depth3-fp32-unbounded` PROVEN); the reduced-data quine gate through the C4-C
   runtime has no record.
 * **mixed F:** the C4-C runtime on the reference VM beyond the 5-program sample 100000–101026 (1,091 programs); a
   bundle itself on the reference VM is closed (`w14oc-bundle-refvm-mixed-100000`); the all-fp64 graph as one streaming
-  ONNX graph (it stands at 896/896, dense only; the plan graph is done, row 3); stock-Qwen2 code; L5a; own-forward;
-  ISA depth 2/3; host-embed; fitting a named host; SGD stability; training from random; Doom E1M1 on the old image;
-  browser demo; CPU plain-loop throughput; packaging; the unseeded boot past frame 1 (frames 0–1 done; the 2.1M-row
-  attempt ran out of GPU memory); walk_7 past frame 80 under the plan.
+  ONNX graph (it stands at 896/896, dense only; the plan graph is done, row 3); stock-Qwen2 code; own-forward;
+  *(2026-12-23)* closed: L5a, ISA depth 2/3, the unseeded boot, walk_7 1–110 seeded and the whole 1,100-frame walk_7
+  from the boot, the script 0–25 from the boot and the old image's script 0–25 (`FRAMES_DOOM_FAITHFUL.md` §3.29);
+  host-embed; fitting a named host; SGD stability; training from random; browser demo; CPU plain-loop throughput; packaging.
 * **MoE variants of the frame networks (fp64 F, fp32 F, mixed F):** the ONNX graph with the routing in the C4-C
   runtime (`c4onnx.c` has no `Equal` kernel); the MoE graphs on the dense path beyond 24 local programs per build.
   The base (non-Doom) variants of the three frame networks have no ONNX run at all.

@@ -791,5 +791,6 @@ function does not return (`abi.py:274`); the wall time is the measure recorded (
 `w8mx-c4onnx-refvm-100000` lines read the same). The jobs print only at the end, so a running job has an empty log.
 
 **Not done.** The rest of the corpus on the reference c4 VM (1,091 programs per network): a sample is all that was run;
-one program takes 1–3 h on the VM, so the whole corpus there is not planned. The 0.5B C4-C bundler on the reference VM
-(KILLED_MEMORY at 5 GB, §9.3): not retried.
+one program takes 1–3 h on the VM, so the whole corpus there is not planned. The 0.5B C4-C bundler on the reference VM,
+KILLED_MEMORY at 5 GB in wave 8 (§9.3), was done on 2026-12-23 with the buffered bundler and no payload copy:
+`w14-c4bundler05b-refvm-100000` PROVEN (TEST), §9.6.
