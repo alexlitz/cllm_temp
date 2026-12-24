@@ -270,3 +270,18 @@ Proposed FEATURE_MATRIX text (0.5B column, I/O row):
 * `analysis/io_05b/build_export.py` — build + sparse export, to `~/c4_runs/io05b/`.
 * `analysis/io_05b/proofs/p{1,2,3}_*.py` — the proofs.
 * Gate outputs: `~/c4_runs/io05b/gates/*.json`.
+
+## 7. Wave 14 (2026-12-23): the same I/O gates through the C4-C runtime
+
+The 18 neural-I/O programs of §0 (asm 5, argv 1, print 6, stdin 6 incl. `interactive` with 2 mid-run
+READ requests) run by the C4-C ONNX runtime's 0.5B driver (native gcc `-m32` build of
+`c4_min/onnx_c4/c4onnx.c`, the rank-2 graph of the recommended build v5i+mul+cmp `7621d7b1`), which now
+places the input-section rows and the mid-run deliveries itself. Gate `c4_min/onnx_c4/gate05b_io.py`:
+prompt == `build_prompt_io` token for token, every emitted token == `io05b_run.reference` (signed
+DIV/MOD), stdout == reference == gcc, READ requests == reference. Queue records, all PROVEN (TEST):
+`w14-c4onnx05b-io-asm-argv` (6/6, 24,331 tokens), `w14-c4onnx05b-io-print-<name>` (6/6, 626,576 tokens),
+`w14-c4onnx05b-io-stdin-<name>` (6/6, 386,756 tokens): 18/18 programs, 1,037,663 emitted tokens, the
+same count as the onnxruntime chain on this build. Not through the C4-C driver: delivery-relative
+input and tool mode. Tables and verbatim record lines:
+`CHECKLIST_ONNX_BUNDLER_QUINE.md` §9.6, `ONNX_05B.md` §5. Code paging (non-I/O programs over 65,536
+instructions): `w14-c4onnx05b-paging` 4/4, same section.

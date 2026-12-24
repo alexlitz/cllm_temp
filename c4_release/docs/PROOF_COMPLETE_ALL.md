@@ -190,6 +190,14 @@ Certified divide programs include `div_small3`, `div_seventeen`, `div_sixteen` a
   - 900-r3 is still running.
 - **Failure classes** are unchanged: the divide-row accumulator, and prompt-row interval divergence.
 
+**Update 2026-12-23 (wave 14, `REBUILD_05B_V5_MUL.md` §8).** The nine long corpus88 programs are no longer
+"not attempted": the certifier has a streamed form (`analysis/proof_complete_all/cif_stream.py`, segments of 256
+rows, only the rows a later row can still see held per (layer, kv group), checkpoint/resume) that evaluates the same
+rules as `cif05b.CIF.forward` (theorem CIF(τ) above; `--compare` checks per-position margins against the whole-stream
+path, 5 TEST records `w14-cifs-compare-*` PROVEN). On v5i+mul+cmp `7621d7b1` with bounded-KV visibility and lemma RDO:
+corpus88 84/88 (incl. 450 at 15,786 emitted tokens, `w14-cifs-c88-450` PROVEN), divide gate 9/34, memory set 10/11;
+the open classes and their traces are in that section.
+
 **Earlier certifier bug, fixed.** `0·∞ = NaN` from masked keys whose rows were unbounded made every position of a program fail. It is fixed in commit 265eb45b. All runs started before the fix were re-run as `-r2`; the superseded jobs show NO_RESULT_LINE because they were killed. Certification failures are never unsound, so the earlier PROVEN per-program results stay valid.
 
 

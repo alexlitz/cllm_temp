@@ -27,6 +27,9 @@
  *        4 print emitted token ids, 8 print the visible bytes (</think> BYTE <think>),
  *        16 progress, 32 print and return the exit code (AX of the last frame), 64 row selection,
  *        128 end the input section with T_IEOF
+ *        2048 print the prompt's token ids (a PROMPT line)
+ * 0.5B driver only: an optional trailing block "Q5X1" (code paging, input-section tokens, stdin deliveries),
+ * see run_payload.
  * The runtime builds the prompt (BOS, program, input section, SEED, seed frame), then decodes
  * greedily, one token per graph run, carrying the KV cache from present_* to past_*.
  */
@@ -935,7 +938,7 @@ int run_graph() {
  * own keys / values.  The host side (this driver) only chooses which rows stay cached; here it
  * keeps every row (the dense evaluator's semantics). */
 int NH; int *h_pp; int *h_pk; int *h_pv; int *h_ko; int *h_vo; int *h_dk; int *h_dv;
-int *c_pos; int *c_k; int *c_v; int *c_cap;
+int *c_pos; int *c_k; int *c_v; int *c_cap; int *c_row; int ROW;
 int POLICY; int *h_flag; int *h_gap; int *c_n;
 int T_TOK; int T_POS; int T_NEXT; int POS;
 int *tokbuf; int *posbuf;
@@ -958,7 +961,7 @@ int setup_io() {
   h_pp = malloc(4 * 1024); h_pk = malloc(4 * 1024); h_pv = malloc(4 * 1024); h_ko = malloc(4 * 1024);
   h_vo = malloc(4 * 1024); h_dk = malloc(4 * 1024); h_dv = malloc(4 * 1024);
   c_pos = malloc(4 * 1024); c_k = malloc(4 * 1024); c_v = malloc(4 * 1024); c_cap = malloc(4 * 1024);
-  c_n = malloc(4 * 1024); h_flag = malloc(4 * 1024); h_gap = malloc(4 * 1024);
+  c_n = malloc(4 * 1024); h_flag = malloc(4 * 1024); h_gap = malloc(4 * 1024); c_row = malloc(4 * 1024); ROW = 0;
   NH = 0;
   while (NH < 1024 && find_idx("pk", NH) >= 0) {
     i = NH;
@@ -974,7 +977,7 @@ int setup_io() {
   i = 0;
   while (i < NH) {
     c_cap[i] = CAP; h_dk[i] = 0; h_dv[i] = 0;
-    c_pos[i] = (int)malloc(4 * CAP); c_k[i] = 0; c_v[i] = 0; c_n[i] = 0;
+    c_pos[i] = (int)malloc(4 * CAP); c_row[i] = (int)malloc(4 * CAP); c_k[i] = 0; c_v[i] = 0; c_n[i] = 0;
     t_dtype[h_pp[i]] = TI; t_dtype[h_pk[i]] = TF + FD * (TD - TF); t_dtype[h_pv[i]] = TF + FD * (TD - TF);
     i = i + 1;
   }
@@ -1042,11 +1045,13 @@ int step(int tok) {                /* one graph run on one token; returns the ne
       n = c_n[i];
       if (n + 1 > c_cap[i]) {
         c_pos[i] = (int)grow(c_pos[i], n, 2 * c_cap[i]);
+        c_row[i] = (int)grow(c_row[i], n, 2 * c_cap[i]);
         c_k[i] = (int)grow(c_k[i], n * dk, 2 * c_cap[i] * dk);
         c_v[i] = (int)grow(c_v[i], n * dv, 2 * c_cap[i] * dv);
         c_cap[i] = 2 * c_cap[i];
       }
       ((int *)c_pos[i])[n] = POS;
+      ((int *)c_row[i])[n] = ROW;      /* row id (== position except for the 0.5B driver's host-placed rows) */
       dst = (int *)c_k[i];
       j = 0; while (j < dk) { dst[n * dk + j] = src[j]; j = j + 1; }
       src = (int *)t_data[h_vo[i]]; dst = (int *)c_v[i];
@@ -1055,7 +1060,7 @@ int step(int tok) {                /* one graph run on one token; returns the ne
     }
     i = i + 1;
   }
-  POS = POS + 1;
+  POS = POS + 1; ROW = ROW + 1;
   return ((int *)t_data[T_NEXT])[0];
 }
 
@@ -1087,25 +1092,59 @@ int init_consts() {
 /* llmvm-qwen2.5-0.5b (export_qwen05b.py; metadata c4onnx.qwen05b).  Vocabulary ids are VB + the frame
  * networks' local ids (BOS 256, END 257, markers 258..262, MEM store 263 / no store 264, MIN 265, opcode
  * 266 + op, SEED 306, HALT 307).  The v5 prompt adds the 32 anchor tokens VB + ABASE + j after BOS.
- * Row selection is the v5 eviction policy of c4_min/unbounded_qwen05b.BoundedVM (plain greedy loop, no
- * I/O section; row id == position here), applied after every frame END row and, for the memory CAM
- * group L22 g1, at the SI / SC early-key rows:
- *   every group: rows at most W_TAIL positions old; BOS while the run is within 70 rows of the prompt;
+ * Row selection is the v5 eviction policy of c4_min/unbounded_qwen05b.BoundedVM (plain greedy loop),
+ * applied after every frame END row and, for the memory CAM group L22 g1, at the SI / SC early-key rows:
+ *   every group: rows at most W_TAIL positions behind the newest prompt / generated row (host-appended
+ *                input rows never count as tail); BOS while the run is within 70 rows of the prompt;
  *   L9 g0: the anchors only; readout group: + the anchors; L2: + the instruction entry rows;
- *   L22 g1: (tail rows that are not superseded store keys) + the latest store key of every written byte.
- * The latest-writer map is kept from the emitted tokens (store frames' address and value rows), as the
- * Python host does.  The host computes no value; it only chooses which cached rows stay. */
+ *   L22 g1: (tail rows that are not superseded store keys) + the latest store key of every written byte;
+ *   L0 g0 (I/O payloads): + every input-section row and BOS (the input counter).
+ * The latest-writer map is kept from the emitted tokens (store frames' address and value rows) and from
+ * the input-section tokens (row i of the section is the key of 0x10000 + i / 0xC00000 + i / 0xE00000 + i),
+ * as the Python host does.  The host computes no value; it only chooses which cached rows stay and where
+ * host-supplied tokens are placed.
+ *
+ * A row has a row id (its index in the order the rows were fed) and a position (the graph's `positions`
+ * input; the graph masks causally by position).  Prompt and generated rows: position = the count of such
+ * rows before it (+ the seed gap from the seed frame on, paging mode only).  Host-placed rows:
+ *   I/O (wave 14; BoundedVM.append_input, append mode as the v5i neural gates run it): when the model emits
+ *     the READ request (a frame whose END is T_TOOL_CALL, VB + 580), the next stdin block of the payload
+ *     (or the single token T_IEOF when none is left) is fed before that END row at positions
+ *     input_start + n_input + j, the end of the input section; the rows become store keys.
+ *   code paging (wave 14; BoundedVM._ensure_page, REBUILD_05B_V5_UNBOUNDED section 12.5): the prompt holds the
+ *     first page only; before a row that fetches code[pc] is fed, the page holding pc is fed at its
+ *     natural slots (positions 1 + 32 + 8 (i & 65535) + k), and the entry rows it replaces leave L2.
+ * Not here: delivery-relative input, tool mode, rebasing. */
 int VB; int Q5; int Q5_P; int Q5_SEED0; int *Q5_OP; int Q5_NCODE; int *Q5_ST; int Q5_NA; int Q5_WT; int Q5_RL; int Q5_RG;
 int *HM_K; int *HM_V; int *HM_U; int HM_CAP; int HM_N;
+int *R_POS; int *R_FL; int R_CAP;      /* per row id: position; flags 1 input row, 2 host-appended input row, 4 L2 entry row */
+int *GROW;                             /* generated row g -> row id */
+int Q5_IO; int Q5_INSTART; int Q5_NIN; int Q5_GENHI; int Q5_GAP; int Q5_PAGE; int Q5_CODE0; int Q5_NPC;
+int *SL_I; int *SL_R; int Q5_PLOADS; int Q5_REQ; int Q5_BP; int Q5_NB; int Q5_MAXC;
 
-int q5_tok(int r) { if (r < NPR) return PR[r]; return EM[r - NPR]; }
-int q5_byte(int r) { return q5_tok(r) - VB; }
-int q5_word(int r) { return q5_byte(r) | (q5_byte(r + 1) << 8) | (q5_byte(r + 2) << 16) | (q5_byte(r + 3) << 24); }
-int q5_fstart(int f) { if (f <= 0) return Q5_SEED0 + 1; return Q5_P + (f - 1) * 35; }
+int q5_rows(int n) {               /* make the row tables hold n rows */
+  int cap; int i;
+  if (n <= R_CAP) return 0;
+  cap = R_CAP; if (cap < 1024) cap = 1024;
+  while (cap < n) cap = 2 * cap;
+  R_POS = grow((int)R_POS, R_CAP, cap); R_FL = grow((int)R_FL, R_CAP, cap); Q5_ST = grow((int)Q5_ST, R_CAP, cap);
+  i = R_CAP; while (i < cap) { R_POS[i] = 0; R_FL[i] = 0; Q5_ST[i] = 0; i = i + 1; }
+  R_CAP = cap;
+  return 0;
+}
+
+int q5_ftok(int f, int k) {        /* token k of generated frame f (1-based); f <= 0: the seed frame */
+  if (f <= 0) return PR[Q5_SEED0 + 1 + k];
+  return EM[(f - 1) * 35 + k];
+}
+int q5_fword(int f, int k) {
+  return (q5_ftok(f, k) - VB) | ((q5_ftok(f, k + 1) - VB) << 8) | ((q5_ftok(f, k + 2) - VB) << 16) | ((q5_ftok(f, k + 3) - VB) << 24);
+}
 int q5_op(int f) {                 /* opcode frame f executes: code[PC of frame f - 1 (or the seed)] */
   int pc;
-  pc = q5_word(q5_fstart(f - 1) + 1) & 65535;
-  if (pc < Q5_NCODE) return Q5_OP[pc];
+  pc = q5_fword(f - 1, 1);
+  if (!Q5_PAGE) pc = pc & 65535;
+  if (pc >= 0 && pc < Q5_NCODE) return Q5_OP[pc];
   return -1;
 }
 
@@ -1141,27 +1180,28 @@ int q5_key(int a, int r) {         /* row r becomes the latest key of byte a; th
   Q5_ST[r] = 1;
 }
 
-int q5_keep(int i, int r, int now, int mode) {
-  int L; int g; int k; int st;
-  L = i / 2; g = i - 2 * L; st = Q5_ST[r];
-  k = now - r <= Q5_WT;
-  if (mode == 1) return (k && st != 2) || st == 1;           /* early-key prune of L22 g1 */
+int q5_keep(int i, int r, int p, int now, int mode) {
+  int L; int g; int k; int st; int fl;
+  L = i / 2; g = i - 2 * L; st = Q5_ST[r]; fl = R_FL[r];
+  if (mode == 1) return (now - r <= Q5_WT && st != 2) || st == 1;   /* early-key prune of L22 g1 (by row id) */
+  k = Q5_GENHI - p <= Q5_WT && !(fl & 2);
   if (now <= Q5_P + 70) k = k || r == 0;
   if (L == 9 && g == 0) return r >= 1 && r <= Q5_NA;
   if (L == Q5_RL && g == Q5_RG) return k || (r >= 1 && r <= Q5_NA);
-  if (L == 2) return k || (r >= 1 + Q5_NA && r < 1 + Q5_NA + 8 * Q5_NCODE && (r - 1 - Q5_NA) % 8 == 7);
+  if (L == 2) return k || (fl & 4) != 0;
+  if (L == 0 && g == 0 && Q5_IO) return k || (fl & 1) != 0 || r == 0;
   if (L == 22 && g == 1) return (k && st != 2) || st == 1;
   return k;
 }
 int q5_compact(int i, int now, int mode) {
-  int r; int w; int j; int dk; int dv; int *K; int *V; int *P;
-  K = (int *)c_k[i]; V = (int *)c_v[i]; P = (int *)c_pos[i];
+  int r; int w; int j; int dk; int dv; int *K; int *V; int *P; int *RW;
+  K = (int *)c_k[i]; V = (int *)c_v[i]; P = (int *)c_pos[i]; RW = (int *)c_row[i];
   dk = h_dk[i] * W; dv = h_dv[i] * W;
   r = 0; w = 0;
   while (r < c_n[i]) {
-    if (q5_keep(i, P[r], now, mode)) {
+    if (q5_keep(i, RW[r], P[r], now, mode)) {
       if (w != r) {
-        P[w] = P[r];
+        P[w] = P[r]; RW[w] = RW[r];
         j = 0; while (j < dk) { K[w * dk + j] = K[r * dk + j]; j = j + 1; }
         j = 0; while (j < dv) { V[w * dv + j] = V[r * dv + j]; j = j + 1; }
       }
@@ -1171,29 +1211,112 @@ int q5_compact(int i, int now, int mode) {
   }
   c_n[i] = w;
 }
-int Q5_MAXC;
-int q5_after_row(int r) {          /* row r (a generated row) has just been fed */
-  int g; int f; int off; int op; int width; int k; int s; int stk; int i; int tot;
-  g = r - Q5_P;
+int q5_evict() {                   /* BoundedVM.evict(): every group, now = the newest row id */
+  int i;
+  i = 0; while (i < NH) { q5_compact(i, ROW - 1, 0); i = i + 1; }
+  return 0;
+}
+int q5_host_row(int tok, int pos, int fl) {   /* a host-placed row: fed at `pos`, not a generated row */
+  int save;
+  q5_rows(ROW + 1);
+  R_POS[ROW] = pos; R_FL[ROW] = fl;
+  save = POS; POS = pos;
+  step(tok);
+  POS = save;
+  return 0;
+}
+int q5_in_addr(int lt, int i) {    /* the byte an input-section row (local token lt, section index i) is the key of */
+  if (lt >= 320 && lt < 576) return 65536 + i;            /* T_IB: data segment, 0x10000 + i */
+  if (lt >= 600 && lt < 856) return 12582912 + i;         /* T_IS: stdin, 0xC00000 + i */
+  if (lt == 576 || lt == 577) return 14680064 + i;        /* T_IE / T_IEOF: flags, 0xE00000 + i */
+  printf("0.5B: token %d is not an input-section token\n", lt); exit(14);
+  return 0;
+}
+int q5_deliver() {                 /* answer a READ request: the next stdin block (or [T_IEOF]) at the end of the input section */
+  int n; int j; int lt; int t0; int first;
+  n = 1;
+  if (Q5_NB > 0) { n = rd_u32(Q5_BP); Q5_BP = Q5_BP + 4; }
+  first = Q5_NIN; t0 = ROW;
+  if (first + n > 1024) { printf("0.5B: input section beyond the 1,024-row bank\n"); exit(14); }
+  j = 0;
+  while (j < n) {
+    lt = 577; if (Q5_NB > 0) lt = rd_u32(Q5_BP + 4 * j);
+    q5_in_addr(lt, 0);
+    q5_host_row(VB + lt, Q5_INSTART + first + j, 3);
+    j = j + 1;
+  }
+  j = 0;
+  while (j < n) {
+    lt = 577; if (Q5_NB > 0) lt = rd_u32(Q5_BP + 4 * j);
+    q5_key(q5_in_addr(lt, first + j), t0 + j);
+    j = j + 1;
+  }
+  if (Q5_NB > 0) { Q5_BP = Q5_BP + 4 * n; Q5_NB = Q5_NB - 1; }
+  Q5_NIN = Q5_NIN + n; Q5_REQ = Q5_REQ + 1;
+  q5_evict();
+  return 0;
+}
+int q5_page(int pc, int hasprot, int prot) {   /* BoundedVM._ensure_page */
+  int j; int i; int i0; int i1; int s; int any; int k; int t0; int imm; int skip;
+  if (pc < 0 || pc >= Q5_NCODE) return 0;
+  j = pc & 65535;
+  if (SL_I[j] == pc) return 0;
+  i0 = pc - pc % Q5_PAGE; i1 = i0 + Q5_PAGE; if (i1 > Q5_NCODE) i1 = Q5_NCODE;
+  if (hasprot && (prot & 65535) == j && prot != pc) {
+    printf("0.5B: consecutive instructions %d and %d share code slot %d: not pageable\n", prot, pc, j); exit(14);
+  }
+  any = 0; i = i0;
+  while (i < i1) {                 /* the replaced entries leave L2 before the page is fed */
+    skip = hasprot && (i & 65535) == (prot & 65535) && i != prot;
+    s = i & 65535;
+    if (!skip && SL_R[s] >= 0) { R_FL[SL_R[s] + 7] = R_FL[SL_R[s] + 7] & ~4; any = 1; }
+    i = i + 1;
+  }
+  if (any) q5_evict();
+  i = i0;
+  while (i < i1) {
+    skip = hasprot && (i & 65535) == (prot & 65535) && i != prot;
+    if (!skip) {
+      s = i & 65535; t0 = ROW; imm = rd_u32(Q5_CODE0 + 8 * i + 4);
+      k = 1 + Q5_NA + 8 * s;
+      q5_host_row(VB + 265, k, 0);
+      q5_host_row(VB + (i & 255), k + 1, 0);
+      q5_host_row(VB + (lsr(i, 8) & 255), k + 2, 0);
+      q5_host_row(VB + 266 + Q5_OP[i], k + 3, 0);
+      q5_host_row(VB + (imm & 255), k + 4, 0);
+      q5_host_row(VB + (lsr(imm, 8) & 255), k + 5, 0);
+      q5_host_row(VB + (lsr(imm, 16) & 255), k + 6, 0);
+      q5_host_row(VB + (lsr(imm, 24) & 255), k + 7, 4);
+      SL_I[s] = i; SL_R[s] = t0;
+    }
+    i = i + 1;
+  }
+  Q5_PLOADS = Q5_PLOADS + 1;
+  q5_evict();
+  return 0;
+}
+int q5_after_row(int g) {          /* generated row g (0-based) has just been fed */
+  int f; int off; int op; int width; int k; int stk; int i; int tot; int g0;
   if (g < 0) return 0;
-  f = g / 35 + 1; off = g - (f - 1) * 35;
+  f = g / 35 + 1; g0 = (f - 1) * 35; off = g - g0;
   op = q5_op(f);
   if ((op == 11 && off == 9) || (op == 12 && off == 6)) {   /* SI / SC early keys: rows 6.. carry STK + k */
     width = 4; if (op == 12) width = 1;
-    stk = q5_word(q5_fstart(f - 1) + 21);
-    s = q5_fstart(f);
-    k = 0; while (k < width) { q5_key(stk + k, s + 6 + k); k = k + 1; }
-    q5_compact(45, r, 1);
+    stk = q5_fword(f - 1, 21);
+    k = 0; while (k < width) { q5_key(stk + k, GROW[g0 + 6 + k]); k = k + 1; }
+    q5_compact(45, ROW - 1, 1);
   }
+  if (Q5_PAGE && off == 4) q5_page(q5_fword(f, 1), 1, q5_fword(f - 1, 1));   /* the rows that follow fetch code[PC] */
   if (off == 34) {                                          /* frame END: latest-writer map, then evict */
-    s = q5_fstart(f);
-    if (q5_tok(s + 25) == VB + 263) {
+    if (q5_ftok(f, 25) == VB + 263) {
       width = 4; if (op == 12) width = 1;
-      stk = q5_word(s + 26);
-      k = 0; while (k < width) { q5_key(stk + k, s + 30 + k); k = k + 1; }
+      stk = q5_fword(f, 26);
+      k = 0; while (k < width) { q5_key(stk + k, GROW[g0 + 30 + k]); k = k + 1; }
     }
+    q5_evict();
+    if (Q5_PAGE) q5_page(q5_fword(f, 1), 0, 0);
     i = 0; tot = 0;
-    while (i < NH) { q5_compact(i, r, 0); tot = tot + c_n[i]; i = i + 1; }
+    while (i < NH) { tot = tot + c_n[i]; i = i + 1; }
     if (tot > Q5_MAXC) Q5_MAXC = tot;
   }
   return 0;
@@ -1209,7 +1332,7 @@ int node_hash(int t) {             /* debug (flag 512): order-dependent hash of 
 
 int run_payload(int max_override) {
   int flags; int maxtok; int olen; int p; int ncode; int i; int j; int nb; int op; int imm; int ndata; int nstd;
-  int tok; int nxt; int n_emit; int vis; int halted; int sp;
+  int tok; int nxt; int n_emit; int vis; int halted; int sp; int q; int xin; int nxin; int lt;
   if (IN[0] != 'C' || IN[1] != '4' || IN[2] != 'O' || IN[3] != 'B') { printf("bad payload magic\n"); return 1; }
   flags = rd_u32(8); maxtok = rd_u32(12);
   if (max_override > 0) maxtok = max_override;
@@ -1239,30 +1362,83 @@ int run_payload(int max_override) {
   if (Q5) {
     Q5_RL = Q5V[0]; Q5_RG = Q5V[1]; VB = Q5V[2]; Q5_NA = Q5V[4]; Q5_WT = Q5V[5];
     if (flags & 1) { printf("0.5B: 16-bit instruction index only\n"); exit(14); }
-    if (ncode > 65536) { printf("0.5B: more than 65,536 instructions needs code paging (not in this driver)\n"); exit(14); }
-    Q5_NCODE = ncode; Q5_OP = malloc(4 * ncode + 4);
+    Q5_NCODE = ncode; Q5_OP = malloc(4 * ncode + 4); Q5_CODE0 = p;
+    R_CAP = 0; R_POS = 0; R_FL = 0; Q5_ST = 0; q5_rows(65536); hm_init(1024);
+    Q5_IO = (flags & 2) != 0; Q5_PAGE = 0; Q5_NB = 0; Q5_BP = 0; Q5_GAP = 0; Q5_NIN = 0; Q5_PLOADS = 0; Q5_REQ = 0; Q5_MAXC = 0;
+    /* optional trailing block (after the n_meta block): "Q5X1" u32 page (0 = no paging), u32 n_in, n_in x u32
+     * input-section tokens (local ids: 320 + b data, 600 + b stdin, 576 T_IE, 577 T_IEOF), u32 n_blocks,
+     * n_blocks x (u32 len, len x u32 tokens): the deliveries answering the READ requests, in order */
+    xin = 0; nxin = 0;
+    q = p + 8 * ncode; q = q + 4 + rd_u32(q); q = q + 4 + rd_u32(q);
+    if (q + 4 <= IN_LEN) q = q + 4 + 8 * rd_u32(q);
+    if (q + 12 <= IN_LEN && IN[q] == 'Q' && IN[q + 1] == '5' && IN[q + 2] == 'X' && IN[q + 3] == '1') {
+      Q5_PAGE = rd_u32(q + 4); nxin = rd_u32(q + 8); xin = q + 12;
+      q = xin + 4 * nxin; Q5_NB = rd_u32(q); Q5_BP = q + 4;
+    }
+    if (ncode > 65536 && !Q5_PAGE) { printf("0.5B: more than 65,536 instructions needs code paging (payload block Q5X1, page > 0)\n"); exit(14); }
+    if (Q5_PAGE < 0 || (Q5_PAGE > 0 && 65536 % Q5_PAGE != 0)) { printf("0.5B: the page size must divide 65,536\n"); exit(14); }
+    if (!Q5_IO && (nxin || Q5_NB)) { printf("0.5B: an input section needs flag 2 (I/O build)\n"); exit(14); }
+    Q5_NPC = ncode; if (Q5_PAGE && Q5_PAGE < ncode) Q5_NPC = Q5_PAGE;   /* paging: the prompt holds the first page */
   }
   emit(VB + 256);
   if (Q5) { i = 0; while (i < Q5_NA) { emit(VB + Q5V[3] + i); i = i + 1; } }
   i = 0;
   while (i < ncode) {
     op = rd_u32(p); imm = rd_u32(p + 4); p = p + 8;
-    emit(VB + 265);
-    j = 0; while (j < nb) { emit(VB + (lsr(i, 8 * j) & 255)); j = j + 1; }
-    if (Q5) { if (op < 0 || op >= 40) { printf("0.5B: opcode %d has no token in this driver\n", op); exit(14); } Q5_OP[i] = op; emit(VB + 266 + op); }
-    else emit(op_tok(op));
-    j = 0; while (j < 4) { emit(VB + (lsr(imm, 8 * j) & 255)); j = j + 1; }
+    if (Q5) {
+      if (op < 0 || op >= 40) { printf("0.5B: opcode %d has no token in this driver\n", op); exit(14); }
+      Q5_OP[i] = op;
+      if (i < Q5_NPC) {
+        emit(VB + 265);
+        j = 0; while (j < nb) { emit(VB + (lsr(i, 8 * j) & 255)); j = j + 1; }
+        emit(VB + 266 + op);
+        j = 0; while (j < 4) { emit(VB + (lsr(imm, 8 * j) & 255)); j = j + 1; }
+        q5_rows(NPR + 16); R_FL[NPR - 1] = 4;               /* the instruction's entry row (fetch key, L2) */
+      }
+    } else {
+      emit(VB + 265);
+      j = 0; while (j < nb) { emit(VB + (lsr(i, 8 * j) & 255)); j = j + 1; }
+      emit(op_tok(op));
+      j = 0; while (j < 4) { emit(VB + (lsr(imm, 8 * j) & 255)); j = j + 1; }
+    }
     i = i + 1;
   }
   ndata = rd_u32(p); p = p + 4;
-  if (Q5 && (ndata || XDN || (flags & 2))) { printf("0.5B: the input section (I/O builds) is not in this driver\n"); exit(14); }
-  i = 0; while (i < ndata) { emit(320 + (IN[p + i] & 255)); i = i + 1; }
-  p = p + ndata;
-  i = 0; while (i < XDN) { emit(320 + (XD[i] & 255)); i = i + 1; }
-  nstd = rd_u32(p); p = p + 4;
-  if (flags & 2) {
-    i = 0; while (i < nstd) { emit(600 + (IN[p + i] & 255)); i = i + 1; }
-    if (flags & 128) emit(577);
+  if (Q5) {
+    Q5_INSTART = NPR;
+    if (Q5_PAGE) {                 /* code region = the 65,536 natural slots; the input window follows it */
+      Q5_INSTART = 1 + Q5_NA + 8 * 65536;
+      SL_I = malloc(4 * 65536); SL_R = malloc(4 * 65536);
+      i = 0; while (i < 65536) { SL_I[i] = -1; SL_R[i] = -1; i = i + 1; }
+      i = 0; while (i < Q5_NPC) { SL_I[i] = i; SL_R[i] = 1 + Q5_NA + 8 * i; i = i + 1; }
+    }
+    if (!Q5_IO && (ndata || XDN)) { printf("0.5B: an input section needs flag 2 (I/O build)\n"); exit(14); }
+    nstd = rd_u32(p + ndata);
+    i = ndata + XDN + nxin; if (Q5_IO) { i = i + nstd; if (flags & 128) i = i + 1; }
+    if (i > 1024) { printf("0.5B: input section of %d rows is beyond the 1,024-row bank\n", i); exit(14); }
+    if (i && Q5_PAGE) { printf("0.5B: paging mode takes no input section in the prompt\n"); exit(14); }
+    q5_rows(NPR + i + 64);
+    while (Q5_NIN < i) {           /* row Q5_NIN of the section: data bytes, stdin bytes (+ T_IEOF), then the Q5X1 tokens */
+      j = Q5_NIN;
+      if (j < ndata) lt = 320 + (IN[p + j] & 255);
+      else if (j < ndata + XDN) lt = 320 + (XD[j - ndata] & 255);
+      else if (j < ndata + XDN + nstd) lt = 600 + (IN[p + 4 + j - XDN] & 255);
+      else if ((flags & 128) && j == ndata + XDN + nstd) lt = 577;
+      else lt = rd_u32(xin + 4 * (j - (i - nxin)));
+      R_FL[NPR] = 1; q5_key(q5_in_addr(lt, j), NPR);
+      emit(VB + lt);
+      Q5_NIN = Q5_NIN + 1;
+    }
+    p = p + ndata + 4;
+  } else {
+    i = 0; while (i < ndata) { emit(320 + (IN[p + i] & 255)); i = i + 1; }
+    p = p + ndata;
+    i = 0; while (i < XDN) { emit(320 + (XD[i] & 255)); i = i + 1; }
+    nstd = rd_u32(p); p = p + 4;
+    if (flags & 2) {
+      i = 0; while (i < nstd) { emit(600 + (IN[p + i] & 255)); i = i + 1; }
+      if (flags & 128) emit(577);
+    }
   }
   p = p + nstd;
   POLICY = 0;
@@ -1290,13 +1466,16 @@ int run_payload(int max_override) {
   emit(VB + 264); i = 0; while (i < 8) { emit(VB); i = i + 1; } emit(VB + 306);
   if (Q5) {
     if (POLICY) { printf("0.5B: head_select row selection does not apply\n"); exit(14); }
-    Q5_P = NPR; Q5_MAXC = 0;
-    Q5_ST = malloc(4 * (NPR + maxtok + 64)); i = 0; while (i < NPR + maxtok + 64) { Q5_ST[i] = 0; i = i + 1; }
-    hm_init(1024);
+    Q5_P = NPR;
+    if (Q5_PAGE) Q5_GAP = Q5_INSTART + 1024 - Q5_SEED0;     /* the seed frame and every later row sit behind the input window */
+    q5_rows(NPR + maxtok + 64);
+    GROW = malloc(4 * maxtok + 16);
   }
+  if (flags & 2048) { printf("PROMPT"); i = 0; while (i < NPR) { printf(" %d", PR[i]); i = i + 1; } printf("\n"); }
   /* prefill, then greedy decode */
   POS = 0; i = 0; nxt = 0;
   while (i < NPR) {
+    if (Q5) { if (i == Q5_SEED0) POS = POS + Q5_GAP; R_POS[ROW] = POS; Q5_GENHI = POS; }
     nxt = step(PR[i]); i = i + 1; if (flags & 16) printf("P%d ", i);
     if ((flags & 512) && i == 1) {  /* debug: one graph run, then a word hash of every node output */
       j = 0;
@@ -1313,18 +1492,23 @@ int run_payload(int max_override) {
     n_emit = n_emit + 1;
     if (flags & 4) printf(" %d", tok);
     if (flags & 8) {
-      if (tok == 578) vis = 1;
-      else if (tok == 579) vis = 0;
-      else if (vis && tok < 256) printf("%c", tok);
+      if (tok - VB == 578) vis = 1;
+      else if (tok - VB == 579) vis = 0;
+      else if (vis && tok >= VB && tok - VB < 256) printf("%c", tok - VB);
     }
     if (tok == VB + 307) halted = 1;
     else {
+      if (Q5) {
+        if (Q5_IO && tok == VB + 580) q5_deliver();           /* READ request: the input goes in before its END row */
+        q5_rows(ROW + 1); R_POS[ROW] = POS; Q5_GENHI = POS; GROW[n_emit - 1] = ROW;
+      }
       nxt = step(tok);
-      if (Q5) q5_after_row(POS - 1);
+      if (Q5) q5_after_row(n_emit - 1);
     }
   }
   if (flags & 4) printf("\nEND prompt=%d emitted=%d halted=%d\n", NPR, n_emit, halted);
-  if (Q5 && (flags & 4)) printf("Q5 max_cached_rows=%d live_bytes=%d\n", Q5_MAXC, HM_N);
+  if (Q5 && (flags & 4)) printf("Q5 max_cached_rows=%d live_bytes=%d requests=%d input_rows=%d page_loads=%d rows=%d last_position=%d\n",
+                                Q5_MAXC, HM_N, Q5_REQ, Q5_NIN, Q5_PLOADS, ROW, POS - 1);
   if (halted && n_emit >= 36 && (flags & 32)) {
     j = n_emit - 36;
     j = (EM[j + 6] - VB) | ((EM[j + 7] - VB) << 8) | ((EM[j + 8] - VB) << 16) | ((EM[j + 9] - VB) << 24);

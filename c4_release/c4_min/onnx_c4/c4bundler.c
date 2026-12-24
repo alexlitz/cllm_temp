@@ -17,19 +17,24 @@
 #include <stdlib.h>
 #include <unistd.h>
 
-char *IN; int IN_LEN; char *OUT; int ON;
+char *IN; int IN_LEN; int ON;
 
 int u32(int p) {
   return (IN[p] & 255) | ((IN[p + 1] & 255) << 8) | ((IN[p + 2] & 255) << 16) | ((IN[p + 3] & 255) << 24);
 }
 
-int put_u32(int v) {
-  OUT[ON] = v & 255; OUT[ON + 1] = (v >> 8) & 255; OUT[ON + 2] = (v >> 16) & 255; OUT[ON + 3] = (v >> 24) & 255;
-  ON = ON + 4;
+/* Output is collected in OB and written 4,000 bytes at a time as the FORMAT of one printf (a '%' is doubled),
+ * instead of one printf("%c") per byte: the same bytes, about 10,000 calls instead of 37.8 million for a 0.5B
+ * bundle (wave 14: on the Python reference c4 VM every call is logged by the file runner, and the payload copy
+ * doubled the memory cells; the first run was KILLED_MEMORY at 5 GB).  The output never holds a NUL byte. */
+char *OB; int OBN;
+int ob_flush() { if (OBN) { OB[OBN] = 0; printf(OB); OBN = 0; } return 0; }
+int pc(int c) {
+  if (c == '%') { OB[OBN] = '%'; OBN = OBN + 1; }
+  OB[OBN] = c; OBN = OBN + 1;
+  if (OBN >= 4000) ob_flush();
   return 0;
 }
-
-int pc(int c) { printf("%c", c); return 0; }
 
 int ps(char *s) { while (*s) { pc(*s); s = s + 1; } return 0; }
 
@@ -42,10 +47,20 @@ int pdec(int v) {                  /* v >= 0 */
 
 int safe(int b) { return b >= 32 && b < 127 && b != '"' && b != '\\' && b != '?'; }
 
+int esc(int c) {                   /* one payload byte inside the string literal */
+  c = c & 255;
+  if (safe(c)) pc(c);
+  else { pc('\\'); pc('0' + ((c >> 6) & 7)); pc('0' + ((c >> 3) & 7)); pc('0' + (c & 7)); }
+  return 0;
+}
+
+int put_u32(int v) { esc(v); esc(v >> 8); esc(v >> 16); esc(v >> 24); return 0; }
+
 int main() {
   int cap; int n; int r; int p; int rt; int rtn; int ox; int on; int lp; int ln; int flags; int maxtok;
   int *W; int nw; int v; int c; int q; int ncode; int ndata; int i; int op; int imm; int *OP; int *IM;
   cap = 1 << 24;
+  OB = malloc(4200); OBN = 0;
   IN = malloc(cap + 16);
   n = 0; r = 1;
   while (r > 0 && n < cap) { r = read(0, IN + n, 65536); if (r > 0) n = n + r; }
@@ -89,29 +104,23 @@ int main() {
     W[i] = imm;                    /* reuse W for the tagged imms */
     i = i + 1;
   }
-  /* payload */
-  OUT = malloc(on + 8 * ncode + 64); ON = 0;
-  OUT[0] = 'C'; OUT[1] = '4'; OUT[2] = 'O'; OUT[3] = 'B'; ON = 4;
-  put_u32(1); put_u32(flags); put_u32(maxtok); put_u32(on);
-  i = 0; while (i < on) { OUT[ON] = IN[ox + i]; ON = ON + 1; i = i + 1; }
-  put_u32(ncode);
-  i = 0; while (i < ncode) { put_u32(OP[i]); put_u32(W[i]); i = i + 1; }
-  put_u32(0); put_u32(0); put_u32(0);
-  /* bundle.c */
+  /* bundle.c: the runtime text, then main() whose string literal is the payload, written straight from the
+   * container (no copy of the payload is held) */
+  ON = 20 + on + 4 + 8 * ncode + 12;
   i = 0; while (i < rtn) { pc(IN[rt + i] & 255); i = i + 1; }
   ps("/* bundle main: the payload below is the step graph (.onnx) + the program bytecode. */\n");
   ps("int main(int argc, char **argv) {\n");
   ps("  init_consts();\n");
   ps("  load_bytes(\"");
-  i = 0;
-  while (i < ON) {
-    c = OUT[i] & 255;
-    if (safe(c)) pc(c);
-    else { pc('\\'); pc('0' + ((c >> 6) & 7)); pc('0' + ((c >> 3) & 7)); pc('0' + (c & 7)); }
-    i = i + 1;
-  }
+  esc('C'); esc('4'); esc('O'); esc('B');
+  put_u32(1); put_u32(flags); put_u32(maxtok); put_u32(on);
+  i = 0; while (i < on) { esc(IN[ox + i]); i = i + 1; }
+  put_u32(ncode);
+  i = 0; while (i < ncode) { put_u32(OP[i]); put_u32(W[i]); i = i + 1; }
+  put_u32(0); put_u32(0); put_u32(0);
   ps("\", "); pdec(ON); ps(");\n");
   ps("  return run_payload(0);\n");
   ps("}\n");
+  ob_flush();
   return 0;
 }

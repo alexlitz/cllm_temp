@@ -328,7 +328,7 @@ smoke 12/12 (8,867 tokens, ~300 tok/s); full corpus: §9.5.
 | C4-C runtime as bytecode on the reference c4 VM | `refvm05b.py`: compiler32 bytecode of the runtime on the package's Python c4 VM, loader `above_data` (the 10.6 MB payload and the 16 MB stdin buffer need the heap above the stack) | measured prefix: 3·10^9 VM steps = parse + setup + 9 graph runs, 1,480 s (2.03 M steps/s); so about 2.6·10^8 steps (~128 s) per graph run. Program 100000 (corpus 0) needs 284 graph runs, about 10 h (*derived*). Full run: **REFUTED** `w8-c4onnx05b-refvm-c0` (record kept; 52,355 s): the run finished but emitted 176 × token 0, no HALT. Cause: the reference c4 VM divides a negative operand as unsigned 32-bit ((-7)/2 = 2147483644 vs C's -3), and `f32_sqrt` computed its exponent as (E − 28)/2 with E < 0, so every Sqrt was 0 on the VM, RMSNorm went inf/NaN and argmax was index 0. Fix 1c502e372: non-negative dividend (E + 224)/2 (same value natively). Short repro after the fix (`probe_refvm.py`, debug flag 512): all 2,437 node-output hashes of the first graph run and the next token equal the native build (325 s on the VM); `kernel_probe.c`: Sqrt/Cos/Sin/Exp bit-equal on both. Re-run **PROVEN** `w8-c4onnx05b-refvm-c0-r2` (TEST, finished 2026-12-19 19:32, 50,452 s on 1 thread): the runtime's compiler32 bytecode on the package reference c4 VM (loader `above_data`), 0.5B `7621d7b1`, program 100000: **176/176 emitted tokens == reference incl. HALT**, stdout == the native gcc build, exit 768 (654 + 114); 284 graph runs (~178 s each). `gates/refvm_c0_full_r2.json`. Also found: `exit()` does not stop a program on the reference VM (only the runtime's error paths use it). |
 | bundlers, every 10th program | `bundle_gate.py --q05b-model`: listing == compiler32; C4-C bundler == Python bundler byte for byte; bundle (gcc `-m32`, 37.8 MB C file, 10.7 MB executable) tokens and exit == reference | **110/110 PROVEN** (`w8-bundlers05b-every10-{0,1}of2`, 55 + 55; 185,050 tokens) |
 | bundlers, whole test_suite_1000 | queue `w8-bundlers05b-all-{0..5}of6` | **1,096/1,096 PROVEN** (`w8-bundlers05b-all-{0..5}of6`; every test_suite_1000 program: listing == compiler32 1,096/1,096, C4-C bundler == Python bundler byte for byte, bundle tokens (2,819,436 in total) and exit == reference; 4,084–6,930 s per shard) |
-| C4-C bundler on the reference c4 VM | queue `w8-c4bundler05b-refvm-100000` | **not done**: `w8-c4bundler05b-refvm-100000` KILLED_MEMORY at the 5 GB cap after 581 s. The Python reference VM keeps one dict entry per byte, and the 10.8 MB container + 10.8 MB payload copy exceed the per-process memory limit of this wave (the frame-network bundler run, 888 KB, fit). Not retried |
+| C4-C bundler on the reference c4 VM | queue `w8-c4bundler05b-refvm-100000` | wave 8: **not done**: `w8-c4bundler05b-refvm-100000` KILLED_MEMORY at the 5 GB cap after 581 s. The Python reference VM keeps one dict entry per byte, and the 10.8 MB container + 10.8 MB payload copy exceed the per-process memory limit of this wave (the frame-network bundler run, 888 KB, fit). Not retried. *(wave 14, 2026-12-23: **done**, §9.6: `w14-c4bundler05b-refvm-100000` PROVEN, peak RSS 1,334.7 MB, after `c4bundler.c` stopped copying the payload and buffered its output)* |
 | quine printer on the 0.5B, reduced data | `analysis/w8_05b_obq/quine05b_reduced.py`: `qprint.c` (the printer every `quine.c` carries, 322 instructions) on the neural-I/O build, plain AR loop (`BoundedVM.run`, CPU), data rows (nT, nP, T′ 32 B, P′ = first 24 B of the 0.5B quine payload) | **PROVEN** `w8-quine05b-printer-reduced-plain`: 547,996 emitted tokens (15,657 VM steps) == the I/O reference; the 164 printed bytes == T′ with both holes filled *(2026-12-19 consistency pass: was "158"; the record and `gates/quine05b_reduced_plain.json` both give 164)*; 4,553 s, 120 tok/s plain loop, max 2,360 cached rows. A reduced-size gate of the printer: not the full quine |
 
 ### 9.4 The full 0.5B quine: not run, infeasible at measured rates
@@ -355,6 +355,93 @@ A `quine.c` holding the 0.5B graph has exact sizes from `quine05b_size.py` (the 
 ### 9.5 ONNX of the I/O builds (onnxruntime), and the rank-2 graph on the corpus
 
 See `ONNX_05B.md` §4.
+
+### 9.6 Wave 14 (2026-12-23): the 0.5B driver's I/O input section and code paging; the C4-C bundler on the reference VM
+
+*[draft — AI-written, pending review]*
+
+Branch `wave14-05b-certifier`, off `minflop-canonical` `ce8a9c65c`. Weights unchanged
+(`7621d7b1`, `~/c4_runs/v5_mul/v5i_mulcmp.sparse.npz`; the rank-2 graph
+`~/c4_runs/w8_05b_obq/c4form/v5imulcmp/model.onnx`, 10,642,269 B). Records: queue ids `w14-c4onnx05b-*`,
+`w14-c4onnx-regress-*`, `w14-c4bundler*`; result files `~/c4_runs/w14_cert/driver/gates/`. Jobs:
+`analysis/w14_05b_driver/submit.py` (`python analysis/w14_05b_driver/summarize.py` prints the tables).
+All records are TEST (pass on this runtime and machine), not proofs for every summation order.
+
+**Driver changes (`c4_min/onnx_c4/c4onnx.c`).** The 0.5B v5 driver now does what `BoundedVM` does for an
+I/O program: it places the prompt's input-section rows itself (their store keys in the latest-writer map,
+the L0 g0 input-counter keep rule, tail by position), answers a READ request by feeding the next stdin
+block of the payload at the input positions (append mode, as the v5i neural gates run it), and pages code
+as `BoundedVM._ensure_page` does (page size from the payload block `Q5X1`; the prompt holds the first
+page only; a page is fed at its natural slots before a row that fetches from it). The payload's optional
+trailing block `Q5X1` carries the page size, the input-section tokens and the deliveries. Non-I/O payloads
+take the same path as before (row id == position). **Not in the driver:** delivery-relative input, tool
+mode, rebasing past 2^24 (the driver refuses them).
+
+**What a gate compares** (`c4_min/onnx_c4/gate05b_io.py`, native gcc `-m32 -O2 -fwrapv` build, 1 thread):
+the runtime's prompt equals `autonomous_qwen05b_io.build_prompt_io` token for token; every emitted token
+equals the I/O reference VM's (`io05b_run.reference`, signed DIV/MOD); the bytes between `</think>` and
+`<think>` equal the reference's stdout and, for C programs, gcc's; the number of READ requests answered
+equals the reference's. Paging cases (`run_v5_gate.pagealias_program`, 65,605 instructions each, page
+32): the prompt equals `FX5.build_prompt(code[:32])` and every emitted token equals the reference VM's.
+
+| queue job | programs | result (verbatim record detail) |
+|---|---|---|
+| `w14-c4onnx05b-io-asm-argv` | asm 5 (data_print, flag_read, stdin_read, psh_prtf, request) + argv 1 (argv_echo, 23,101 tokens) | PROVEN, 1,424 s: "C4-C ONNX runtime 0.5B driver (native gcc -m32) on llmvm-qwen2.5-0.5b 7621d7b1: I/O sets asm argv names all, paging specs -: 6/6 programs: prompt == Python prompt builder, every emitted token == reference, stdout == reference == gcc, READ requests == reference (24331 tokens; requests 1, page loads 0)" |
+| `w14-c4onnx05b-io-print-hello` | print: hello (16,836 tokens) | PROVEN, 590 s: "1/1 programs: prompt == Python prompt builder, every emitted token == reference, stdout == reference == gcc, READ requests == reference (16836 tokens; requests 0, page loads 0)" |
+| `w14-c4onnx05b-io-print-print_strings` | print_strings (53,481) | PROVEN, 1,308 s: same form, "(53481 tokens; requests 0, page loads 0)" |
+| `w14-c4onnx05b-io-print-print_chars` | print_chars (68,251) | PROVEN, 1,139 s: "(68251 tokens; …)" |
+| `w14-c4onnx05b-io-print-print_loop_sum` | print_loop_sum (77,071) | PROVEN, 1,216 s: "(77071 tokens; …)" |
+| `w14-c4onnx05b-io-print-print_ints` | print_ints (161,841) | PROVEN, 2,107 s: "(161841 tokens; …)" |
+| `w14-c4onnx05b-io-print-print_widths` | print_widths (249,096) | PROVEN, 4,132 s: "(249096 tokens; …)" |
+| `w14-c4onnx05b-io-stdin-echo` | stdin: echo (39,271) | PROVEN, 410 s: "(39271 tokens; requests 0, page loads 0)" |
+| `w14-c4onnx05b-io-stdin-read_buffer` | read_buffer (36,191) | PROVEN, 517 s |
+| `w14-c4onnx05b-io-stdin-upper` | upper (73,116) | PROVEN, 712 s |
+| `w14-c4onnx05b-io-stdin-count_lines` | count_lines (68,671) | PROVEN, 1,257 s |
+| `w14-c4onnx05b-io-stdin-sum_numbers` | sum_numbers (81,166) | PROVEN, 1,447 s |
+| `w14-c4onnx05b-io-stdin-interactive` | interactive (88,341 tokens, 6,625 prompt rows, 2 mid-run READ requests) | PROVEN, 1,447 s: "1/1 programs: prompt == Python prompt builder, every emitted token == reference, stdout == reference == gcc, READ requests == reference (88341 tokens; requests 2, page loads 0)" |
+| `w14-c4onnx05b-paging` | pagealias:2 (1,331 tokens, 4 page loads), pagealias:6 (4,131; 16), pagealias:3:128 (2,031; 2), pagealias:4:20000 (2,731; 2); page 32 | PROVEN, 174 s: "C4-C ONNX runtime 0.5B driver (native gcc -m32) on llmvm-qwen2.5-0.5b 7621d7b1: I/O sets - names all, paging specs pagealias:2 pagealias:6 pagealias:3:128 pagealias:4:20000 (page 32): 4/4 programs: prompt == Python prompt builder, every emitted token == reference, stdout == reference, READ requests == reference (10224 tokens; requests 0, page loads 24)" |
+
+* I/O: **18/18 programs** (the same 18 the onnxruntime chain `w8-onnx05b-io-chain` ran on this build),
+  1,037,663 emitted tokens == the I/O reference (the chain's count for this build), stdout == reference ==
+  gcc, READ requests == reference (1 in `asm:request`, 2 in `interactive`); 28.9–103.9 tok/s on one
+  thread; max cached rows 3,462–6,365.
+* Paging: 4/4, 10,224 tokens, every token == the reference VM's; 24 page loads in total; last positions
+  526,710–529,510 (pages are fed at their natural slots, no rebasing).
+* **Regression of the non-I/O path** after the driver change: `w14-c4onnx05b-regress-every100` PROVEN
+  (base:func, base:si_li 2/2, 387 tokens; a first submission that passed `--specs` together with `--every`),
+  `w14-c4onnx05b-regress-every100-r2` PROVEN: "corpus1096 every 100 offset 0 shard 0/1 ids - specs -: 11/11
+  programs every emitted token == reference (17196 tokens; 0 skipped > 1000000000)".
+* **The frame-network path of `c4onnx.c` is unchanged in behaviour:** `w14-c4onnx-regress-fp32-every100`
+  PROVEN ("fp32 doom 8b5d4fe1: corpus 1096 every 100 shard 0/1: 11/11 programs every emitted token ==
+  reference (17196 tokens; 0 skipped > 100000)") and `w14-c4onnx-regress-fp64-every100` PROVEN ("fp64 doom
+  cc937c27: … 11/11 …").
+* **On the reference c4 VM** (`analysis/w14_05b_driver/refvm_probe512.py`): `c4onnx.c` as compiler32
+  bytecode, debug flag 512 (prompt + one graph run + a hash of every node output + next token):
+  `w14-c4onnx05b-refvm-probe512` PROVEN, 722 s: "c4onnx.c (wave 14) as compiler32 bytecode on the reference c4
+  VM, 0.5B graph, debug flag 512 (prompt + one graph run): corpus1096:0: stdout == native True (2437 node
+  hashes, 358.1 s); asm:request: stdout == native True (2437 node hashes, 354.4 s)". This re-establishes
+  the §9.3 reference-VM result for the changed runtime (one graph run; the whole-program run of
+  `w8-c4onnx05b-refvm-c0-r2` was not repeated, 50,452 s). Not done on the reference VM: the I/O path (it
+  needs the `Q5X1` payload block and stdin deliveries) and any program beyond 100000.
+
+**Bundler (`c4_min/onnx_c4/c4bundler.c`, sha256 `486340a6…`).** Two changes, same bytes: the payload is
+written straight from the container into `main()`'s string literal (no second copy of the 10.6 MB
+payload), and the output is collected and written 4,000 bytes at a time as the FORMAT of one `printf`
+(a `%` doubled) instead of one `printf("%c")` per byte: about 10,000 calls instead of 37.8 million for a
+0.5B bundle. On the Python reference VM every call is logged by the file runner, and the payload copy
+doubled the memory cells: that was the wave-8 `KILLED_MEMORY` at 5 GB.
+
+| queue job | what | result (verbatim record detail) |
+|---|---|---|
+| `w14-c4bundler05b-identity-{0,1,2,3}of4` | native gcc `-m32` `c4bundler.c` vs Python `bundler.py`, 0.5B graph (10,642,269 B), test_suite_1000 in 4 shards | all PROVEN (638–737 s each): "C4-C bundler c4bundler.c 486340a6 (native gcc -m32) output == Python bundler byte for byte, qwen05b v5imulcmp graph (10642269 bytes), test_suite_1000 shard 0/4: 274/274 programs identical (10361144273 bundle bytes compared; 0 skipped)" (shards 1–3: 274/274 each; 41,444,579,304 bundle bytes in total) |
+| `w14-c4bundler-identity-fp32`, `-fp64`, `-mixed-plan` | same on the frame-network Doom graphs (295,639 / 217,596 / 266,165 B), whole test_suite_1000 | all PROVEN (103 / 77 / 93 s): "… fp32 doom graph (295639 bytes), test_suite_1000 shard 0/1: 1096/1096 programs identical (1013505368 bundle bytes compared; 0 skipped)" (fp64: 1,096/1,096, 783,347,560 bytes; mixed-plan: 1,096/1,096, 961,006,968 bytes) |
+| `w14-c4bundler05b-refvm-100000` | `c4bundler.c` as compiler32 bytecode on the package reference c4 VM (loader `above_data`; VM and file runner unchanged), the whole 0.5B graph + program 100000 | PROVEN, 1,203 s: "C4-C bundler (c4bundler.c 486340a6) as compiler32 bytecode on the reference c4 VM (loader above_data, VM and file runner unchanged), llmvm-qwen2.5-0.5b graph v5imulcmp, program 100000, the whole 10642269-byte graph: output == Python bundler byte for byte: True (37813983 bytes; native gcc build identical: True); None VM steps, 1188.8 s, peak RSS 1334.7 MB, 10745732 memory cells, 9621 runner log entries" |
+
+So the C4-C bundler runs on the reference VM within memory: peak RSS 1.33 GB (wave 8: killed at 5 GB).
+The VM-step count is `None` in the record (the runner does not count steps); 1,188.8 s on one thread.
+Still not done: the bundle itself (runtime + graph + program) on the reference VM, which is the runtime
+run of §9.3 (about 14 h per program at the measured 178 s per graph run; `w8-c4onnx05b-refvm-c0-r2` did
+it for program 100000 outside the bundle).
 
 ## 10. llmvm-mixed frame network: C4-C runtime, bundlers, quine (wave 8, 2026-12-19)
 
