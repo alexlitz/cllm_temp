@@ -530,3 +530,23 @@ python3 perstep.py V_u1 V_u2 V_u3 V_uf1 V_uf2 V_uf3 V_press V_rel; python3 vmdif
 (2) the seed chunks' kernel times and the H2D copy's duration per chunk; (3) the long runs; (4) whether 16 GB resident moves the
 per-step host costs on the quiet machine as it did six times on the loaded one (`perstep.py`: segment 1 decode ≈ 12 ms per
 million steps under it against ≈ 8–10 without); (5) buddyinfo, huge pages and reclaim counters over the window.
+
+## 23. The fifth window met the target; the dose; the mid-run fill; write-up (15:00–16:20)
+
+* **Fifth window (13:40–13:48, coordinator; queue frozen, the other session stopped, leak fix in)**: `e8d9b910` **38.97 / 38.18 / 37.94**
+  fps by decode span (32.61 / 31.27 / 32.16 with start-up), per device 20.38 / 20.45, 20.38 / 20.07, 20.38 / 20.00 (95–98 % of one
+  GPU); `ff751b71` **35.82 / 43.15 / 38.38** (30.88 / 35.85 / 30.79); with the sampler 37.80 / 37.88; start-up instrumentation run
+  33.60 / 31.23; long runs (1–1099) **53.45 / 51.81** and **58.01 / 57.12**; 16 GB held → **31.75** (18.18 / 16.46 per device; decode
+  8.0 / 10.7, hash 4.0 / 5.9, fast 4.7 / 5.1 ns/step, expanders 41 / 44), released → 33.32 right after, then 37.80 / 37.88. Correction
+  (coordinator): the fourth window's W_u1 (32.37) was NOT perturbed — all four baselines stand, and in every window the first run after
+  a pause is the fastest and the rest decline (W_u1–4, X_a1–3, Q → Qc) except the fifth, where nothing ran and memory was free.
+* **Dose** (loaded machine, alternating with baselines, sampler on): db0 36.8 (first run after a pause) → 4 GB held 33.9 → released
+  35.4 → 8 GB 29.5 → released 31.5 → 16 GB 27.6 → released 29.8; each held arm below both neighbours; the baselines decline in between.
+  Fast state's own state (fifth window, `hpcheck`): MemFree 31 GB, workers 4–6 MB of huge pages, zone Normal orders 9 / 10 at '1', '2'
+  during the runs — neither huge pages nor a free-memory number defines it.
+* **Mid-run fill** (`series14`): 16 GB allocated 6–12 s into a long run's decode: the running workers' cost per step stayed flat
+  (segment 0 18.6, 19.2, 20.3, 20.2, 16.8; segment 1 14.2, 14.6, 14.1, 14.5, 13.9 ms per million steps per 100-frame block; the control
+  17.6–19.8 / 15.7–16.4) → the lever acts on the pages NEW processes get, not on running ones → a long-lived worker and drafter whose
+  memory is taken while the machine is quiet should keep their speed (*derived*; the next fix to build and confirm).
+* Write-up: `FRAMES_DOOM_FAITHFUL.md` §3.31 rewritten from the measured numbers (points to §3.28 for windows 1–3);
+  `FEATURE_MATRIX.md` §3.1 fp32 row, caveat paragraph and §5 bullet; `TODO_2026_12_21.md` speed bullet, owner-decision text, known limits.

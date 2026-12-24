@@ -3693,112 +3693,154 @@ bash $A/r14/freeze14.sh COMMIT; $PY $A/r14/submit14.py $W/frozen_COMMIT COMMIT m
 $PY $A/r14/ctl_table14.py $A/results14/gates/controls_v14_mixed_cuda0.json
 ```
 
-### 3.31 Two workers: what slowed the host side, and what keeps the 110-frame span under the devices' rate (2026-12-24)
+### 3.31 Two workers: what slowed the host side, and what the 35 fps rests on (2026-12-24)
 
-*[draft — AI-written, pending review]* Branch `wave14-netspeed-two-workers` (off `minflop-canonical` `f88e6bda1`, merged with it at
-`c067cf8aa…392e5f6ec`). Working notes with every run: `analysis/doom_netspeed/r14tw/NOTES.md`; tools and results in
-`~/c4_runs/wave14_netspeed_two_workers/` (`sampler.py`: per-thread CPU time, run-queue wait and context switches of the workers and
-drafters at 10 Hz; `clkprobe.c`: a core's effective clock; `memprobe.c`: DRAM streaming bandwidth and dependent-load latency;
-`decbench.py`, `hashbench.py`, `dmaburn.py`: the decode, a hash block and a DMA loop in isolation; `decomp.py`: every two-GPU run
-decomposed per segment; `r14tw/runs14.sh` = `runs13q.sh` with the core sets as parameters). Nothing built, weighted or cached
-changed; every run below was 110/110 frames == refvm with the recorded stream hashes and equal seams. Two quiet windows were taken by
-the coordinator (§3.28's, and 10:33–10:47 on 2026-12-24: queue frozen, nothing else on the machine); the rest ran on the shared machine.
+*[draft — AI-written, pending review]* Branch `wave14-netspeed-two-workers` (off `minflop-canonical` `f88e6bda1`, canonical merged in at
+`088c6b3e7`). Working notes with every run: `analysis/doom_netspeed/r14tw/NOTES.md` §0–22; tools `analysis/doom_netspeed/r14tw/tools/`
+(live copies and results in `~/c4_runs/wave14_netspeed_two_workers/`): `sampler.py` (per-thread CPU time, run-queue wait, context
+switches, allowed CPUs of the workers and drafters at 10 Hz; per-CPU P-state; temperatures; since §21 the buddy allocator, each process's
+`huge-page` bytes and the kernel's reclaim / compaction / THP counters), `clkprobe.c` (a core's effective clock), `memprobe.c` and
+`hugetest.c` (DRAM streaming, dependent-load latency, 4 KB versus huge pages), `decbench.py` / `hashbench.py` / `dmaburn.py` (the decode, a
+hash block, a DMA loop in isolation), `decomp.py` / `perstep.py` (every two-GPU run decomposed per segment and per step),
+`r14tw/runs14.sh` (= `runs13q.sh` with the core sets as parameters). Five quiet windows were taken by the coordinator: §3.28 records the
+first three (23:25, 10:33, 11:40); the fourth (12:30–12:53) and the fifth (13:40–13:48) are below. Nothing built, weighted or cached
+changed; every run in this section was 110/110 frames (1099/1099 for the long runs) == refvm with the recorded stream hashes, two-GPU runs
+accepted with their seams equal. Gates: §3.31 item 7.
 
 **1. The cause of the host-side slowdown (measured).** With two workers their combined memory traffic puts the I/O die / DRAM into its
-congested regime, and every latency-sensitive host thread of *both* workers then executes slower — it does not wait for a CPU. Per
-worker and frame the drafter writes 115.6 MB of records (32 B × 3.61M steps) on its drafter CCD and they are read three times (the
-GPU's upload, the hash threads' expansion, the host thread's decode on another CCD); the eight hash threads write 253 MB of expanded
-tokens through 2 MB buffers; the drafters hold five 6 MB memory copies.
+congested regime, and every latency-sensitive host thread of *both* workers then executes slower — it does not wait for a CPU. Per worker
+and frame the drafter writes 115.6 MB of records (32 B × 3.61M steps) on its drafter CCD and they are read three times (the GPU's upload, the
+hash threads' expansion, the host thread's decode on another CCD); the eight hash threads write 253 MB of expanded tokens through 2 MB buffers;
+the drafters hold five 6 MB memory copies.
 
-* *Memory system.* A dependent load costs 124–127 ns on an otherwise idle CCD (108–119 ns on all four at once), 490 ns with the same
-  CCD's link saturated by its own readers, **140 / 224 / 242 ns with streaming readers on one / two / three other CCDs**; eight
-  readers on two CCDs reach 108 GB/s (one CCD's link: ~30 GB/s). In the two-worker runs the probes on the two hash/drafter CCDs read
-  147–167 ns mean with maxima of 205–261 ns (one worker: 117–143, max 170). (The machine is 4 CCDs of 8 cores, not 8 of 4.)
-* *Execution, not waiting* (sampler, two workers against one, per worker per frame, shared machine): CPU time per frame 0.76 against
-  0.36 core-seconds, the increase in the hash threads (+0.19 s; 3.0 ms per 2 MB block against 1.6) and the drafter (+0.16 s; expanders
-  47 against 14 ns/step, fast pass 5.2 against 1.9); the host thread's run-queue wait 0.19 against 0.12 s per run, the decode 4.5–5.0
-  against 3.0–3.3 ms per chunk. On §3.28's quiet night: decode 27.5–41 ms per frame against 16–18, fast pass 3.8–5.2 ns/step against
-  0.9, expanders 37–47 against 15–24.
-* *Not the CPU's load or heat.* Sixteen pure-compute burners on the second worker's two CCDs next to one worker: 20.16 / 19.97 fps
-  against 19.99 / 20.00 baselines (their CCDs at 83–92 °C). Effective clock (`clkprobe`) 4.03–4.04 GHz on CCDs at 94–95 °C (Tjmax
-  95 °C), 4.17 GHz on the coolest; `scaling_cur_freq` and `cpu MHz` show only the requested P-state. Placement: the drafter on its own
-  CCD with one worker changes nothing (20.01 / 20.09, 20.10 / 20.16, 20.15 / 19.96 fps, decode unchanged).
-* *The traffic does it, with a dose–response.* Streaming reads on the two other CCDs next to one worker: 10 GB/s → 18.53 / 19.05 fps
-  (decode +13–17 %, fast pass +29–46 %, expanders +8–25 %); 24–31 GB/s → 17.27 (decode +29 %, hash submit +46 %, fast pass +73 %,
-  expanders +65 %); unthrottled (23 GB/s) → 16.15. A pinned-memory copy loop on the other GPU at 11–20 GB/s → 16.26 / 17.12 (decode
-  +34–41 %, fast pass +95–152 %); at 3 GB/s, the pipeline's own upload rate (the copy of a chunk's 15.4 MB takes 1.25–1.32 ms on its
-  stream), 19.34 (+4 %).
-* *Where the decode's records live sets its cost* (`decbench.py`, the loop's own `fd_dec_apply2` over a 16.8M-row chunk): **0.36 ms**
-  with the records in the local L3, 1.10 in DRAM, **1.53–1.65 dirty in another CCD's L3** (where the expanders left them), 1.71 in DRAM
-  under 16 readers on other CCDs, **0.36 in the local L3 under the same readers**.
-* *The pre-spawned next drafter*: `NS_FD_SPARE_NEXT=1` starts the next segment's drafter at the beginning of every segment, and its
-  set-up (dlopen of the 56–111 MB mirror library, the program, the WAD) ran on the drafter's cores during the run: 0.9 s of one core per
-  run with one worker, 2.9 and 1.7 s with two.
-* *Excluded by the same measurements*: the code version (§3.28), frequency and thermal throttling, scheduling waits, CPU load, PCIe at
-  the pipeline's own rate, hash/drafter SMT sharing at one worker.
+* *Memory system.* A dependent load costs 108–127 ns on an otherwise idle CCD (the same on all four at once), 490 ns with the same CCD's
+  link saturated by its own readers, **140 / 224 / 242 ns with streaming readers on one / two / three other CCDs**; eight readers on two CCDs
+  reach 108 GB/s (one CCD's link: ~30 GB/s). In two-worker runs the probes on the two hash/drafter CCDs read 147–167 ns mean with maxima of
+  205–261 ns (one worker: 117–143, max 170). The machine is 4 CCDs of 8 cores (one 32 MB L3 each), not 8 of 4.
+* *Execution, not waiting* (sampler, two workers against one, per worker per frame, shared machine): CPU time per frame 0.76 against 0.36
+  core-seconds, the increase in the hash threads (+0.19 s; 3.0 ms per 2 MB block against 1.6) and the drafter (+0.16 s; expanders 47 against
+  14 ns/step, fast pass 5.2 against 1.9); the host thread's run-queue wait 0.19 against 0.12 s per run. On §3.28's first quiet night: decode
+  27.5–41 ms per frame against 16–18, fast pass 3.8–5.2 ns/step against 0.9, expanders 37–47 against 15–24.
+* *Not the CPU's load or heat.* Sixteen pure-compute burners on the second worker's two CCDs next to one worker: 20.16 / 19.97 fps against
+  19.99 / 20.00 baselines (their CCDs at 83–92 °C). Effective clock (`clkprobe`) 4.03–4.04 GHz on CCDs at 94–95 °C (Tjmax 95 °C), 4.17 GHz on
+  the coolest; `scaling_cur_freq` and `cpu MHz` show only the requested P-state. Placement: the drafter on its own CCD with one worker changes
+  nothing (20.01 / 20.09, 20.10 / 20.16, 20.15 / 19.96 fps, decode unchanged); with two workers, drafter + hash + host on the worker's own CCD
+  (`HC=0 DC=""`) are clearly worse (19.6–21.1 against 27.2–31.1 fps, fourth window) — the default layout stays.
+* *The traffic does it, with a dose–response.* Streaming reads on the two other CCDs next to one worker: 10 GB/s → 18.53 / 19.05 fps (decode
+  +13–17 %, fast pass +29–46 %, expanders +8–25 %); 24–31 GB/s → 17.27 (decode +29 %, hash submit +46 %, fast pass +73 %, expanders +65 %);
+  unthrottled (23 GB/s) → 16.15. A pinned-memory copy loop on the other GPU at 11–20 GB/s → 16.26 / 17.12 (decode +34–41 %, fast pass
+  +95–152 %); at 3 GB/s, the pipeline's own upload rate, 19.34 (+4 %).
+* *Where the decode's records live sets its cost* (`decbench.py`, the loop's own `fd_dec_apply2` over a 16.8M-row chunk): **0.36 ms** with the
+  records in the local L3, 1.10 in DRAM, **1.53–1.65 dirty in another CCD's L3** (where the expanders left them), 1.71 in DRAM under 16 readers
+  on other CCDs, **0.36 in the local L3 under the same readers**.
+* *Which stage binds* (`perstep.py`, ms per million steps; the GPU-bound floor is 13–14): the host thread's decode. Fast state: segment 0 decode
+  6.5–7.1, hash submit 2.3–2.7, segment 1 9.3–9.7 / 2.6–3.5 ms per million steps → ≈ 4.5 ms per chunk, GPU-bound. Slow state: segment 1 decode
+  11.6–15.3, hash 4.8–7.7 → ≈ 9.5 ms per chunk > the GPU's 6.2 → 18–22 ms per million steps. Segment 1's decode costs ~1.5× segment 0's per step
+  in every window (its frames store more per step), so it tips first; the game's steps per frame fall from 3.9M to 2.0M over frames 1–160, which
+  is the "warm-up" the long runs showed — their cost per step is flat.
 
-**2. Host-side reductions, built, opt-in, default off** (`fast_verify4.py`, `fastdraft.py`, `fastdraft.c`; loop-level checks
-`r12/loop_controls14.py` 16 / 16 as in round 12 with them on — Doom frames 1–3, hash `1b1ed732…`, the six controls caught at the same
-indices; the netspeed gate jobs for commit `4ee8f89a1` are in the queue as `w14ns2a-*`): `NS14_HASH_PIECE=65536` — each 2 MB block of
-the stream hash expanded and hashed in 64K-token pieces by one native call (`fd_hash_pieces`, OpenSSL's SHA256_Init/Update/Final; SHA-256
-is a stream hash, the digest of the same bytes is the same — `test_piece.py`: identical chains and carried partial blocks, the native path
-validated against hashlib on synthetic records); the 8 × 2 MB buffers leave the hash CCD's L3 (expanders 16 → 8 ns/step with one worker).
-Done in Python instead (`hashlib.update` per piece) it **regressed** to 10.9 fps: sixteen lock acquire/release pairs per block on eight
-hash threads starved the main thread. `NS14_EARLY_HASH=1` + `NS14_DEC_ST=1` — a feeder thread submits a chunk's hash and the host
-decode's record scan when the chunk is launched; the host thread folds the digests in accepted order as before and decodes from the scan:
-decode 4.5–5.2 → 2.5–3.2 ms per chunk under two workers (unchanged with one worker, where the decode is bound by its ~139K random store
-accesses per chunk). `NS14_SPARE_CPUS=worker` — the next drafter's set-up on the worker's cores. Placement `DC=""` (`r14tw/runs14.sh`;
-round 11's): the drafter on the worker's own CCD: expanders 23–26 against 34–44 ns/step, fast pass 2.3–2.8 against 3.0–5.1, hash 1.3–1.8
-against 2.0–2.8 ms per block, the hash CCDs at 135–152 ns. **In the quiet window none of them changed the two-GPU rate** (below), so
-they stay opt-in.
+**2. The state variable: what the host-side cost follows.** The same code (coordinator's A/B of `bcacdb3c2` against `1ecd43388`: 30.20 / 30.98 /
+28.12 against 30.45 / 29.61 / 31.34) gives 94–98 % of the one-GPU rate in some windows and 68–86 % in others. Excluded by the fourth window's
+swaps: the core sets (`WC=8 HC=24 DC=56`: 27.51 / 26.22 against 26.5–32.4 baselines, no better), the GPU order (`DEVS="cuda:1 cuda:0"`: 26.29 /
+25.37), the worker index and the segment (the same 110 frames alone in either slot: 20.84 / 20.70 fps; frames 1–55 alone in either slot: 20.77 /
+20.77), the next drafter's spawn during the run (`NS14_RESPAWN=0`: 28.74 / 27.43). A stagger between the workers is excluded (run starts
+0.00–0.04 s apart in 33 of 36 segments). What the runs follow is **memory occupancy and the allocator's state**:
 
-**3. The quiet window of 10:33–10:47, decomposed** (`decomp.py`; decode span = 110 frames over the longer worker's [run start, run end];
-with start-up = over [job sent, last end]; per segment: the time of the first chunk and the first frame after the run start, then the
-steady rate over the frames after the first, then the seam on the segment that has a successor). fp32 `8b5d4fe1`, v14, both GPUs free,
-CCDs 50–81 °C, GPU clocks 1695 (cuda:1) / 1875 (cuda:0) MHz, no throttle reason active:
+* **A leaked block per worker per run.** `multiprocessing` SharedMemory blocks (`psm_*`, 153,604,096 B = the drafter's record block) were created by
+  every worker and never unlinked — 127 of them, 19 GB, dated 12-20 to 12-24, had filled `/dev/shm` (25 of 32 GB). The coordinator removed them
+  at 12:54; with the machine idle the next three runs gave 32.11 / 32.50 / 31.73 fps (segment 0 decode 7.1–8.6 ms per million steps, the fast
+  values), then crept up again.
+* **Resident memory is a lever** (two-worker runs, alternating, 16 GB held by `holdmem.py`): on the loaded machine six pairs — segment 1 decode
+  11.6–12.6 against 7.5–10.3 ms per million steps, hash submit 5.1–7.7 against 2.4–4.3, fast pass 5.5–6.3 against 2.2–4.3 ns/step, expanders
+  47–50 against 34–42, per-step cost 18–20 against 13.4–16, the H2D copy 2.45 against 2.08 ms per chunk, decode span 23.3–27.9 against 26.5–30.3 fps;
+  a dead tmpfs file and anonymous memory held by a process act alike. On the quiet machine (fifth window): 16 GB held → **31.75 fps** (18.18 /
+  16.46 per device; decode 8.0 / 10.7, hash 4.0 / 5.9) against 37.9–39.0 before; released → 33.32 right after, 37.80 / 37.88 in the next two
+  runs. Dose on the loaded machine (alternating with baselines): 4 GB → 33.9, 8 GB → 29.5, 16 GB → 27.6 fps, each below its neighbours; the
+  baselines in between decline too (36.8 → 35.4 → 31.5 → 29.8), and in every window the first run after a pause is the fastest and the rest
+  decline (W_u1–4 32.4 → 26.5; X_a1–3; Q → Qc) — except the fifth window, where nothing else ran, memory was free and three consecutive runs
+  stayed at 37.9–39.0.
+* **It acts on new allocations, not on a running worker.** Filling 16 GB *during* a long run (frames 1–1099, the fill landing 6–12 s into the
+  decode) left the running workers' cost per step flat (segment 0 18.6, 19.2, 20.3, 20.2, 16.8 ms per million steps per 100-frame block; segment 1
+  14.2, 14.6, 14.1, 14.5, 13.9 — the control run 17.6–19.8 / 15.7–16.4). The harness starts fresh workers and drafters for every run, so each run
+  takes whatever pages the allocator hands out at that moment.
+* **Not huge pages.** `hugetest.c` (2 MB-aligned, `MADV_HUGEPAGE`, confirmed in smaps): random dependent loads 117 → 100 ns at idle (−14 %),
+  165–176 → 153–171 ns under readers on two other CCDs, streaming 15.2 → 16.1 GB/s. End to end (`NS14_THP=off`, prctl `PR_SET_THP_DISABLE` in the
+  worker and its drafter children; the workers' huge-page bytes 376–400 → 94 / 0 MB): off **32.16 / 32.25** against on 30.91 / 31.50 fps. In the
+  fast fifth window the workers had 4–6 MB of huge pages and zone Normal had almost no free 2 MB blocks during the runs.
+* **Not the CPU's frequency** (requested P-states 3.6–4.2 GHz per CCD and temperatures the same under the lever; each thread group's share of CPU
+  the same: hash pool 6.1–6.5 of 8 cores, host + main 1.1–1.3). Single-thread probes do not see it (a fresh 256 MB allocation chases at 91–96 ns
+  and reads at 17–18 GB/s at every fill level); under 8 readers the chase reads 129–138 ns without and 154–158 with 16 GB in two of three
+  comparisons. Kernel reclaim and compaction over the runs are small in both states (`pgsteal_direct` 400–512 pages, `compact_stall` 6–70).
+* **Mechanism: not identified.** Something about the physical pages or the free-page supply that new processes get when more memory is resident
+  and the allocator has been churned — the fast pass (a loop at ~4 cycles per step over a 6 MB copy) is the stage that slows most (+80 %), then
+  the host thread's Python-side hash submit (+75–210 %), then the decode (+20–45 %) and the expanders (+17–30 %), and the GPU's copy (+17 %).
+  The fourth and fifth windows' first runs after a pause being the fastest is consistent with the allocator consolidating while idle. What is
+  measured is the lever and its dose; the rule below is operational.
 
-| | decode span fps (with start-up) | per device, frames after the first |
-|---|---|---|
-| `e8d9b910`, knobs off (Q_u1, Q_u2, Qc_u1, Qc_u2) | 36.98 (31.32), 35.13 (30.42), 32.20 (29.19), 34.65 (30.04) | 20.15 / 20.15, 20.22 / 18.95, 20.38 / 20.53, 20.07 / 18.62 |
-| `e8d9b910`, knobs on (Q_v1, Q_v2, Qc_v1, Qc_v2) | 36.29 (31.29), 37.54 (30.86), 34.66 (30.84), 33.30 (29.91) | 20.15 / 19.93, 20.30 / 20.77, 20.15 / 20.38, 19.93 / 19.85 |
-| `ff751b71`, knobs off (Q_uf1, Q_uf2, Qc_uf1, Qc_uf2) | 40.30 (32.72), 39.43 (34.72), 39.05 (34.13), 37.80 (33.23) | 22.2 / 22.1, 22.4 / 21.5, 22.2 / 21.2, 22.2 / 20.8 |
-| `ff751b71`, knobs on (Q_vf1, Q_vf2, Qc_vf1, Qc_vf2) | 39.79 (31.72), 40.76 (31.73), 39.53 (32.62), 38.38 (30.83) | 21.8 / 22.8, 22.3 / 23.4, 21.6 / 22.4, 21.1 / 21.1 |
-| `DC=""` (Q_x1, Q_x1f) | 31.03 (26.09), 39.06 (34.24) | 18.6 / 19.6, 21.3 / 21.3 |
-| one warm worker, off / on (Q_o1, Q_o1f, Q_k1, Q_k1f) | 20.50 (19.08), 22.32 (20.68) / 20.46 (19.07), 22.29 (20.69) | — |
+**3. The operational rule (measured).** Two GPUs give 35 fps or more by decode wall on both fewer-steps images when the machine is quiet (queue
+frozen, no other session's job) **and its memory is mostly free and untouched**: nothing resident beyond the usual (~31 GB free in the fifth
+window), no leaked blocks, the first runs after a pause. Each 16 GB held costs 6–7 fps on the 110-frame run (37.9–39.0 → 31.8, quiet; 27.6
+against 31.5 before it, loaded); 8 GB cost 2–6; successive runs in a tight-memory window decline. A long-lived worker pair whose memory was
+allocated in that state should keep its speed when memory fills later (the mid-run fill above) — *derived*, to be confirmed with persistent
+workers; the benchmark harness's fresh workers per run do not have that property.
 
-What the decomposition shows: (a) **the stagger is not it** — the two workers' run starts differ by 0.000–0.04 s in 33 of 36 segments;
-(b) **in steady state two GPUs deliver 40–42 fps** (each device 94–97 % of the one-GPU rate on `e8d9b910`, higher on `ff751b71`); (c) what
-keeps the 110-frame span under that is inside each segment's run: the first frame at **0.21 s** after the run start (the first chunk at
-0.118), and on the segment with a successor the **seam computation after the loop: 0.03–0.04 s in the 11 probed runs, 0.26–0.55 s in 4 of
-the 8 unprobed ones** (its `seam_state` piece); the seed phase before the run is 0.29–0.33 s, 0.42–0.71 in some runs; (d) **last night's
-31.4–35.2 was the second worker slot**: the worker on CCD B / D (then on cuda:0) ran 16.7–18.9 fps in every run while the other ran 18.6–20.7
-— the GPU thermal state is not supported (the hot GPU 1 carried the *fast* worker) and the GPU assignment is not either (cuda:0 was slow
-then and fast this morning); this morning the same slot was 18.6–20.8 with my sampler and latency probes on its CCDs and 18.6–22.4 without
-them; all four CCDs measure the same DRAM latency and bandwidth at idle (108–119 ns, 108 GB/s per pair). Why last night's second slot was
-slow in every run is not explained by anything measured since.
+**4. Start-up fixes (built; measured on the loaded machine, then in the fifth window).** (i) `NS14_SLOT_POOL=1`: a worker's drafter block (150 MB of
+tmpfs, page-locked) is created once — at the warm-up, `fastdraft.prime_slot_pool` — and reused; before, every segment created and page-locked it:
+the 150 MB `cudaHostRegister` serializes the process's CUDA calls for ~90 ms (an 8-byte device copy in the seed phase took 98 ms), and the
+drafter's shutdown page-*unlocked* it while the other worker computed its seam (`seam_state` 0.256 s with per-segment slots against 0.018 pooled).
+(ii) `run(defer_close=True)` + `close_draft()`: the drafter's shutdown starts after the seam is written (the seam took 0.26–0.55 s in 4 of 8
+unprobed runs of the second window, 0.03–0.04 s otherwise). (iii) `NS14_SPAWN_ASYNC=1`: the next segment's drafter is prespawned by a thread
+(the process spawn, ~90 ms, and a log line sat on the main thread before its first `dp.get()`). (iv) The served worker's job poll 50 → 5 ms.
+Loaded machine, two workers: first chunk after the run start **0.118 → 0.025 s**, first frame **0.21 → 0.13**, `run_start` after the job start
+**0.305 → 0.24 s**. (v) The leak fix (item 2): `fastdraft.unlink_slot_pool()` on every exit path of the served worker (`atexit`; SIGTERM /
+SIGINT / SIGHUP made to exit normally), no `resource_tracker.unregister` from the drafter children, `run.sh` checks and logs `psm` leaks.
+(vi) The leak's companion `BufferError` from `SharedMemory.__del__` at exit is harmless (the block is unlinked).
 
-**4. Start-up fixes (measured on the loaded machine only so far; the next quiet window measures them).** (i) `NS14_SLOT_POOL=1`: a
-worker's drafter block (150 MB of tmpfs, page-locked) is created once — at the warm-up, `fastdraft.prime_slot_pool` — and reused by its
-segments; before, every segment created and page-locked it: the 150 MB `cudaHostRegister` serializes the process's CUDA calls for ~90 ms
-(measured: an 8-byte device copy in the seed phase took 98 ms while the drafter's pre-start registered its block), and the drafter's
-shutdown page-*unlocked* it exactly while the other worker computed its seam (`seam_state` 0.256 s with per-segment slots against 0.018 s
-pooled, same session). (ii) `run(defer_close=True)` + `close_draft()`: the drafter's shutdown starts after the seam is written. (iii)
-`NS14_SPAWN_ASYNC=1`: the next segment's drafter is prespawned by a thread — the process spawn (~90 ms) and a log line sat on the main
-thread before its first `dp.get()`. (iv) The served worker's job poll 50 ms → 5 ms. Two workers, loaded machine (my own gate jobs on both
-GPUs), knobs off: first chunk after the run start **0.118 → 0.025 s**, first frame **0.21 → 0.13**, `run_start` after the job start
-**0.305 → 0.24 s**, the drafter ready 0.02 s after the run start (it was 0.115); every run exact. On a quiet machine that projects to a
-decode span of 0.13 + 54 / 20.4 + 0.04 ≈ 2.83 s (38.9 fps) and ≈ 3.07 s with start-up (35.8 fps) on `e8d9b910` — *derived*, to be measured.
+**5. Host-side reductions, built, opt-in, default off.** `NS14_HASH_PIECE=65536` — each 2 MB block of the stream hash expanded and hashed in
+64K-token pieces by one native call (`fd_hash_pieces`, OpenSSL's SHA256_Init/Update/Final; SHA-256 is a stream hash, the digest of the same bytes
+is the same — `test_piece.py`: identical chains and carried partial blocks, the native path validated against hashlib; in Python instead it
+regressed to 10.9 fps: sixteen lock acquire/release pairs per block on eight hash threads starved the main thread); the 8 × 2 MB buffers leave
+the hash CCD's L3 (expanders 16 → 8 ns/step with one worker). `NS14_EARLY_HASH=1` + `NS14_DEC_ST=1` — a feeder thread submits a chunk's hash and
+the host decode's record scan when the chunk is launched; the host thread folds the digests in accepted order as before and decodes from the
+scan: decode 4.5–5.2 → 2.5–3.2 ms per chunk under two workers. `NS14_SPARE_CPUS=worker` — the next drafter's set-up on the worker's cores.
+Measured effect on the two-GPU rate in the quiet windows: none distinguishable (second window: `e8d9b910` off 36.98 / 35.13 / 32.20 / 34.65, on
+36.29 / 37.54 / 34.66 / 33.30; `ff751b71` off 40.30 / 39.43 / 39.05 / 37.80, on 39.79 / 40.76 / 39.53 / 38.38; fourth window 27.33 / 25.47 and
+32.50 / 30.02 against 28.0–29.4 and 30.6–31.2 off), so they stay opt-in; they remove the stage that binds in the slow state, which may matter
+once the state is pinned.
 
-**5. A long two-GPU run.** `WB=0,550,1100`: the tool makes the frame-550 reference checkpoint itself (native reference), worker 0 verifies
-frames 1–550 and runs on to the reference step of the seed of worker 1 (seam_out), worker 1 frames 551–1100 from that seed (seam_in). Both
-segments exact (53.03G and 44.59G tokens, every prediction == the draft), **the seam at frame 550 equal** (step 1,625,630,947), **46.9 fps
-by decode span over 23.4 s, 45.4 with start-up** — on the loaded machine, 11:30. `accepted: false` for one reason only: the reference file
-`gate_faithful_walk7_1100.json` holds frames 0–1099, and the second segment's last frame is k = 1100 (1099 / 1100 equal); the verifiable walk
-is frames 1–1099, so the long-run bounds are **`0,550,1099`** (549 frames on the second device). To be run in the quiet window.
+**6. The fourth window (12:30:05–12:52:56) and the fifth (13:40:05–13:48:32)** — both with the queue frozen and the other session's stages stopped;
+fourth with the leaked blocks still present (25 GB in `/dev/shm`), the fifth after their removal and with the leak fix in. Fourth: baseline 32.37 /
+28.66 / 28.00 / 26.47 fps (per device 17.09 / 16.93, 17.42 / 14.96, 17.53 / 14.48, 15.56 / 13.74); the swaps and the no-respawn arm as in item 2;
+knobs on 30.30 / 25.97; with the sampler 28.05 / 25.27 / 24.14; the cold leg did not run (`/dev/shm` full). Fifth — **the target by decode wall**,
+fp32 `8b5d4fe1`, v14, walk_7 frames 1–110, decode span / with warm-worker start-up:
 
-**6. What remains.** The steady per-device rate with two workers (20.1–20.8 against 21.4 fps alone on `e8d9b910`) and its per-run dips to
-18.6–19; the seam's `seam_state` piece under load; the seed phase's remaining 0.24 s (checkpoint 0.05, prefix memo 0.04, seed tokens 0.04,
-device copies 0.03, seed feed 0.05). Commands for the quiet window: `r14tw/NOTES.md` §18.
+| | run 1 | run 2 | run 3 | per device (frames after the first) |
+|---|---|---|---|---|
+| `e8d9b910` | **38.97 / 32.61** | **38.18 / 31.27** | **37.94 / 32.16** | 20.38 / 20.45, 20.38 / 20.07, 20.38 / 20.00 fps (95–98 % of one GPU's 21.46) |
+| `ff751b71` | **35.82 / 30.88** | **43.15 / 35.85** | **38.38 / 30.79** | 21.6–22.6 / 19.9–23.2 fps |
+| with the sampler (CPU 5) | 37.80 / 31.31 | 37.88 / 34.14 | — | 20.07 / 20.22, 20.30 / 20.30 |
+| 16 GB held resident (`V_press`) | 31.75 / 26.02 | — | — | 18.18 / 16.46 |
+| right after the release (`V_rel`) | 33.32 / 28.01 | — | — | 19.64 / 17.36 |
+| start-up instrumentation (`NS12_SEEDPROF=1 NS14_UPLOAD_T=1`) | 33.60 / 31.23 | — | — | — |
+
+Three consecutive quiet runs at 35 fps or more on both images (five on `e8d9b910`), each device at 95–98 % of the one-GPU rate. With start-up
+counted the 110-frame runs give 30.8–32.6 (`e8d9b910`) and 30.8–35.9 (`ff751b71`): the stretch is not met there; what remains of the 0.5–0.7 s is
+the seed phase (0.24 s: checkpoint 0.05, prefix memo 0.04, seed tokens 0.04, device copies 0.03, seed feed 0.05, plus the drafter's ready), the
+first frame at 0.13 s after the run start and the seam (0.03–0.05 s). **Long runs** (frames 1–1099, 550 / 549 per device, seam at 550 equal,
+1099/1099): `e8d9b910` **53.45 fps by decode span, 51.81 with start-up** (26.91 / 31.00 per device); `ff751b71` **58.01 / 57.12** (29.36 / 32.97).
+On the loaded machine (11:30) the same long run gave 46.9 / 45.4 and 42.4–43.8 / 41.4–43.3 with start-up.
+
+**7. Gates** (queue; `r14tw/submit14tw.py`; frozen copies under `~/c4_runs/wave14_netspeed_two_workers/frozen_<commit>`): commit `4ee8f89a1` (the
+opt-in knobs) **16 / 16 PROVEN** — `w14ns2a-gate-fp32-cuda{0,1}-s{0..3}of4` (95/95 programs per shard, every prediction == reference == v2),
+`-retry-s{0..3}of4` (every chunk re-run in safe mode), `-controls-fp32-cuda{0,1}` (12 / 12 controls caught per device), `-srcid-fp32` (9 generated
+fp32 modules byte-identical to the base), `-loopctl14-fp32` (16 / 16 with the knobs on: Doom frames 1–3, hash `1b1ed732…`, in_w / in_drop at
+137,641,041, tok_bad 16,800,001, copy_flip 67,200,006, tamper_read 141,342,326, piece_nocommit 35,700,001). Commit `2cc0f47bd` (start-up fixes)
+**16 / 16 PROVEN** (`w14ns2b-*`). Commit `a1af1e7a2` (leak fix, `NS14_THP`, logging): the same 16 jobs queued as `w14ns2c-*`.
+
+**8. What remains.** The mechanism of the memory lever and a worker made insensitive to it (persistent worker and drafter processes whose
+memory is taken once while the machine is quiet; the drafter's per-segment copies pre-allocated and reset instead of re-created); start-up on
+the 110-frame runs (0.5–0.7 s); the fast state's dependence on the machine being quiet; live input and the unseeded boot are not part of these
+figures (seeded at frames 0 and 55, long runs at 0 and 550, replayed walk_7 keys). Rerun: `r14tw/NOTES.md` §22 (the fifth window's commands).
 
 ## 4. Lean faithful image
 
