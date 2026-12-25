@@ -3,7 +3,7 @@
 # boot runs and their seeded baselines go through it back to back, the pair is stopped.  *[draft -- AI-written, pending review]*
 # usage: session16.sh TAG [REPS=2]         results analysis/doom_boot_realtime/results/segments_<TAG>_*.json, log w/runs16.log
 #   env: MM=65536 (NS16_MAX_MERGE of the workers; MM= for the default 4,096), IMGF=1 (ff751b71), QUIET=1 (label only: written to the log),
-#        ONLY="b1 s1 b2 s2 b2bal" (which runs), BAL=70 (the balanced split frame)
+#        ONLY="b1 s1 b2 s2 b2bal" (which runs; also b2long / s2long: boot,0,550,1099 and its seeded baseline), BAL=70 (the balanced split frame)
 T=$(cd "$(dirname "$0")" && pwd)
 LOCKB=${LOCKB:-$HOME/c4_runs/gpu_bench.lock}; LOCKL=${LOCKL:-$HOME/c4_runs/gpu1_long.lock}
 if [ -z "$HELD" ]; then exec env HELD=1 flock $LOCKL flock $LOCKB "$0" "$@"; fi
@@ -24,12 +24,14 @@ if has b1 || has s1; then
   done
   $T/runs16.sh stop
 fi
-if has b2 || has s2 || has b2bal; then
+if has b2 || has s2 || has b2bal || has b2long || has s2long; then
   DEVS="cuda:1 cuda:0" $T/runs16.sh start || exit 1
   for i in $(seq 1 $REPS); do
     has b2 && DEVS="cuda:1 cuda:0" $T/runs16.sh run ${TAG}_b2_$i boot,0,55,110 | head -1
     has s2 && DEVS="cuda:1 cuda:0" $T/runs16.sh run ${TAG}_s2_$i 0,55,110 | head -1
     has b2bal && DEVS="cuda:1 cuda:0" $T/runs16.sh run ${TAG}_b2bal_$i boot,0,$BAL,110 | head -1
+    has b2long && DEVS="cuda:1 cuda:0" $T/runs16.sh run ${TAG}_b2long_$i boot,0,550,1099 | head -1
+    has s2long && DEVS="cuda:1 cuda:0" $T/runs16.sh run ${TAG}_s2long_$i 0,550,1099 | head -1
   done
   $T/runs16.sh stop
 fi
