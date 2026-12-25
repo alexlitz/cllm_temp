@@ -3,7 +3,7 @@
 *[draft — AI-written, pending review]* Branch `wave16-session-length` (off `wave15-live-input` `61fb6034a`).
 Every figure says where it comes from: **ref** = run on the frame reference VM (`frref`), **net** = through the
 fp32 frame network (evaluator v14, every token checked), **derived** = arithmetic on measured figures.
-Nothing here is a speed result: the machine was loaded (load average 30–60) for every run.
+Nothing here is a speed result: the machine was loaded (load average 30–280) for every run.
 
 ## 1. The limit, and where the 2^21 comes from (read in the code)
 
@@ -31,7 +31,7 @@ Consequences:
 * **A cursor reset is possible only at a context seam** (a new context seeded with the machine's state, as the
   segments of `fast_segments.py` are): the stubs' cursor is a machine word, so the *program* can reset it, and
   after any stub returns no input byte is live (the stubs copy the answer out; `Ref.guard` checks that Doom's own
-  code never touches the region). §9 sketches it. Not built: with the image change below one life is long enough,
+  code never touches the region). §9 evaluates the host-side version another branch ran and sketches a checked one. Not built: with the image change below one life is long enough,
   and a seam costs a re-seed of about a second or more.
 
 ## 2. The budget of the existing images (ref, `budget.py`; `results/budget_e8d9b910_*`, `budget_ff751b71_*`)
@@ -137,7 +137,7 @@ Steps per frame (ref, the gates' per-frame means; the on-demand reads and the tw
 | walk_7 frames 0–1099 == the faithful image's frames | **1,100/1,100** | **1,100/1,100** |
 | combat_7 frames 0–1099 | **1,100/1,100** | **1,100/1,100** |
 | mix7 key log (walk_7 / combat_7 batches cyclically, `make_keys.py`), frames 0–6000 == `e8d9b910`'s frames on the frame reference (4,818 distinct frames) | **6,001/6,001** | **6,001/6,001** |
-| god key log (`make_keys.py … god`: iddqd, idkfa, then walk_7 / combat_7 / turns_7 cyclically), frames 0–6000 == `e8d9b910`'s (5,006 distinct) | **6,001/6,001** | **6,001/6,001** |
+| god key log (`make_keys.py … god`: iddqd, idkfa, then walk_7 / combat_7 / turns_7 cyclically; the mix7 log's player dies near frame 10,000 and the screen is static from there, this one's cannot), frames 0–6000 == `e8d9b910`'s (5,006 distinct) | **6,001/6,001** | **6,001/6,001** |
 
 Files `results/gate_sl{2,3}_*.json`, `results/ref_sl{2,3}_mix7_6001.json`, the reference lists
 `results/want_{mix7,god}_e8d9b910_6001.json` (made by `e8d9b910` on the frame reference; its input rows pass the
@@ -146,7 +146,8 @@ queued as `w16sla-framegates-sl{2,3}` (§8).
 
 ## 6. Through the network (net: fp32 `8b5d4fe1`, evaluator v14, native C drafter, ONE GPU worker, one machine life from the image's own frame-0 reference checkpoint; `net.sh`)
 
-All on a loaded machine (load average 60–130, the GPU shared): correctness only.
+All on a loaded machine (load average 60–280, the GPU shared with queue jobs): correctness only. cuda:1, under
+`gpu1_long.lock`.
 
 | run | image | frames in one life | accepted (every token) | frames == reference | tokens checked | input rows at the end |
 |---|---|---|---|---|---|---|
@@ -156,7 +157,7 @@ All on a loaded machine (load average 60–130, the GPU shared): correctness onl
 | smoke | **`sl2` `8d49d0c2`** | mix7 1–20 | yes | 20/20 | 2,524,428,585 | 417,635 |
 | **past the old end** | **`sl2` `8d49d0c2`** | **mix7 1–6000** | **yes** | **6,000/6,000** == `e8d9b910`'s frames | **577,855,363,365** | 692,231 (the reference VM's count) |
 | **the longest** | **`sl2` `8d49d0c2`** | **god 1–21000** (10 minutes of play at 35 fps) | **yes** | **21,000/21,000** == the reference VM's frames of the same log (its first 6,001 == `e8d9b910`'s) | **1,814,992,841,410** | 865,527 |
-@@NETSL3@@
+| **the longest** | **`sl3` `38c5c817`** | **god 1–21000** | **yes** | **21,000/21,000** == the reference VM's frames (its first 6,001 == `e8d9b910`'s) | **1,695,394,825,915** | 865,609 |
 
 `results/net_*.json`. The old images' life ends at frame 2,491–2,730; `e8d9b910`'s rows on the mix7 log pass
 2,097,151 near frame 2,600 (ref).
@@ -177,16 +178,17 @@ per idle frame, 12 with a key event, and each lump's length + 8 at its first rea
 | `e8d9b910`, idle | 2,730 | 78 s | derived from ref (191,138 / 70) |
 | `e8d9b910`, the soak's log / mix7 | 2,491 / ~2,600 | 71–74 s | net (r15live §11) / ref |
 | version 2, the ported soak's key log (static screen after frame 243), 20,518 frames | 20,518 of 20,518 == the soak's frames; 745,341 rows used, 1,351,810 left | 9.8 min replayed | ref (`results/soakref_v2hdrword_sl2_20518.json`) |
-| **`sl3`, god key log (play throughout: 700–950 distinct frames per 1,000)** | @@GODFRAMES@@ | @@GODMIN@@ | **ref** (`results/ref_sl3_god.json`) |
+| **`sl3`, god key log (play throughout: 593–1,000 distinct frames per 1,000)** | **70,000 (the whole log), not ended by the budget**: 1,342,839 rows used at frame 63,000 (754,312 left), 1,414,475 at frame 70,000 (682,676 left); 58,180 distinct frames | 33.3 min of play; the 30-minute mark (63,000) passed with 36 % of the region left | **ref** (`results/ref_sl3_god.json`) |
 | `sl2` / `sl3`, idle from frame 0 | 168,176 | 80 min | derived (1,681,762 / 10) |
-| `sl2` / `sl3`, in play, after the level's lumps are in | @@DERIVEDPLAY@@ | | derived from the ref run above |
-| `sl2`, mix7 1–6000 through the network | 6,000 (stopped by the run's length, not the budget) | 2.9 min replayed | net (§6) |
+| `sl2` / `sl3`, in play, after the level's lumps are in | about 124,000 to the 131,072-byte margin, 137,000 to the last row | 59–65 min | derived: the ref run above continued at its last 10,000 frames' rate, 10.24 rows per frame |
+| `sl2` and `sl3`, god key log through the network | **21,000 each** (stopped by the run's length, not the budget: 1.23M rows left) | 10 min of play replayed | **net** (§6) |
 
 Live keys cost what replayed keys cost: a READ is 4 + the batch (2 idle, + 2 per key event), so 10–14 bytes per
-frame against 81–89 measured on `e8d9b910` in live play (r15live §16.2). *Derived*, not run live here: the live
-sessions of r15live take the new images through `LLMVM_IMG` / `LLMVM_PREFIX` / `LLMVM_CKPT`, and
-`LLMVM_INPUT_MARGIN=131072` (a session ends cleanly when fewer bytes than that are left: one frame took 35,098
-bytes of lumps in the gates). The live-keys gate on `sl2` is queued (§8).
+frame against 81–89 measured on `e8d9b910` in live play (r15live §16.2). The live tools of r15live take the new
+images through `LLMVM_IMG` / `LLMVM_PREFIX` / `LLMVM_CKPT`, with `LLMVM_INPUT_MARGIN=131072` (a session ends
+cleanly when fewer bytes than that are left: one frame took 35,098 bytes of lumps in the gates). Run live on `sl2`:
+only the wave-15 live-keys gate and its control (20–30 s sessions, §8; net). A live session of minutes on the new
+images was not run; its length is *derived* from the budget above.
 
 ## 8. Gates: run, queued, not run
 
@@ -197,7 +199,7 @@ bytes of lumps in the gates). The live-keys gate on `sl2` is queued (§8).
   `LLMVM_INPUT_MARGIN`, default 12,288 as before) and three r15live scripts + the live gate (`LLMVM_IMG` /
   `LLMVM_PREFIX` / `LLMVM_CKPT`, default the old paths). `test_live_play.py`: PROVEN after the change (by hand).
 * **Queued** (`submit16.py`, frozen copy `~/c4_runs/wave16_session_length/frozen_<commit>`; verdicts in
-  `~/c4_runs/proof_queue/done/w16sla-*.json`): 
+  `~/c4_runs/proof_queue/done/w16sl*.json`):
   * `w16sla-framegates-sl2`, `w16sla-framegates-sl3`: **PROVEN** (26/26, 26/26, 1,100/1,100, 1,100/1,100 each);
   * `w16sla-keys-cuda0-sl2` (wave 15's live-keys gate on `sl2`: a 20 s live session, its committed log replayed on the
     reference VM and through the non-live pipeline): **PROVEN** (39 frames, 79 key events; 39/39; 39/39);
@@ -206,25 +208,82 @@ bytes of lumps in the gates). The live-keys gate on `sl2` is queued (§8).
     session was (correctly) accepted. The gate reports "not caught" for a control that did not run; resubmitted as
     `w16slb-keys-ctl-sl2` with batch 12: **PROVEN** (the run refused at the tampered READ, the 12 frames before it equal);
   * `w16sla-net-sl2-mix6000` (cuda:0), `w16sla-net-sl3-mix6000` (cuda:1) — one life of 6,000 frames each through the
-    network as queue jobs: @@QNET@@
+    network as queue jobs: the first submission (`w16sla-net-*`) ended **INCONCLUSIVE, "no result"**: its frozen copy had no key log
+    (`*.bin` is git-ignored; the logs are now tracked). Resubmitted as `w16slc-net-sl{2,3}-mix6000` (frozen copy
+    `frozen_48135a9fa`): **pending** at hand-over, behind two 90-minute jobs of other agents. The same run was done by hand for
+    `sl2` (§6); `sl3` has the 21,000-frame run by hand but not the mix7 one.
 * **Not run:** the netspeed gate set, loop controls and source-identity jobs — they gate evaluator / loop / kernel
-  code and none changed; two GPUs on the new images; a live session on the new images; the images on the fp64 /
+  code and none changed; two GPUs on the new images; a live session longer than the gate's 20–30 s; the images on the fp64 /
   mixed networks; the ported Rust pipeline and the runtime packages on the new images (their 4,096-byte C-string
   limit is below the 64,000-char format).
 
-## 9. What would make it unbounded (design, not built)
+## 9. Recycling: the ROCm branch's compaction, and what would make it network-checked
 
-The stubs' cursor is a machine word and the stubs are base-ISA code of the translation (`doom_frames.stubs`), not
-weights. After any stub returns, no delivered byte is live: the stub copied the answer to AX / the caller's buffer,
-and Doom's own code never reads the region (`Ref.guard`, checked on every reference step). So a *rebase point* is
-sound at any request boundary: the stub (program) stores 0 to the cursor and makes one request that tells the host
-so; the host starts a new context there — the program prefix, the machine's memory as seed frames without the dead
-input bytes, the registers — exactly what a segment seam of `fast_segments.py` already is, with the input-row count
-back at the data length. The network checks the store and the request like any other token; the reference VM gets
-the same rule (zero the region at the request) so a read of a dead byte would show as a mismatch. Cost: a re-seed
-per rebase (the persistent pair's segment start, about a second), needed about every 50–80 minutes with these
-images. It changes the translation (new image hashes, new reference streams) and the host loop's request
-handling, so it needs the image gates and the loop's gate set. A larger region instead needs new weights (§1).
+**Prior art (coordinator, 2026-12-25): branch `experiment/rocm-frame-verification` `818f96725`,
+`analysis/doom_netspeed/long_reference.py --seeds`, `long_segment.py`, `long_report.py`;
+`~/amd-netspeed-results/3821c706/LONG50.md`.** Read, not run, and not changed. It verified 50,000 frames of walk_7
+on `ff751b71` in three lives (0–1,999, 2,000–25,999, 26,000–49,999). At each boundary the *host* takes the CPU
+reference's state at the fd-0 READ, zeroes the input region, moves the outstanding READ answer to its start, stores
+0 to the stubs' cursor word and sets the row count to data + pending; the GPU then verifies the next segment from
+that seed. Its report requires every segment exact and every frame's hash and step offset equal to an uninterrupted
+CPU replay; the two reloads took 34.8 s and 13.4 s.
+
+*Is every dropped byte dead?* Yes for the runs it made, and here is what carries that:
+
+* Only the stubs read the input region, and they read at `BASE + cursor` and upward: that is the stubs' code
+  (`doom_frames.stubs`: RES, RD, FST address every read through the cursor word and only add to it) — static.
+* Doom's own code never touches `[cursor word, 0xE00000)`: that is **not** a property of the program text (Doom
+  computes addresses); it is the reference VM's guard (`frref.c guard_hit`: an LI / LC / SI / SC below the stubs with
+  its address in the region is an error), evaluated on every step of the run. Its uninterrupted replay ran with the
+  guard on and did not stop, so for those 50,000 frames no dropped byte was read. For another key trace it has to be
+  run again; nothing proves it for all inputs.
+* What in the machine state says *which* bytes are consumed: the cursor word alone. At the seed point one answer is
+  delivered and not yet consumed (the READ's), which is why the tail is moved rather than dropped.
+
+*What the result does and does not establish.* Each segment is a network-verified life of the machine it was seeded
+with. The transitions are not: (a) the cursor reset and the moved bytes are host-written machine state — no
+instruction made them and no token of any stream shows them; (b) the seeds come from the CPU reference, not from the
+previous segment's network-derived end state (`fast_segments.py` compares `seam_out` with the next `seam_in`;
+`long_report.py` compares frame hashes and step offsets, which the reset leaves unchanged, but not the memory); (c)
+the three streams are not one stream — after a reset the stubs' address tokens differ from the uninterrupted run's,
+so there is no digest of the whole. Its own write-up says the same in one line. With this campaign's rule ("no
+host-computed values entering the machine other than genuine tool answers") the seeds are outside the rule.
+
+*Can the transition be in-stream, with no reload?* Not with these weights. An input row's address is a function of
+its position (`INIDX = (P − PIN − 1) mod 2^22`, §1); the rows live in the positions the prompt reserves, one byte
+per position for the life of the context. A reset cursor makes the stubs read rows whose positions already hold the
+old bytes. (Not examined beyond the code: whether an input-row token placed *in the stream* at a position congruent
+to a reserved one mod 2^22 would act as a later store to the same address. The frame grammar, the role proofs and
+every evaluator assume 35-token frames with input rows only in the prompt section, so that would be a new protocol
+with its own proofs.)
+
+*Can it be network-checked at a seam?* Yes, with a change of the translation and none of the weights:
+
+1. **The program resets the cursor.** The stubs are base-ISA code of the translation, not weights. A rebase point is
+   one more stub path: when the cursor passes a threshold at a request boundary, the stub stores 0 to the cursor word
+   and makes one request that tells the host so. Both are ordinary steps: the network checks the store and the
+   request frame like any token, and after the request nothing is outstanding (no tail to move).
+2. **The host only omits.** The next context is seeded with the machine's memory *without* the input region's old
+   rows, and the row count starts at the data length. No value is written that the machine did not write.
+3. **The seam is checked as segment seams are:** the previous life's `seam_out` (network-derived memory words,
+   registers, tool state) must equal the next life's `seam_in` on every word outside the dropped region.
+4. **Deadness is a predicate on verified tokens.** The guard's condition (no non-stub memory access in the region)
+   is a function of the token stream the network verified (each LI / LC / SI / SC address is the previous frame's
+   AX or SP); the host evaluates it on the verified stream instead of trusting the reference's run of it.
+
+Cost: new image hashes and reference streams (the stubs change), the loop's request handling and its gate set, and a
+re-seed per rebase. The persistent pair's segment start is 2–3 s on this box (r15live §13); in a replay the drafter
+is far ahead, so the next life can be seeded on the second GPU while the first finishes and the seam checked
+afterwards (no visible gap); in live play the lead is 1–2 frames, so a rebase is a pause of about that re-seed.
+
+**How the two combine.** They multiply. The compaction drops the level load as well, so after one a life starts
+with only the data rows used: on `ff751b71` (70 bytes per frame) that is ~29,000 frames per life — its 24,000-frame
+segments, a reload every 11–14 minutes; on `sl2` / `sl3` (10.24 bytes per frame in play) it would be
+(2,097,151 − 35,344) / 10.24 ≈ **201,000 frames, 96 minutes per life** (derived, not run), and the first life
+is 59–65 minutes without any reset (§7). So with these images the open problem shrinks from "a transition every
+minute" (old images, no compaction) or "every 12 minutes" (old images, compaction) to "one per hour or more", and a
+30-minute session needs none. `long_reference.py` hard-codes image `f`; pointed at `sl3` it would give the seeds for
+such a test as it stands, with the caveats above. A larger region instead needs new weights (§1).
 
 ## 10. Quiet-window commands (no speed was measured here)
 
@@ -232,7 +291,7 @@ Preconditions: the proof queue frozen, no other GPU user; `net.sh mirror` done f
 done for `sl3` too — its first build failed in gcc under memory pressure and passed unchanged on the retry); branch `wave16-session-length`. Each run starts its own worker and stops it.
 
     cd analysis/doom_session_length; W=~/c4_runs/wave16_session_length; PY=~/.pyenv/versions/3.12.6/bin/python3
-    export KEYS=$PWD/keys_god_70000.bin WANT=$PWD/results/ref_sl3_god.json PIN=1
+    export KEYS=$PWD/keys_god_70000.bin WANT=$PWD/results/ref_sl3_god.json PREFIX=$W/prefix_sl3_fp32.pkl PIN=1
     # one GPU, one life, replay: 6,000 frames (about 4 min at 25 fps), then 63,000 frames = 30 min at 35 fps
     CKDIR=$W/refck_sl3_god DEV=cuda:0 ./net.sh run $W/img/sl3.c4img sl3 6000
     CKDIR=$W/refck_sl3_god DEV=cuda:0 ./net.sh run $W/img/sl3.c4img sl3 63000
@@ -254,7 +313,9 @@ caches and checkpoints under the old names — not tried here.
 * The worker's memory growth per job (r15live §16.2) was per job, not per frame; a 30-minute single life is one job.
   Not observed either way here: the 6,000-frame runs peaked at 2.0 GiB of GPU memory.
 * A session that draws every sprite and texture of the WAD would spend up to 1.5M bytes on lumps and end early;
-  E1M1 play here spent @@LUMPBYTES@@. Other levels: not measured (a level change loads its own lumps; the zone's
+  E1M1 play here spent 299,014 bytes beyond 10 per frame in 70,000 frames of god-mode play (ref). Other levels: not measured (a level change loads its own lumps; the zone's
   purge at a level change would make re-used lumps cost again).
-* Unbounded sessions: §9.
-* Docs (`FRAMES_DOOM_FAITHFUL.md` §3.3, `DOOM_STEPS_OPT.md`) are not updated: nothing is gated by the queue yet.
+* Unbounded sessions: §9 (the checked rebase is a design; the host-side compaction of the ROCm branch is not rerun here).
+* The 63,000-frame single life through the network (the reference VM has it, §7; the network has 21,000 per image): it is the
+  second command of §10 — about 1.5–2 hours on the loaded box, so not started.
+* Docs: a short draft section each in `DOOM_STEPS_OPT.md` (§10) and `FRAMES_DOOM_FAITHFUL.md` (§3.3); the feature matrix and TODO are not touched.
