@@ -27,6 +27,9 @@ if a.sha and not sha.startswith(a.sha):
     print(f"PROOF_RESULT: INCONCLUSIVE image {sha[:16]} is not {a.sha}")
     sys.exit(1)
 env = dict(os.environ, DEV=a.dev)
+rp = HERE / "results" / f"net_{a.name}_{a.frames}.json"
+if rp.exists():          # (wave 16 integration) a result of an earlier run under this name (the committed ones are in a frozen
+    rp.unlink()          # copy) must not stand in for this run's: a run that wrote nothing would be judged by the old file
 p = subprocess.run(["bash", str(HERE / "net.sh"), "run", a.img, a.name, str(a.frames)], env=env)
 rp = HERE / "results" / f"net_{a.name}_{a.frames}.json"
 if not rp.exists():

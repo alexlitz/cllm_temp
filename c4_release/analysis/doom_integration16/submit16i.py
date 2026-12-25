@@ -208,7 +208,7 @@ for n in ("sl2", "sl3"):
         "e8d9b910's frame on the frame reference for the same key log",
         f"MY={RUNS}/sl S={S}/sl KEYS={cr}/{SL}/keys_mix7_70000.bin WANT={cr}/{SL}/results/want_mix7_e8d9b910_6001.json "
         f"CKDIR={SLMY}/refck_{n}_mix7 PREFIX={SLMY}/prefix_{n}_fp32.pkl {pre}{PY} {SL}/net_gate.py "
-        f"{img} {n}q 6000 --sha {s8} --dev {dev}", timeout=5400)
+        f"{img} {n}i 6000 --sha {s8} --dev {dev}", timeout=5400)      # (a name with no committed result file: net_gate reads results/net_<name>_6000.json)
 ENV = (f"LLMVM_GATE_KEEP={RUNS}/keys_evidence LLMVM_IMG={cr}/{SL}/images/sl2.c4img LLMVM_PREFIX={SLMY}/prefix_sl2_fp32.pkl LLMVM_CKPT={SLMY}/refck_sl2_idle/frame00_read.pkl "
        "LLMVM_INPUT_MARGIN=131072 ")
 KCLAIM2 = (f"TEST (fp32 8b5d4fe1, image sl2 {SHA['sl2'][:8]}, one live session of 20 s from the frame-0 seed, the ported random peer at "
