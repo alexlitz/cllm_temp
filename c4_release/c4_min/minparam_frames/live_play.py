@@ -71,8 +71,10 @@ CODE_NAME = {v: k for k, v in KEYMAP.items() if k in ("right", "left", "up", "do
 RELEASE = 200000                               # idle batches appended past the session's end (see the module docstring)
 FOLLOWER_WAIT_S = 5.0                          # (leader) the longest wait for the follower before one commit
 HANG_S = 1.0                                   # a gap between consecutive verified frames longer than this is a hang
-INPUT_MARGIN = 12288                           # input-region bytes left at which a session ends (two on-demand lump reads of
-                                               # 4,110 + the frames the drafter may be ahead of the verified frontier)
+INPUT_MARGIN = int(os.environ.get("LLMVM_INPUT_MARGIN", "12288"))   # input-region bytes left at which a session ends (two
+                                               # on-demand lump reads of 4,110 + the frames the drafter may be ahead of the
+                                               # verified frontier).  (wave 16) the session-length images read whole lumps on
+                                               # demand (up to 36,964 bytes each, 35,098 in one frame measured): set 131072 there
 KEEP_RAW = 256                                 # raw frame files kept in DIR/frames (the newest ones)
 
 

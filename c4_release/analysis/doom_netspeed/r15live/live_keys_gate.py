@@ -47,7 +47,11 @@ ap.add_argument("--served", action="store_true", help="the session(s) through PE
 a = ap.parse_args()
 S = "/dev/shm/w14f"
 IMG = os.path.expanduser("~/c4_runs/steps_opt/r2_e_o2.c4img")
-if not all(Path(p).exists() for p in (f"{S}/prefix_e_fp32.pkl", f"{S}/refck_e_walk7/frame00_read.pkl", IMG)):
+# (wave 16) another image with its own prefix cache and frame-0 checkpoint: LLMVM_IMG / LLMVM_PREFIX / LLMVM_CKPT
+IMG = os.environ.get("LLMVM_IMG", IMG)
+PX = os.environ.get("LLMVM_PREFIX", f"{S}/prefix_e_fp32.pkl")
+CK0 = os.environ.get("LLMVM_CKPT", f"{S}/refck_e_walk7/frame00_read.pkl")
+if not all(Path(p).exists() for p in (PX, CK0, IMG)):
     print(f"PROOF_RESULT: INCONCLUSIVE seeds missing under {S}")
     raise SystemExit(1)
 name = f"gate{os.getpid()}"
@@ -210,9 +214,9 @@ env3 = dict(os.environ, OMP_NUM_THREADS="4", MKL_NUM_THREADS="4", PYTORCH_CUDA_A
 n3 = min(kmax, 300)
 with open(logs / "replay.log", "w") as lf:
     rc3 = subprocess.run(["taskset", "-c", "0-7,32-39", PY, "-m", "c4_min.minparam_frames.e1m1_faithful", "gpu", "--kind", "fp32",
-                          "--dev", a.dev, "--ckpt", f"{S}/refck_e_walk7/frame00_read.pkl", "--img", IMG, "--expect", "", "--compact",
+                          "--dev", a.dev, "--ckpt", CK0, "--img", IMG, "--expect", "", "--compact",
                           "--wordhex", "--frames", str(n3), "--ev", "v14", "--pipe", "--need-gib", "8", "--chunk", "16800000",
-                          "--prefix-cache", f"{S}/prefix_e_fp32.pkl", "--keys", rec, "--want", want, "--out", out3],
+                          "--prefix-cache", PX, "--keys", rec, "--want", want, "--out", out3],
                          cwd=str(ROOT), env=env3, stdout=lf, stderr=subprocess.STDOUT, timeout=900)
 r3 = jl(f"{out3}/result.json")
 if r3 is None:

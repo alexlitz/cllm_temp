@@ -11,6 +11,8 @@ rm -rf "$O"; mkdir -p "$O" "$L"
 cd "$WT"
 if [ -n "$F" ]; then IMG=~/c4_runs/steps_opt/r3_o3.c4img; PC=/dev/shm/w14f/prefix_r3_fp32.pkl; CK=/dev/shm/w14f/refck_r3_walk7/frame00_read.pkl
 else IMG=~/c4_runs/steps_opt/r2_e_o2.c4img; PC=/dev/shm/w14f/prefix_e_fp32.pkl; CK=/dev/shm/w14f/refck_e_walk7/frame00_read.pkl; fi
+# (wave 16) another image with its own prefix cache and frame-0 checkpoint (e.g. the session-length images)
+IMG=${LLMVM_IMG:-$IMG}; PC=${LLMVM_PREFIX:-$PC}; CK=${LLMVM_CKPT:-$CK}
 NF=$((SECS * 40))
 snap() { taskset -c 0-3 "$PY" -c "import json; from c4_min.minparam_frames.live_job import machine_snapshot; print(json.dumps(machine_snapshot()))" > "$1" 2>/dev/null; }
 snap "$O/machine_start.json"

@@ -69,6 +69,8 @@ def main():
     img = str(HOME / "c4_runs/steps_opt" / ("r3_o3.c4img" if a.f else "r2_e_o2.c4img"))
     px = f"{S14}/prefix_{'r3' if a.f else 'e'}_fp32.pkl"
     ck = f"{S14}/refck_{'r3' if a.f else 'e'}_walk7/frame00_read.pkl"
+    # (wave 16) another image with its own prefix cache and frame-0 checkpoint (e.g. the session-length images)
+    img, px, ck = os.environ.get("LLMVM_IMG", img), os.environ.get("LLMVM_PREFIX", px), os.environ.get("LLMVM_CKPT", ck)
     for p in (img, px, ck):
         assert Path(p).exists(), f"missing {p}"
     chain = RUNS / "wave15_live_input/chains" / a.name
