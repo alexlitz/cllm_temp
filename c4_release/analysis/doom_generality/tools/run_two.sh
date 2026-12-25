@@ -63,7 +63,7 @@ try:
     r = json.load(open(sys.argv[1]))
 except Exception as e:
     print("no result:", e); sys.exit(0)
-print(json.dumps(dict(ok=r.get("ok"), frames=r.get("n_frames"), seams_equal=[s.get("equal") for s in r.get("seams", [])],
+print(json.dumps(dict(accepted=r.get("accepted"), frames=r.get("frames"), frames_equal=r.get("frames_equal"), frame_reports=r.get("frame_reports"), seams_equal=[s.get("equal") for s in r.get("seams", [])],
                       fps=r.get("verified_fps"), decode_fps=r.get("verified_fps_decode_span"),
                       wall_fps=r.get("verified_fps_wall_span"), decode_span_s=r.get("decode_span_s"),
                       segments=[(x["i"], x["dev"], x["exact"], x["decode_wall_s"]) for x in r.get("segments", [])])))

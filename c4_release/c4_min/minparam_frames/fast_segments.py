@@ -49,6 +49,39 @@ def seed_step(ckpt, img, expect, compact, keys, planar):
     return fr.steps
 
 
+def collect_frames(frame_lists, bounds):
+    """The frames of all segments by frame index, and the frame part of the verdict.
+    (wave 15, 2026-12-24) A segment's frames_verified may name one frame twice with the same hash: the LAST segment's
+    final chunk ends at the request that completes the run's last frame, and the loop (fast_verify4.run) reports the
+    frames its drained path detects from a count taken BEFORE its resolve_all(); drain() -- a frame that a deferred
+    request of a still-queued lazy chunk had already reported is listed again.  The frame was verified once either
+    way (the same sha256 from the host tool's own list), so it counts once here.  Two reports of one frame index with
+    DIFFERENT hashes, or any report with equal == False, are failures: the verdict needs every frame index of
+    [b0 + 1, b_n] exactly once as a distinct index, all equal to the wanted hash.
+    -> (frames sorted by k, dict(complete, all_equal, duplicate_reports, hash_conflicts))"""
+    by_k, dup, conflict = {}, 0, []
+    for lst in frame_lists:
+        for fr in lst:
+            k = int(fr["k"])
+            eq = fr.get("equal")
+            if k in by_k:
+                if by_k[k]["sha256"] != fr["sha256"]:
+                    conflict.append(k)
+                else:
+                    dup += 1
+                if eq is False:
+                    by_k[k]["equal"] = False        # a report that says "not equal" is never hidden by another
+                continue
+            by_k[k] = dict(k=k, sha256=fr["sha256"], equal=eq)
+    frames = [by_k[k] for k in sorted(by_k)]
+    want = list(range(bounds[0] + 1, bounds[-1] + 1))
+    verdict = dict(complete=sorted(by_k) == want and not conflict,
+                   all_equal=all(f["equal"] for f in frames),
+                   duplicate_reports=dup, hash_conflicts=sorted(set(conflict)),
+                   reported=sum(len(x) for x in frame_lists), distinct=len(frames))
+    return frames, verdict
+
+
 def _abs_times(res, segs, nframes):
     """(round 12) the same two rates from unrounded clocks: decode = the longest per-device span of its segments' runs
     (each worker's own [run start, run end], absolute), wall = first segment start to last segment end as above
@@ -236,23 +269,23 @@ def main():
                 say(dict(event="segment_end", i=i, rc=s["rc"], wall_s=round(s["t1"] - s["t0"], 1)))
         time.sleep(2)
     # 4. seams and the verdict
-    res, seams, frames = [], [], []
+    res, seams, frame_lists = [], [], []
     for s in segs:
         r = json.loads((s["dir"] / "result.json").read_text())
         res.append(dict(i=s["i"], dev=s["dev"], rc=s["rc"], exact=r["exact"], first_bad=r["first_bad"],
                         tokens=r["tokens"], stream_sha256=r["stream_sha256"], decode_wall_s=r["wall_s"],
                         gpu_s=r["gpu_s"], frames=[(f["k"], f.get("equal")) for f in r["frames_verified"]],
                         seed=r.get("seed"), process_wall_s=round(s["t1"] - s["t0"], 1), run_t_abs=r.get("run_t_abs")))
-        frames += [f for f in r["frames_verified"] if s["frames"][0] <= f["k"] <= s["frames"][1]]
+        frame_lists.append([f for f in r["frames_verified"] if s["frames"][0] <= f["k"] <= s["frames"][1]])
     for s, t in zip(segs, segs[1:]):
         so = json.loads((s["dir"] / "seam_out.json").read_text()) if (s["dir"] / "seam_out.json").exists() else None
         si = json.loads((t["dir"] / "seam_in.json").read_text())
         diff = None if so is None else sorted(k for k in si if so.get(k) != si[k])
         seams.append(dict(between=(s["i"], t["i"]), step=si["step"], equal=(so is not None and not diff),
                           differing=diff, seam_out=so is not None))
-    ks = sorted(f["k"] for f in frames)
-    ok = (all(r["exact"] for r in res) and all(x["equal"] for x in seams)
-          and ks == list(range(bounds[0] + 1, bounds[-1] + 1)) and all(f.get("equal") for f in frames))
+    frames, verdict = collect_frames(frame_lists, bounds)
+    ok = (all(r["exact"] for r in res) and all(x["equal"] for x in seams) and verdict["complete"]
+          and verdict["all_equal"])
     wall = max(s["t1"] for s in segs) - min(s["t0"] for s in segs)
     # decode wall per device: its segments run in turn in long-lived mode, concurrently otherwise
     per_dev = {}
@@ -270,7 +303,7 @@ def main():
         dec = max(hi - lo for lo, hi in sp.values())
     out = dict(kind=a.kind, bounds=bounds, devs=devs, evaluator=a.ev, long_lived=a.long_lived, served=bool(a.serve),
                accepted=ok,
-               segments=res, seams=seams,
+               segments=res, seams=seams, frame_reports=verdict,
                frames_equal=sum(1 for f in frames if f.get("equal")), frames=len(frames),
                tokens=sum(r["tokens"] for r in res),
                wall_all_s=round(wall, 1), max_decode_wall_s=round(dec, 1),
