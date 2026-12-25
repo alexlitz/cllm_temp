@@ -106,10 +106,26 @@ committed input log. Not a speed measurement (4 threads, contended box); it show
 
 ## Status
 
-- [x] keymap.py, liveproto.py, mock_driver.py (+ degrading mode), live_front.py (+ sustained accounting), sustained.py,
-      test_live.py (14 tests), doom_play_adapter.py, run_session.py
-- [ ] 5-minute sessions per key source and one 30-minute session: results in `results/`, table in the docs
-- [ ] docs: DOOM_MIRROR_DRAFT.md §22, FEATURE_MATRIX.md, TODO_2026_12_21.md
+- [x] keymap.py, liveproto.py, mock_driver.py (+ degrading mode), live_front.py (+ sustained accounting, journals,
+      `--resummarize`), sustained.py, test_live.py (16 tests), doom_play_adapter.py, run_session.py
+- [x] 5-minute sessions per key source (`results/{busy,slow,reactive,term}_5min/`), one 30-minute session
+      (`results/busy_30min/`, busy, 3x window on a private Xvfb)
+- [x] docs: DOOM_MIRROR_DRAFT.md §22, FEATURE_MATRIX.md (row + footnote [^live] + open cell), TODO_2026_12_21.md
+
+## Sustained sessions (mock: 30 fps, L 60 ms, lead 1; `run_session.py`; the load average is the whole box's)
+
+| session | key source | display | frames | skipped / late / ooo | fps whole (driver) | excl. 1 s | 30 s windows first / last / worst | frame time p50 / p95 / p99 / max ms | 1 % low | stalls >100 / >250 / >1 s (largest) | latency p50 / p95 / max ms (n) | display lag p50 / max ms | RSS MB | load |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| busy_5min | busy | none | 9002 | 0 / 0 / 0 | 30.000 (30.000) | 30.000 | 30.03 / 30.00 / 30.00 | 33.3 / 34.1 / 35.2 / 54.2 | 27.6 | 0 / 0 / 0 (54) | 85.0 / 100.2 / 102.4 (1233) | 1.1 / 19.6 | 32 -> 56 | 6.3 -> 8.1 |
+| slow_5min | slow | none | 9002 | 0 / 0 / 0 | 30.000 (30.000) | 30.000 | 30.03 / 30.00 / 29.97 | 33.3 / 34.2 / 35.0 / 44.2 | 27.9 | 0 / 0 / 0 (44) | 84.8 / 100.2 / 101.7 (305) | 1.1 / 12.1 | 34 -> 56 | 6.3 -> 8.1 |
+| reactive_5min | reactive:5 | window:3x | 9002 | 0 / 0 / 0 | 30.000 (30.000) | 30.000 | 30.03 / 29.97 / 29.97 | 33.3 / 35.4 / 37.6 / 86.6 | 24.2 | 0 / 0 / 0 (87) | 102.4 / 105.3 / 154.3 (7654) | 4.5 / 56.8 | 34 -> 162 | 6.3 -> 8.1 |
+| term_5min | keyboard(terminal, typed over a pty every 0.5 s) | none | 9002 | 0 / 0 / 0 | 30.000 (30.000) | 30.000 | 30.03 / 30.00 / 29.97 | 33.3 / 34.2 / 35.1 / 44.6 | 28.0 | 0 / 0 / 0 (45) | 85.6 / 100.0 / 104.2 (1198) | 1.1 / 11.9 | 37 -> 58 | 6.3 -> 8.1 |
+| busy_30min | busy | window:3x | see results/ | | | | | | | | | | | |
+
+The mock's own verified-frame series in the same runs: frame time p99 33.8 / 33.8 / 33.8 / 33.9 ms, largest gap
+36.6 / 37.0 / 39.7 / 35.8 ms. Displayed fps == verified fps to 0.001 in every session: the front-end's cost is the
+display lag (1.1 ms headless, 4.5 ms in the 3x window under this load) and the jitter it adds to the frame-time
+maximum, not lost frames.
 
 ## Excluded / not doing
 
