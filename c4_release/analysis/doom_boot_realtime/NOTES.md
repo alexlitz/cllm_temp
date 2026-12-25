@@ -144,3 +144,36 @@ Load average 34–47, other agents' processes on both GPUs. Every run accepted, 
   recorded `9aafb4a9…` / `1e9dc629…`; second run: boot 3.67 s, frame 0 at 3.64 s, all 111 frames at 7.28 s
   (15.3 frames/s boot included, 30.2 after frame 0); seeded baseline 22.7 / 18.3 fps by decode span.
 - The root disk was back to 54 GB free by 23:05.
+
+## 6. Gates (2026-12-24)
+
+Queue set `w16boota-*` from `submit16.py` (frozen `44819c203`, `~/c4_runs/wave16_boot_realtime/frozen_44819c203`):
+`evalid` **PROVEN** (22:38; 1,321 files under `c4_min/`, only the two driver files differ from `3821c7064`).
+Pending when these notes were written (39 jobs ahead in the queue, one GPU job at a time):
+`loopctl14-fp32`, `live-cuda0`, `live-cuda1`, `boot-cuda0`, `boot-cuda1`, `boot-controls-cuda1`.
+
+The boot gate and its controls were also run directly under the bench lock (cuda:1, loaded machine, 23:13–23:22;
+`results/gates_direct/*.jsonl`, console `w/gate_direct.out`):
+
+- `boot_gate.py --dev cuda:1 --rec ed18d2c8`: **PROVEN** — two jobs of `boot,0,2` through one served worker, both
+  accepted, boot segments exact with 3,865,055,950 tokens and no seed, stream `ed18d2c8…` twice, seams equal, no
+  block left.
+- `boot_gate.py --dev cuda:1 --controls`: **PROVEN**, five of five caught:
+  `draft-early` first_bad index 35,000,001 (the tampered token), `draft-late` index 3,864,880,951 (the tampered
+  token), `read` (READ 200) fails at step 39,282,205 offset 9, `read-big` (READ 2, 20,228 bytes) at step 1,541,552
+  offset 9 — all four `where: device`, i.e. the network's comparison; `seam`: boot exact, `words_sha256` differs, not
+  accepted.
+
+The read controls show something worth stating: a wrong WAD byte in the drafter's answer is fed to the network
+as an input row, and the run is refused at the step where the program uses that byte and the network's
+prediction (computed from the wrong byte) no longer agrees with the draft (computed from the right one).
+
+Not gated: `NS16_BOOT_FAST=0` (the old path, run once, same stream); the one-process `boot1.sh` path beyond §3.
+
+## 7. Open
+
+- Quiet-window measurement: commands in FRAMES_DOOM_FAITHFUL.md §3.33 (end).
+- The queue gates above.
+- `r14tw/tools/run.sh` exports `S=/dev/shm/w14f` unconditionally, so `try_here.sh`'s own `S` is overridden for
+  everything that goes through `run.sh` (that folder does not exist now; a run recreates it). Not touched here.
+- The faithful image, fp64, mixed, live keys with a boot: not run.
