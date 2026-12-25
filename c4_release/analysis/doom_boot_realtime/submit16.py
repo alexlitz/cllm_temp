@@ -57,7 +57,7 @@ for dev in ("cuda:0", "cuda:1"):
         "the four segments; no psm_* block outlives the worker",
         f"S={S} NS_NO_FINAL_CKPT=1 flock {LOCK} {PY} analysis/doom_netspeed/r14tw/live_gate.py --dev {dev} --out {out_dir}/live_gate_{d}.jsonl")
     add(f"{T}-boot-{d}", f"unseeded boot through v14 and a served worker, {dev} (commit {commit})",
-        "TEST (fp32 8b5d4fe1, e8d9b910, walk_7 keys, one served worker with the kept drafter, two jobs of bounds boot,0,2): each "
+        "TEST (fp32 8b5d4fe1, e8d9b910, walk_7 keys, one served worker with the kept drafter, two jobs of bounds boot,0,2, NS16_MAX_MERGE=65536): each "
         "boot segment starts at step 0 of the image with no seed (0 memory frames, 0 seed tokens; the program prefix from the "
         "prefix cache, the prompt's 36 fixed seed tokens), every one of its 3,865,055,950 tokens compared by the network, frame 0 "
         "== the reference; the seam at step 110,430,170 equal (network-derived memory words, tool state, input rows, last frame "
@@ -67,10 +67,10 @@ for dev in ("cuda:0", "cuda:1"):
         + (f"--rec {rec} " if rec else "") + f"--out {out_dir}/boot_gate_{d}.jsonl")
 add(f"{T}-boot-controls-cuda1", f"negative controls of the unseeded boot (commit {commit})",
     "TEST (negative controls, each must be refused): one bit of one drafted boot token flipped at step 1,000,000 and at step "
-    "S0 - 5,000 -> the run fails at exactly that token; the drafter's 200th READ answer (a WAD byte of the level load) wrong -> "
-    "the run fails; the frame-0 segment seeded with one wrong memory word -> the seam after the boot unequal, not accepted",
+    "S0 - 5,000 -> the run fails at exactly that token; the drafter's 200th READ answer (a WAD byte of the level load) wrong, and its "
+    "first READ answer of 16,385 bytes or more wrong (inside a chunk under NS16_MAX_MERGE=65536) -> the run fails each time; the frame-0 segment seeded with one wrong memory word -> the seam after the boot unequal, not accepted",
     f"S={S} NS_NO_FINAL_CKPT=1 flock {LOCK} {PY} analysis/doom_boot_realtime/boot_gate.py --dev cuda:1 --controls "
-    f"--out {out_dir}/boot_controls.jsonl", timeout=2400)
+    f"--out {out_dir}/boot_controls.jsonl", timeout=3000)
 
 n0 = len(list(q.glob("*.json"))) if q.exists() else 0
 for j in jobs:

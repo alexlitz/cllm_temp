@@ -77,3 +77,47 @@ image `e8d9b910`, walk_7 keys. Every run: `exact`, no merge fallback, no seed (0
   worker pays that once.
 - The 10–11 fps over frames 1–110 is the loaded machine (the published one-GPU 21.46 fps is a quiet-machine
   figure); the seeded baseline under the same load is in §4.
+
+## 4. Through served workers, one GPU and two (session L1, 2026-12-24 22:31–22:35, LOADED machine)
+
+`tools/session16.sh L1 2`: both shared bench locks held once; a served worker (kept drafter,
+`NS15_LIVE_DRAFT=1`, `NS16_MAX_MERGE=65536`) on cuda:0, then a pair (worker 0 cuda:1, worker 1 cuda:0); runs
+back to back with their seeded baselines. Load average 34–67, other agents' processes resident on both
+GPUs, so these are not the machine's rates: the seeded two-GPU baseline in the same session gave 7.4 and
+20.3 fps by decode span against 36–40 published for a quiet machine. Summaries: `tools/summ16.py`,
+`tools/timeline16.py`, `tools/compare16.py`.
+
+**One GPU, one unseeded stream** (`boot,110`; `segments_L1_b1_1*.json`): accepted, 17,768,829,995 tokens from
+step 0 each compared, frames 0–110 111/111 == reference, stream `64802c45…` (== §3's one-process runs).
+Job start-up 0.21 s (prefix from the worker's device copy, 36 seed tokens, drafter). Frame 0 verified 4.44 s
+after the decode start (24.9M steps/s through the level load); frames 1→110 in 8.15 s = 13.4 fps. Seeded
+baseline right after (`0,110`, `L1_s1_1`): 110/110, 11.6 fps over frames 2→110, 11.4 by decode span.
+`compare_boot_vs_seeded_L1.json`: frames 1–110 have the same hash and the same token position in both
+(offset 35 · 110,430,170 = 3,865,055,950), and the unseeded stream's tokens after S0 equal the seeded run's
+13,903,774,045.
+
+**Two GPUs** (`boot,0,55,110`: worker 0 checks the boot while worker 1 runs frames 1–55 seeded at the frame-0
+reference checkpoint; worker 0 then runs 56–110 seeded at frame 55):
+
+| run | accepted, seams (S0 = 110,430,170; frame 55/70) | boot segment | frame 0 unconditional | all of frames 0–110 unconditional | seeded baseline, same pair |
+|---|---|---|---|---|---|
+| `L1_b2_1` (the pair's first job) | yes, equal / equal | 7.01 s | 6.9 s | 17.67 s | `L1_s2_1` 7.37 fps by decode span |
+| `L1_b2_2` | yes, equal / equal | 4.20 s | 4.16 s | 8.77 s (12.7 frames/s boot included; 23.9 fps after frame 0) | `L1_s2_2` 20.3 fps |
+| `L1_b2bal_1` (`boot,0,70,110`) | yes, equal / equal | — | — | 12.27 s | |
+| `L1_b2bal_2` | yes, equal / equal | 4.64 s | 4.44 s | 8.45 s (13.1; 27.4 after frame 0) | |
+
+Boot segment: 3,865,055,950 tokens (35 · S0), stream `ed18d2c8…` in all four runs, frame 0 == reference, 1,746
+tool requests / 1,866,821 input rows. The seeded segments' hashes are the recorded ones (`21c76e45…`,
+`a9101f3f…`). Start-up before the first decode 0.28–0.29 s.
+
+Timeline of `L1_b2_2` (seconds from the first decode start): worker 1's first frame (frame 1) is checked at
+0.33 s, but it rests on the frame-0 reference checkpoint; the boot ends on worker 0 at 4.20 s with its seam
+state equal to that checkpoint's, at which moment frame 0 and the 49 frames worker 1 has checked by then
+all become unconditional; frame 55 at 4.82 s; frames 56–110 (worker 0, seeded at frame 55, itself confirmed
+when worker 1's segment ends at 4.90 s) by 8.77 s.
+
+**A failed run that was the machine, not the path**: `L1_b1_2` (the second `boot,110` through the same
+worker) died 7 s in with `OSError: [Errno 28] No space left on device` on a log line (`w/seg_L1_b1_2.out`); the
+root file system had 5.5 GB free of 3.4 TB at that time (76 GB an hour earlier; not from this work: 0.7 MB
+written). The second boot through a kept worker is covered by `L1_b2_2` / `L1_b2bal_2` (worker 0's 4th and 6th
+segment were boots after seeded segments) and by the gate.

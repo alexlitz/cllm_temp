@@ -12,8 +12,9 @@ to --rec if given); the second job's boot comes from the worker's device copy of
 --controls: negative controls, each must be REFUSED:
   draft-early / draft-late   one bit of one drafted boot token flipped (NS_TAMPER_DRAFT; step 1,000,000 and S0 - 5,000): the
                              run must fail with first_bad.index == the tampered token
-  read                       the drafter answers its N-th READ of the level load wrongly (one WAD byte; NS13_CTL=tamper_read=N):
-                             the run must fail
+  read / read-big            the drafter answers its N-th READ of the level load wrongly (one WAD byte; NS13_CTL=tamper_read=N;
+                             N = 200, and the first READ of 16,385 bytes or more, which rides inside a chunk only with the
+                             raised merge threshold): the run must fail
   seam                       the frame-0 segment seeded with one wrong memory word (--tamper-seam 1): the seam after the boot
                              must be unequal and the run not accepted
 usage: boot_gate.py [--dev cuda:1] [--controls] [--rec HASH8] [--out X.jsonl]
@@ -42,6 +43,7 @@ ap.add_argument("--draft-cpus", default="48-55")
 ap.add_argument("--job-timeout", type=float, default=900.0)
 ap.add_argument("--frames", type=int, default=2, help="frames after frame 0 in the seeded segment")
 ap.add_argument("--read-n", type=int, default=200)
+ap.add_argument("--max-merge", default="65536", help="NS16_MAX_MERGE of every run here ('' = the verifier's default 4,096)")
 a = ap.parse_args()
 S = os.environ.get("S", "/dev/shm/w16boot")
 IMG = os.environ.get("IMG_E", str(ROOT / "analysis/doom_steps_opt/images/r2_e_o2.c4img"))      # e8d9b910
@@ -57,6 +59,10 @@ env = dict(os.environ, NS15_LIVE_DRAFT="1", NS_DRAFT_PROC="1", NS_FAST_SEED="1",
            NS_FD_WORKERS="4", NS_DRAFT_NATIVE="1", NS_HOST_NATIVE="1", NS11_REC="1", NS14_HASH_ASYNC="1", NS_FD_SPARE_NEXT="1",
            NS_PREFIX_MEMO="1", NS_NO_FINAL_CKPT="1", NS14_DRAFT_CPUS=a.draft_cpus, NS14_HASH_CPUS=a.hash_cpus,
            OMP_NUM_THREADS="4", PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True")
+if a.max_merge:
+    env["NS16_MAX_MERGE"] = a.max_merge
+else:
+    env.pop("NS16_MAX_MERGE", None)
 common = ["--img", IMG, "--expect", "", "--compact", "--wordhex"]
 pin = ["taskset", "-c", a.cpus] if a.cpus else []
 out = open(a.out, "w") if a.out else None
@@ -75,7 +81,30 @@ sys.path.insert(0, str(ROOT))
 from c4_min.minparam_frames.fast_segments import seed_step  # noqa: E402
 
 S0 = seed_step(f"{RC}/frame00_read.pkl", IMG, None, True, "walk_7", "word")
-say(dict(event="seed_step", S0=S0, boot_tokens=35 * S0))
+say(dict(event="seed_step", S0=S0, boot_tokens=35 * S0, max_merge=a.max_merge or 4096))
+
+
+def big_read():
+    """the ordinal (as the drafter counts: tool answers longer than 4 bytes) of the boot's first answer of >= 16,385 bytes, from
+    the native reference"""
+    import numpy as np
+    from c4_min.minparam_frames import e1m1_faithful as EF
+    from c4_min.minparam_frames.frref import FastRef
+    prog = EF.load_program(IMG, None, True)
+    tool = EF.make_tool("walk_7", "word")
+    fr = FastRef(prog, tool)
+    buf = np.empty(35 * (1 << 20) + 1, np.uint16)
+    n = 0
+    while len(tool.frames) < 1:
+        _, evs, _ = fr.run(1 << 20, buf)
+        for _, add in evs:
+            if add is not None and len(add) > 4:
+                n += 1
+                if len(add) >= 16385:
+                    return n, len(add)
+    return None, None
+
+
 verdict, summary = None, ""
 
 
@@ -110,7 +139,7 @@ def one_shot(name, e_extra, stop=True):
 
 try:
     if a.controls:
-        only = [x for x in a.only.split(",") if x] or ["draft-early", "draft-late", "read", "seam"]
+        only = [x for x in a.only.split(",") if x] or ["draft-early", "draft-late", "read", "read-big", "seam"]
         caught = {}
         for name, step in (("draft-early", 1_000_000), ("draft-late", S0 - 5_000)):
             if name not in only:
@@ -127,6 +156,13 @@ try:
             caught["read"] = bool(r is not None and r.get("exact") is False and fb)
             say(dict(event="control", name="read", read_n=a.read_n, exact=None if r is None else r.get("exact"), first_bad=fb,
                      tokens=None if r is None else r.get("tokens"), caught=caught["read"]))
+        if "read-big" in only:
+            nb, lb = big_read()
+            r = one_shot("read_big", {"NS13_CTL": f"tamper_read={nb}"}) if nb else None
+            fb = None if r is None else r.get("first_bad")
+            caught["read-big"] = bool(r is not None and r.get("exact") is False and fb)
+            say(dict(event="control", name="read-big", read_n=nb, answer_bytes=lb, exact=None if r is None else r.get("exact"),
+                     first_bad=fb, tokens=None if r is None else r.get("tokens"), caught=caught["read-big"]))
         if "seam" in only:
             e = dict(env)
             e.pop("NS15_LIVE_DRAFT", None)
