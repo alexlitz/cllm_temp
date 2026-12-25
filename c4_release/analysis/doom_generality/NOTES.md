@@ -91,3 +91,16 @@ frame per iteration as a 128,000-char hex line through printf requests (PRTF), t
 * Rule (one GPU, 16.8M chunks, quiet): frame time ≈ 12.85 ns × steps + 0.056 ms × requests; errors −1.8 % (e8d9b910),
   +0.6 % (faithful), +2.0 % (old image), +1.1 % (chip8); brick is the fit's second point.
 * Doc: `docs/GENERALITY_2026_12_24.md` (first version committed `8d77488a4`).
+* 20:20–20:30 two GPUs (`tools/run_two.sh`, persistent served workers; the machine was SHARED: another agent's job
+  on cuda:0 at 97 % during brick and chip8, host load 16–18 during mzoom → lower bounds): brick 0,50,100:
+  segments exact, seam equal, **141.9 fps by decode span** (40.3 with start-up), but `fast_segments` did NOT
+  accept it: the last segment reports frame 99 twice (deferred path, then the drained path of the last chunk:
+  `fast_verify4.run` takes `nf = len(frames)` before `resolve_all(); drain()`) → a harness finding on light
+  frames (Doom's frames span 7–30 chunks, brick's 1.36).  chip8 0,20,40: accepted, **76.2 fps** (19.0 with
+  start-up).  mzoom 0,8,16 at 8.4M chunks: accepted, **3.05 fps** (2.23 with start-up).  Ratios to one GPU
+  1.32 / 1.23 / 1.37.
+* 20:23 Mandelbrot (old/mandelbrot_c4.c, unmodified) as a tool-mode image (696 instr), `boot` → HALT on one GPU:
+  exact, 100,729,686 tokens, stream `d2d0d73c…`, 1,985 printf requests all formatted natively, 5.7 s of run
+  after 22 s of start-up (17.8M tok/s) — mirror build 3.9 s for 960 instructions.
+* Next (not done): clean two-GPU re-measurement; brick at 8.4M chunks on a quiet machine; Mandelbrot / Eliza on
+  the neural-I/O builds; per-class cost micro programs; the c4opt optimizer on the new programs.
