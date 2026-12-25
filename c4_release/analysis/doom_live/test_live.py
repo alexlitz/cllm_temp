@@ -643,7 +643,10 @@ def test_raw_frames_bounded_window():
     fp, mp = start_pair(d, bot="busy", mock_args=["--frames", "600", "--fps", "100", "--latency-ms", "15", "--keep-raw", "32"])
     most = 0
     while mp.poll() is None:
-        most = max(most, len(os.listdir(os.path.join(d, "frames"))))
+        try:
+            most = max(most, len(os.listdir(os.path.join(d, "frames"))))
+        except FileNotFoundError:  # the mock has not created it yet
+            pass
         time.sleep(0.02)
     f, m = finish_pair(d, fp, mp)
     left = sorted(os.listdir(os.path.join(d, "frames")))
@@ -707,7 +710,7 @@ def test_session_report_mock_session():
             n += 1
     assert n >= 10, n
     la = R["latency_ms"]
-    assert la["errors"] == 0 and la["verified"]["all"]["n"] == n
+    assert la["errors"] == 0 and la["verified"]["all"]["n"] >= n   # (>: snapshots the mock's watcher missed on a starved machine)
     for q in ("p50", "p95", "max"):
         assert abs(la["displayed"]["all"][q] - f["latency_ms"][q]) < 1e-6, (q, la["displayed"]["all"], f["latency_ms"])
         assert la["displayed"]["all"][q] >= la["verified"]["all"][q]

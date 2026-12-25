@@ -4,7 +4,7 @@
 
 Scratch: `/dev/shm/llmvm_live/<name>` (a session directory while it runs: at most 256 raw frames = 49 MB; removed by
 `run_session.py` at the end), `/home/alexlitz/c4_runs/wave15-live-front/` (logs; `sessions/<name>/` = every finished
-session's records without raw frames, 1-4 MB each). `/dev/shm/llmvm_live/w15/` is the other agent's (GPU driver): not mine.
+session's records without raw frames, 2-7 MB per 5-minute session, 17-45 MB per 30-minute one; 142 MB in all). `/dev/shm/llmvm_live/w15/` is the other agent's (GPU driver): not mine.
 Python: `~/.pyenv/versions/3.12.6/bin/python3` (pygame 2.6.1 / SDL 2.28.4, numpy, pytest 9; the system `python3` 3.14 has
 numpy + tkinter + python-xlib but no pygame, so it runs every mode except `--display window`).
 
@@ -19,7 +19,7 @@ numpy + tkinter + python-xlib but no pygame, so it runs every mode except `--dis
 | `mock_driver.py` | CPU stand-in for the driver: lead-D commit model with known latencies; degrading mode |
 | `doom_play_adapter.py` | serves the same protocol from the ported pipeline's `doom_play` (optional item 4) |
 | `session_report.py` | THE sustained-play report of any session directory, from its files alone (mock, adapter, GPU driver; with or without a front-end): `session_report.py DIR [--out D] [--driver-out D]`, `--table DIR..` |
-| `test_live.py` | 22 tests (`python3 test_live.py` or pytest; 107 s; nothing left on the RAM disk) |
+| `test_live.py` | 22 tests (`python3 test_live.py` or pytest; 107 s; nothing left on the RAM disk). 22/22 at 21:27 with the load average near 10; at 22:15-22:25, with the load average at 60-185 from other jobs, 4-10 of the timing tests fail per run (different ones each time): the mock's sleeps overshoot its closed form by more than the 2 ms the tests allow, frames are lost at a starved start-up. The accounting tests (exact by construction) pass in every run |
 | `run_session.py` | one collected session against the mock: `results/<name>/` (summaries, `report.json`, `report.txt`), records archived to disk, session directory removed |
 | `results/` | `doom_play_e2e/` (real pipeline), the sustained sessions (`*_5min`, `*_30min`), `gpu_driver_sessions/` (the report on the GPU driver's real sessions) |
 
@@ -129,50 +129,87 @@ The first sessions kept every raw frame (192 KB each) in `/dev/shm`: 1.66 GB per
 30-minute one, ~16.5 GB in all, which filled the shared 32 GB RAM disk and killed another agent's run. Now:
 `liveproto.write_raw_atomic(d, k, data, keep=256)` removes frame k-256 as it writes frame k (the mock and the adapter use
 it; the GPU driver does the same with its own `KEEP_RAW = 256`), so a session holds at most 49 MB of frames however long it
-runs (measured: 48-50 MB per session directory during the 30-minute sessions; `test_raw_frames_bounded_window`: 600 frames
+runs (measured: 48-60 MB per session directory during the 30-minute sessions, logs included; `test_raw_frames_bounded_window`: 600 frames
 at 100 fps with a window of 32 -> never more than 32 files, all 600 displayed, 0 raw errors). `run_session.py` copies the
-session's records without frames to `~/c4_runs/wave15-live-front/sessions/<name>/` (1-4 MB per 5 minutes), writes the
+session's records without frames to `~/c4_runs/wave15-live-front/sessions/<name>/` (2-7 MB per 5 minutes), writes the
 report and removes the session directory. `test_live.py` removes `/dev/shm/llmvm_live_test` at the end, under pytest too.
 
 ## Memory of the front-end (the bisection's end)
 
 What was seen: RSS 34 -> 38 MB over 1,352 frames headless (~3 kB/frame), and 35 -> 316 MB in the first 30-minute window
-session. Four separate things, each measured with a once-a-second RSS series (`front_resource.tsv`), not start / end:
+session. Five separate things (the fifth, the reactive bot's buffers, is under the 30-minute table), each measured with a once-a-second RSS series (`front_resource.tsv`), not start / end:
 
 1. **The growth of the headless loop was the malloc tuning itself.** `tune_malloc()` (mallopt: mmap threshold 64 KB, trim
    threshold 128 KB), added after the first 30-minute session as a fix, makes RSS wander upward: 150 s busy headless
-   **with** it 36.1 -> 41.8 MB (slope 1,080 kB/min, steps up and down); **without** it 37,576 kB at every one of 150
-   samples (slope 0.0). In the window: with it between 154.6 and 163.1 MB, without it 157.4 -> 157.9 MB (one 512 kB
-   step). tracemalloc over the same 150 s: Python-level allocations grew 220 kB in all (55 B/frame: the key event records
+   **with** it 36,060 -> 41,776 kB (slope 1,080 kB/min, steps up and down); **without** it 37,576 kB at every one of 150
+   samples (slope 0.0). In the window: with it between 154,628 and 163,112 kB, without it 157,400 -> 157,912 kB (one
+   512 kB step). tracemalloc over the same 150 s: Python-level allocations grew 220 kB in all (55 B/frame: the key event records
    and the packed frame arrays) -- so it was never the journal write or the 1,700 Hz stat loop. `tune_malloc` is removed.
 2. **Records that grow with the session**, now packed: frames shown were tuples of floats (~210 B/frame = 11 MB per 30
    min), now four arrays (32 B/frame = 1.7 MB per 30 min at 30 fps); key events and keys.json writes were tuples + lists
    (~350 B/event; the reactive bot makes ~26 events/s = 0.5 MB/min), now arrays (43 B/event); the loop-time list (one
    float per iteration at 1,700 Hz) was already a ring of 20,000. What remains is 32 B per frame and 43 B per key event:
    67 kB/min of frame records at 35 fps plus 10 kB/min for a busy player. Not zero, by choice: the summary needs them.
-3. **`rss_end_kb` was read after the final accounting**, which loads events.jsonl and builds the summary: 39.1 MB when the
-   loop ended, 48.3 MB after the accounting (busy_5min). `rss_loop_end_kb` and the series are now recorded as well.
-4. **The window's ~160 MB is its start-up** (pygame + SDL + the X connection: 38 MB before the window, 157-162 MB right
-   after), not growth.
+3. **`rss_end_kb` was read after the final accounting**, which loads events.jsonl and builds the summary: 39,116 kB when
+   the loop ended, 48,332 kB after the accounting (busy_5min). `rss_loop_end_kb` and the series are now recorded as well.
+4. **The window's ~155 MB is its start-up** (pygame + SDL + the X connection: 37 MB before the window, 154-158 MB
+   right after), not growth.
 
-The reactive bot's RSS is not flat sample to sample: in a 100 s run it moved between 39 and 48 MB with no trend (numpy
-temporaries of 215 KB per frame, at glibc's dynamic mmap threshold; tracemalloc: 0.5 MB of Python-level growth in 90 s,
-the loop ring filling). Its 30-minute slope is in the table.
+5. **The reactive bot's temporaries.** Its RSS moved between 38 and 47 MB within 100 s and crept upward over 30 minutes
+   (table below) with no Python object growing (tracemalloc: 0.5 MB in 90 s, the loop ring filling): four numpy
+   temporaries of 215 KB per frame, one kept to the next frame. The bot now reuses four buffers (`out=`; the luminance is
+   bit-identical, the test's 77 events unchanged): 40,652 kB constant from 60 s to 420 s in a 12-minute run, and the
+   30-minute session below.
 
-## Sustained sessions (mock: 30 fps, L 60 ms, lead 1; `run_session.py`; a shared box, load average 6-25)
+## Sustained sessions (mock: 30 fps, L 60 ms, lead 1; `run_session.py`; a shared box; MB = kB / 1024)
 
 Columns from `session_report.py --table` on each session's archived records: displayed frames (the front-end's
 `front_frames.tsv`), the verified fps in brackets (`frames.tsv`), latency = key event -> its frame on screen.
 
-<!--TABLE-->
+| session | frames | fps displayed (verified) | excl. 1 s | 30 s windows first / last / worst | frame time p50 / p95 / p99 / max ms | 1 % low | gaps >100 / >250 / >1000 ms (largest) | latency p50 / p95 / p99 / max ms (n) | front-end RSS MB at 10 s -> end (kB/min) |
+|---|---|---|---|---|---|---|---|---|---|
+| busy_5min | 9002 | 29.999 (29.999) | 29.999 | 30.03 / 29.67 / 29.67 | 33.4 / 33.9 / 34.4 / 49.2 | 28.5 | 0 / 0 / 0 (49) | 85.4 / 99.8 / 101.3 / 103.1 (1233) | 37.7 -> 38.2 (82.8) |
+| slow_5min | 9002 | 30.000 (30.000) | 30.000 | 30.03 / 30.00 / 30.00 | 33.4 / 33.9 / 34.1 / 43.4 | 29.0 | 0 / 0 / 0 (43) | 85.3 / 100.1 / 101.7 / 102.1 (305) | 36.0 -> 37.0 (6.5) |
+| reactive_5min (window 3x) | 9002 | 30.000 (30.000) | 30.000 | 30.00 / 29.86 / 29.86 | 33.3 / 34.8 / 35.9 / 82.5 | 26.5 | 0 / 0 / 0 (82) | 102.4 / 104.3 / 106.0 / 133.4 (7654) | 199.6 -> 200.6 (176.4) |
+| term_5min | 9002 | 30.000 (30.000) | 30.000 | 30.03 / 30.03 / 29.97 | 33.3 / 33.9 / 34.3 / 40.9 | 28.8 | 0 / 0 / 0 (41) | 86.2 / 100.2 / 101.5 / 103.7 (1198) | 38.9 -> 39.4 (99.7) |
+| degraded_5min | 9002 | 28.796 (28.796) | 28.792 | 28.73 / 30.00 / 27.77 | 33.4 / 34.0 / 34.5 / 1459.8 | 5.8 | 18 / 14 / 4 (1460) | 86.1 / 102.0 / 838.7 / 1406.8 (1285) | 37.8 -> 37.8 (0.0) |
+| busy_30min | 54002 | 29.969 (29.969) | 29.969 | 30.03 / 30.05 / 28.77 | 33.3 / 35.6 / 39.6 / 248.1 | 20.0 | 13 / 0 / 0 (248) | 87.7 / 103.6 / 109.0 / 380.4 (7261) | 36.0 -> 36.5 (16.1) |
+| busy_window_30min (window 3x) | 54002 | 29.975 (29.975) | 29.975 | 30.00 / 30.12 / 28.80 | 33.3 / 37.4 / 45.3 / 230.8 | 16.6 | 25 / 0 / 0 (231) | 91.6 / 110.2 / 128.3 / 397.6 (7257) | 158.2 -> 157.7 (273.3) |
+| reactive_30min (bot before the buffer reuse) | 54002 | 29.871 (29.871) | 29.871 | 30.00 / 30.02 / 27.60 | 33.3 / 39.2 / 46.3 / 612.0 | 16.1 | 31 / 2 / 0 (612) | 100.1 / 111.6 / 139.0 / 843.0 (48065) | 38.6 -> 44.0 (246.6) |
+| reactive_b_30min (bot reusing its buffers) | 54002 | 29.860 (29.860) | 29.860 | 30.00 / 29.45 / 26.83 | 33.3 / 39.1 / 48.3 / 556.9 | 14.8 | 40 / 3 / 0 (557) | 100.1 / 108.8 / 145.0 / 821.3 (48987) | 36.6 -> 36.7 (-19.5) |
+
+(`results/reactive_30min/` and `results/reactive_b_30min/` hold the report and the driver's summary; their 10 MB
+`summary_front.json` and 5 MB `mock_events.jsonl` are in `~/c4_runs/wave15-live-front/results_big/`, not in the repository.)
 
 `busy_window_30min` = the X11 window at 3x on a private Xvfb; `reactive_5min` likewise; `term_5min` = the terminal
 keyboard typed over a pty every 0.5 s; `degraded_5min` = the mock with a random stall every 20 s on average (150-1500 ms):
 the front-end's counts are the mock's (18 / 14 / 4 gaps, largest 1,459.8 vs 1,459.7 ms), and the latency tail is the
-stalls. In every session: 0 frames skipped, 0 shown later than 250 ms after verification, 0 out of order; displayed fps
-== verified fps to 0.001. The 5-minute sessions ran before the key logs were packed (item 2 above).
+stalls. In every session: 0 frames skipped, 0 out of order, displayed fps == verified fps to 0.001; 0 frames shown later
+than 250 ms after verification in the 5-minute sessions (the 30-minute ones: below). The 5-minute sessions ran before the
+key logs were packed (item 2 above); `reactive_5min`'s RSS is the window's.
 
-<!--EXTRA30-->
+**The 30-minute sessions** (54,002 frames each; run 21:19-22:10 while the machine's load average rose from 7 to 49-86
+with other agents' jobs -- the mock itself was starved at times, which is where the gaps come from):
+
+| session | front-end RSS: start / at 10 s / end (min-max) kB, slope | after the final accounting | frames skipped / shown > 250 ms late / out of order | gaps > 100 / > 250 ms in the MOCK's own verified series (largest) | display lag p50 / max ms | load average start -> end |
+|---|---|---|---|---|---|---|
+| busy_30min (headless) | 36,884 / 36,884 / 37,396 (36,884-37,396), +16 kB/min | 85,824 kB | 0 / 0 / 0 | 7 / 0 (246 ms) | 3.2 / 249 | 7.3 -> 48.7 |
+| busy_window_30min (window 3x, Xvfb) | 161,956 / 161,956 / 161,500 (133,796-161,956) | 209,508 kB | 0 / 43 / 0 | 5 / 0 (223 ms) | 6.3 / 464 | 7.3 -> 48.7 |
+| reactive_30min (bot before the buffer reuse) | 37,024 / 39,524 / 45,088 (34,500-50,496), +247 kB/min | 111,320 kB | 0 / 3 / 0 | 22 / 3 (602 ms) | 12.6 / 615 | 11.9 -> 38.4 |
+| reactive_b_30min (bot reusing its buffers) | 36,964 / 37,476 / 37,600 (36,576-38,500), -20 kB/min | 106,216 kB | 0 / 3 / 0 | 24 / 2 (533 ms) | 8.7 / 535 | 35.6 -> 85.7 |
+
+So: **flat** for the busy player headless (36.0 -> 36.5 MB: one 512 kB step in 30 minutes), no growth in the window (it ends 0.5 MB below
+its start; the dip to 133,796 kB between minutes 3 and 5 was not investigated), and flat for the reactive bot once its
+luminance planes are reused (36.6 -> 36.7 MB; before that 38.6 -> 44.0 MB, wandering between 33.7 and 49.3: the fifth
+part of the memory finding -- four 215 KB numpy temporaries per frame, no Python object growing). The RSS after the final
+accounting (84-109 MB headless for 54,002 frames) is the end-of-session summary loading events.jsonl and building the per-event
+list; it exists only at exit. The mock's own RSS grows 41-44 -> 70-84 MB in 30 minutes (it keeps a dict per frame and per
+event for its summary; it is a test stand-in and was left so). The session directory in `/dev/shm` holds 48 MB of frames
+plus the logs (frames.tsv, events.jsonl, the journals), which grew to 2 MB after 9 minutes busy and 12 MB after 28
+minutes with the reactive bot (up to ~0.4 MB/min).
+Frames shown late (43 in the window session, 3 in each reactive one) are the starved moments of the loaded machine
+(display lag max 464-615 ms); none was skipped or out of order. Latency p50 by the verified frame: 84.1 (busy), 83.7
+(window) ms -- the closed form's 83.3; the displayed figures in the table add the display lag.
 
 ## The GPU driver's real sessions (wave15-live-input: `c4_min/minparam_frames/live_play.py`, `/dev/shm/llmvm_live/w15/*`)
 
