@@ -6,7 +6,8 @@
 #   ref  IMG NAME          the frame-0 reference checkpoint (frref, CPU, seconds)
 #   mirror IMG NAME        the drafter's compiled fast pass and the program-prefix cache (CPU, minutes, once per image)
 #   run  IMG NAME FRAMES   frames 1..FRAMES in one life on $DEV (default cuda:0); result in results/net_NAME_FRAMES.json
-# env: DEV, KEYS / WANT (default: the soak's), LOCK (default the shared bench lock; held for the run).
+# env: DEV, KEYS / WANT (default: the soak's), LOCK (default the shared bench lock; held for the run), CKDIR (the folder of
+#      the frame-0 checkpoint, default $MY/refck_NAME; made with the SAME key log), PREFIX (default $MY/prefix_NAME_fp32.pkl).
 # *[draft -- AI-written, pending review]*
 set -u
 H="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
@@ -20,21 +21,22 @@ WANT=${WANT:-$MY/want_soak.json}
 DEV=${DEV:-cuda:0}
 LOCK=${LOCK:-$HOME/c4_runs/gpu_bench.lock}
 cmd=$1; IMG=$2; NAME=$3; FR=${4:-110}
-mkdir -p $MY/work $MY/refck_$NAME $H/results
+CKDIR=${CKDIR:-$MY/refck_$NAME}; PREFIX=${PREFIX:-$MY/prefix_${NAME}_fp32.pkl}
+mkdir -p $MY/work $H/results
 cd $R
 [ -f $MY/want_soak.json ] || $PY -c "import json,sys; r=json.load(open(sys.argv[1])); json.dump({'frames': r['frames']}, open(sys.argv[2], 'w'))" $SK/bot_1_run.json $MY/want_soak.json
 case $cmd in
   ref)
     $PY -m c4_min.minparam_frames.e1m1_faithful ref --img $IMG --expect "" --compact --wordhex --frames 2 \
-        --ckpt-dir $MY/refck_$NAME --ckpt-frames 0 --keys $KEYS --want $WANT --out $MY/work/ref_$NAME.json | tail -c 300; echo ;;
+        --ckpt-dir $CKDIR --ckpt-frames 0 --keys $KEYS --want $WANT --out $MY/work/ref_$NAME.json | tail -c 300; echo ;;
   mirror)   # the drafter's compiled fast pass for this program (gcc, minutes; cached in ~/.cache/c4_frref) and the prefix cache
     mkdir -p $MY/fdtmp
     FD_BUILD_TMP=$MY/fdtmp $PY -c "
 import sys
 from c4_min.minparam_frames import e1m1_faithful as EF, gen_fastpass as G
 print(G.build(EF.load_program(sys.argv[1], None, True), log=print, jobs=6))" $IMG
-    [ -f $MY/prefix_${NAME}_fp32.pkl ] || $PY -m c4_min.minparam_frames.e1m1_faithful prefix --kind fp32 --img $IMG --expect "" --compact --wordhex \
-        --prefix-cache $MY/prefix_${NAME}_fp32.pkl --out /dev/null | tail -1 ;;
+    [ -f $PREFIX ] || $PY -m c4_min.minparam_frames.e1m1_faithful prefix --kind fp32 --img $IMG --expect "" --compact --wordhex \
+        --prefix-cache $PREFIX --out /dev/null | tail -1 ;;
   run)
     export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
     export NS12_SEEDPROF=0 NS_DRAFT_PROC=1 NS_FAST_SEED=1 NS_HASH_THREADS=${NS_HASH_THREADS:-8} NS_LOOP=4 NS_FD_WORKERS=4 NS_DRAFT_NATIVE=1 NS_HOST_NATIVE=1
@@ -42,8 +44,8 @@ print(G.build(EF.load_program(sys.argv[1], None, True), log=print, jobs=6))" $IM
     n=net_${NAME}_$FR
     mkdir -p $S; rm -rf $S/$n
     flock $LOCK $PY -m c4_min.minparam_frames.e1m1_faithful gpu --kind fp32 --dev $DEV \
-        --ckpt $MY/refck_$NAME/frame00_read.pkl --img $IMG --expect "" --compact --wordhex --keys $KEYS --want $WANT \
-        --frames $FR --ev v14 --pipe --need-gib ${NEED:-8} --chunk ${CHUNK:-16800000} --prefix-cache $MY/prefix_${NAME}_fp32.pkl \
+        --ckpt $CKDIR/frame00_read.pkl --img $IMG --expect "" --compact --wordhex --keys $KEYS --want $WANT \
+        --frames $FR --ev v14 --pipe --need-gib ${NEED:-8} --chunk ${CHUNK:-16800000} --prefix-cache $PREFIX \
         --out $S/$n > $MY/work/$n.out 2>&1
     rc=$?
     [ -f $S/$n/result.json ] && cp $S/$n/result.json $H/results/$n.json
