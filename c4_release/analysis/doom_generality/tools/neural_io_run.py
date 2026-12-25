@@ -72,6 +72,10 @@ def main():
     ap.add_argument("--chunk", type=int, default=350_000)
     ap.add_argument("--need-gib", type=float, default=8.0)
     ap.add_argument("--threads", type=int, default=2)
+    ap.add_argument("--loop-print", action="store_true",
+                    help="replace the generated print section (16 printf calls of 1,000 arguments each: 112K instructions, more "
+                         "than the 65,536 this build's prompt can index) by a loop of 16,000 printf(\"%%08x\", word) calls: the "
+                         "same output text; the native comparison stays the UNCHANGED source's build")
     ap.add_argument("--want", default=None, help="a vm_ref.py json of the same program and keys (frame hashes; optional)")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
@@ -89,6 +93,11 @@ def main():
 
     src_path = G_DIR / "src" / f"{a.prog}.c"
     src = src_path.read_text()
+    if a.loop_print:
+        b0, b1 = src.index("/*PRINT_FRAME_BEGIN*/"), src.index("/*PRINT_FRAME_END*/")
+        h0 = src.rindex("int print_frame() {", 0, b0)
+        src = (src[:h0] + "int pfi;\nint print_frame() {\n    pfi = 0;\n    while (pfi < 64000) {\n"
+               "        printf(\"%08x\", *(int *)(fb + pfi));\n        pfi = pfi + 4;\n    }\n" + src[b1:])
     batches = padded_batches(a.keys, a.frames + 1, a.batch)
     stdin = b"".join(batches)
     # the native build with the same padded batches
@@ -189,7 +198,7 @@ def main():
     dt = [b - x for x, b in zip([0.0] + frame_t, frame_t)]
     exact = bad is None and len(frame_t) == a.frames
     rep = dict(prog=a.prog, source=str(src_path.relative_to(ROOT)), source_sha256=hashlib.sha256(src.encode()).hexdigest(),
-               kind=a.kind, fingerprint=fp, signed_divmod=True, unbounded=True, io="neural",
+               loop_print=a.loop_print, kind=a.kind, fingerprint=fp, signed_divmod=True, unbounded=True, io="neural",
                evaluator="gpu_frames2.GpuFrameRunner2 (teacher-forced causal chunks; draft = reference stream)",
                dev=a.dev, chunk=a.chunk, instructions=len(lk["code"]), input_rows=len(inp), prompt_tokens=len(prompt),
                frames=a.frames, emitted_tokens=int(n_emitted), reference_steps=ref_steps[0], newline_steps=nl_steps,
@@ -209,7 +218,7 @@ def main():
     a.out.write_text(json.dumps(rep, indent=1))
     print(json.dumps({k: v for k, v in rep.items() if k != "newline_steps"}), flush=True)
     print(("PROOF_RESULT: PROVEN " if ok else "PROOF_RESULT: REFUTED ") +
-          f"{a.prog} frames 0-{a.frames - 1} on {a.kind} neural-I/O frames ({fp[:8]}, signed, unbounded), GPU teacher-forced: "
+          f"{a.prog} frames 0-{a.frames - 1} {'(print section as a loop) ' if a.loop_print else ''}on {a.kind} neural-I/O frames ({fp[:8]}, signed, unbounded), GPU teacher-forced: "
           f"{n_emitted:,} tokens == reference ({ref_steps[0]:,} steps) exact {exact}; frames == native gcc {len(eq_nat)}/{a.frames}; "
           f"{rep['fps_after_first']} fps after the first frame; {rep['wall_s']} s wall")
     return 0 if ok else 1
