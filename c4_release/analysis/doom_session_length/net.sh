@@ -6,7 +6,7 @@
 #   ref  IMG NAME          the frame-0 reference checkpoint (frref, CPU, seconds)
 #   mirror IMG NAME        the drafter's compiled fast pass and the program-prefix cache (CPU, minutes, once per image)
 #   run  IMG NAME FRAMES   frames 1..FRAMES in one life on $DEV (default cuda:0); result in results/net_NAME_FRAMES.json
-# env: DEV, KEYS / WANT (default: the soak's), LOCK (default the shared bench lock; held for the run), CKDIR (the folder of
+# env: PIN=1 (pinned cores, for a measurement on a quiet machine), DEV, KEYS / WANT (default: the soak's), LOCK (default the shared bench lock; held for the run), CKDIR (the folder of
 #      the frame-0 checkpoint, default $MY/refck_NAME; made with the SAME key log), PREFIX (default $MY/prefix_NAME_fp32.pkl).
 # *[draft -- AI-written, pending review]*
 set -u
@@ -43,7 +43,9 @@ print(G.build(EF.load_program(sys.argv[1], None, True), log=print, jobs=6))" $IM
     export NS11_REC=1 NS14_HASH_ASYNC=1
     n=net_${NAME}_$FR
     mkdir -p $S; rm -rf $S/$n
-    flock $LOCK $PY -m c4_min.minparam_frames.e1m1_faithful gpu --kind fp32 --dev $DEV \
+    PINCMD=""            # PIN=1 (a quiet-window measurement): the core sets of runs14.sh's one-GPU recipe (worker 0-7 + siblings, hash 16-23, drafter 48-55)
+    if [ "${PIN:-0}" = 1 ]; then export NS14_DRAFT_CPUS=${DCPUS:-48-55} NS14_HASH_CPUS=${HCPUS:-16-23}; PINCMD="taskset -c ${WCPUS:-0-7,32-39}"; fi
+    flock $LOCK $PINCMD $PY -m c4_min.minparam_frames.e1m1_faithful gpu --kind fp32 --dev $DEV \
         --ckpt $CKDIR/frame00_read.pkl --img $IMG --expect "" --compact --wordhex --keys $KEYS --want $WANT \
         --frames $FR --ev v14 --pipe --need-gib ${NEED:-8} --chunk ${CHUNK:-16800000} --prefix-cache $PREFIX \
         --out $S/$n > $MY/work/$n.out 2>&1

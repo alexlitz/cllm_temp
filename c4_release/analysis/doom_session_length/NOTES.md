@@ -68,36 +68,181 @@ and the runtime packages' Doom host have a 4,096-byte C-string default and would
 network path, not run here).
 
 **`lres` — the level load reserves its lumps instead of reading them.** The three places that cache lumps ahead
-of use (`R_InitSpriteLumps`, `R_GenerateLookup`, `R_PrecacheLevel`) call `__W_Reserve`: the same `Z_Malloc`
-(size, tag, owner slot) or `Z_ChangeTag` as `W_CacheLumpNum`, but only the header bytes the caller uses are read
-(8 of a sprite; 8 + 4·width of a patch, once per patch; nothing for the precache), into the block itself. The
-block is marked unfilled in header word 5 (written 0 by `Z_Malloc`, read by nothing else); `W_CacheLumpNum` —
+of use (`R_InitSpriteLumps`: every sprite, for 8 header bytes; `R_GenerateLookup`: every wall patch, for its width
+and column offsets; `R_PrecacheLevel`: the level's flats, patches and sprites, for nothing) call `__W_Reserve`:
+the same `Z_Malloc` (size, tag, owner slot) or `Z_ChangeTag` as `W_CacheLumpNum`, but only the lump's first 128
+bytes are read (plus a patch's column offsets where they reach further), into the block itself. "Unfilled" is a
+word per lump in a table of the program's own (`__lfl`, stdlib `malloc` at the first reserve); `W_CacheLumpNum` —
 every real use goes through it, and round 3's inlined copy in `R_GetColumn` gets the same test — reads the lump
-when it meets an unfilled block. A lump is therefore read **at most once, at its first real use**, and a lump
-the session never draws is never read.
+when it meets an unfilled block. A lump is therefore read **at most once more, at its first real use**, and a
+lump the session never draws costs 136 bytes instead of its length.
 
-*Why the allocations are kept.* The first version (`lhdr` + `noprecache`: headers into a scratch buffer, no
-precache) had the same budget but moved the zone's blocks (the zone is a bump allocator: an address is fixed by
-the sizes allocated before it). Result (ref, `results/gate_lhdr*`): scripted 26/26, but **walk_7 1,098/1,100 and
-combat_7 1,091/1,100**, each differing frame in single pixels (combat_7 frame 74: one pixel, 169 → 0) — vanilla's
-out-of-block texel reads (DOOM_PORT_FIDELITY §5.2), whose value is whatever lies behind the lump. With `lres`
-every block is where it was and those frames are equal again (§5). What can still differ from `e8d9b910` in
-principle: an out-of-block read that lands in the *data* of a neighbouring lump that is reserved but not yet
-read. None occurs in the gates.
+*Why the allocations and the 128 bytes are kept: three versions.* Vanilla's `R_DrawColumn` reads
+`dc_source[(frac>>16)&127]`, at a column's edge up to 127 bytes past a pointer into a lump, i.e. into whatever
+lies behind the lump (DOOM_PORT_FIDELITY §5.2). The zone is a bump allocator: an address is fixed by the sizes
+allocated before it.
+
+| version | what it did | frames against the references (ref unless said) |
+|---|---|---|
+| 1 (`lhdr` + `noprecache`, removed) | headers into a scratch buffer, no precache: the zone's blocks move | scripted 26/26; **walk_7 1,098/1,100, combat_7 1,091/1,100**, single pixels (combat_7 frame 74: one pixel, 169 → 0). `results/gate_lhdr*` |
+| 2 (images `4c8a1b64`, `603f0b17`) | same allocations; only the header bytes read; the unfilled mark in block-header word 5 | all four gates equal (`results/gate_v2hdrword_*`); soak log 20,518/20,518; **but** mix7 trace frame 5,486 (net: 5,999/6,000) and god trace frame 57 differ in one pixel (127 → 0): a texel read from the first bytes of the *next* sprite lump, not yet read |
+| **3 (the images of §4)** | same allocations; the first 128 bytes of every reserved lump read; marks outside the zone | §5 |
+
+Version 3's argument: an out-of-block texel read is at most 127 bytes past a lump's end, so it sees block headers
+(48 bytes each, byte-identical: same sizes, tags, owners, order) and the first < 80 bytes of the blocks that
+follow, which are either not lumps (identical) or lumps whose first 128 bytes are read. So those reads return
+what they returned in `e8d9b910` / `ff751b71`. It covers this one class of undefined read; that there is no
+other is measured (§5), not proven.
 
 ## 4. The images
 
 | image | recipe | sha256 | from |
 |---|---|---|---|
-| **sl2** | `e8d9b910`'s hot list with `fin1` after `finx`, + `lres`; c4opt 2 | `4c8a1b644c2246b12b887f860daf66466a80553ce7604aa7a6939b74dc17b819` | `e8d9b910` |
-| **sl3** | `ff751b71`'s hot list with `fin1c=auto` in place of `finc=auto`, + `lres`; c4opt 3 | `603f0b1729b144e09818e15ce6754fcc2ed12af2fe2582e52650d0935b3e04f2` | `ff751b71` |
+| **sl2** | `e8d9b910`'s hot list with `fin1` after `finx`, + `lres`; c4opt 2 | `8d49d0c2d810a97bed9f58492f03ea1bb0ea54c625cd238d64ac108d45e83380` | `e8d9b910` |
+| **sl3** | `ff751b71`'s hot list with `fin1c=auto` in place of `finc=auto`, + `lres`; c4opt 3 | `38c5c817bf2a74dd54e6237b6abb20a34b52f9a3c06b8b1aef19c6207bd6ee50` | `ff751b71` |
 
-Files: `~/c4_runs/wave16_session_length/img/sl{2,3}.c4img` (+ sidecars); committed copies in `images/`. The
-builder reproduces `e8d9b910` byte for byte without the new patches (checked). Rebuild:
+Files: `images/sl{2,3}.c4img` (+ sidecars; working copies in `~/c4_runs/wave16_session_length/img/`, the two
+superseded versions beside them). The builder reproduces `e8d9b910` byte for byte without the new patches
+(checked). `src/` (compilers, c4opt) is untouched, so the compiler gates of DOOM_STEPS_OPT stand. Rebuild:
 
     PY=~/.pyenv/versions/3.12.6/bin/python3; cd analysis/doom_session_length
     $PY build_sl.py --src ../doom_steps_opt/images/doom_fidelity.c --hot cmr4,finx,fin1,fdiv,fmul,planes,segclip,lres --opt 2 --out sl2.c4img
     $PY build_sl.py --src ../doom_steps_opt/images/doom_fidelity.c --opt 3 --out sl3.c4img \
         --hot cmr4,cmcache,span8,frot,col5,finx,fin1c=auto,fdiv,fmul,planes,planes2,segclip,seg3,mcpy4,gcol,lres
 
-RESULTS_PLACEHOLDER
+Budget of `sl2` (ref, `results/budget_sl2_walk7_120.json`; `sl3` + 72 data rows):
+
+| source | `e8d9b910` | `sl2` |
+|---|---|---|
+| data segment | 39,192 | 35,280 |
+| level load, WAD reads | 1,863,175 (835 READs) | 375,967 (974 READs): sprites 69,800, patches 88,388, flats 27,504, the rest as before |
+| level load, other requests | 3,642 | 4,134 |
+| **used at frame 0 / left** | 1,906,013 / 191,138 | **415,389 / 1,681,762** |
+| per frame, idle / with a key event | 70 / 72 | **10 / 12** |
+| a lump at its first use | — (all read at load) | its length + 8 (LSEEK + READ result words); largest burst in one frame 35,098 (frame 1) |
+
+Steps per frame (ref, the gates' per-frame means; the on-demand reads and the two unfilled tests are in them):
+
+| | scripted 1–25 compact | full translation | walk_7 1–1099 | combat_7 1–1099 | steps to frame 0 |
+|---|---|---|---|---|---|
+| `e8d9b910` → `sl2` | 3,639,052 → 3,643,488 | 5,381,149 → 5,387,040 | 2,535,347 → 2,539,406 (+0.16 %) | 2,729,597 → 2,734,244 | 110.4M → 104.5M |
+| `ff751b71` → `sl3` | 3,260,963 → 3,266,250 | 4,806,610 → 4,814,134 | 2,341,429 → 2,346,332 (+0.21 %) | 2,520,341 → 2,525,910 | 109.9M → 104.0M |
+
+## 5. Frame gates of the two images (ref; the gates the fewer-steps images passed, DOOM_STEPS_OPT §4.1 / §9.4)
+
+| gate | `sl2` `8d49d0c2` | `sl3` `38c5c817` |
+|---|---|---|
+| scripted frames 0–25 == native, compact translation | **26/26** | **26/26** |
+| same, full translation | **26/26** | **26/26** |
+| walk_7 frames 0–1099 == the faithful image's frames | **1,100/1,100** | **1,100/1,100** |
+| combat_7 frames 0–1099 | **1,100/1,100** | **1,100/1,100** |
+| mix7 key log (walk_7 / combat_7 batches cyclically, `make_keys.py`), frames 0–6000 == `e8d9b910`'s frames on the frame reference (4,818 distinct frames) | **6,001/6,001** | @@SL3MIX@@ |
+| god key log (`make_keys.py … god`: iddqd, idkfa, then walk_7 / combat_7 / turns_7 cyclically), frames 0–6000 == `e8d9b910`'s (5,006 distinct) | **6,001/6,001** | **6,001/6,001** |
+
+Files `results/gate_sl{2,3}_*.json`, `results/ref_sl2_mix7_6001.json`, the reference lists
+`results/want_{mix7,god}_e8d9b910_6001.json` (made by `e8d9b910` on the frame reference; its input rows pass the
+bound near frame 2,600 there, so they are frame references, not machine lives). Run by hand; the same four gates are
+queued as `w16sla-framegates-sl{2,3}` (§8).
+
+## 6. Through the network (net: fp32 `8b5d4fe1`, evaluator v14, native C drafter, ONE GPU worker, one machine life from the image's own frame-0 reference checkpoint; `net.sh`)
+
+All on a loaded machine (load average 60–130, the GPU shared): correctness only.
+
+| run | image | frames in one life | accepted (every token) | frames == reference | tokens checked | input rows at the end |
+|---|---|---|---|---|---|---|
+| control of the recipe | `e8d9b910` | walk_7 1–20 | yes | 20/20 | 2,521,324,540 | 1,907,415 |
+| smoke | version 2 `4c8a1b64` | mix7 1–20 | yes | 20/20 | 2,524,953,235 | 353,859 |
+| **past the old end** | version 2 `4c8a1b64` | **mix7 1–6000** | **yes** | **5,999/6,000** (frame 5,486: the out-of-block pixel that version 3 removes, §3) | 578,028,229,695 | 628,455 |
+@@NETROWS@@
+
+`results/net_*.json`. The old images' life ends at frame 2,491–2,730; `e8d9b910`'s rows on the mix7 log pass
+2,097,151 near frame 2,600 (ref).
+
+What a new image needs before its first run (CPU, once, `net.sh mirror`): the drafter's compiled fast pass for the
+program (gcc on ~250 generated files: 15–40 minutes on this box under load; without it the first worker builds it
+silently inside the run, which looks like a hang — that is what the first smoke run did) and the program-prefix
+cache (1.5 minutes).
+
+## 7. Session length now
+
+Budget per life: 2,097,151 − 415,389 = **1,681,762 bytes** at frame 0 (`sl2`; `sl3` 72 fewer). Spent on: 10 bytes
+per idle frame, 12 with a key event, and each lump's length + 8 at its first real use — once per lump per life
+(the zone never purged in any run here; a purge would make a lump cost its length again).
+
+| | frames in one life | at 35 fps | source |
+|---|---|---|---|
+| `e8d9b910`, idle | 2,730 | 78 s | derived from ref (191,138 / 70) |
+| `e8d9b910`, the soak's log / mix7 | 2,491 / ~2,600 | 71–74 s | net (r15live §11) / ref |
+| version 2, the ported soak's key log (static screen after frame 243), 20,518 frames | 20,518 of 20,518 == the soak's frames; 745,341 rows used, 1,351,810 left | 9.8 min replayed | ref (`results/soakref_v2hdrword_sl2_20518.json`) |
+| **`sl3`, god key log (play throughout: 700–950 distinct frames per 1,000)** | @@GODFRAMES@@ | @@GODMIN@@ | **ref** (`results/ref_sl3_god.json`) |
+| `sl2` / `sl3`, idle from frame 0 | 168,176 | 80 min | derived (1,681,762 / 10) |
+| `sl2` / `sl3`, in play, after the level's lumps are in | @@DERIVEDPLAY@@ | | derived from the ref run above |
+| `sl2`, mix7 1–6000 through the network | 6,000 (stopped by the run's length, not the budget) | 2.9 min replayed | net (§6) |
+
+Live keys cost what replayed keys cost: a READ is 4 + the batch (2 idle, + 2 per key event), so 10–14 bytes per
+frame against 81–89 measured on `e8d9b910` in live play (r15live §16.2). *Derived*, not run live here: the live
+sessions of r15live take the new images through `LLMVM_IMG` / `LLMVM_PREFIX` / `LLMVM_CKPT`, and
+`LLMVM_INPUT_MARGIN=131072` (a session ends cleanly when fewer bytes than that are left: one frame took 35,098
+bytes of lumps in the gates). The live-keys gate on `sl2` is queued (§8).
+
+## 8. Gates: run, queued, not run
+
+* **Run by hand (ref):** §5, both images, all equal.
+* **Run by hand (net):** §6.
+* **Unchanged code:** nothing under `src/` or `c4_min/minparam_frames/` that computes (evaluator, kernels, drafter,
+  loop, tool, reference) is touched. Changed outside this folder: `live_play.py` (`INPUT_MARGIN` reads
+  `LLMVM_INPUT_MARGIN`, default 12,288 as before) and three r15live scripts + the live gate (`LLMVM_IMG` /
+  `LLMVM_PREFIX` / `LLMVM_CKPT`, default the old paths). `test_live_play.py`: PROVEN after the change (by hand).
+* **Queued** (`submit16.py`, frozen copy `~/c4_runs/wave16_session_length/frozen_<commit>`; verdicts in
+  `~/c4_runs/proof_queue/done/w16sla-*.json`): @@QUEUED@@
+* **Not run:** the netspeed gate set, loop controls and source-identity jobs — they gate evaluator / loop / kernel
+  code and none changed; two GPUs on the new images; a live session on the new images; the images on the fp64 /
+  mixed networks; the ported Rust pipeline and the runtime packages on the new images (their 4,096-byte C-string
+  limit is below the 64,000-char format).
+
+## 9. What would make it unbounded (design, not built)
+
+The stubs' cursor is a machine word and the stubs are base-ISA code of the translation (`doom_frames.stubs`), not
+weights. After any stub returns, no delivered byte is live: the stub copied the answer to AX / the caller's buffer,
+and Doom's own code never reads the region (`Ref.guard`, checked on every reference step). So a *rebase point* is
+sound at any request boundary: the stub (program) stores 0 to the cursor and makes one request that tells the host
+so; the host starts a new context there — the program prefix, the machine's memory as seed frames without the dead
+input bytes, the registers — exactly what a segment seam of `fast_segments.py` already is, with the input-row count
+back at the data length. The network checks the store and the request like any other token; the reference VM gets
+the same rule (zero the region at the request) so a read of a dead byte would show as a mismatch. Cost: a re-seed
+per rebase (the persistent pair's segment start, about a second), needed about every 50–80 minutes with these
+images. It changes the translation (new image hashes, new reference streams) and the host loop's request
+handling, so it needs the image gates and the loop's gate set. A larger region instead needs new weights (§1).
+
+## 10. Quiet-window commands (no speed was measured here)
+
+Preconditions: the proof queue frozen, no other GPU user; `net.sh mirror` done for both images (done for `sl2`;
+@@SL3MIRROR@@); branch `wave16-session-length`. Each run starts its own worker and stops it.
+
+    cd analysis/doom_session_length; W=~/c4_runs/wave16_session_length; PY=~/.pyenv/versions/3.12.6/bin/python3
+    export KEYS=$PWD/keys_god_70000.bin WANT=$PWD/results/ref_sl3_god.json PIN=1
+    # one GPU, one life, replay: 6,000 frames (about 4 min at 25 fps), then 63,000 frames = 30 min at 35 fps
+    CKDIR=$W/refck_sl3_god DEV=cuda:0 ./net.sh run $W/img/sl3.c4img sl3 6000
+    CKDIR=$W/refck_sl3_god DEV=cuda:0 ./net.sh run $W/img/sl3.c4img sl3 63000
+    # live keys, ONE 30-minute session in one life (r15live/chain.py; two GPUs, then one)
+    cd ../doom_netspeed/r15live
+    export LLMVM_IMG=$W/img/sl3.c4img LLMVM_PREFIX=$W/prefix_sl3_fp32.pkl LLMVM_CKPT=$W/refck_sl3_idle/frame00_read.pkl LLMVM_INPUT_MARGIN=131072
+    $PY chain.py QW_two --minutes 30 --session-seconds 1800 --mode two --peer poisson:250:1
+    $PY chain.py QW_one --minutes 30 --session-seconds 1800 --mode one --dev cuda:0 --peer poisson:250:1
+    $PY chain_report.py ~/c4_runs/wave15_live_input/chains/QW_two; $PY chain_report.py ~/c4_runs/wave15_live_input/chains/QW_one
+
+`fps` of a `net.sh` run: `verified_fps_frames_after_first` and `wall_s` in `results/net_<name>_<frames>.json`; the
+two-GPU persistent pair on a long replay (`r14tw/runs15.sh soak`) takes the new images with `IMGDIR` pointing at a
+folder where `sl2.c4img` / `sl3.c4img` are named `r2_e_o2.c4img` / `r3_o3.c4img` and `S` holding their prefix
+caches and checkpoints under the old names — not tried here.
+
+## 11. What is left
+
+* Everything in "not run" of §8; the quiet-window numbers of §10.
+* The worker's memory growth per job (r15live §16.2) was per job, not per frame; a 30-minute single life is one job.
+  Not observed either way here: the 6,000-frame runs peaked at 2.0 GiB of GPU memory.
+* A session that draws every sprite and texture of the WAD would spend up to 1.5M bytes on lumps and end early;
+  E1M1 play here spent @@LUMPBYTES@@. Other levels: not measured (a level change loads its own lumps; the zone's
+  purge at a level change would make re-used lumps cost again).
+* Unbounded sessions: §9.
+* Docs (`FRAMES_DOOM_FAITHFUL.md` §3.3, `DOOM_STEPS_OPT.md`) are not updated: nothing is gated by the queue yet.
