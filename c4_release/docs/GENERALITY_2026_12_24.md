@@ -222,7 +222,35 @@ final chunk (`fast_verify4.run`: `nf = len(frames)` is taken before `resolve_all
 lazy chunks' deferred READ had already appended that frame), so the frame list has a duplicate and
 `ks == range(...)` fails. The Doom images never meet it because one of their frames spans 7–30 chunks (the
 previous frame's READ is never still queued when the last chunk arrives); a frame of brick's size spans 1.36
-chunks. The one-GPU driver does not make this check. Not fixed (a harness change would need the gate).
+chunks. The one-GPU driver does not make this check.
+   **Fixed (`780c31ee1`, `c4_min/minparam_frames/fast_segments.py` only):** `collect_frames` keys the frames of all
+   segments by index; a second report with the SAME hash counts once, two hashes for one index, a wrong hash
+   (`equal` false in any report) or a missing index fail the verdict (`tests/test_fast_segments_collect.py`, 5 cases).
+   On the pipeline: brick two GPUs 0,50,100 now `accepted: true` (100/100 frames, 1 duplicate report counted once,
+   `results/brick/brick2_100_b*.json`); negative control — the same run with a wrong wanted hash for frame 99 —
+   `accepted: false`, exit 1 (`results/brick/brick2_100_bad99*.json`); chip8 and mzoom runs accepted as before.
+
+## 5b. Long runs (the owner's directive of 2026-12-24: ≥ 5,000 frames per realtime program, two GPUs first)
+
+Inputs are recorded key files (brick: the Python mirror of the game steering the paddle, `keys/brick_bot_12500.bin`,
+0 misses over 12,500 frames; chip8: keys 6 / 4 alternating every 8 frames, key 5 tapped every 50 frames;
+Doom `e8d9b910`: the walk_7 trace's 1,100 frames, then idle batches). The frame reference and the checkpoints at
+the segment boundaries come from `tools/vm_ref.py`; the native build runs the same keys (`chain_compare.py`).
+Two GPUs: two fresh persistent served workers per run (`tools/run_two.sh`; the persistent pair `PERSIST=1` of
+`wave15-live-input` was not on this branch), segments of 2,000 frames (brick, chip8), 250 (mzoom), 1,100 (Doom).
+Per-frame times are `time.perf_counter()` at every verified-frame report (`tools/timed_run.py`: the loop's frame
+callback wrapped; no harness change), evaluated by `tools/frame_stats.py`. Machine state per run: the `.state`
+files; **all runs of this section were taken on a shared machine (other agents' jobs; load 11–25)** — a quiet
+window is owed for the headline numbers.
+
+| run | frames | exactness over the whole run | wall (decode span) | sustained fps (whole / excl. first second) | 30-s windows fps first / last / worst | frame time p50 / p95 / p99 / max (ms) | 1 % low | gaps > 100 / 250 / 1000 ms |
+|---|---|---|---|---|---|---|---|---|
+| **brick, two GPUs**, 6 × 2,000 frames (`results/long/brick2_long*`) | 12,000 | 12,000/12,000 frames == reference; every token == the network's prediction (contradictions 0); 5 seams equal; accepted | 100.9 s (103.3 s with start-up) | **119.75 / 119.7** | 130.6 / 118.1 / 118.1 | 13.0 / 25.8 / 33.2 / 76.4 | 24.8 fps | 0 / 0 / 0 |
+| brick, one GPU, 12,000 frames | PENDING | | | | | | |
+
+(brick two GPUs, per worker: cuda:1 p50 15.0 ms, mean 16.3; cuda:0 p50 11.6 ms, mean 12.4; per segment
+50.9–92.2 fps — the two workers' host threads and the other agents' load; inter-segment gaps 0.7–1.3 s each =
+seed + drafter start + first frame.)
 
 ## 6. Failures and findings on non-Doom programs
 
