@@ -1,0 +1,3 @@
+# wave15-generality, quiet window B: the long runs on one GPU (cuda:1)
+SLEEP 30
+TAGX=_q bash /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-ad59b3fd7f07456dd/c4_release/analysis/doom_generality/tools/long_runs.sh one

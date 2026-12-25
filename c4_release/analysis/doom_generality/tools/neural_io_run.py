@@ -167,6 +167,15 @@ def main():
             bad = dict(index=n_emitted + j, step=(n_emitted + j) // F, offset=(n_emitted + j) % F,
                        got=int(preds[j]) + VB, expected=int(d[j]) + VB)
             break
+        # the chunk's rows are [last] + d: the last row's prediction is the token after d (examples/blog_examples_frames.py).
+        # It is consumed (and becomes the first row of the next chunk) unless the reference stops here.
+        ref_fill(len(d) + 1)
+        if len(ref_buf) > len(d):
+            nxt = int(preds[len(d)])
+            if ref_buf[len(d)] != nxt:
+                bad = dict(index=n_emitted + len(d), got=nxt + VB, expected=ref_buf[len(d)] + VB)
+                break
+            d = np.concatenate([d, [nxt]])
         Gr.commit_pending()
         torch.cuda.synchronize(Gr.dev)
         decode_s += time.perf_counter() - tg

@@ -1,0 +1,3 @@
+# wave15-generality, quiet window C: short one-GPU runs on the three Doom-variant builds
+SLEEP 30
+TAGX=_q bash /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-ad59b3fd7f07456dd/c4_release/analysis/doom_generality/tools/other_builds.sh fp32 fp64 mixed

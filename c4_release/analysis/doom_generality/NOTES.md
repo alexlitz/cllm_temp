@@ -120,3 +120,38 @@ frame per iteration as a 128,000-char hex line through printf requests (PRTF), t
     span (100.9 s), 119.75 fps whole-stream (per-frame timestamps), windows 130.6 / 118.1 / 118.1, p50 13.0 / p95 25.8 /
     p99 33.2 / max 76.4 ms, no gap > 100 ms inside a segment, inter-segment gaps 0.7–1.3 s; machine SHARED (load 11–25).
     chip8 12,000 (two GPUs) next, then mzoom 500 (8.4M chunks), Doom e8d9b910 5,500 (walk_7 then idle), then the one-GPU runs.
+
+## 2. Takeover session (2026-12-24 21:05 onward; the first agent's model became unavailable)
+
+State found: `long_runs.sh two chains one stats` still alive (waiting for the chip8 reference), the chip8 12,001-frame
+reference still running, an `mzoom16_fp32_fix2` run queued on the bench lock, nothing generating the mzoom 501 reference.
+The first local run of `gate_tok_piece.sh` had ended REFUTED for two reasons that are not the fix: the mzoom run died at its
+final checkpoint (`OSError: Disk quota exceeded` — /dev/shm has a user quota; the run itself was past the first chunk), and
+the criterion asked for a records piece that a forced brick run never makes (forced runs feed per request: brick's
+records chunks are under one piece).
+
+* 21:08 merged `minflop-canonical` `3821c7064` (one conflict, `fast_segments.py`: both sides kept — `collect_frames`
+  and canonical's no-result / job-timeout handling); `tests/test_fast_segments_collect.py` passes.
+* 21:10 gates of the two fixes:
+  - `gate_tok_piece.sh`: `NS_NO_FINAL_CKPT=1`; the forced-run criterion is now `>= 1 token piece and >= 2 safe retries`
+    (the records pieces are `loop_controls14`'s `piece_retry`); a fourth check, **without the change**
+    (`NS13_SAFE_PIECE_TOK=0`) the mzoom run must fail.  Local run (cuda:1, bench lock per run), **PROVEN**: mzoom 1–16 at
+    the default 16.8M-row chunk exact, 16/16 frames, stream `f867fdff…` == the 8.4M-chunk run's; brick 1–10 forced:
+    exact, stream == the unforced run's (`12d7b139…`), 8 token pieces, 5 safe retries; control `piece_nocommit_tok`
+    caught (first bad token at index 2,100,001 = the first row of the second piece); without the change:
+    `OutOfMemoryError`, no result.  `results/gates/gate_tok_piece_local.json`.
+  - `tests/test_fast_segments_collect.py`: a sixth case — the rule that `collect_frames` replaced rejects the duplicate
+    report (the gate fails without the fix); `__main__` prints a `PROOF_RESULT` line.
+  - `submit15g.py`: the token-piece job no longer wraps the script in the bench lock (the script takes it per run: the
+    outer lock would have blocked it forever).  Frozen copy `~/c4_runs/wave15_generality/frozen_00ae86cab`, 18 jobs
+    `w15ga-*` submitted 21:21.
+* 21:10 **brick differed from its native build from frame 488 on** — found by the streamed native chain over 12,001
+  lines (`chain_compare.py --native -`; the 100-frame check of the afternoon could not see it).  Cause: the digit font
+  string of `src/brick.c` had 46 of its 50 characters, so the digit 9 (first drawn when the score reaches 9, frame 488)
+  read past the string; the bytes after it differ between gcc's rodata and the VM's data segment.  The network and the
+  frame reference agreed with each other throughout (the program's behaviour on the VM is deterministic); the *program*
+  was wrong.  Font corrected, image `632c291e…` (same 113,601 instructions; "brickB" in the run names).  The first
+  image's results (107.6 fps on frames 1–100; the 12,000-frame run at 119.75 fps) stand as runs of that image; its
+  12,000-frame run is NOT a native-equal run after frame 487 and is replaced below.
+  Native chains now: brickB 12,001 lines == reference (`06b40534…`), chip8 12,001 == (`c00065c1…`), mzoom 501 ==
+  (`8792d1e9…`).
