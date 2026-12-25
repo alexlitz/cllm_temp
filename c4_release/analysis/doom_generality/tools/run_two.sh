@@ -29,7 +29,8 @@ devs=(${DEVS:-cuda:1 cuda:0}); sds=(); pids=(); w=0
 } > $W/$n.state
 for d in "${devs[@]}"; do
   sd=$S/serve_${n}_$w; rm -rf $sd; mkdir -p $sd; sds+=("$sd")
-  NS14_DRAFT_CPUS=$(dcores $w) NS14_HASH_CPUS=$(hcores $w) NS_FD_SPARE_NEXT=1 NS_PREFIX_MEMO=1 NS_NO_FINAL_CKPT=1 nohup taskset -c $(cores $w) $PY -m c4_min.minparam_frames.e1m1_faithful \
+  rm -f $W/${n}_frames_w$w.jsonl
+  FRAMES_TIMING=$W/${n}_frames_w$w.jsonl NS14_DRAFT_CPUS=$(dcores $w) NS14_HASH_CPUS=$(hcores $w) NS_FD_SPARE_NEXT=1 NS_PREFIX_MEMO=1 NS_NO_FINAL_CKPT=1 nohup taskset -c $(cores $w) $PY $D/tools/timed_run.py \
       gpu-serve --kind fp32 --dev $d --ev $EV --jobs $sd --out $S/x --prefix-cache $px "${args[@]}" > $W/serve_${n}_$w.out 2>&1 &
   pids+=($!); w=$((w + 1))
 done
@@ -48,7 +49,7 @@ for sd in "${sds[@]}"; do touch $sd/stop; done
 for p in "${pids[@]}"; do
   for t in $(seq 1 60); do kill -0 $p 2>/dev/null || break; sleep 0.5; done
   # (by PID, and only a process that is still this run's own worker: its command line is checked first)
-  if kill -0 $p 2>/dev/null && ps -o args= -p $p | grep -q "e1m1_faithful gpu-serve"; then kill $p; fi
+  if kill -0 $p 2>/dev/null && ps -o args= -p $p | grep -q "timed_run.py gpu-serve"; then kill $p; fi
 done
 rm -rf "${sds[@]}"
 {

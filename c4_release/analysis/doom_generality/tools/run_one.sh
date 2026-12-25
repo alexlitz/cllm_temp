@@ -28,7 +28,8 @@ rm -rf $S/$n
   nvidia-smi --query-compute-apps=pid,used_memory --format=csv,noheader
   echo "load: $(cut -d' ' -f1-3 /proc/loadavg)  free: $(free -g | awk 'NR==2{print $7" GiB available"}')"
 } > $W/$n.state
-NS14_DRAFT_CPUS=$(dcores) NS14_HASH_CPUS=$(hcores) flock $LOCK taskset -c $(cores) $PY -m c4_min.minparam_frames.e1m1_faithful gpu --kind $KIND --dev $DEV \
+rm -f $W/$n.frames.jsonl
+FRAMES_TIMING=$W/$n.frames.jsonl NS14_DRAFT_CPUS=$(dcores) NS14_HASH_CPUS=$(hcores) flock $LOCK taskset -c $(cores) $PY $D/tools/timed_run.py gpu --kind $KIND --dev $DEV \
     --ckpt $ck --img $img --expect "" "${args[@]}" --frames $fr --ev $EV --pipe --need-gib ${NEED:-8} --chunk $CHUNK --prefix-cache $px \
     --out $S/$n > $W/$n.out 2>&1
 rc_=$?
