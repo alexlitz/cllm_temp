@@ -1,0 +1,341 @@
+{
+ "image_sha256": "e8d9b91031a804f05d5d4f26960c5a48d8131605a047148ec6fb737be3e66b11",
+ "keys": "walk_7",
+ "frames": 3,
+ "compact": true,
+ "reserved": 2097151,
+ "data_rows": 39192,
+ "rows_at_frame0": 1906013,
+ "free_at_frame0": 191138,
+ "rows_at_end": 1906153,
+ "by_source": [
+  {
+   "phase": "load",
+   "op": "CLOS",
+   "what": "",
+   "calls": 1,
+   "bytes": 4
+  },
+  {
+   "phase": "load",
+   "op": "LSEEK",
+   "what": "",
+   "calls": 834,
+   "bytes": 3336
+  },
+  {
+   "phase": "load",
+   "op": "OPEN",
+   "what": "",
+   "calls": 8,
+   "bytes": 32
+  },
+  {
+   "phase": "load",
+   "op": "PRTF",
+   "what": "",
+   "calls": 66,
+   "bytes": 264
+  },
+  {
+   "phase": "load",
+   "op": "READ",
+   "what": "fd0",
+   "calls": 1,
+   "bytes": 6
+  },
+  {
+   "phase": "load",
+   "op": "READ",
+   "what": "wad",
+   "calls": 835,
+   "bytes": 1863175
+  },
+  {
+   "phase": "play",
+   "op": "PRTF",
+   "what": "",
+   "calls": 32,
+   "bytes": 128
+  },
+  {
+   "phase": "play",
+   "op": "READ",
+   "what": "fd0",
+   "calls": 3,
+   "bytes": 16
+  }
+ ],
+ "load_wad_bytes": 1863175,
+ "load_top_lumps": [
+  {
+   "lump": "WALL24_1",
+   "bytes": 36964,
+   "reads": 1
+  },
+  {
+   "lump": "SKY1",
+   "bytes": 35084,
+   "reads": 1
+  },
+  {
+   "lump": "W17_1",
+   "bytes": 28084,
+   "reads": 1
+  },
+  {
+   "lump": "<directory>",
+   "bytes": 20228,
+   "reads": 1
+  },
+  {
+   "lump": "SIDEDEFS",
+   "bytes": 19444,
+   "reads": 1
+  },
+  {
+   "lump": "DOOR2_4",
+   "bytes": 17548,
+   "reads": 1
+  },
+  {
+   "lump": "DOOR9_1",
+   "bytes": 17548,
+   "reads": 1
+  },
+  {
+   "lump": "WALL62_1",
+   "bytes": 17548,
+   "reads": 1
+  },
+  {
+   "lump": "TP2_1",
+   "bytes": 17548,
+   "reads": 1
+  },
+  {
+   "lump": "TP2_2",
+   "bytes": 17548,
+   "reads": 1
+  },
+  {
+   "lump": "PLAT2_1",
+   "bytes": 17548,
+   "reads": 1
+  },
+  {
+   "lump": "W94_1",
+   "bytes": 17548,
+   "reads": 1
+  },
+  {
+   "lump": "D_E1M1",
+   "bytes": 17287,
+   "reads": 1
+  },
+  {
+   "lump": "W113_1",
+   "bytes": 14316,
+   "reads": 1
+  },
+  {
+   "lump": "STBAR",
+   "bytes": 13132,
+   "reads": 1
+  },
+  {
+   "lump": "PLAYPAL",
+   "bytes": 10756,
+   "reads": 1
+  },
+  {
+   "lump": "SHTGD0",
+   "bytes": 10672,
+   "reads": 1
+  },
+  {
+   "lump": "TOMW2_1",
+   "bytes": 10380,
+   "reads": 1
+  },
+  {
+   "lump": "TOMW2_2",
+   "bytes": 10380,
+   "reads": 1
+  },
+  {
+   "lump": "SHTGC0",
+   "bytes": 10372,
+   "reads": 1
+  },
+  {
+   "lump": "DOOR2_1",
+   "bytes": 10092,
+   "reads": 1
+  },
+  {
+   "lump": "WALL00_1",
+   "bytes": 10060,
+   "reads": 1
+  },
+  {
+   "lump": "TEXTURE1",
+   "bytes": 9238,
+   "reads": 1
+  },
+  {
+   "lump": "SHTGB0",
+   "bytes": 8864,
+   "reads": 1
+  },
+  {
+   "lump": "SEGS",
+   "bytes": 8788,
+   "reads": 1
+  },
+  {
+   "lump": "WALL62_2",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "AG128_2",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "WALL57_1",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "AG128_1",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "WLA128_1",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "WALL57_2",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "WALL57_3",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "WALL57_4",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "SW19_3",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "SW19_4",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "SW19_1",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "SW19_2",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "COLORMAP",
+   "bytes": 8708,
+   "reads": 1
+  },
+  {
+   "lump": "CHGGB0",
+   "bytes": 8208,
+   "reads": 1
+  },
+  {
+   "lump": "CHGGA0",
+   "bytes": 8184,
+   "reads": 1
+  }
+ ],
+ "load_distinct_lumps": 835,
+ "load_by_category": {
+  "sprites": {
+   "reads": 483,
+   "bytes": 827508
+  },
+  "patches": {
+   "reads": 163,
+   "bytes": 755192
+  },
+  "flats": {
+   "reads": 22,
+   "bytes": 90200
+  },
+  "map E1M1": {
+   "reads": 10,
+   "bytes": 55754
+  },
+  "other small": {
+   "reads": 150,
+   "bytes": 55156
+  },
+  "WAD directory": {
+   "reads": 1,
+   "bytes": 20228
+  },
+  "music/sound": {
+   "reads": 1,
+   "bytes": 17287
+  },
+  "other (STBAR)": {
+   "reads": 1,
+   "bytes": 13132
+  },
+  "other (PLAYPAL)": {
+   "reads": 1,
+   "bytes": 10756
+  },
+  "other (TEXTURE1)": {
+   "reads": 1,
+   "bytes": 9238
+  },
+  "other (COLORMAP)": {
+   "reads": 1,
+   "bytes": 8708
+  },
+  "WAD header": {
+   "reads": 1,
+   "bytes": 16
+  }
+ },
+ "load_reread_bytes": 0,
+ "load_reread_top": [],
+ "late_wad_reads": [],
+ "per_frame_rows": [
+  70,
+  70
+ ],
+ "steps_per_frame_mean": 3865866,
+ "frame_sha256": {
+  "0": "e956fd0063db59a16fc17788e214fd8eca78f970e0de01220d2ec75b368fed66",
+  "1": "e956fd0063db59a16fc17788e214fd8eca78f970e0de01220d2ec75b368fed66",
+  "2": "994cc60ba13dbb4dd853a1341e661ded1baaac1ff228d7647950e0bdf1be5151"
+ },
+ "per_frame_mean": 70.0,
+ "per_frame_mean_without_lump_reads": 70.0,
+ "per_frame_hist": {
+  "70": 2
+ }
+}
