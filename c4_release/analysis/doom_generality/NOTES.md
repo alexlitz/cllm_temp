@@ -54,3 +54,20 @@ frame per iteration as a 128,000-char hex line through printf requests (PRTF), t
   So the per-step cost is flat across the three Doom images (12.8–12.9 ns); fps = steps per frame alone.
   Results copied to `~/c4_runs/wave15_generality/*.json`; the three result/log files are also committed under
   `results/` (`results/2026-12-24_baselines/`).
+* 16:40–17:00 new program 1, **brick** (`src/brick.c`, image `2261f6ae…`, 113,601 instr of which 112K are the
+  16 x 1,000-argument print calls; compact word-hex translation): reference (`tools/vm_ref.py`, FastRef + E1M1Tool,
+  keys = a Python mirror of the game steering the paddle, `keys/brick_bot_400.bin`) 100 frames, 649,569 steps/frame,
+  17 requests/frame; **stdout == native gcc -m32 build** (tool hash chain `f51c9880…` equal, 100 lines; frame-0
+  sha `34a05980…` equal).  Through the network (one GPU, v14, seeded at frame 0): **100/100 frames exact**
+  (every token == the network's argmax, stream `230f9280…`), frames 1–99 == the reference's hashes (frame 100 had no
+  reference hash: `--want` held frames 0–99), **107.6 verified fps**, 14.31 ns/step, 136 chunks, 0 merge fallbacks.
+  Start-up of a NEW program in a fresh process: prefix prefill 9.8 s (CPU) + **the fast-pass mirror build 169 s**
+  (`gen_fastpass`: 113,872 instr, 274 leaders, 29 chunks, gcc -O2; cached by program hash afterwards) + seed 0.8 s.
+* 17:00 new program 2, **mzoom** (`src/mzoom.c`, image `04aa8b6a…`): Mandelbrot zoom, 160x100 cells, 12.12 fixed point,
+  MAXIT 24, 16.2–38.2M steps per frame (8-frame cycle); reference == native gcc (16 frame hashes equal).
+  **FAILS through the network at the first chunk: torch.OutOfMemoryError in the dense path (gpu_frames4.py:273,
+  `torch.nonzero(fl != 0)`, 22.6 GiB in use, +562 MiB)** — the run's first chunk is token mode (no previous record:
+  `prc11[0] is None` in fast_verify4.run), its kernels failed a run-time premise, and the safe retry evaluates the
+  whole 16.8M-row chunk densely, which does not fit an A5000 (the piecewise retry of round 11 covers records chunks
+  only).  brick's first chunk passed; mzoom's does not.  Retrying with `NS13_CROSSALL=0` (the frame-detecting READ
+  ends the chunk, so the first chunk is 35 rows and every later chunk is a records chunk with the piecewise retry).

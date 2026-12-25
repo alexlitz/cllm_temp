@@ -1,0 +1,11 @@
+{
+ "what": "brick",
+ "frames": 400,
+ "out": "keys/brick_bot_400.bin",
+ "batches": 400,
+ "misses": 0,
+ "restarts": 0,
+ "final_score": 6,
+ "final_lives": 3,
+ "state": 0
+}
