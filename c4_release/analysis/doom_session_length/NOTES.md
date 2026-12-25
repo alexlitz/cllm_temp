@@ -156,6 +156,8 @@ All on a loaded machine (load average 60–280, the GPU shared with queue jobs):
 | **past the old end** | version 2 `4c8a1b64` | **mix7 1–6000** | **yes** | **5,999/6,000** (frame 5,486: the out-of-block pixel that version 3 removes, §3) | 578,028,229,695 | 628,455 |
 | smoke | **`sl2` `8d49d0c2`** | mix7 1–20 | yes | 20/20 | 2,524,428,585 | 417,635 |
 | **past the old end** | **`sl2` `8d49d0c2`** | **mix7 1–6000** | **yes** | **6,000/6,000** == `e8d9b910`'s frames | **577,855,363,365** | 692,231 (the reference VM's count) |
+| the same as a queue job, cuda:0 | `sl2` `8d49d0c2` | mix7 1–6000 | yes | 6,000/6,000, the same stream `90a2ef4d…` | 577,855,363,365 | 692,231 |
+| queue job, cuda:1 | **`sl3` `38c5c817`** | **mix7 1–6000** | **yes** | **6,000/6,000** == `e8d9b910`'s frames | 535,467,508,695 | 692,303 |
 | **the longest** | **`sl2` `8d49d0c2`** | **god 1–21000** (10 minutes of play at 35 fps) | **yes** | **21,000/21,000** == the reference VM's frames of the same log (its first 6,001 == `e8d9b910`'s) | **1,814,992,841,410** | 865,527 |
 | **the longest** | **`sl3` `38c5c817`** | **god 1–21000** | **yes** | **21,000/21,000** == the reference VM's frames (its first 6,001 == `e8d9b910`'s) | **1,695,394,825,915** | 865,609 |
 
@@ -209,9 +211,10 @@ images was not run; its length is *derived* from the budget above.
     `w16slb-keys-ctl-sl2` with batch 12: **PROVEN** (the run refused at the tampered READ, the 12 frames before it equal);
   * `w16sla-net-sl2-mix6000` (cuda:0), `w16sla-net-sl3-mix6000` (cuda:1) — one life of 6,000 frames each through the
     network as queue jobs: the first submission (`w16sla-net-*`) ended **INCONCLUSIVE, "no result"**: its frozen copy had no key log
-    (`*.bin` is git-ignored; the logs are now tracked). Resubmitted as `w16slc-net-sl{2,3}-mix6000` (frozen copy
-    `frozen_48135a9fa`): **pending** at hand-over, behind two 90-minute jobs of other agents. The same run was done by hand for
-    `sl2` (§6); `sl3` has the 21,000-frame run by hand but not the mix7 one.
+    (`*.bin` is git-ignored; the logs are now tracked). Resubmitted (frozen copy `frozen_48135a9fa`):
+    **`w16slc-net-sl2-mix6000` PROVEN** (cuda:0: exact, 6,000/6,000, 577,855,363,365 tokens, stream `90a2ef4d630c734f` — the
+    stream of the run by hand on cuda:1) and **`w16slc-net-sl3-mix6000` PROVEN** (cuda:1: exact, 6,000/6,000 ==
+    `e8d9b910`'s frames, 535,467,508,695 tokens, stream `1fe34404b516df2f`). `results/net_sl{2,3}q_6000.json`.
 * **Not run:** the netspeed gate set, loop controls and source-identity jobs — they gate evaluator / loop / kernel
   code and none changed; two GPUs on the new images; a live session longer than the gate's 20–30 s; the images on the fp64 /
   mixed networks; the ported Rust pipeline and the runtime packages on the new images (their 4,096-byte C-string
