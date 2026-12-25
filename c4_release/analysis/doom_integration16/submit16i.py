@@ -14,6 +14,11 @@ merged branches' submit scripts, each job once:
                                               ROCm branch changed gpu_frames2.load_ext), `rocm-host-unit` (its CPU tests)
 Every GPU job's timeout carries WAIT_S (default 3600) of lock-wait allowance: the machine is shared.  The control of the
 live-keys path uses batch 12 (wave 16: under load a 20 s session does not reach batch 60, and the control never fires).
+(2026-12-25) Not enough: `w16intb-keys-ctl` verified ONE frame in its 20 s (a cold worker's first frame took 24 s under load),
+never reached batch 12 and was reported REFUTED.  The live-keys gates now run every session until it has verified a stated
+number of frames (live_play --min-frames: 30, the tampered batch + 8 for the control, 20 per served session; `--seconds 20`
+is the least length, the cap 900 s), a control that did not reach its batch -- or ended without a result, or was refused
+somewhere else -- is INCONCLUSIVE, and a positive gate that is clean but short is INCONCLUSIVE (live_keys_gate.py).
 *[draft -- AI-written, pending review]*
 usage: submit16i.py FROZEN_ROOT COMMIT TAG [ONLY,...]     env: S (scratch with prefix_e_fp32.pkl and refck_e_walk7/, default
 /dev/shm/w16int), RUNS (logs of the session-length jobs, default ~/c4_runs/wave16_integration_runs), DRY=1 (print only)"""
@@ -102,13 +107,13 @@ for dev in ("cuda:0", "cuda:1"):
     add(f"live-{d}", f"persistent drafter: two jobs of two segments through one served worker, {dev}",
         "TEST (fp32 8b5d4fe1, e8d9b910, NS15_LIVE_DRAFT=1, one served worker): segments 2-4 start by resetting the kept drafter process in place "
         "(fd_reset); every job accepted: 110/110 frames == refvm, the seam at 55 equal, segment stream hashes == the recorded ones (21c76e45 / "
-        "a9101f3f); the drafter process the same across the four segments; no psm_* block outlives the worker",
+        "a9101f3f); the drafter process the same across the four segments; no psm_* block of the gate's own processes outlives the worker",
         f"S={S} NS_NO_FINAL_CKPT=1 flock {LOCK} {PY} analysis/doom_netspeed/r14tw/live_gate.py --dev {dev} --job-timeout 1500 "
         f"--out {out_dir}/live_gate_{d}.jsonl", timeout=3600)
     add(f"live-long-{d}", f"persistent drafter, sustained: two 1,099-frame jobs back to back through one worker, {dev}",
         "TEST (fp32 8b5d4fe1, e8d9b910, NS15_LIVE_DRAFT=1, one served worker, two jobs of frames 1-1099 = 550 / 549 back to back): the second "
         "job's first segment resets the kept drafter after a long run (more rounds than the ring holds -- the former hang); every job "
-        "accepted: 1099/1099 frames == refvm, the seam at 550 equal; no psm_* block outlives the worker",
+        "accepted: 1099/1099 frames == refvm, the seam at 550 equal; no psm_* block of the gate's own processes outlives the worker",
         f"S={S} NS_NO_FINAL_CKPT=1 flock {LOCK} {PY} analysis/doom_netspeed/r14tw/live_gate.py --dev {dev} --long --job-timeout 2400 "
         f"--out {out_dir}/live_long_{d}.jsonl", timeout=5400)
 add("live-ctl-cuda1", "control of the persistent drafter's reset: stale pages not zeroed",
@@ -121,40 +126,55 @@ add("live-ctl-cuda1", "control of the persistent drafter's reset: stale pages no
 # LLMVM_GATE_KEEP: a run that is not PROVEN leaves its logs and session records there (r15live/live_keys_gate.py keep_evidence)
 KENV = (f"LLMVM_GATE_KEEP={RUNS}/keys_evidence LLMVM_IMG={IMG_E} LLMVM_PREFIX={S}/prefix_e_fp32.pkl "
         f"LLMVM_CKPT={S}/refck_e_walk7/frame00_read.pkl ")
-KCLAIM = ("TEST (fp32 8b5d4fe1, e8d9b910, fresh worker process(es), from the frame-0 seed, the ported random peer at 250 ms, lead 1, 20 s): the live "
+KCLAIM = ("TEST (fp32 8b5d4fe1, e8d9b910, fresh worker process(es), from the frame-0 seed, the ported random peer at 250 ms, lead 1, at least 20 s "
+          "and until 30 frames are verified, cap 900 s): the live "
           "session is accepted by the network (no contradicted token in the accepted stream), key events committed, at least 20 frames; its committed key "
           "log replayed on the reference VM gives the hash of every frame the session verified; the same log through the NON-live pipeline "
           "(--keys FILE) is accepted with every frame equal to the reference's and to the live session's")
 for dev in ("cuda:0", "cuda:1"):
     d = dev.replace(":", "")
     add(f"keys-{d}", f"live keys, one GPU ({dev})", KCLAIM,
-        f"{KENV}flock {LOCK} {PY} analysis/doom_netspeed/r15live/live_keys_gate.py --dev {dev} --seconds 20 --out {out_dir}/live_keys_{d}.json", timeout=1500)
+        f"{KENV}flock {LOCK} {PY} analysis/doom_netspeed/r15live/live_keys_gate.py --dev {dev} --seconds 20 --out {out_dir}/live_keys_{d}.json", timeout=3000)
 add("keys-two", "live keys, two GPUs: leader cuda:1, follower cuda:0",
     KCLAIM + "; two GPUs: the leader commits by the lead rule, the follower (the displayed session) waits for the commits at every READ; both "
     "accepted, every common frame identical on the two GPUs, the leader at most 4 frames ahead of the follower at the end",
     f"{KENV}flock {LOCK1} flock {LOCK} {PY} analysis/doom_netspeed/r15live/live_keys_gate.py --dev cuda:1 --dev2 cuda:0 --two --seconds 20 "
-    f"--out {out_dir}/live_keys_two.json", timeout=1800)
+    f"--out {out_dir}/live_keys_two.json", timeout=3600)
 add("keys-ctl", "control of the live-keys path: the drafter's copy of one committed batch altered",
     "TEST (negative control NS15_LIVE_CTL_BATCH=12): the drafter's copy of batch 12 carries one key event the orchestrator never committed; "
-    "the session must not be accepted with frames that differ from the reference replay of the committed log: caught = the run refused, "
-    "or the draft repaired with the rejection on record and every verified frame equal to the reference",
+    "the session (at least 20 s and until 20 frames are verified, cap 900 s) must not be accepted past that batch: caught = the run refused AT the "
+    "tampered batch (first_bad a tool result, the last verified frame 11 or 12), or the draft repaired with the rejection on record, the session past "
+    "the batch and every verified frame equal to the reference replay of the committed log; a session that did not reach the batch is INCONCLUSIVE",
     f"{KENV}flock {LOCK} {PY} analysis/doom_netspeed/r15live/live_keys_gate.py --dev cuda:0 --seconds 20 --control --ctl-batch 12 "
-    f"--out {out_dir}/live_keys_ctl.json", timeout=1500)
-SCLAIM = ("TEST (fp32 8b5d4fe1, e8d9b910, PERSISTENT worker(s) started for the job, two live sessions of 20 s back to back through them, each from the "
-          "frame-0 seed, the ported random peer at 250 ms, lead 1): every session accepted in its configured role with key events committed; each "
+    f"--out {out_dir}/live_keys_ctl.json", timeout=3000)
+SCLAIM = ("TEST (fp32 8b5d4fe1, e8d9b910, PERSISTENT worker(s) started for the job, at least two live sessions back to back through them (each at "
+          "least 20 s and until 20 frames are verified, cap 900 s), each from the "
+          "frame-0 seed, the ported random peer at 250 ms, lead 1): every session accepted in its configured role with key events committed, at least 10 frames; each "
           "session's committed key log replayed on the reference VM gives the hash of every frame the session verified")
 add("keys-served-cuda0", "live keys through a persistent worker, one GPU (cuda:0)", SCLAIM,
     f"{KENV}flock {LOCK} {PY} analysis/doom_netspeed/r15live/live_keys_gate.py --dev cuda:0 --served --seconds 20 --out {out_dir}/live_keys_served_cuda0.json",
-    timeout=1800)
+    timeout=4200)
 add("keys-served-two", "live keys through a persistent worker pair, two GPUs",
     SCLAIM + "; two GPUs (leader cuda:1, follower cuda:0): every common frame identical on the two GPUs, the leader at most 4 frames ahead",
     f"{KENV}flock {LOCK1} flock {LOCK} {PY} analysis/doom_netspeed/r15live/live_keys_gate.py --dev cuda:0 --two --served --seconds 20 "
-    f"--out {out_dir}/live_keys_served_two.json", timeout=2400)
+    f"--out {out_dir}/live_keys_served_two.json", timeout=4800)
 add("keys-unit", "the live key orchestrator alone",
     "TEST (CPU, no network): the three spellings of the file key source (+ an absolute file) read a real keys.json; an unknown key name is logged and "
     "ignored with the source's thread alive; a batch is (type, code) pairs + ff 00 with nothing in front; key_commit carries the held set; latency "
     "is counted to the verification of frame k + 1; summary.json has measured.sustained; info.json has first_frame",
     f"{PY} analysis/doom_netspeed/r15live/test_live_play.py", gpu=False, timeout=600, mem=2)
+add("keys-clock-unit", "the live session's clock: a two-GPU follower with a slow first frame; the frame-count rule",
+    "TEST (CPU, no network; the run simulated with gpu()'s set-up lines and fast_verify4's loop condition, a frame = a sleep, a READ = a "
+    "LiveBatches call): with the rule before the fix (an own deadline, the leader read only in the frame callback) a follower whose first "
+    "frame takes longer than the session ends with ONE frame; as the code is, it has no deadline before the leader's clock starts, takes the "
+    "leader's, and verifies frames all session with the leader never timing out on it -- also when the leader's first frame is slow; "
+    "min_frames outlasts seconds on a pair and solo, ends at max_seconds when not reachable, 0 leaves first_deadline = t_run + seconds; a "
+    "follower with no leader ends",
+    f"{PY} analysis/doom_netspeed/r15live/test_live_clock.py", gpu=False, timeout=600, domain="6 cases", method="other", mem=2)
+add("psm-own-unit", "the gates' leak check counts only their own drafter blocks",
+    "TEST (CPU): psm_own.OwnBlocks (live_gate.py, boot_gate.py, chain.py): a block made by a child of the gate is seen, reported as left "
+    "after its maker is killed, and removed; a block made meanwhile by a process outside the gate's tree is neither counted nor removed",
+    f"{PY} analysis/doom_netspeed/r14tw/test_psm_own.py", gpu=False, timeout=300, domain="2 blocks", method="other", mem=2)
 
 # ---- 4. generality (wave 15)
 add("tokpiece-fp32", "the token-chunk piecewise safe retry on non-Doom programs",
@@ -179,7 +199,7 @@ for dev in ("cuda:0", "cuda:1"):
         "prefix cache, the prompt's 36 fixed seed tokens), every one of its 3,865,055,950 tokens compared by the network, frame 0 "
         "== the reference; the seam at step 110,430,170 equal (network-derived memory words, tool state, input rows, last frame "
         "== the state the frame-0 segment is seeded with); frames 0-2 each once and == the reference (the verdict through "
-        "collect_frames); the two jobs' boot stream hashes equal and == the recorded ed18d2c8; no psm_* block outlives the worker",
+        "collect_frames); the two jobs' boot stream hashes equal and == the recorded ed18d2c8; no psm_* block of the gate's own processes outlives the worker",
         f"S={S} NS_NO_FINAL_CKPT=1 flock {LOCK} {PY} analysis/doom_boot_realtime/boot_gate.py --dev {dev} --rec ed18d2c8 --job-timeout 1800 "
         f"--out {out_dir}/boot_gate_{d}.jsonl", timeout=4200)
 add("boot-controls-cuda1", "negative controls of the unseeded boot",
@@ -211,17 +231,19 @@ for n in ("sl2", "sl3"):
         f"{img} {n}i 6000 --sha {s8} --dev {dev}", timeout=5400)      # (a name with no committed result file: net_gate reads results/net_<name>_6000.json)
 ENV = (f"LLMVM_GATE_KEEP={RUNS}/keys_evidence LLMVM_IMG={cr}/{SL}/images/sl2.c4img LLMVM_PREFIX={SLMY}/prefix_sl2_fp32.pkl LLMVM_CKPT={SLMY}/refck_sl2_idle/frame00_read.pkl "
        "LLMVM_INPUT_MARGIN=131072 ")
-KCLAIM2 = (f"TEST (fp32 8b5d4fe1, image sl2 {SHA['sl2'][:8]}, one live session of 20 s from the frame-0 seed, the ported random peer at "
-           "250 ms, lead 1): the session accepted with key events committed; its committed key log replayed on the reference VM gives "
+KCLAIM2 = (f"TEST (fp32 8b5d4fe1, image sl2 {SHA['sl2'][:8]}, one live session from the frame-0 seed (at least 20 s and until 30 frames are "
+           "verified, cap 900 s), the ported random peer at "
+           "250 ms, lead 1): the session accepted with key events committed, at least 20 frames; its committed key log replayed on the reference VM gives "
            "the hash of every verified frame; the log through the NON-live pipeline: accepted, every frame equal")
 add("keys-cuda0-sl2", "live keys on the session-length image sl2, one GPU cuda:0", KCLAIM2,
     f"{ENV}flock {LOCK} {PY} analysis/doom_netspeed/r15live/live_keys_gate.py --dev cuda:0 --seconds 20 --out {out_dir}/live_keys_sl2_cuda0.json",
-    timeout=1500)
+    timeout=3000)
 add("keys-ctl-sl2", "control of the live-keys path on sl2: the drafter's copy of one committed batch altered",
-    "TEST (negative control NS15_LIVE_CTL_BATCH=12 on image sl2): caught = the run refused, or the draft repaired with the rejection on "
-    "record and every verified frame equal to the reference replay of the committed log",
+    "TEST (negative control NS15_LIVE_CTL_BATCH=12 on image sl2; the session at least 20 s and until 20 frames are verified, cap 900 s): caught = "
+    "the run refused AT the tampered batch, or the draft repaired with the rejection on record, the session past the batch and every verified "
+    "frame equal to the reference replay of the committed log; a session that did not reach the batch is INCONCLUSIVE",
     f"{ENV}flock {LOCK} {PY} analysis/doom_netspeed/r15live/live_keys_gate.py --dev cuda:0 --seconds 20 --control --ctl-batch 12 "
-    f"--out {out_dir}/live_keys_sl2_ctl.json", timeout=1500)
+    f"--out {out_dir}/live_keys_sl2_ctl.json", timeout=3000)
 
 # ---- 7. the ROCm branch's host-only tests (on this CUDA machine they test the host side and the source rewrite's text)
 add("rocm-host-unit", "the ROCm branch's host-only tests (frame gate, verify_one accounting, long report, the HIP source rewrite's text)",
