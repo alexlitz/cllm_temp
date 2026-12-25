@@ -1,0 +1,172 @@
+{
+ "timing": [
+  "/home/alexlitz/c4_runs/wave15_generality/mzoom2_long_frames_w0.jsonl",
+  "/home/alexlitz/c4_runs/wave15_generality/mzoom2_long_frames_w1.jsonl"
+ ],
+ "bounds": [
+  0,
+  250,
+  500
+ ],
+ "frames_distinct": 500,
+ "frames_reported": 500,
+ "duplicate_reports": 0,
+ "hash_conflicts": [],
+ "complete": true,
+ "frames_equal_reference": 500,
+ "frames_flagged_equal": 0,
+ "frames_not_equal": [],
+ "frames_deferred_reported": 499,
+ "native_chain_equal": true,
+ "wall_span_s": 347.561,
+ "fps_whole": 1.439,
+ "frames_after_first_second": 498,
+ "fps_excluding_first_second": 1.437,
+ "windows_30s": {
+  "window_s": 30.0,
+  "n_full_windows": 11,
+  "first": 1.17,
+  "last": 1.43,
+  "worst": 1.13,
+  "best": 1.8,
+  "per_window": [
+   1.17,
+   1.17,
+   1.4,
+   1.13,
+   1.7,
+   1.6,
+   1.37,
+   1.8,
+   1.8,
+   1.33,
+   1.43
+  ]
+ },
+ "workers": [
+  {
+   "file": "mzoom2_long_frames_w0.jsonl",
+   "pid": 735889,
+   "frames": 250,
+   "span_s": 347.561,
+   "fps": 0.72,
+   "frame_ms": {
+    "p50": 1439.859,
+    "p95": 2103.207,
+    "p99": 2780.034,
+    "max": 5064.118,
+    "mean": 1395.826
+   },
+   "low_1pct_fps": 0.25,
+   "inter_segment_gaps": []
+  },
+  {
+   "file": "mzoom2_long_frames_w1.jsonl",
+   "pid": 735896,
+   "frames": 250,
+   "span_s": 346.604,
+   "fps": 0.72,
+   "frame_ms": {
+    "p50": 1332.174,
+    "p95": 2434.026,
+    "p99": 3362.171,
+    "max": 6368.154,
+    "mean": 1391.9852
+   },
+   "low_1pct_fps": 0.21,
+   "inter_segment_gaps": []
+  }
+ ],
+ "segments": {
+  "0": {
+   "frames": 250,
+   "t0": 1798166887.754452,
+   "t1": 1798167235.3151357,
+   "file": "mzoom2_long_frames_w0.jsonl",
+   "seconds": 347.561,
+   "fps": 0.72
+  },
+  "1": {
+   "frames": 250,
+   "t0": 1798166888.6294994,
+   "t1": 1798167235.2338097,
+   "file": "mzoom2_long_frames_w1.jsonl",
+   "seconds": 346.604,
+   "fps": 0.72
+  }
+ },
+ "gaps_over_ms": {
+  "100": 498,
+  "250": 498,
+  "1000": 363
+ },
+ "largest_gaps": [
+  {
+   "ms": 6368.2,
+   "k": 310,
+   "segment": 1,
+   "file": "mzoom2_long_frames_w1.jsonl"
+  },
+  {
+   "ms": 5064.1,
+   "k": 61,
+   "segment": 0,
+   "file": "mzoom2_long_frames_w0.jsonl"
+  },
+  {
+   "ms": 4066.1,
+   "k": 389,
+   "segment": 1,
+   "file": "mzoom2_long_frames_w1.jsonl"
+  },
+  {
+   "ms": 4005.4,
+   "k": 138,
+   "segment": 0,
+   "file": "mzoom2_long_frames_w0.jsonl"
+  },
+  {
+   "ms": 3564.4,
+   "k": 390,
+   "segment": 1,
+   "file": "mzoom2_long_frames_w1.jsonl"
+  },
+  {
+   "ms": 3143.0,
+   "k": 252,
+   "segment": 1,
+   "file": "mzoom2_long_frames_w1.jsonl"
+  },
+  {
+   "ms": 3106.2,
+   "k": 139,
+   "segment": 0,
+   "file": "mzoom2_long_frames_w0.jsonl"
+  },
+  {
+   "ms": 3092.4,
+   "k": 469,
+   "segment": 1,
+   "file": "mzoom2_long_frames_w1.jsonl"
+  },
+  {
+   "ms": 2819.9,
+   "k": 468,
+   "segment": 1,
+   "file": "mzoom2_long_frames_w1.jsonl"
+  },
+  {
+   "ms": 2746.1,
+   "k": 498,
+   "segment": 1,
+   "file": "mzoom2_long_frames_w1.jsonl"
+  }
+ ],
+ "all_workers_frame_ms": {
+  "p50": 1390.758,
+  "p95": 2241.386,
+  "p99": 3155.682,
+  "max": 6368.154
+ },
+ "low_1pct_fps_worst_worker": 0.21
+}

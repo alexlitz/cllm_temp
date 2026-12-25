@@ -1,0 +1,18 @@
+== mzoom1_long 2026-12-24_22:43:58 kind=fp32 dev=cuda:1 ev=v14 chunk=16800000 frames=500 ckpt=/dev/shm/w15g/refck_mzoom_long/frame00_read.pkl img=/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-ad59b3fd7f07456dd/c4_release/analysis/doom_generality/images/mzoom.c4img
+0, 901 MiB, 23 %
+1, 1020 MiB, 25 %
+2124483, 29 MiB
+966793, 570 MiB
+3115092, 262 MiB
+1949221, 73 MiB
+3115049, 262 MiB
+load: 44.48 57.88 62.12  free: 23 GiB available
+== done 2026-12-24_22:56:04 rc=0
+0, 901 MiB, 12 %
+1, 1020 MiB, 0 %
+2124483, 29 MiB
+966793, 570 MiB
+9464, 262 MiB
+1949221, 73 MiB
+9429, 262 MiB
+load: 45.43 46.73 53.49

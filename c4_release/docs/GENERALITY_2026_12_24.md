@@ -207,6 +207,17 @@ multiply. Two GPUs (segments of equal weight on two persistent workers, decode s
 §3.28), ×1.2–1.4 measured here on a shared machine (§5) — expect about ×1.3 for
 programs of a few hundred thousand to a few million steps per frame until re-measured on a quiet machine.
 
+**Re-check on the runs of the evening (`tools/rule_check.py`, `results/long/rule_check_loaded.json`).** The rule
+is a quiet-machine rule and the only run of the evening near those conditions agrees with it: corrected brick
+1–100 at load 10: 9.29 ms predicted, 9.70 measured (−4.2 %). Every long one-GPU run was taken at load 38–73 and
+is slower than the rule by a factor that follows the load, not the program: brick 12,000 frames 14.0 ms against
+8.2 (×1.70, 24.7 ns/step), Doom `e8d9b910` 2,600 frames 64.3 against 35.5 (×1.81, 23.9 ns/step), mzoom 500 frames
+670 against 390 (×1.72, 22.1 ns/step), chip8 12,000 frames 38.3 against 16.4 (×2.34, 32.0 ns/step, the highest
+load). So tonight's data neither confirm nor refute the rule beyond the one point; what they add is that a loaded
+host costs 1.7–2.3× on one GPU for every program alike (the cost per VM step stays flat across programs at a
+given load: 22–25 ns for three programs with 0.6M, 3.6M and 30M steps per frame). Battery B of the quiet window
+re-checks the rule on 12,000-frame runs.
+
 Where the speed is Doom's shape rather than general: the per-step constant (the kernels' cost on this class mix:
 a stream that were mostly BIT (646 cells) or DIVMOD (582) steps would cost more per step — not measured; none of
 these programs has more than 5% of either), the 16.8M-row chunk (a program whose frames are cut by large tool
@@ -278,10 +289,10 @@ here at load 45–65.
 | **chip8, two GPUs**, 6 × 2,000 | 12,000 | accepted; 12,000/12,000; 5 seams equal; native chain equal | 236.9 s | **50.8 / 50.8** | 60.4, 64.3, 59.0, 56.6, 46.1, 36.0, 33.2 (33.2) | 24.3 / 70.9 / 88.5 / 122.7 | 9.8 | 33 / 0 / 0 | 12 → 26 |
 | **mzoom, two GPUs**, 2 × 250 (8.4M-row chunks) | 500 | accepted; 500/500; seam equal; native chain equal | 351.4 s | **1.44 / 1.44** | 1.17 … 1.43 (1.13; best 1.80) | 1,391 / 2,241 / 3,156 / 6,368 | 0.21 | (frames are > 250 ms) | 30 → 44 |
 | **Doom `e8d9b910`, two GPUs**, 2 × 1,300 (walk_7 1–1,100, then idle) | 2,600 | accepted; 2,600/2,600 == refvm's reference; seam equal | 177.0 s | **15.0 / 15.0** (14.7 by decode span) | 12.4, 12.0, 13.8, 17.5, 20.0 (12.0) | 103.5 / 252.4 / 338.7 / 680.4 | 2.5 | 1,361 / 139 / 0 | 45 → 78 |
-| **brick, one GPU** | 12,000 | BRICK1_PENDING | | | | | | | |
+| **brick, one GPU** | 12,000 | exact; 12,000/12,000; native chain equal; stream `20a36f52…` | 168.1 s | **71.4 / 71.4** (24.7 ns/step) | 68.7, 81.5, 64.9, 64.0, 72.0 (64.0) | 13.0 / 22.4 / 30.6 / 71.8 | 25.7 | 0 / 0 / 0 | 73 → 39 (7 GiB of memory available at the start) |
 | **chip8, one GPU** | 12,000 | exact; 12,000/12,000; native chain equal; stream `d59fed8e…` | 460.1 s | **26.1 / 26.1** (31.96 ns/step) | 28.9, 19.5, 20.0, 17.1, 26.7, 23.3, 27.2, 27.0, 26.8, 27.1, 28.1, 27.1, 29.8, 30.4, 31.8 (17.1) | 34.7 / 63.1 / 109.0 / 566.2 | 6.0 | 151 / 16 / 0 | 46 at the start (5-min 58) |
 | **mzoom, one GPU** (the default 16.8M-row chunk: the fixed path) | 500 | exact; 500/500; native chain equal; stream `aaec0288…` | 334.2 s | **1.50 / 1.49** (22.1 ns/step) | 1.57 … 1.73 (1.27) | 694 / 1,028 / 1,279 / 1,545 | 0.70 | (frames are > 250 ms) | 44 → 45 |
-| Doom `e8d9b910`, one GPU | 2,600 | E8D91_PENDING | | | | | | | |
+| **Doom `e8d9b910`, one GPU** | 2,600 | exact; 2,600/2,600 == refvm's reference; stream `28553125…` | 167.2 s | **15.6 / 15.6** (23.9 ns/step) | 15.0, 15.2, 15.9, 14.8, 16.4 (14.8) | 58.9 / 107.1 / 144.7 / 560.2 | 5.7 | 175 / 1 / 0 | 39 → 38 |
 
 Read with the load column: (1) no run slows with the frame index — brick's last window is its best and chip8's
 one-GPU windows end at their highest (31.8 fps) after a low of 17.1 in the fourth; the windows move with what

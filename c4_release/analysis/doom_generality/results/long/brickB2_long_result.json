@@ -1,0 +1,328 @@
+{
+ "kind": "fp32",
+ "bounds": [
+  0,
+  2000,
+  4000,
+  6000,
+  8000,
+  10000,
+  12000
+ ],
+ "devs": [
+  "cuda:1",
+  "cuda:0"
+ ],
+ "evaluator": "v14",
+ "long_lived": false,
+ "served": true,
+ "accepted": true,
+ "segments": [
+  {
+   "i": 0,
+   "dev": "cuda:1",
+   "rc": 0,
+   "exact": true,
+   "first_bad": null,
+   "tokens": 42114394175,
+   "stream_sha256": "be2ba5d00aef7b361e34101050d7773e9a79660d3be4d5ca65df276a55e5125c",
+   "decode_wall_s": 30.5,
+   "gpu_s": 28.0,
+   "seed": {
+    "memory_frames": 4343,
+    "seed_tokens": 152075,
+    "prefill_s": 0.0,
+    "seed_s": 1.0,
+    "start_step": 652765,
+    "cache": 133298,
+    "by_role": {
+     "marker": 1,
+     "gather_byte": 24,
+     "gather_flag": 3,
+     "prog_byte": 7,
+     "prog_op": 1,
+     "instart": 1,
+     "fetch": 113872,
+     "emit": 2,
+     "memory": 19387
+    },
+    "frames_before": 1,
+    "n_input": 4278
+   },
+   "process_wall_s": 87.7,
+   "run_t_abs": [
+    1798165589.780992,
+    1798165620.265877
+   ],
+   "timeout": false,
+   "frames_n": 2000
+  },
+  {
+   "i": 1,
+   "dev": "cuda:0",
+   "rc": 0,
+   "exact": true,
+   "first_bad": null,
+   "tokens": 39014821825,
+   "stream_sha256": "63c33fdb0b390440e0f653da3e89a8617c5bb140331e5b46c527563acf887aba",
+   "decode_wall_s": 30.8,
+   "gpu_s": 17.2,
+   "seed": {
+    "memory_frames": 1361,
+    "seed_tokens": 47705,
+    "prefill_s": 0.0,
+    "seed_s": 0.9,
+    "start_step": 1203921170,
+    "cache": 122803,
+    "by_role": {
+     "marker": 1,
+     "gather_byte": 24,
+     "gather_flag": 3,
+     "prog_byte": 7,
+     "prog_op": 1,
+     "instart": 1,
+     "fetch": 113872,
+     "emit": 2,
+     "memory": 8892
+    },
+    "frames_before": 2001,
+    "n_input": 146232
+   },
+   "process_wall_s": 87.7,
+   "run_t_abs": [
+    1798165589.702877,
+    1798165620.525375
+   ],
+   "timeout": false,
+   "frames_n": 2000
+  },
+  {
+   "i": 2,
+   "dev": "cuda:1",
+   "rc": 0,
+   "exact": true,
+   "first_bad": null,
+   "tokens": 39287783640,
+   "stream_sha256": "7cdd43ae3ee30bc14122ed89d3466177e275a15311f7d7763050c15f17ce53fa",
+   "decode_wall_s": 27.5,
+   "gpu_s": 25.8,
+   "seed": {
+    "memory_frames": 2135,
+    "seed_tokens": 74795,
+    "prefill_s": 0.1,
+    "seed_s": 0.0,
+    "start_step": 2318630365,
+    "cache": 125547,
+    "by_role": {
+     "marker": 1,
+     "gather_byte": 24,
+     "gather_flag": 3,
+     "prog_byte": 7,
+     "prog_op": 1,
+     "instart": 1,
+     "fetch": 113872,
+     "emit": 2,
+     "memory": 11636
+    },
+    "frames_before": 4001,
+    "n_input": 288320
+   },
+   "process_wall_s": 87.7,
+   "run_t_abs": [
+    1798165620.5193465,
+    1798165648.4304132
+   ],
+   "timeout": false,
+   "frames_n": 2000
+  },
+  {
+   "i": 3,
+   "dev": "cuda:0",
+   "rc": 0,
+   "exact": true,
+   "first_bad": null,
+   "tokens": 40925768240,
+   "stream_sha256": "018bad1b67582c793b91cd4156fa0f90501c1e40964d939552f20f887dfed3d7",
+   "decode_wall_s": 26.3,
+   "gpu_s": 19.5,
+   "seed": {
+    "memory_frames": 3699,
+    "seed_tokens": 129535,
+    "prefill_s": 0.0,
+    "seed_s": 0.0,
+    "start_step": 3441138469,
+    "cache": 131020,
+    "by_role": {
+     "marker": 1,
+     "gather_byte": 24,
+     "gather_flag": 3,
+     "prog_byte": 7,
+     "prog_op": 1,
+     "instart": 1,
+     "fetch": 113872,
+     "emit": 2,
+     "memory": 17109
+    },
+    "frames_before": 6001,
+    "n_input": 430746
+   },
+   "process_wall_s": 87.7,
+   "run_t_abs": [
+    1798165620.7403536,
+    1798165647.3132463
+   ],
+   "timeout": false,
+   "frames_n": 2000
+  },
+  {
+   "i": 4,
+   "dev": "cuda:1",
+   "rc": 0,
+   "exact": true,
+   "first_bad": null,
+   "tokens": 37909301325,
+   "stream_sha256": "5d174412ca04c58a1a354d6cced72d3e9eb2bad106fdad70130217f6e7767447",
+   "decode_wall_s": 26.4,
+   "gpu_s": 24.6,
+   "seed": {
+    "memory_frames": 1337,
+    "seed_tokens": 46865,
+    "prefill_s": 0.0,
+    "seed_s": 0.0,
+    "start_step": 4610446133,
+    "cache": 122737,
+    "by_role": {
+     "marker": 1,
+     "gather_byte": 24,
+     "gather_flag": 3,
+     "prog_byte": 7,
+     "prog_op": 1,
+     "instart": 1,
+     "fetch": 113872,
+     "emit": 2,
+     "memory": 8826
+    },
+    "frames_before": 8001,
+    "n_input": 572932
+   },
+   "process_wall_s": 87.7,
+   "run_t_abs": [
+    1798165648.6069953,
+    1798165675.700831
+   ],
+   "timeout": false,
+   "frames_n": 2000
+  },
+  {
+   "i": 5,
+   "dev": "cuda:0",
+   "rc": 0,
+   "exact": true,
+   "first_bad": null,
+   "tokens": 38689031605,
+   "stream_sha256": "8b7a7e8e463b37fa17474cac1b21f379a9df72d5aa0653fea6c973c982402598",
+   "decode_wall_s": 26.5,
+   "gpu_s": 18.8,
+   "seed": {
+    "memory_frames": 2868,
+    "seed_tokens": 100450,
+    "prefill_s": 0.0,
+    "seed_s": 0.0,
+    "start_step": 5693569028,
+    "cache": 128075,
+    "by_role": {
+     "marker": 1,
+     "gather_byte": 24,
+     "gather_flag": 3,
+     "prog_byte": 7,
+     "prog_op": 1,
+     "instart": 1,
+     "fetch": 113872,
+     "emit": 2,
+     "memory": 14164
+    },
+    "frames_before": 10001,
+    "n_input": 714962
+   },
+   "process_wall_s": 87.7,
+   "run_t_abs": [
+    1798165647.461182,
+    1798165674.6202822
+   ],
+   "timeout": false,
+   "frames_n": 2002
+  }
+ ],
+ "seams": [
+  {
+   "between": [
+    0,
+    1
+   ],
+   "step": 1203921170,
+   "equal": true,
+   "differing": [],
+   "seam_out": true
+  },
+  {
+   "between": [
+    1,
+    2
+   ],
+   "step": 2318630365,
+   "equal": true,
+   "differing": [],
+   "seam_out": true
+  },
+  {
+   "between": [
+    2,
+    3
+   ],
+   "step": 3441138469,
+   "equal": true,
+   "differing": [],
+   "seam_out": true
+  },
+  {
+   "between": [
+    3,
+    4
+   ],
+   "step": 4610446133,
+   "equal": true,
+   "differing": [],
+   "seam_out": true
+  },
+  {
+   "between": [
+    4,
+    5
+   ],
+   "step": 5693569028,
+   "equal": true,
+   "differing": [],
+   "seam_out": true
+  }
+ ],
+ "frame_reports": {
+  "complete": true,
+  "all_equal": true,
+  "duplicate_reports": 2,
+  "hash_conflicts": [],
+  "reported": 12002,
+  "distinct": 12000
+ },
+ "frames_equal": 12000,
+ "frames": 12000,
+ "tokens": 237941100810,
+ "wall_all_s": 87.7,
+ "max_decode_wall_s": 84.4,
+ "verified_fps_decode": 142.18009,
+ "verified_fps_wall": 136.77188,
+ "decode_span_s": 85.92,
+ "verified_fps_decode_span": 139.665,
+ "wall_span_s": 87.737,
+ "verified_fps_wall_span": 136.772,
+ "total_s": 87.8
+}

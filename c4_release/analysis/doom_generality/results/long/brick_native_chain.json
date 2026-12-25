@@ -1,0 +1,12 @@
+{
+ "reference": "/dev/shm/w15g/brick_ref12001.json",
+ "native": "-",
+ "lines": 12001,
+ "line_lengths": [
+  128000
+ ],
+ "native_chain": "f9eab670c27ea185089789ffacb2df55ca7f0a3450c7773f2db60e535cdf8c7c",
+ "reference_chain": "9134f3937d51cbf83df1ef4f4b73421c21324b73346c1259a9e0ab3f00799cba",
+ "equal": false,
+ "reference_frames": 12001
+}

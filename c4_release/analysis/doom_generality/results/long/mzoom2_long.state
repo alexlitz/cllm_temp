@@ -1,0 +1,14 @@
+== mzoom2_long (two GPUs) 2026-12-24_21:27:57 kind=fp32 ev=v14 chunk=8400000 bounds=0,250,500 img=/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-ad59b3fd7f07456dd/c4_release/analysis/doom_generality/images/mzoom.c4img
+0, 290 MiB, 0 %
+1, 773 MiB, 0 %
+2124483, 29 MiB
+735608, 226 MiB
+1949221, 73 MiB
+load: 30.04 17.67 14.84  free: 45 GiB available
+== done 2026-12-24_21:53:59 rc=0
+0, 632 MiB, 41 %
+1, 773 MiB, 0 %
+2124483, 29 MiB
+966793, 568 MiB
+1949221, 73 MiB
+load: 44.40 47.81 38.43

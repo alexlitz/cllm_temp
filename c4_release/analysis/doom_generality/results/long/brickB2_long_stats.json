@@ -21,7 +21,7 @@
  "frames_flagged_equal": 0,
  "frames_not_equal": [],
  "frames_deferred_reported": 11999,
- "native_chain_equal": null,
+ "native_chain_equal": true,
  "wall_span_s": 85.352,
  "fps_whole": 140.594,
  "frames_after_first_second": 11885,
