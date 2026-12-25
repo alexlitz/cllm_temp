@@ -103,6 +103,9 @@ or the token codec behaving differently on that machine): keep its files.
 
 On the recording machine, through `try_here.sh` with a fresh work folder and fresh scratch (2026-12-24,
 loaded machine, so speed is not quoted): `check` ready; `setup` 111/111 reference frames on both images;
-`FR=20 one`: 20/20 frames equal on both images, every token checked, fingerprint `8b5d4fe1`. The `pair` and
+`FR=20 one`: 20/20 frames equal on both images, every token checked, fingerprint `8b5d4fe1`. (The first such
+check, at 21:03, was not on fresh scratch: `run.sh` then set its scratch folder itself and ignored the one
+`try_here.sh` gave it, which would have failed on a machine without the recording box's folder. Fixed, and
+the check repeated at 23:30 with the scratch folder in use.) The `pair` and
 `long` commands call the same runner (`runs15.sh`) as the published runs, with the paths replaced; they have
 not been run through `try_here.sh`, and nothing here has been run on a second machine.
