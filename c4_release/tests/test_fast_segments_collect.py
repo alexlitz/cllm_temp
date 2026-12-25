@@ -48,8 +48,32 @@ def test_doom_shape_unchanged():
     assert v["complete"] and v["all_equal"] and v["duplicate_reports"] == 0 and len(frames) == 110
 
 
+def _old_rule(frame_lists, bounds):
+    """the verdict's frame part before the change (fast_segments.py at f4be85375): the concatenated reports, sorted,
+    must be exactly the index range"""
+    frames = [f for lst in frame_lists for f in lst]
+    return sorted(f["k"] for f in frames) == list(range(bounds[0] + 1, bounds[-1] + 1)) and all(f.get("equal") for f in frames)
+
+
+def test_old_rule_rejects_the_duplicate_report():
+    """the gate fails without the change: the rule it replaced rejects the light-frame shape (brick two GPUs, 2026-12-24)"""
+    seg0 = [fr(k) for k in range(1, 51)]
+    seg1 = [fr(k) for k in range(51, 100)] + [fr(99), fr(100)]
+    assert not _old_rule([seg0, seg1], [0, 50, 100])
+    _, v = collect_frames([seg0, seg1], [0, 50, 100])
+    assert v["complete"] and v["all_equal"]
+
+
 if __name__ == "__main__":
-    for name, fn in sorted(globals().items()):
-        if name.startswith("test_"):
-            fn()
-            print("ok", name)
+    n = 0
+    try:
+        for name, fn in sorted(globals().items()):
+            if name.startswith("test_"):
+                fn()
+                print("ok", name)
+                n += 1
+    except AssertionError as e:
+        print(f"PROOF_RESULT: REFUTED {name}: {e!r}")
+        raise SystemExit(1)
+    print(f"PROOF_RESULT: PROVEN fast_segments.collect_frames: {n} cases (a duplicate report with one hash counts once; a wrong hash, "
+          "two hashes for one index, a missing index fail; the Doom shape unchanged; the replaced rule rejects the duplicate report)")

@@ -18,7 +18,7 @@ hcores() { echo "$((HC))-$((HC + 7))"; }
 dcores() { echo "$((DC))-$((DC + 7))"; }
 export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 export NS12_SEEDPROF=${NS12_SEEDPROF:-0} NS_DRAFT_PROC=1 NS_FAST_SEED=1 NS_HASH_THREADS=${NS_HASH_THREADS:-8} NS_LOOP=4 NS_FD_WORKERS=4 NS_DRAFT_NATIVE=1 NS_HOST_NATIVE=1
-export NS11_REC=1 NS14_HASH_ASYNC=1
+export NS11_REC=1 NS14_HASH_ASYNC=1 NS_NO_FINAL_CKPT=${NS_NO_FINAL_CKPT:-1}   # (no final checkpoint: /dev/shm has a user quota)
 if [ "$ckf" = boot ]; then ck=boot; else ck=$rc/frame$(printf %02d $ckf)_read.pkl; fi
 args=(); if [ -s "$extra" ]; then while IFS= read -r line; do [ -n "$line" ] && eval "a=($line)" && args+=("${a[@]}"); done < "$extra"; fi
 rm -rf $S/$n

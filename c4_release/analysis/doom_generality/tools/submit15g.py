@@ -75,14 +75,15 @@ add(f"{T}-tokpiece-fp32", f"the token-chunk piecewise safe retry on non-Doom pro
     "TEST (fp32 8b5d4fe1, v14, cuda:1, the default 16.8M-row chunk): mzoom frames 1-16 -- the run that ran out of GPU memory "
     "before the change -- exact, every frame == the frame reference, stream hash == the 8.4M-row-chunk run's (f867fdff...), the "
     "token-chunk piecewise path used at least once; brick frames 1-10 with every chunk forced to safe mode (NS5_FORCE_RETRY=1): "
-    "exact, frames == the reference, the same stream hash as the unforced run, >= 1 token piece and >= 1 records piece; control "
-    "NS13_CTL=piece_nocommit_tok=1 (the commit between the token pieces dropped): caught (the run is not exact or fails)",
-    f"DEV=cuda:1 flock {LOCK} bash analysis/doom_generality/tools/gate_tok_piece.sh {out_dir}/gate_tok_piece_fp32.json",
+    "exact, frames == the reference, the same stream hash as the unforced run, >= 1 token piece and >= 2 safe retries; control "
+    "NS13_CTL=piece_nocommit_tok=1 (the commit between the token pieces dropped): caught (the run is not exact or fails); "
+    "without the change (NS13_SAFE_PIECE_TOK=0) the mzoom run fails (no exact result)",
+    f"DEV=cuda:1 bash analysis/doom_generality/tools/gate_tok_piece.sh {out_dir}/gate_tok_piece_fp32.json",
     timeout=2400)
 add(f"{T}-segments-accept", f"fast_segments' verdict on light-frame programs (commit {commit})",
     "TEST (CPU): collect_frames counts a frame reported twice with one hash once and accepts; a wrong hash, two hashes for one "
-    "index or a missing index fail (tests/test_fast_segments_collect.py)",
-    f"{PY} tests/test_fast_segments_collect.py", gpu=False, timeout=120, domain="5 cases", method="other")
+    "index or a missing index fail; the rule it replaced rejects the duplicate report (tests/test_fast_segments_collect.py)",
+    f"{PY} tests/test_fast_segments_collect.py", gpu=False, timeout=120, domain="6 cases", method="other")
 
 n0 = len(list(q.glob("*.json"))) if q.exists() else 0
 for j in jobs:
