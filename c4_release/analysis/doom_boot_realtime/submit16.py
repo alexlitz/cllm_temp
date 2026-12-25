@@ -48,7 +48,7 @@ add(f"{T}-loopctl14-fp32", f"v14 loop mechanisms on Doom frames 1-3 through the 
     "input-row kernel with a weight halved / a head dropped, a shifted static record field, a retry piece's commit dropped, a "
     "flipped record bit, a wrong READ answer; two alterations the token stream cannot show recorded as such",
     f"NS_NO_FINAL_CKPT=1 flock {LOCK} {PY} analysis/doom_netspeed/r12/loop_controls14.py --kind fp32 --dev cuda:1 "
-    f"--out {out_dir}/loop_controls14_fp32.json", timeout=5400)
+    f"--work {S}/lc14 --out {out_dir}/loop_controls14_fp32.json", timeout=5400)
 for dev in ("cuda:0", "cuda:1"):
     d = dev.replace(":", "")
     add(f"{T}-live-{d}", f"persistent drafter through the changed fast_segments, seeded: two jobs of two segments, {dev} (commit {commit})",
