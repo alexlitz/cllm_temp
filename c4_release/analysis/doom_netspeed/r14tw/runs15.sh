@@ -51,8 +51,10 @@ one() {   # NAME REFCK PREFIX FRAMES ARGS...
   rm -rf $S/$n
   NS14_DRAFT_CPUS=$(dcores 0) NS14_HASH_CPUS=$(hcores 0) flock $LOCK bash $D/r13/paused.sh taskset -c $(cores 0) $PY -m c4_min.minparam_frames.e1m1_faithful gpu --kind $KIND --dev $DEV1 \
       --ckpt $rc/frame00_read.pkl "$@" --frames $fr --ev $EV --pipe --need-gib ${NEED:-8} --chunk $CHUNK --prefix-cache $px \
-      --out $S/$n > $W/$n.out 2>&1
-  cp $S/$n/result.json $O/$n.json; cp $S/$n/log.jsonl $O/${n}_log.jsonl; rm -rf $S/$n
+      --out "$S/$n" > "$W/$n.out" 2>&1 || return 1
+  cp "$S/$n/result.json" "$O/$n.json" || return 1
+  cp "$S/$n/log.jsonl" "$O/${n}_log.jsonl" || return 1
+  rm -rf "$S/$n"
   tail -c 400 $W/$n.out; echo
 }
 two() {   # NAME REFCK PREFIX BOUNDS ARGS...   (persistent: the worker pair is started once per image and reused)
@@ -81,6 +83,7 @@ two() {   # NAME REFCK PREFIX BOUNDS ARGS...   (persistent: the worker pair is s
     while [ ! -f ${sds[$i]}/ready.json ]; do kill -0 $p 2>/dev/null || { echo "worker $i died"; tail -5 $W/serve_${K}_${TAG}_$i.out; return 1; }; sleep 0.5; done
   done
   sleep 0.2
+  if [ "$bd" = 0,0 ]; then return 0; fi
   rm -rf $S/seg_$n
   DL=$(IFS=,; echo "${devs[*]}"); SL=$(IFS=,; echo "${sds[*]}")
   # (two GPUs: cuda:1 is also the GPU of other agents' long correctness runs -- its lock is taken as well)
@@ -113,11 +116,7 @@ stop_workers() {   # the pair is stopped only on request: their exit unlinks the
     kill -0 $p 2>/dev/null && { kill -9 $p; sleep 1; }
     echo "worker $sd (pid $p) stopped $(date +%H:%M:%S)" >> $LOG; rm -f $sd/pid
   done
-  # a killed worker leaves its block: remove blocks no live process maps
-  for f in /dev/shm/psm_*; do
-    [ -f "$f" ] || continue
-    n=$(basename $f); grep -lqs "$n" /proc/[0-9]*/maps 2>/dev/null || rm -f "$f"
-  done
+  # Never sweep shared IPC outside this run.
 }
 status_workers() {
   for sd in $S/serve_*; do
