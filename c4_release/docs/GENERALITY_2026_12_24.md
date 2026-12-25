@@ -267,8 +267,7 @@ Two GPUs: two fresh persistent served workers per run (`tools/run_two.sh`), segm
 `tools/long_summary.py` prints the lines below. Machine state per run: the `.state` files
 (`results/long/`).
 
-**All runs of this table were taken on a SHARED, LOADED machine** (host load in the last column, at the start |
-at the end of the run; other agents' Doom runs and gates between and around them; another session's video and Go
+**All runs of this table were taken on a SHARED, LOADED machine** (host load in the last column: the 1-minute average at the start → at the end of the run; other agents' Doom runs and gates between and around them; another session's video and Go
 jobs). They establish exactness over thousands of frames and show how the rate holds over a run under that load.
 They are NOT the pipeline's speed: the same chip8 stream ran at 61.9 fps on one GPU at load 8 (§3) and at 26.1
 here at load 45–65.
@@ -278,14 +277,15 @@ here at load 45–65.
 | **brick, two GPUs**, 6 × 2,000 | 12,000 | accepted; 12,000/12,000; 5 seams equal; native chain equal | 85.9 s | **140.6 / 140.9** (139.7 by decode span) | 132.6, 142.0 (132.6) | 12.9 / 22.1 / 26.7 / 41.8 | 33.0 | 0 / 0 / 0 | 10 → 30 |
 | **chip8, two GPUs**, 6 × 2,000 | 12,000 | accepted; 12,000/12,000; 5 seams equal; native chain equal | 236.9 s | **50.8 / 50.8** | 60.4, 64.3, 59.0, 56.6, 46.1, 36.0, 33.2 (33.2) | 24.3 / 70.9 / 88.5 / 122.7 | 9.8 | 33 / 0 / 0 | 12 → 26 |
 | **mzoom, two GPUs**, 2 × 250 (8.4M-row chunks) | 500 | accepted; 500/500; seam equal; native chain equal | 351.4 s | **1.44 / 1.44** | 1.17 … 1.43 (1.13; best 1.80) | 1,391 / 2,241 / 3,156 / 6,368 | 0.21 | (frames are > 250 ms) | 30 → 44 |
-| Doom `e8d9b910`, two GPUs, 2 × 1,300 | 2,600 | E8D92_PENDING | | | | | | | |
+| **Doom `e8d9b910`, two GPUs**, 2 × 1,300 (walk_7 1–1,100, then idle) | 2,600 | accepted; 2,600/2,600 == refvm's reference; seam equal | 177.0 s | **15.0 / 15.0** (14.7 by decode span) | 12.4, 12.0, 13.8, 17.5, 20.0 (12.0) | 103.5 / 252.4 / 338.7 / 680.4 | 2.5 | 1,361 / 139 / 0 | 45 → 78 |
 | **brick, one GPU** | 12,000 | BRICK1_PENDING | | | | | | | |
-| **chip8, one GPU** | 12,000 | exact; 12,000/12,000; native chain equal; stream `d59fed8e…` | 460.1 s | **26.1 / 26.1** (31.96 ns/step) | 28.9, 19.5, 20.0, 17.1, 26.7, 23.3, 27.2, 27.0, 26.8, 27.1, 28.1, 27.1, 29.8, 30.4, 31.8 (17.1) | 34.7 / 63.1 / 109.0 / 566.2 | 6.0 | 151 / 16 / 0 | 46 → 58 |
+| **chip8, one GPU** | 12,000 | exact; 12,000/12,000; native chain equal; stream `d59fed8e…` | 460.1 s | **26.1 / 26.1** (31.96 ns/step) | 28.9, 19.5, 20.0, 17.1, 26.7, 23.3, 27.2, 27.0, 26.8, 27.1, 28.1, 27.1, 29.8, 30.4, 31.8 (17.1) | 34.7 / 63.1 / 109.0 / 566.2 | 6.0 | 151 / 16 / 0 | 46 at the start (5-min 58) |
 | **mzoom, one GPU** (the default 16.8M-row chunk: the fixed path) | 500 | exact; 500/500; native chain equal; stream `aaec0288…` | 334.2 s | **1.50 / 1.49** (22.1 ns/step) | 1.57 … 1.73 (1.27) | 694 / 1,028 / 1,279 / 1,545 | 0.70 | (frames are > 250 ms) | 44 → 45 |
 | Doom `e8d9b910`, one GPU | 2,600 | E8D91_PENDING | | | | | | | |
 
-Read with the load column: (1) nothing drifts — over 12,000 frames the windows follow the host load, not the frame
-index (brick's last window is its best; chip8's one-GPU windows rise from 17 to 32 fps as the load falls);
+Read with the load column: (1) no run slows with the frame index — brick's last window is its best and chip8's
+one-GPU windows end at their highest (31.8 fps) after a low of 17.1 in the fourth; the windows move with what
+else was running;
 (2) under load the two-GPU runs of light frames are host-bound: in brick's run each worker ran at ~25 ns per VM
 step against 14.3 alone, so two workers gave 1.3× one (139.7 against 107.6 quiet), and chip8's cuda:1 worker ran at
 25.5 fps against 43.7 on cuda:0 (its first segment took 123 s against 44–64 s for the other five); (3) the long
