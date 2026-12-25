@@ -12,12 +12,13 @@
  "gap_ms": "150:600",
  "front_exit": 0,
  "mock_exit": 0,
- "wall_s": 301.0374698638916,
+ "wall_s": 300.87378549575806,
  "python": "/home/alexlitz/.pyenv/versions/3.12.6/bin/python3",
- "date": "2026-12-24 20:16:43",
+ "date": "2026-12-24 21:27:56",
  "loadavg_end": [
-  "8.09",
-  "6.81",
-  "3.55"
- ]
+  "30.04",
+  "17.67",
+  "14.84"
+ ],
+ "archive": "/home/alexlitz/c4_runs/wave15-live-front/sessions/term_5min"
 }

@@ -1,0 +1,21 @@
+live session /home/alexlitz/c4_runs/wave15-live-front/sessions/term_5min  (mock, )
+  verified frames: 9002 frames over 300.0 s: 30.000 fps whole session, 30.000 fps excluding the first second
+    per second: min 29.0 / median 30.0 / max 31.0 fps over 300 s; 30 s windows (11): first 30.03, last 30.00, worst 29.97
+    frame time ms: p50 33.3 / p95 33.4 / p99 33.5 / max 35.6; 1 % low 29.66 fps; gaps > 100 ms 0, > 250 ms 0, > 1 s 0 (largest 35.6 ms)
+  displayed frames: 9002 frames over 300.0 s: 30.000 fps whole session, 30.000 fps excluding the first second
+    per second: min 29.0 / median 30.0 / max 31.0 fps over 300 s; 30 s windows (11): first 30.03, last 30.03, worst 29.97
+    frame time ms: p50 33.3 / p95 33.9 / p99 34.3 / max 40.9; 1 % low 28.79 fps; gaps > 100 ms 0, > 250 ms 0, > 1 s 0 (largest 40.9 ms)
+    display: verified -> on screen p50 1.10 / p95 2.58 / max 8.05 ms; not displayed 0, never seen 0, later than 250 ms 0
+  input latency (1199 key events from front_keys.jsonl; errors 0, unresolved {'not committed': 1}):
+    event -> frame verified    all              n  1198  p50 84.9 / p95 98.9 / p99 99.9 / max 100.7 ms
+    event -> frame verified    front-end        n  1198  p50 84.9 / p95 98.9 / p99 99.9 / max 100.7 ms
+    event -> frame on screen   all              n  1198  p50 86.2 / p95 100.2 / p99 101.5 / max 103.7 ms
+    event -> frame on screen   front-end        n  1198  p50 86.2 / p95 100.2 / p99 101.5 / max 103.7 ms
+    event -> commit            all              n  1198  p50 18.1 / p95 32.0 / p99 33.1 / max 33.8 ms
+    event -> commit            front-end        n  1198  p50 18.1 / p95 32.0 / p99 33.1 / max 33.8 ms
+  resources:
+    front-end: RSS 38.9 MB at start, 38.9 MB after 10 s, 39.4 MB at the end (min 38.9, max 39.4), slope 99.7 kB/min over 300.1 s; RAM disk used (whole file system) 7.14 -> 7.74 GB
+    driver   : RSS 42.1 MB at start, 42.6 MB after 10 s, 45.1 MB at the end (min 42.1, max 45.1), slope 333.3 kB/min over 300.2 s; RAM disk used (whole file system) 7.14 -> 7.74 GB
+  vs the driver's summary.json: fps 30.000 here, 30.000 there
+  differences from the interface text:
+    - key names outside the interface's list: [',', '.', 'tab']

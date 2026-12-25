@@ -1,0 +1,24 @@
+{
+ "name": "degraded_5min",
+ "seconds_requested": 300.0,
+ "bot": "busy",
+ "keyboard_pty": false,
+ "display": "none",
+ "xvfb": false,
+ "fps": 30.0,
+ "latency_ms": 60.0,
+ "lead": "1",
+ "gap_every": 20.0,
+ "gap_ms": "150:1500",
+ "front_exit": 0,
+ "mock_exit": 0,
+ "wall_s": 313.4004805088043,
+ "python": "/home/alexlitz/.pyenv/versions/3.12.6/bin/python3",
+ "date": "2026-12-24 21:28:09",
+ "loadavg_end": [
+  "26.33",
+  "17.28",
+  "14.75"
+ ],
+ "archive": "/home/alexlitz/c4_runs/wave15-live-front/sessions/degraded_5min"
+}

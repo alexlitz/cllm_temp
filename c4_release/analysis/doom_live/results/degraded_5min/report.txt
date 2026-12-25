@@ -1,0 +1,19 @@
+live session /home/alexlitz/c4_runs/wave15-live-front/sessions/degraded_5min  (mock, )
+  verified frames: 9002 frames over 312.6 s: 28.796 fps whole session, 28.792 fps excluding the first second
+    per second: min 0.0 / median 30.0 / max 31.0 fps over 313 s; 30 s windows (11): first 28.73, last 30.00, worst 27.77
+    frame time ms: p50 33.3 / p95 33.5 / p99 33.7 / max 1459.7; 1 % low 5.82 fps; gaps > 100 ms 18, > 250 ms 14, > 1 s 4 (largest 1459.7 ms)
+  displayed frames: 9002 frames over 312.6 s: 28.796 fps whole session, 28.792 fps excluding the first second
+    per second: min 0.0 / median 30.0 / max 31.0 fps over 313 s; 30 s windows (11): first 28.73, last 30.00, worst 27.77
+    frame time ms: p50 33.4 / p95 34.0 / p99 34.5 / max 1459.8; 1 % low 5.79 fps; gaps > 100 ms 18, > 250 ms 14, > 1 s 4 (largest 1459.8 ms)
+    display: verified -> on screen p50 1.19 / p95 2.46 / max 15.73 ms; not displayed 0, never seen 0, later than 250 ms 0
+  input latency (1285 key events from front_keys.jsonl; errors 0, unresolved 0):
+    event -> frame verified    all              n  1285  p50 84.7 / p95 100.1 / p99 837.8 / max 1405.9 ms
+    event -> frame verified    front-end        n  1285  p50 84.7 / p95 100.1 / p99 837.8 / max 1405.9 ms
+    event -> frame on screen   all              n  1285  p50 86.1 / p95 102.0 / p99 838.7 / max 1406.8 ms
+    event -> frame on screen   front-end        n  1285  p50 86.1 / p95 102.0 / p99 838.7 / max 1406.8 ms
+    event -> commit            all              n  1285  p50 17.8 / p95 33.2 / p99 690.7 / max 1339.1 ms
+    event -> commit            front-end        n  1285  p50 17.8 / p95 33.2 / p99 690.7 / max 1339.1 ms
+  resources:
+    front-end: RSS 37.8 MB at start, 37.8 MB after 10 s, 37.8 MB at the end (min 37.8, max 37.8), slope 0.0 kB/min over 312.1 s; RAM disk used (whole file system) 7.14 -> 7.27 GB
+    driver   : RSS 44.0 MB at start, 44.0 MB after 10 s, 46.0 MB at the end (min 44.0, max 46.0), slope 502.7 kB/min over 312.3 s; RAM disk used (whole file system) 7.14 -> 7.27 GB
+  vs the driver's summary.json: fps 28.796 here, 28.796 there
