@@ -129,7 +129,7 @@ class V13Runner(V12Runner):
                 self.stats["v13_safe_pieces_safe"] = self.stats.get("v13_safe_pieces_safe", 0) + nsafe
                 return torch.cat([p.to(torch.int16) for p in parts])
         if (self._safe and toks is not None and self._rec_args is None and positions is None and not record
-                and int(os.environ.get("NS13_SAFE_PIECE_TOK", "1")) == "1"):
+                and int(os.environ.get("NS13_SAFE_PIECE_TOK", "1")) == 1):
             """(wave 15, 2026-12-24) a TOKEN chunk in safe mode.  The run's first chunk is token mode (no previous record:
             fast_verify4.run), and when its premise fails v12 re-evaluates its tokens through the dense path in ONE piece
             (~1.1 KB per row: 16.8M rows do not fit an A5000 -- docs/GENERALITY_2026_12_24.md §6, mzoom).  As for records
