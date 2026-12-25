@@ -152,3 +152,81 @@ p50/p95/p99/max per key source; resource drift of the worker and its drafter (RS
 temperature and GPU clocks / temperature over the session (the r14tw sampler at 2 Hz); the machine state at the start and
 every process seen during the session. `live_job.py` records all of it for a persistent worker; `live.sh` / `base.sh` the
 machine snapshots for fresh processes.
+
+## 8. First milestone table (2026-12-24 20:10-20:42): one GPU, 60-second sessions, quick lead comparison
+
+One GPU (cuda:0), fresh worker processes (+20-25 s start-up each, excluded from the figures), from the frame-0 seed, the
+ported random peer. **Not a quiet box**: load average 8-19 (my own run is roughly half of it), and until about 20:30 two
+other `c4_min` pipeline jobs of another agent (about one core and 262 MiB of GPU each) and the front-end's deno server were
+resident. The quiet-machine figure for one worker is 39 fps; read the rows against each other and against each image's
+baselines. Every session exact (0 contradicted tokens in the accepted stream), no hang; 2-26 draft tokens per session were
+discarded by lazy rollbacks (4-13 rollbacks), as in non-live runs.
+
+| image | session | frames | verified fps (decode span) | latency p50 / p95 / max ms | gap p50 / max ms |
+|---|---|---|---|---|---|
+| e8d9b910 | baseline, non-live (walk_7 1-1100, then idle to 2400) | 2400 | 28.1 / 27.8 (twice) | - | - |
+| e8d9b910 | busy 250 ms, lead 1 | 1478 | 24.7 | 98 / 145 / 180 | 38 / 120 |
+| e8d9b910 | busy 250 ms, lead 2 | 1513 | 25.3 | 138 / 190 / 238 | 38 / 124 |
+| e8d9b910 | busy 250 ms, lead 3 | 1561 | 26.1 | 178 / 253 / 327 | 37 / 123 |
+| e8d9b910 | slow 1000 ms, lead 1 | 1454 | 24.3 | 110 / 164 / 207 | 39 / 125 |
+| e8d9b910 | slow 1000 ms, lead 2 (rerun 20:41, load 14-17) | 1271 | 21.2 | 180 / 274 / 333 | 45 / 132 |
+| e8d9b910 | slow 1000 ms, lead 3 | 1750 | 29.2 | 190 / 233 / 269 | 32 / 128 |
+| ff751b71 | baseline, non-live (as above) | 2400 | 28.1 / 26.8 | - | - |
+| ff751b71 | busy 250 ms, lead 1 | 1502 | 25.1 | 100 / 144 / 202 | 41 / 115 |
+| ff751b71 | busy 250 ms, lead 2 | 1690 | 28.2 | 121 / 187 / 246 | 32 / 127 |
+| ff751b71 | busy 250 ms, lead 3 | 1694 | 28.3 | 169 / 211 / 268 | 36 / 124 |
+| ff751b71 | slow 1000 ms, lead 1 | 1804 | 30.1 | 90 / 134 / 142 | 30 / 118 |
+| ff751b71 | slow 1000 ms, lead 2 | 1802 | 30.1 | 126 / 172 / 174 | 30 / 113 |
+| ff751b71 | slow 1000 ms, lead 3 | 1777 | 29.7 | 156 / 222 / 246 | 32 / 129 |
+
+What it shows and what it does not:
+* Latency grows by about one frame time per lead step (the model of §1: (D+1)..(D+2) frames): p50 is 2.3-2.7 frame times
+  at lead 1, 3.3-3.8 at lead 2, 4.3-4.6 at lead 3. At 35 fps that is 66-77 / 94-109 / 123-131 ms; at 39 fps 59-69 /
+  85-97 / 111-128 ms. The quiet window has to measure it; these are 25-30 fps sessions.
+* fps at lead 1 is 3-5 fps below lead 2 / 3 and the baseline on the busy player (the drafter is held one frame ahead of
+  the verification frontier: a chunk ends at every frame boundary and the commit path sits in it); lead 2 ~ lead 3 ~
+  baseline within the noise (e: 25.3 / 26.1 / 28; f: 28.2 / 28.3 / 28). On the slow player at lead 1, ff751b71 gave
+  30.1 = leads 2 / 3, e8d9b910 24.3 vs 29.2. Not settled: the quiet window runs them interleaved.
+* The two images behave alike.
+* Two GPUs (first build, 30 s, busy, lead 1): both exact, 409 / 409 common frames IDENTICAL on leader and follower; the
+  follower's latency was 1.9 s because it started 1.5 s behind the leader and, at the same rate, stayed behind all session.
+  Fixed (leader waits for the follower; the follower takes its end from the leader); the rerun is §10.
+* Reactive bot (20 s, lead 1, one GPU): exact, 459 frames, 23.0 fps, 177 events in 96 commits; latency 124 / 208 / 239 ms.
+
+## 9. Quiet-window command list (<= 15 min; fresh processes; two GPUs first)
+
+    cd analysis/doom_netspeed/r15live          # the branch wave15-live-input (>= e7228147f)
+    ./two.sh   q_two      60 1 poisson:250:1          # two GPUs, busy, lead 1, 60 s         ~1.7 min
+    ./two.sh   q_two_bot 60 1 bot:1                   # two GPUs, reactive bot, lead 1, 60 s  ~1.7 min
+    ./base.sh  q_e_base  cuda:0 60                    # one GPU baseline, e8d9b910           ~1.7 min
+    ./live.sh  q_e_p250_l1  cuda:0 1 60 poisson:250:1  # one GPU: busy, leads 1 and 2         ~1.7 min each
+    ./live.sh  q_e_p250_l2  cuda:0 2 60 poisson:250:1
+    ./live.sh  q_e_p1000_l1 cuda:0 1 60 poisson:1000:1 # slow, leads 1 and 2
+    ./live.sh  q_e_p1000_l2 cuda:0 2 60 poisson:1000:1
+    ./table.py q ; ./table.py q_two 2>/dev/null | head -3
+    for n in q_two_follower q_e_base q_e_p250_l1 q_e_p250_l2 q_e_p1000_l1 q_e_p1000_l2; do
+      ${PY:-python3} live_report.py /dev/shm/llmvm_live/w15/$n /dev/shm/w15live/$n; done     # the standard tables
+    # 11.9 min.  Second window (the long ones): ./live.sh q_bot_5min cuda:0 1 300 bot:1 ; ./two.sh q_two_bot_5min 300 1 bot:1 ;
+    # ./two.sh q_two_busy_5min 300 1 poisson:250:1 ; then the 30-minute runs and `runs15.sh soak` (a long two-GPU replay).
+
+## 10. Two GPUs, first working session (t4, 2026-12-24 20:53: 30 s, busy, leader lead 1; heavily loaded box)
+
+Leader (cuda:1) 333 frames, follower (cuda:0) 334, both exact, 333 / 333 common frames IDENTICAL on the two GPUs, no hang;
+11.1 fps each (another agent's worker pair had just started beside them). Latency at the FOLLOWER's verifications:
+commit -> verified p50 152 ms = 1.7 frame times (one GPU at lead 1: 2.0-2.3 frame times, §3/§8); whole latency p50 202 ms.
+
+*What the second GPU buys, said plainly.* After the commit the follower's drafter drafts the input's frame (it could not
+before: the input was not committed) and its GPU decodes it: draft + decode. One GPU at lead 1 does the same, but must first
+decode the frame before it (the drafter is one frame ahead, the GPU is still on the previous frame when the commit comes):
+decode + decode, the draft hidden under the first. So two GPUs take one frame time off the critical path and put the
+drafter's frame time back on: at 39 fps about 25.6 - 12 = 14 ms, i.e. p50 from about 2.5 to about 2.0 frame times (35 fps:
+71 -> 56 ms; estimates from the structure, to be measured quiet). And the follower's figure does not depend on the LEADER's
+lead: the leader may run at lead 2 or 3, where its drafter is never throttled (§8: lead 1 cost 3-5 fps), and the session
+still has lead-1 latency. That is the trade: **two GPUs = full speed without the latency of the lead that full speed needs.**
+No throughput gain (both GPUs decode the same stream). The first build's 1.9 s latency was the follower starting 1.5 s
+behind and never catching up; the leader now waits until the follower is parked at its first commit-gated READ.
+
+In flight at the time of writing (results on disk next turn): `~/c4_runs/wave15_live_input/soak_launch.sh 6000 1000` = the
+early long two-GPU replay the owner asked for (runs15.sh `soak`: the ported 10-minute bot soak's committed key log, frames
+1-6000 in six segments of 1000 through a persistent pair started from this worktree, private scratch root /dev/shm/w15f; the
+reference makes the boundary checkpoints; the want is the soak's own refvm frame list; the pair is stopped at the end).
