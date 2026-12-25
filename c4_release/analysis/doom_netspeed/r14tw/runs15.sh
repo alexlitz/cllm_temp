@@ -146,5 +146,14 @@ for what in "$@"; do
     startf) WA=("${F[@]}" --keys walk_7); IMG_DEV=${F[2]}; two startf_${K}_${TAG} $S/refck_r3_walk7 $S/prefix_r3_$K.pkl 0,0 "${F[@]}" --keys walk_7 --want $WANT7 ;;
     stop) stop_workers ;;
     status) status_workers ;;
+    soak)  # (wave 15) a LONG two-GPU replay: the ported 10-minute reactive-bot soak's committed key log (20,518 frames;
+           # analysis/doom_realtime/results/mirror/fidelity_final/soak/bot_1_keys.bin), frames 1-N (N=${N:-6000}) in bounds of
+           # BND (default 1000) on two served workers; the reference makes the boundary checkpoints; the want is the soak's own
+           # frame list (== refvm there).  The pair must be up (`start`).  *[draft -- AI-written, pending review]*
+      N=${N:-6000}; BND=${BND:-1000}; SK=$R/analysis/doom_realtime/results/mirror/fidelity_final/soak
+      B=$(seq -s, 0 $BND $N); case ",$B," in *",$N,"*) ;; *) B=$B,$N ;; esac
+      mkdir -p $S/refck_soak
+      [ -f $S/refck_soak/want.json ] || $PY -c "import json,sys; r=json.load(open(sys.argv[1])); json.dump({'frames': r['frames']}, open(sys.argv[2], 'w'))" $SK/bot_1_run.json $S/refck_soak/want.json
+      WA=("${E[@]}" --keys walk_7); IMG_DEV=${E[2]}; two soak${N}_${K}_${TAG} $S/refck_soak $S/prefix_e_$K.pkl $B "${E[@]}" --keys $SK/bot_1_keys.bin --want $S/refck_soak/want.json ;;
   esac
 done

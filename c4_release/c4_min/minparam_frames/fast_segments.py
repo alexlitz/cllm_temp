@@ -94,8 +94,8 @@ def _abs_times(res, segs, nframes):
             sp[r["dev"]] = (min(lo, t0_), max(hi, t1_))
         dec = max(hi - lo for lo, hi in sp.values())
         wall = max(s["t1"] for s in segs) - min(s["t0"] for s in segs)
-        return dict(decode_span_s=round(dec, 3), verified_fps_decode_span=round(nframes / dec, 3), wall_span_s=round(wall, 3),
-                    verified_fps_wall_span=round(nframes / wall, 3))
+        return dict(decode_span_s=round(dec, 3), verified_fps_decode_span=round(nframes / max(dec, 1e-9), 3), wall_span_s=round(wall, 3),
+                    verified_fps_wall_span=round(nframes / max(wall, 1e-9), 3))
     except Exception:                    # noqa: BLE001
         return {}
 
@@ -324,7 +324,7 @@ def main():
                frames_equal=sum(1 for f in frames if f.get("equal")), frames=len(frames),
                tokens=sum(r["tokens"] for r in res),
                wall_all_s=round(wall, 1), max_decode_wall_s=round(dec, 1),
-               verified_fps_decode=round(len(frames) / dec, 5), verified_fps_wall=round(len(frames) / wall, 5),
+               verified_fps_decode=round(len(frames) / max(dec, 1e-9), 5), verified_fps_wall=round(len(frames) / max(wall, 1e-9), 5),   # (a run of no segment: `start`)
                **_abs_times(res, segs, len(frames)),
                total_s=round(time.time() - t_all, 1))
     (a.out / "result.json").write_text(json.dumps(out, indent=1))

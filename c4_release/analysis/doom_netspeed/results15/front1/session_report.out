@@ -1,0 +1,27 @@
+live session /dev/shm/llmvm_live/w15/front1  (r2_e_o2.c4img, cuda:0)
+  verified frames: 407 frames over 44.7 s: 9.086 fps whole session, 9.091 fps excluding the first second
+    per second: min 1.0 / median 10.0 / max 14.0 fps over 45 s; 30 s windows (2): first 7.83, last 11.70, worst 7.83
+    frame time ms: p50 94.8 / p95 193.8 / p99 308.3 / max 976.4; 1 % low 1.86 fps; gaps > 100 ms 167, > 250 ms 13, > 1 s 0 (largest 976.4 ms)
+  displayed frames: 407 frames over 44.7 s: 9.086 fps whole session, 9.091 fps excluding the first second
+    per second: min 1.0 / median 10.0 / max 14.0 fps over 45 s; 30 s windows (2): first 7.83, last 11.69, worst 7.83
+    frame time ms: p50 94.6 / p95 193.1 / p99 330.1 / max 980.4; 1 % low 1.85 fps; gaps > 100 ms 163, > 250 ms 13, > 1 s 0 (largest 980.4 ms)
+    display: verified -> on screen p50 3.89 / p95 8.84 / max 36.44 ms; not displayed 0, never seen 0, later than 250 ms 0
+  input latency (184 key events from events.jsonl key_event; errors 0, unresolved {'frame not verified (the session ended)': 2}):
+    event -> frame verified    all              n   182  p50 371.7 / p95 980.9 / p99 1603.9 / max 2114.0 ms
+    event -> frame verified    file             n   182  p50 371.7 / p95 980.9 / p99 1603.9 / max 2114.0 ms
+    event -> frame on screen   all              n   182  p50 377.7 / p95 986.3 / p99 1613.3 / max 2122.2 ms
+    event -> frame on screen   file             n   182  p50 377.7 / p95 986.3 / p99 1613.3 / max 2122.2 ms
+    event -> frame k verified  all              n   182  p50 273.3 / p95 731.4 / p99 1366.4 / max 1823.9 ms
+    event -> frame k verified  file             n   182  p50 273.3 / p95 731.4 / p99 1366.4 / max 1823.9 ms
+    event -> commit            all              n   184  p50 55.0 / p95 202.1 / p99 415.5 / max 581.2 ms
+    event -> commit            file             n   184  p50 55.0 / p95 202.1 / p99 415.5 / max 581.2 ms
+  resources:
+    front-end: RSS 40.5 MB at start, 40.5 MB after 10 s, 40.5 MB at the end (min 40.5, max 40.5), slope 0.0 kB/min over 84.0 s; RAM disk used (whole file system) 7.86 -> 8.05 GB
+  vs the driver's summary.json: fps 9.086 here, 9.086 there
+    latency file: driver p50/p95/max [374.3, 980.9, 2114.0] (n 182); here to frame k [273.3, 731.4, 1823.9], by frames.tsv [371.7, 980.9, 2114.0] (n 182)
+  differences from the interface text:
+    - frames.tsv starts at k = 1, not 0 (frame 0 is the seed of the GPU driver's start checkpoint)
+    - frames.tsv row k carries the event_t of batch k - 1 (votes {'1': 136}); the interface reads row k's event_t as the newest event frame k shows. By frames.tsv an event of batch k is shown by frame k + 1; the driver's summary.json counts its latency to the verification of frame k. The two differ by 1 frame(s): p50 371.7 ms by frames.tsv, 273.3 ms to frame k
+    - key_commit "keys" lists the key names of the batch's EVENTS (with "types" 0 = down / 1 = up, "times", "srcs"), not the held set; a reader that wants the held set must replay the events
+    - events.jsonl also holds key_event records (one per event, with its source) and session_end; readers must skip unknown events
+    - frames/ holds 256 raw frames of 407 rows (a bounded window, or cleaned after the session)

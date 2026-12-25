@@ -1028,7 +1028,9 @@ class PipelinedVerifier3(PipelinedVerifier2):
             return False
 
         try:
-            while S["bad"] is None and not S["halted"] and not herr:
+            # (wave 15) live keys: the session ends by wall time; read each iteration (a follower takes the leader's end)
+            while S["bad"] is None and not S["halted"] and not herr \
+                    and not ((dln := getattr(self, "deadline", None)) is not None and time.time() > dln):
                 if max_tokens is not None and S["n_em"] >= max_tokens:
                     break
                 if frames is not None and len(S["frames"]) >= frames:

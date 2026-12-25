@@ -628,6 +628,27 @@ void fd_req_done(Ctx *c, uint32_t a, uint32_t len) {
     sync_from_st(c);
 }
 
+/* (wave 15, live keys) the request at st->pc is a READ whose input batch the trusted orchestrator has not committed
+ * yet (a batch is committed once the network has verified the frames the lead rule requires).  The fast pass then
+ * waits OUTSIDE fd_run (the worker process services its messages meanwhile); the ordinary steps before the request --
+ * the round in progress -- are closed and published here as an ordinary round (fl 0), so they are expanded and reach
+ * the worker process while it waits.  fd_req_done, once the batch is there, opens the request's own round and
+ * publishes it (fl 1, one step) -- exactly how a request at the first step of a chunk is published already.  The
+ * steps, their log entries and their order are those of a request answered at once; only the round they sit in differs. */
+void fd_req_flush(Ctx *c) {
+    St *st = c->st;
+    sync_from_st(c);
+    open_round(c);
+    int64_t ns = st->steps - c->r_open_step;
+    if (ns > 0) {
+        uint64_t n = atomic_load(&c->nlog);
+        publish(c, n, n, 0, ns);
+    } else {
+        c->open = 0;
+    }
+    sync_to_st(c);
+}
+
 /* ------------------------------------------------------------------ expanders */
 static inline void emit(Worker *W, Round *R, int64_t i, const M *m, int has_m, uint32_t ma, uint32_t mv, int kind,
                         uint32_t byte, int extra) {

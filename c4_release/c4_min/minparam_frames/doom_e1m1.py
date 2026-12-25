@@ -87,6 +87,16 @@ def committed_frames() -> Dict[int, str]:
     return {int(f["frame"]): f["sha256"] for f in r["frames"]}
 
 
+class BatchPending(Exception):
+    """(wave 15, live keys) a frame line was decoded whose input batch the trusted orchestrator has not committed yet
+    (`script.available(k)` is False): the DRAFTER publishes what it has and waits for the batch outside the tool
+    (fastdraft.run_chunk); the line is scanned again once the batch is there.  Raised before anything is recorded."""
+
+    def __init__(self, k):
+        super().__init__(f"input batch {k} not committed yet")
+        self.k = k
+
+
 class E1M1Tool(D.DoomTool):
     """DoomTool + the interactive host rule on fd 0 (module docstring)."""
 
@@ -102,6 +112,7 @@ class E1M1Tool(D.DoomTool):
         self.fd0_reads = 0
         self.on_frame = None
         self.planar = False                # lean images: planar hex line (decode_frame_line)
+        self.frame_bytes_by_k = {}         # (wave 15) the last RING_K decoded frames' 64,000 bytes by frame number
 
     def scan(self):
         buf = self.stdout
@@ -113,8 +124,15 @@ class E1M1Tool(D.DoomTool):
             line = bytes(buf[:nl])
             self.scanned = nl + 1
             if len(line) >= 100000 and all(c in b"0123456789abcdef" for c in line[:64]):
+                need = len(self.frames) + 1             # the input batch this frame line makes the host owe next
+                avail = getattr(self.script, "available", None)     # (wave 15) only a live session's script has it
+                if avail is not None and not avail(need):
+                    self.scanned = 0                    # nothing recorded: the line is scanned again once batch k is there
+                    raise BatchPending(need)
                 fb = decode_frame_line(line, self.planar)
                 self.last_frame_bytes = fb
+                self.frame_bytes_by_k[len(self.frames)] = fb        # (wave 15) k = the frame's number
+                self.frame_bytes_by_k.pop(len(self.frames) - self.RING_K, None)
                 sha = hashlib.sha256(fb).hexdigest()
                 self.frames.append(sha)
                 self.owed += self.script(len(self.frames))
@@ -125,6 +143,12 @@ class E1M1Tool(D.DoomTool):
             self.drained += nl + 1
             del buf[:nl + 1]
             self.scanned = 0
+
+    RING_K = 64
+
+    def frame_bytes(self, k):
+        """(wave 15) frame k's decoded 64,000 palette indices if still in the ring (the last RING_K frames)"""
+        return self.frame_bytes_by_k.get(k)
 
     def handle(self, op, argc, sp, mem):
         if op == D.READ:
