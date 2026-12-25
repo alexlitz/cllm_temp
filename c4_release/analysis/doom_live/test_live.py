@@ -504,6 +504,53 @@ def test_sustained_degraded_mock():
           f"RSS {f['resource']['rss_start_kb'] // 1024} -> {f['resource']['rss_end_kb'] // 1024} MB, peak {f['resource']['rss_peak_kb'] // 1024} MB")
 
 
+# ------------------------------------------------------------------ the real pipeline through the adapter (opt-in)
+def test_doom_play_adapter_end_to_end():
+    """The ported pipeline's doom_play through doom_play_adapter.py with the front-end's busy
+    player (CPU only: 3 verifier threads + 1 expander).  Opt-in: LIVE_TEST_ADAPTER=1, and it
+    needs the doom_play binary, the angle-patched image and its mirror (see the defaults of
+    doom_play_adapter.py), and refvm (/tmp/refvm_target/release/c4draft) for the frame check."""
+    if os.environ.get("LIVE_TEST_ADAPTER") != "1":
+        print("  adapter test skipped (set LIVE_TEST_ADAPTER=1)")
+        return
+    need = ["/tmp/doom_mirror_target/release/doom_play", "/tmp/mirror_patch/doom_angle_patch.c4img", "/tmp/mirror_patch/m/libmir_e1m1.so"]
+    assert all(os.path.exists(p) for p in need), need
+    d = fresh("adapter")
+    front_cmd = [PY, os.path.join(HERE, "live_front.py"), "--dir", d, "--bot", "busy", "--display", "none"]
+    fp = subprocess.Popen(front_cmd, stdout=open(d + ".front.out", "w"), stderr=open(d + ".front.err", "w"))
+    t0 = time.time()
+    while not os.path.exists(os.path.join(d, "keys.json")) and time.time() - t0 < 10:
+        time.sleep(0.01)
+    ap = subprocess.run([PY, os.path.join(HERE, "doom_play_adapter.py"), "--dir", d, "--frames", "40", "--workers", "3", "--expanders", "1"],
+                        capture_output=True, text=True, timeout=600)
+    assert ap.returncode == 0, ap.stderr[-3000:]
+    s = json.loads(ap.stdout.strip().split("\n")[-1])
+    rc = fp.wait(timeout=60)
+    assert rc == 0, open(d + ".front.err").read()[-3000:]
+    f = last_json(d + ".front.out")
+    assert s["frames"] == 40 and s["frames_dropped_for_peer"] == 0 and s["end_reason"] == "end", s
+    assert f["frames"]["displayed"] == 40 and f["frames"]["order_errors"] == 0 and f["frames"]["skipped"] == 0, f["frames"]
+    assert s["keys_sent"] >= 10 and f["latency_ms"]["n"] >= 10 and f["latency_ms"]["errors"] == 0, (s["keys_sent"], f["latency_ms"])
+    dp = s["doom_play"]
+    assert dp["rejected"] is None and dp["frames"] == 40
+    # the pipeline's latency p50 and the front-end's agree to within the display lag
+    assert abs(f["latency_ms"]["p50"] - dp["latencyS"]["p50"] * 1e3) <= 20.0, (f["latency_ms"], dp["latencyS"])
+    # frames == refvm on the committed input log
+    refvm = "/tmp/refvm_target/release/c4draft"
+    if os.path.exists(refvm):
+        r = subprocess.run([refvm, "/tmp/mirror_patch/doom_angle_patch.c4img", "--cwd", os.path.join(HERE, "..", "browser_webgpu", "web"),
+                            "--keys", os.path.join(d, "doom_play_inputs.bin"), "--want-frames", "40", "--frames-out", os.path.join(d, "refvm.json")],
+                           capture_output=True, text=True, timeout=600)
+        assert r.returncode == 0, r.stderr[-2000:]
+        ref = {int(x.get("frame", x.get("k"))): x["sha256"] for x in json.load(open(os.path.join(d, "refvm.json")))["frames"]}
+        ad = {json.loads(ln)["k"]: json.loads(ln)["sha256"] for ln in open(os.path.join(d, "adapter_frames.jsonl"))}
+        eq = sum(1 for k in ad if ref.get(k) == ad[k])
+        assert eq == 40, (eq, len(ad))
+    print(f"  adapter: {s['frames']} frames at {dp['verifiedFpsAfterFirst']:.2f} verified fps (doom_play, 3 + 1 threads), {s['keys_sent']} keys sent; "
+          f"front-end latency p50 {f['latency_ms']['p50']:.1f} / p95 {f['latency_ms']['p95']:.1f} / max {f['latency_ms']['max']:.1f} ms "
+          f"vs doom_play p50 {dp['latencyS']['p50'] * 1e3:.1f} / max {dp['latencyS']['max'] * 1e3:.1f} ms; frames == refvm: {eq}/40")
+
+
 # ------------------------------------------------------------------ the mock's protocol files
 def test_mock_protocol_files():
     d = fresh("proto")

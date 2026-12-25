@@ -53,12 +53,24 @@ def main():
     env = dict(os.environ)
     xv = None
     if a.xvfb:
-        disp = next((f":{n}" for n in range(89, 80, -1) if not os.path.exists(f"/tmp/.X11-unix/X{n}")), None)
-        assert disp, "no free X display number 81..89"
-        xv = subprocess.Popen(["Xvfb", disp, "-screen", "0", "1600x1200x24", "-nolisten", "tcp"],
-                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        env["DISPLAY"] = disp
-        time.sleep(0.8)
+        # a private X server that is OURS: several runners may start at once and race for a
+        # display number, so check that our Xvfb is alive and serving before using it
+        for n in range(89, 70, -1):
+            disp = f":{n}"
+            xv = subprocess.Popen(["Xvfb", disp, "-screen", "0", "1600x1200x24", "-nolisten", "tcp"],
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            t0 = time.time()
+            while time.time() - t0 < 3.0 and not os.path.exists(f"/tmp/.X11-unix/X{n}"):
+                if xv.poll() is not None:
+                    break
+                time.sleep(0.05)
+            if xv.poll() is None and os.path.exists(f"/tmp/.X11-unix/X{n}"):
+                env["DISPLAY"] = disp
+                break
+            xv.kill()
+            xv = None
+        assert xv is not None, "no free X display number 71..89"
+        time.sleep(0.3)
     mock_cmd = [PY, os.path.join(HERE, "mock_driver.py"), "--dir", d, "--duration-s", str(a.seconds), "--fps", str(a.fps),
                 "--latency-ms", str(a.latency_ms), "--lead", a.lead]
     if a.gap_every:

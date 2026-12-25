@@ -134,6 +134,7 @@ class Mock:
         self.stop = threading.Event()
         self.lock = threading.Lock()
         self.queue = []  # snapshots not yet committed
+        self.first_snapshot = True
         self.watch_lag = []
         self.missed = 0
         self.committed_held = set()
@@ -146,12 +147,13 @@ class Mock:
 
     # ---- key watcher: the pipeline's key thread ----
     def watch(self):
-        """The pipeline's key thread: every keys.json snapshot whose held set differs from the
-        previous one is an event (the front-end's initial empty write is the baseline).  A
-        snapshot that the next one overtook between two polls cannot be seen (counted); the
+        """The pipeline's key thread: every keys.json snapshot with a new seq is a key event
+        (timestamped by its t), whether or not the held set changed -- a press and a release
+        that cancel are two events for the latency accounting, as two K messages would be for
+        doom_play.  The first snapshot seen is the baseline (the game starts from its held set).
+        A snapshot that the next one overtook between two polls cannot be seen (counted); the
         committed batch, a diff, is the same."""
         last_seq = -1
-        prev = set()  # the game starts with no key held: an empty first snapshot is no event
         while not self.stop.is_set():
             o = lp.read_keys(self.d)
             if o is not None and o["seq"] != last_seq:
@@ -160,10 +162,11 @@ class Mock:
                 last_seq = o["seq"]
                 seen = time.time()
                 self.watch_lag.append(seen - float(o["t"]))
-                if set(o["keys"]) != prev:
+                if self.first_snapshot:
+                    self.first_snapshot = False
+                else:
                     with self.lock:
                         self.queue.append({"t": float(o["t"]), "seq": int(o["seq"]), "keys": set(o["keys"])})
-                prev = set(o["keys"])
             time.sleep(self.a.poll_s)
 
     def commit(self, k):

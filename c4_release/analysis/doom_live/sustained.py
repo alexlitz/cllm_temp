@@ -71,7 +71,8 @@ def frame_series(times, exclude_first_s=1.0, window_s=30.0):
     w = _buckets(d, t0, window_s, t1 + 1e-9)
     wv = [(i, x) for i, x in enumerate(w) if x is not None]
     wi = min(wv, key=lambda p: p[1]) if wv else (None, None)
-    s["windows_30s"] = {"series": w, "first": w[0] if w else None, "last": w[-1] if w else None, "worst": wi[1], "worst_index": wi[0]}
+    # `last` = the last window with a value (a final sliver shorter than 50 ms is None in the series)
+    s["windows_30s"] = {"series": w, "first": wv[0][1] if wv else None, "last": wv[-1][1] if wv else None, "worst": wi[1], "worst_index": wi[0]}
     ft = lp.stats_ms(gaps)
     s["frame_time_ms"] = {k: ft[k] for k in ("mean", "min", "p50", "p95", "p99", "max")}
     sg = sorted(gaps, reverse=True)

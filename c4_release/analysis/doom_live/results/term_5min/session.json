@@ -1,0 +1,23 @@
+{
+ "name": "term_5min",
+ "seconds_requested": 300.0,
+ "bot": null,
+ "keyboard_pty": true,
+ "display": "none",
+ "xvfb": false,
+ "fps": 30.0,
+ "latency_ms": 60.0,
+ "lead": "1",
+ "gap_every": 0.0,
+ "gap_ms": "150:600",
+ "front_exit": 0,
+ "mock_exit": 0,
+ "wall_s": 300.87248635292053,
+ "python": "/home/alexlitz/.pyenv/versions/3.12.6/bin/python3",
+ "date": "2026-12-24 17:17:47",
+ "loadavg_end": [
+  "14.62",
+  "11.01",
+  "6.31"
+ ]
+}

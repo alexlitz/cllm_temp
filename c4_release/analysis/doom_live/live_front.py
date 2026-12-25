@@ -72,10 +72,12 @@ POISSON_KEYS = ["right", "left", "up", "ctrl"]  # the peer's RIGHT, LEFT, UP, FI
 
 class KeyState:
     """The held keys (names, with a count: two physical keys may map to one name) and the
-    keys.json writer: one atomic write per change of the held set."""
+    keys.json writer: one atomic write per change of the held set.  Every event and every write
+    is appended to DIR/front_keys.jsonl (the journal a --resummarize rebuilds from)."""
 
-    def __init__(self, d):
+    def __init__(self, d, journal=None):
         self.d = d
+        self.journal = journal
         self.counts = {}
         self.cur = set()
         self.seq = 0
@@ -111,15 +113,23 @@ class KeyState:
         else:
             self.repeats_ignored += 1
             self.events.append((t, None, name, down))
+            self._log(json.dumps({"t": t, "seq": None, "name": name, "down": down}))
 
     def release_all(self):
         for n in sorted(self.held()):
             self.key_event(n, False)
 
+    def _log(self, line):
+        if self.journal is not None:
+            self.journal.write(line + "\n")
+            self.journal.flush()
+
     def _write(self, t, keys, event=None):
         self.seq += 1
         t2 = lp.write_keys(self.d, t, self.seq, keys)
         self.writes.append((t, self.seq, sorted(keys), t2))
+        self._log(json.dumps({"t": t, "seq": self.seq, "keys": sorted(keys), "t_in_place": t2,
+                              "name": event[0] if event else None, "down": event[1] if event else None}))
         if event is not None:
             self.events.append((t, self.seq, event[0], event[1]))
 
@@ -416,6 +426,7 @@ class FrontEnd:
         self.kbd = None
         self.display = None
         self.bot_started = False
+        self.j_frames = None
 
     def stop(self, reason):
         if self.stop_reason is None:
@@ -426,6 +437,9 @@ class FrontEnd:
         a = self.a
         # first act: announce the front-end (no key held); a driver may wait for keys.json
         self.keys.initial()
+        # journals for --resummarize (a hard death loses nothing but the last in-flight frame)
+        self.j_frames = open(os.path.join(self.d, "front_frames.tsv"), "a")
+        self.keys.journal = open(os.path.join(self.d, "front_keys.jsonl"), "a")
         # the window opens before the driver's info.json (pygame's start-up takes ~1 s under load;
         # frames produced meanwhile would be skipped at the join); recreated if the size differs
         if a.display.partition(":")[0] == "window":
@@ -441,6 +455,8 @@ class FrontEnd:
         if self.display is None or (isinstance(self.display, DisplayWindow) and (self.display.w, self.display.h) != (w, h)):
             self.display = self.make_display(a.display, w, h)
         self.make_keys(a, w, h)
+        lp.write_json_atomic(self.d, "front_meta.json", {"key_source": self.key_source, "display": a.display, "info": info,
+                                                          "t_start": self.t_start, "t_info": self.t_info, "python": sys.version})
         flog = lp.FrameLog(self.d, skip_existing=True)
         self.skipped_at_join = flog.skipped
         # doom_play: "a key-event thread starts when frame 0 is verified" -> the Poisson players
@@ -545,9 +561,17 @@ class FrontEnd:
         dt = self.display.show(k, b)
         self.show_ms.append((time.perf_counter() - t0) * 1e3)
         self.shown.append((k, verified_t, event_t, dt))
+        self._journal_frame(k, verified_t, event_t, dt)
         if k <= self.last_k:
             self.order_errors += 1
         self.last_k = k
+
+    def _journal_frame(self, k, verified_t, event_t, dt):
+        """front_frames.tsv: one line per frame shown (k, verified_t, event_t, display_t) -- the
+        display times survive a hard death (X server loss); --resummarize rebuilds from them."""
+        if self.j_frames is not None:
+            self.j_frames.write(f"{k}\t{verified_t!r}\t{event_t!r}\t{dt!r}\n")
+            self.j_frames.flush()
 
     # ---- the accounting
     def account(self):
