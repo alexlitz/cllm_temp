@@ -184,7 +184,9 @@ Measured points against the rule (one GPU): e8d9b910 walk_7 21.2 predicted / 21.
 these four** (three of them not used in the fit); the constants were fitted on e8d9b910 (per step) and brick
 (per request), so the error on programs with a different requests-per-frame ratio is not established: a program
 with many small frames (hundreds of requests per frame) would pay more than 0.056 ms × R if its chunks also
-multiply. Two GPUs: PENDING (§5).
+multiply. Two GPUs (segments of equal weight on two persistent workers, decode span): ×1.8–1.9 for heavy frames (Doom,
+§3.28), ×1.2–1.4 measured here on light frames with cuda:0 shared by another job (§5) — expect about ×1.3 for
+programs of a few hundred thousand to a few million steps per frame until re-measured on a quiet machine.
 
 Where the speed is Doom's shape rather than general: the per-step constant (the kernels' cost on this class mix:
 a stream that were mostly BIT (646 cells) or DIVMOD (582) steps would cost more per step — not measured; none of
@@ -202,10 +204,15 @@ seam checks). *[one measurement so far, taken on a shared machine: another agent
 | run | segments | exact | seam | decode span | **fps, two GPUs (decode span)** | with warm-worker start-up | one GPU |
 |---|---|---|---|---|---|---|---|
 | brick, bounds 0,50,100 (`results/brick/brick2_100*.json`) | 50 + 50 frames, 0.70 s each | both; frames 1–100 == reference | equal (step 33,184,717) | 0.712 s | **141.9** (144.3 by the rounded field) | 40.3 (2.51 s span) | 107.6 |
+| chip8, bounds 0,20,40 (`results/chip8/chip8_2_40*.json`; cuda:0 shared) | 20 + 20 frames, 0.4 / 0.5 s | both; frames 1–40 == reference; accepted | equal (step 26,692,980) | 0.525 s | **76.2** | 19.0 (2.11 s span) | 61.9 |
+| mzoom, bounds 0,8,16, 8.4M-row chunks (`results/mzoom/mzoom2_16_c8m*.json`; cuda:0 shared) | 8 + 9 frames, 5.2 / 4.3 s | both; frames 1–16 == reference; accepted | equal (step 257,839,838) | 5.25 s | **3.05** | 2.23 (7.18 s span) | 2.22 |
 
-So on light frames two GPUs gave 1.32× one GPU here, not the 1.8–1.9× of the heavy images: each worker's
-segment is only 0.7 s, and the two workers' host threads (record decode, hash) slow each other (§3.31) while
-the per-frame request work is a larger share of the frame. A clean re-measurement is owed.
+So on these programs two GPUs gave 1.32× (brick), 1.23× (chip8) and 1.37× (mzoom) one GPU's rate, not the
+1.8–1.9× of the heavy Doom images: each segment is short (0.4–5 s), the two workers' host threads (record
+decode, hash) slow each other (§3.31), and cuda:0 was shared with another agent's job at 97 % utilisation in
+all three runs — these are lower bounds; a clean re-measurement is owed. With warm-worker start-up counted,
+a 40-frame run of chip8 is faster on ONE GPU (61.9) than on two (19.0): the per-segment start-up (~0.3 s
+of seed before the first frame, plus the drafter's start) is a large part of a 0.5 s segment.
 
 **Finding (harness, light frames): `fast_segments` did not accept the run** (`accepted: false`, exit 1) although
 every segment is exact and the seam is equal: in the LAST segment the second-to-last frame (99) is reported twice
