@@ -63,6 +63,26 @@ class FrameTests(unittest.TestCase):
             os.close(writer)
             os.close(fd)
 
+    def test_push_coalesced_and_verified(self):
+        tool = SimpleNamespace(script=None, frames=[], pending=bytearray())
+        env = dict(NS_FRAME_STDIN="1", NS_SAMPLE_INPUT="1", NS_PUSH_INPUT="1", NS_FRAME_HZ="35")
+        fd, writer = os.pipe()
+        with os.fdopen(fd) as source, os.fdopen(writer, "wb", buffering=0) as sink, \
+                tempfile.TemporaryDirectory() as d, patch.dict(os.environ, env), \
+                patch("sys.stdin", source), patch("sys.stderr", io.StringIO()) as prompts:
+            gate = FrameGate(tool, 3, Path(d))
+            sink.write(b"00ad\n01ad\n")
+            frames = [dict(k=k) for k in range(3)]
+            for k, frame in enumerate(frames):
+                gate.release(frame, k + 1, Mock())
+            self.assertEqual([json.loads(s) for s in prompts.getvalue().splitlines()], [
+                {"started": 3, "hz": 35}, {"sampled": 2, "frame": 0},
+                {"verified_after": 2, "frame": 2}])
+            self.assertEqual(frames[0]["event_pairs"], 2)
+            self.assertEqual(frames[1]["event_pairs"], 0)
+            self.assertEqual(gate.capture.read_bytes(),
+                             record(1, bytes.fromhex("00ad01adff00")) + record(2, b"\xff\x00"))
+
     def test_deadline_accounting(self):
         a = SimpleNamespace(frames=2, image="f", hz=35, stdin=False)
         fr = [dict(k=i, sha256=str(i), ready_ns=i*30_000_000, deadline_ns=i*28_571_429,

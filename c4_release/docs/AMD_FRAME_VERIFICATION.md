@@ -39,3 +39,18 @@ Use `verified.json` after a successful exit. A raw `result.json` alone does not 
 ## Serial probe
 
 For a short no-drafter probe use `python -m analysis.doom_netspeed.serial_latency gpu` with the original verifier's single-worker arguments, a prepared frame-zero checkpoint, and no `--pipe`. The seed can be ingested in large chunks. Each timed prediction consumes only the previous token. The probe checks the sample after timing and stops at a tool or halt boundary. The reported feed, commit and readback times are host elapsed times. They can include asynchronous device work from earlier calls. This is a microbenchmark, not a complete serial frame run.
+
+## Timing independent inputs
+
+```bash
+python -m analysis.doom_netspeed.push_probe python -m analysis.doom_netspeed.verify_one --push --effects --frames 360 --out pushed
+```
+
+The producer starts when it receives the first frame notification. It sends a randomized event line every 150 ms, independently of frame requests. Keep stdin open until the process completes. Each nonblocking poll consumes complete lines in order. Several lines can form one batch. The two cumulative acknowledgements on stderr have different meanings.
+
+* `sampled` indicates how many lines the verifier has accepted through frame k.
+* `verified_after` is sent on reaching frame k+2. It measures progress through the input pipeline. It does not establish that the frame changed.
+
+The probe reports elapsed time from each send to each acknowledgement on the producer's clock. This includes both network directions when using a remote launcher. Check missing counts before interpreting percentiles. An event near shutdown may never reach the second acknowledgement.
+
+With `--effects`, after the independent CPU check, the process repeats the reference with one nonempty batch omitted at a time, retaining every other input. It reports the first different frame hash within six frames of sampling. The time is from sampling to that frame's readiness in the original run, measured entirely on the verification host. `effect.json` separates batches with no change in the window from those with insufficient frames left. To use a different window on an existing run, run `python -m analysis.doom_netspeed.input_effect pushed --window 10`. The extra CPU work is outside the measured frame interval.

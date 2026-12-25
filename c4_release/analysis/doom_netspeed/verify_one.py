@@ -1,5 +1,6 @@
 """From c4_release run python -m analysis.doom_netspeed.verify_one --out run1."""
 import argparse
+import contextlib
 import gc
 import json
 import math
@@ -28,7 +29,7 @@ def configure(a):
         os.environ["NS14_HASH_CPUS"] = group(8)
         os.environ["NS14_DRAFT_CPUS"] = group(16)
         os.sched_setaffinity(0, cores[:8])
-    os.environ.update(NS_GATE_FRAME="1", NS_FRAME_HZ=str(a.hz),
+    os.environ.update(NS_PUSH_INPUT=str(int(a.push)), NS_GATE_FRAME="1", NS_FRAME_HZ=str(a.hz),
                       NS_FRAME_STDIN=str(int(a.stdin)), NS_SAMPLE_INPUT=str(int(a.sample)), NS14_SLOT_POOL="1",
                       NS13_ASYNC_CLOSE="0", NS_NO_FINAL_CKPT="1", NS_DRAFT_PROC="1",
                       NS_FAST_SEED="1", NS_HASH_THREADS="8", NS_LOOP="4",
@@ -73,7 +74,13 @@ def summarize(r, want, a):
         result.update(missed=sum(x > 0 for x in late), worst_late_ms=round(max(0,max(late))/1e6,3))
     if a.stdin:
         waits = [f["received_ns"]-f["request_ns"] for f in frames[:-1]]
-        if a.sample:
+        if a.push:
+            received = frames[-2]["replies_consumed"]
+            if not received:
+                raise RuntimeError("no complete input received")
+            result.update(lines_sampled=received, events=sum(f["event_pairs"] for f in frames[:-1]),
+                          poll_p99_ms=p99(waits))
+        elif a.sample:
             delays = []
             for frame in frames[:-1]:
                 while len(delays) < frame["replies_consumed"]:
@@ -93,14 +100,23 @@ def main():
     p.add_argument("--image", choices=IMAGES, default="f")
     p.add_argument("--frames", type=int, default=1100)
     p.add_argument("--hz", type=float, default=35, help="0 for unpaced")
-    p.add_argument("--stdin", action="store_true", help="request one batch per line, then check with CPU")
-    p.add_argument("--sample", action="store_true", help="sample available stdin events without waiting")
+    p.add_argument("--effects", action="store_true", help="replay each nonempty sampled batch with its events omitted")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--push", action="store_true", help="receive events independently of frame requests")
+    mode.add_argument("--stdin", action="store_true", help="request one batch per line, then check with CPU")
+    mode.add_argument("--sample", action="store_true", help="sample available stdin events without waiting")
     p.add_argument("--out", required=True, type=Path, help="new directory")
     a = p.parse_args()
     if not 2 <= a.frames <= 1100 or not math.isfinite(a.hz) or a.hz < 0:
         p.error("choose 2 to 1100 frames and a finite nonnegative rate")
+    if a.push:
+        if not a.hz:
+            p.error("--push requires a paced run")
+        a.sample = True
     if a.sample:
         a.stdin = True
+    if a.effects and not a.sample:
+        p.error("--effects requires --push or --sample")
     start = time.monotonic_ns()
     env = configure(a)
     from c4_min.minparam_frames import e1m1_faithful as ef, fastdraft
@@ -116,21 +132,26 @@ def main():
         want = {x.get("k", x.get("frame")): x["sha256"] for x in json.loads(WALK.read_text())["frames"]}
     args = dict(img=DATA / "images" / (image+".c4img"), expect=sha, compact=True,
                 planar="word", keys=str(keys), frames=a.frames)
-    try:
+    with contextlib.ExitStack() as stack:
+        if a.push:
+            log = stack.enter_context((a.out/"verifier.log").open("w"))
+            stack.enter_context(contextlib.redirect_stdout(log))
+        stack.callback(fastdraft.unlink_slot_pool)
+        stack.callback(gc.collect)
         r = ef.gpu("fp32", "boot", a.out, dev="cuda:0", chunk=16_800_000,
                    evaluator="v14", pipe=True, want=want, **args)
-    finally:
-        gc.collect()
-        fastdraft.unlink_slot_pool()
     if a.stdin:
-        ref = ef.reference(**args)
+        ref = ef.reference(log=lambda _: None, **args)
         (a.out / "cpu.json").write_text(json.dumps(ref))
         want = {x["frame"]: x["sha256"] for x in ref["frames"]}
     report = summarize(r, want, a)
     report.update(env, first_ready_s=round((r["frames_verified"][0]["ready_ns"]-start)/1e9, 3))
     text = json.dumps(report, indent=2)
     (a.out / "verified.json").write_text(text+"\n")
-    print(text)
+    print(text, flush=True)
+    if a.effects:
+        from .input_effect import measure
+        print(json.dumps(measure(a.out)))
 
 
 if __name__ == "__main__":
