@@ -1,0 +1,62 @@
+"""Host-only tests. No GPU, network, weights or trace files required."""
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
+from c4_min.minparam_frames.frame_gate import FrameGate, read_batch, record
+from c4_min.minparam_frames.rocm_build import hip_source
+from .verify_one import IMAGES, summarize
+
+
+class FrameTests(unittest.TestCase):
+    def test_replay(self):
+        tool = SimpleNamespace(script=Mock(return_value=b"x"), frames=[], pending=bytearray())
+        script = tool.script
+        with patch.dict("os.environ", NS_FRAME_HZ="0", NS_FRAME_STDIN="0"):
+            gate = FrameGate(tool, 2, None)
+        inbox = Mock()
+        self.assertEqual(tool.script(1), b"")
+        script.assert_not_called()
+        for n, equal in [(2, True), (1, False)]:
+            with self.assertRaises(RuntimeError):
+                gate.release(dict(k=0, equal=equal), n, inbox)
+        inbox.put.assert_not_called()
+        frame = dict(k=0, equal=True)
+        gate.release(frame, 1, inbox)
+        self.assertLessEqual(frame["ready_ns"], frame["release_ns"])
+        self.assertEqual(tool.pending, b"x")
+        inbox.put.assert_called_once_with(("frame_ack", 1, b"x"))
+
+    def test_stdin(self):
+        tool = SimpleNamespace(script=None, frames=[], pending=bytearray())
+        with tempfile.TemporaryDirectory() as d, patch.dict("os.environ", NS_FRAME_STDIN="1", NS_FRAME_HZ="0"):
+            gate = FrameGate(tool, 2, Path(d))
+            with patch("sys.stdin", io.StringIO("00ad\n")), patch("sys.stderr", io.StringIO()) as prompts:
+                gate.release(dict(k=0), 1, Mock())
+                gate.release(dict(k=1), 2, Mock())
+                self.assertEqual(json.loads(prompts.getvalue()), {"request": 1})
+            self.assertEqual(gate.capture.read_bytes(), record(1, bytes.fromhex("00adff00")))
+            self.assertEqual(tool.pending, bytes.fromhex("00adff00"))
+
+    def test_reject_missing_or_corrupt(self):
+        for line in ["", "0\n", "00\n", "02ad\n", "00"*600+"\n"]:
+            with self.assertRaises(ValueError):
+                read_batch(3, io.StringIO(line), io.StringIO())
+
+    def test_deadline_accounting(self):
+        a = SimpleNamespace(frames=2, image="f", hz=35, stdin=False)
+        fr = [dict(k=i, sha256=str(i), ready_ns=i*30_000_000, deadline_ns=i*28_571_429,
+                   release_ns=i*30_000_000) for i in range(2)]
+        r = dict(frames_verified=fr, exact=True, seed=dict(boot=True), image_sha256=IMAGES["f"][1],
+                 fingerprint="8b5d4fe1c21ba359", stream_sha256="test", tokens=350)
+        self.assertEqual(summarize(r, ["0", "1"], a)["missed"], 1)
+        with self.assertRaises(RuntimeError):
+            summarize(r, ["0", "different"], a)
+
+    def test_wave64(self):
+        self.assertEqual(hip_source(b"__shfl_xor_sync(0xffffffffu, k, i)"), b"__shfl_xor(k, i, 32)")
+        self.assertIn(b"threadIdx.x & 32", hip_source(b"__ballot_sync(0xffffffffu, m)"))

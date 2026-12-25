@@ -279,6 +279,8 @@ class FastDraft:
             # (round 11, crossall) any small tool answer rides inside the chunk, except the request at which the draft
             # tool reaches frame count fstop (the run's last frame: the chunk ends there, the loop stops exactly there)
             xo = op == D.PRTF or (crossall and (fstop is None or len(getattr(fr.tool, "frames", ())) < fstop))
+            if fstop is not None and os.getenv("NS_GATE_FRAME") == "1" and len(fr.tool.frames) >= fstop:
+                xo = False
             if s_ < ck - 1 and cross and xo and len(add) <= max_merge and len(dreqs) < max_cross:
                 dreqs.append((s_, add))
                 if got + 1 >= cap:
@@ -366,6 +368,7 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
     _pin_draft()
     set_thp()                                          # (round 14) NS14_THP: a spawned child does not inherit the prctl
     from multiprocessing import resource_tracker, shared_memory
+    shm = None
     try:
         from .frref import FastRef
         shm = shared_memory.SharedMemory(name=shm_name)
@@ -404,6 +407,11 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
           chunk, stop_at, cross = cfg["chunk"], cfg["stop_at"], cfg["cross"]
           max_merge, max_cross, td = cfg["max_merge"], cfg["max_cross"], cfg["tamper"]
           fstop = None if cfg.get("fstop_rel") is None else len(getattr(fr.tool, "frames", ())) + cfg["fstop_rel"]
+          gated = os.getenv("NS_GATE_FRAME") == "1"
+          if gated:
+              # Only batch zero is present initially. The verified host releases later batches.
+              fr.tool.script = lambda k: b""
+          ack = [len(fr.tool.frames)] if gated else [0]
           pend = []                                  # chunks whose rounds are being expanded, in order
           outst = {}                                 # slot -> (n, t, prev, nrec, ev) for state()
           ended = False
@@ -466,7 +474,12 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
                       m = inq.get() if block else inq.get_nowait()
                   except queue.Empty:
                       return True
-                  if m[0] == "free":
+                  if m[0] == "frame_ack":
+                      assert m[1] == ack[0]+1
+                      fr.tool.pending.extend(m[2])
+                      ack[0] = m[1]
+                      block = False
+                  elif m[0] == "free":
                       free.append(m[1])
                       outst.pop(m[1], None)
                       block = False
@@ -511,11 +524,21 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
                   dest = base + k * cap * 2 + 2
               else:
                   dest = base + recoff + k * rcap * REC
+              if gated:
+                  fstop = ack[0]+1
               t, ev, dreqs, halted, rr = fd.run_chunk(dest, mode, ck, n, cross, max_merge, max_cross,
                                                       cfg.get("crossall", False), fstop, cfg.get("tamper_read"))
               # nfr: the draft tool's frame count after this chunk's requests (round 11: the loop keeps the request that
               # completes its last frame on the host's drain path, so a run stops exactly where it did)
               pend.append((k, n, t, ev, dreqs, halted, rr, prev, len(getattr(fr.tool, "frames", ()))))
+              if gated and len(fr.tool.frames) >= fstop:
+                  assert len(fr.tool.frames) == fstop
+                  while pend:
+                      post(pend.pop(0))
+                  while ack[0] < fstop:
+                      msg = service(True)
+                      if isinstance(msg, tuple):
+                          return msg
               # post every chunk that is complete (in order) without blocking; block only beyond NS_FD_AHEAD chunks
               while pend and (fd.poll(*pend[0][6]) or len(pend) > ahead):
                   post(pend.pop(0))
@@ -563,6 +586,10 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
             fd.close()
         except Exception:                          # noqa: BLE001
             pass
+        # Drop the exported array views before closing the child's mapping.
+        tok = recs = None
+        if shm is not None:
+            shm.close()
 
 
 _PROG_PICKLES = {}
