@@ -191,3 +191,22 @@ records chunks are under one piece).
   chain equal, stream `d59fed8e…`; **26.1 fps, 31.96 ns/step at load 45–65** (61.9 fps / 13.48 ns at load 8 in the
   afternoon) — windows 17.1–31.8 fps, 151 gaps > 100 ms, 16 > 250 ms.  The loaded numbers say what the box was doing,
   not what the pipeline does; the quiet-window batteries (`quiet/`) are the measurement owed.
+* 22:56–23:45 the rest of the long runs and the other builds (host load 40–280: another session's Go builds/tests and
+  evaluation jobs, other agents' Doom soaks; twice the root disk went to 0 bytes free for reasons that were not this
+  branch's files — a queue gate shard ended `NO_RESULT_LINE` with an empty log at 22:56):
+  - mzoom 500 frames one GPU at the DEFAULT 16.8M-row chunk (fix (b) used: 8 token pieces): exact, 500/500 == reference
+    == native, stream `aaec0288…`, 1.49 fps, 22.1 ns/step (load 44).
+  - Doom e8d9b910 2,600 frames two GPUs (0,1300,2600): accepted, 2,600/2,600, seam equal, 14.7 fps by decode span
+    (177 s; load 45 → 78; 35+ on a quiet machine, FRAMES_DOOM_FAITHFUL §3.32).
+  - fp64 `cc937c27`, one GPU: brick 1–100, chip8 1–40, mzoom 1–16, Doom walk_7 1–110 all exact with the fp32 stream
+    hashes (`d0169431…`, `aff09c87…`, `f867fdff…`, `f24ee2ee…`); 31.6 / 13.4 / 0.90 / 7.5 fps at load 40 → 260.
+  - mixed `1b63ba67`: NOT run — brick's run sat 11 min in the CUDA compile of a kernel module while holding the bench
+    lock; I stopped it (the compile was left to finish).  Battery C of the quiet window runs it.
+  - `cdd71098` (neural I/O), brick frame 0, print section as a loop: exact, 453,536,265 tokens, frame == native ==
+    the frame reference's hash, 265.2 s (GPU 198.4 s at 2.29M tok/s; the reference stream took 926 s of CPU beforehand).
+  - rule check (`tools/rule_check.py`): brickB 1–100 at load 10: −4.2 % (the rule 9.29 ms, measured 9.70); every run
+    at load ≥ 40 is 1.7–4.5× slower than the rule — the rule is a quiet-machine rule and cannot be re-checked on
+    this box tonight.
+* Gates in the queue at 00:05: netspeed 10/12 shards PROVEN (+ srcid, segments-accept PROVEN); two shards resubmitted
+  (`w15gb-*`); controls ×2, loopctl14, tokpiece PENDING (tokpiece PROVEN locally).  Check `~/c4_runs/proof_queue/done/w15g*`.
+* Quiet window: `quiet/README.md` (three batteries, ~12 + 15 + 10 min), `tools/collect_quiet.sh`.

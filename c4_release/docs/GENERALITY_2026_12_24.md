@@ -364,11 +364,11 @@ disk), plus one gate per fix that fails without it.
 
 | gate | what it shows | result |
 |---|---|---|
-| netspeed gate, fp32 `8b5d4fe1`, v14: 4 shards on cuda:0, 4 on cuda:1, 4 on cuda:1 with every chunk re-evaluated in safe mode | every prediction == the reference token == v2's; kernel-row lanes bit-identical to v2 | GATE_NETSPEED |
-| negative controls on both GPUs (12 alterations each) | every one caught | GATE_CONTROLS |
+| netspeed gate, fp32 `8b5d4fe1`, v14: 4 shards on cuda:0, 4 on cuda:1, 4 on cuda:1 with every chunk re-evaluated in safe mode | every prediction == the reference token == v2's; kernel-row lanes bit-identical to v2 | **10 of 12 shards PROVEN** (`w15ga-gate-fp32-*`: all 4 on cuda:0, 3 of 4 on cuda:1, 3 of 4 safe-mode); the other two ended without a verdict for reasons outside the gate (one timed out waiting for the bench lock, one lost its log when the disk filled) and are resubmitted as `w15gb-*` — PENDING in the queue at the time of writing |
+| negative controls on both GPUs (12 alterations each) | every one caught | PENDING in the queue (`w15ga-controls-fp32-cuda0/1`) |
 | `src_identity` | the generated source of every fp32 kernel module byte-identical to the base commit's | **PROVEN** (`w15ga-srcid-fp32`) |
-| `loop_controls14` on Doom frames 1–3 | v14's loop mechanisms and their controls, incl. the records-chunk piecewise retry | GATE_LOOPCTL |
-| **fix (b)**: `tools/gate_tok_piece.sh` | mzoom 1–16 at the default 16.8M-row chunk exact, 16/16 frames, stream == the 8.4M-chunk run's (`f867fdff…`); brick 1–10 with every chunk forced to safe mode exact with the unforced run's stream (8 token pieces, 5 safe retries); control `piece_nocommit_tok` (the commit between pieces dropped) caught at token 2,100,001 = the first row of the second piece; **without the change** (`NS13_SAFE_PIECE_TOK=0`) the mzoom run fails (`OutOfMemoryError`, no result) | **PROVEN** locally on cuda:1 (`results/gates/gate_tok_piece_local.json`); queue job GATE_TOKPIECE |
+| `loop_controls14` on Doom frames 1–3 | v14's loop mechanisms and their controls, incl. the records-chunk piecewise retry | PENDING in the queue (`w15ga-loopctl14-fp32`) |
+| **fix (b)**: `tools/gate_tok_piece.sh` | mzoom 1–16 at the default 16.8M-row chunk exact, 16/16 frames, stream == the 8.4M-chunk run's (`f867fdff…`); brick 1–10 with every chunk forced to safe mode exact with the unforced run's stream (8 token pieces, 5 safe retries); control `piece_nocommit_tok` (the commit between pieces dropped) caught at token 2,100,001 = the first row of the second piece; **without the change** (`NS13_SAFE_PIECE_TOK=0`) the mzoom run fails (`OutOfMemoryError`, no result) | **PROVEN** locally on cuda:1 (`results/gates/gate_tok_piece_local.json`); the queue job `w15ga-tokpiece-fp32` is PENDING |
 | **fix (a)**: `tests/test_fast_segments_collect.py` (6 cases) + the pipeline pair | a frame reported twice with one hash counts once; a wrong hash, two hashes for one index, a missing index fail; the Doom shape is unchanged; **the rule it replaced rejects the duplicate report**. On the pipeline: brick two GPUs accepted (100 frames; 12,000 frames with 2 duplicate reports), and the same run with a wrong wanted hash for frame 99 rejected | **PROVEN** (`w15ga-segments-accept`) |
 
 A third change to shared code came after the frozen commit and is NOT covered by these jobs: the no-result path of
@@ -388,7 +388,54 @@ segment has no result; the 2,700-frame Doom run exercised it (reported `accepted
 
 ## 7b. The same programs on other builds of the network
 
-OTHER_BUILDS_SECTION
+Two different things exist under "other builds", and they differ by three to four orders of magnitude in speed.
+
+**(i) The other Doom-variant builds — the fast pipeline has kernels for them** (fp64 `cc937c27`, mixed `1b63ba67`;
+evaluator v14 since round 13). `tools/other_builds.sh`: the same images, checkpoints and wanted frames, one GPU,
+short runs. All on the loaded machine (host load in the last column): the rates are lower bounds by a wide margin
+(the fp32 runs of the same hour were 2–4× below their quiet rates).
+
+| program | build | frames | exact; frames == reference | stream hash | fps (this load) | ns per VM step | peak GPU memory | host load at start → end |
+|---|---|---|---|---|---|---|---|---|
+| brick 1–100 | fp64 `cc937c27` | 100 | exact; 100/100 | `d0169431…` == the fp32 run's | 31.6 | 48.7 | 2.88 GiB | 45 → 40 |
+| chip8 1–40 | fp64 | 40 | exact; 40/40 | `aff09c87…` == fp32's | 13.4 | 62.1 | 2.87 GiB | 40 → 82 |
+| mzoom 1–16 (default chunk) | fp64 | 16 | exact; 16/16 | `f867fdff…` == fp32's | 0.90 | 36.6 | 2.80 GiB | 82 → 250 |
+| Doom `e8d9b910` walk_7 1–110 | fp64 | 110 | exact; 110/110 | `f24ee2ee…` == fp32's | 7.5 | 37.0 | 3.01 GiB | 250 → 261 |
+| brick 1–100 | mixed `1b63ba67` | — | **not run**: the run spent 11 minutes of its bench lock in the CUDA compile of a kernel module for this build (`nvcc` / `ptxas` under load 50–280) and was stopped to let the fp32 long runs through; battery C runs it | | | | | |
+
+So the fp64 build runs every one of the programs exactly and emits the same token stream as the fp32 build (the
+stream hash covers every token). How much slower fp64 is than fp32 on these programs cannot be read from this
+table: the load changed by a factor of six between its rows. On a quiet machine Doom's fp64 / fp32 ratio is in
+`FRAMES_DOOM_FAITHFUL.md` §3.26–§3.28; battery C of the quiet window (§8.1) measures it for the new programs.
+
+**(ii) The signed + neural-I/O + unbounded fp32 build `cdd71098`** (the build Mandelbrot and Eliza ran on,
+`BLOG_EVIDENCE_2026_12_23.md`): there are no v11–v14 kernels and no native drafter for it; the only evaluator is
+the reference one (`gpu_frames2.GpuFrameRunner2`, teacher-forced causal chunks of 350,000 rows, the draft from the
+Python reference VM `io05b_oracle.Machine`). In this build printf, putchar and read are C library code in
+bytecode: every output character is ~20 VM steps and leaves as a token triple of the network.
+`tools/neural_io_run.py` runs the same C sources that way:
+
+* **The images as written do not fit this build:** `ValueError: The prompt encodes only 16 instruction-index
+  bits` — 114,983 instructions after linking the neural libc, of which 112K are the 16 print calls of 1,000
+  arguments (the tool-mode convention). With the print section as a loop (`--loop-print`: 16,000 calls of
+  `printf("%08x", word)`, the same output text) the programs are 2,934 (brick), 5,531 (chip8) and 2,057 (mzoom)
+  instructions. The native comparison stays the unchanged source's gcc build, with the same key batches (each
+  padded to the 16 bytes the program reads).
+* **A frame costs 12.96M VM steps for brick** (0.65M in tool mode: printing 16,000 words through the bytecode
+  printf is ~780 steps per word), 13.5M / 12.2M for chip8 (frames 0 / 1), 32.5M / 43.4M for mzoom (reference VM,
+  two frames each; its stdout == the native build's).
+
+| program | build | frames | exact | frame == native / == the frame reference's hash | tokens | time for the frame | GPU decode | reference VM (before the GPU is taken) | host load |
+|---|---|---|---|---|---|---|---|---|---|
+| brick, frame 0 (print as a loop) | `cdd71098` | 1 | every token == the network's argmax | yes / yes (`34a05980…`) | 453,536,265 (12,958,179 steps) | **265.2 s (0.0038 fps)** | 198.4 s (2.29M tok/s) | 926 s | 48–87 |
+NIO_CHIP8_ROW
+
+So on `cdd71098` the same game is correct, token for token, and four to five orders of magnitude from realtime:
+~20× more VM steps per frame (the I/O in bytecode) times a reference evaluator that is ~1,000× slower per token
+than v14's kernels (2.29M tok/s here against 2.3G tok/s in §3). "A similar level of performance" holds for
+programs run **on the Doom-variant builds through the fast pipeline** (i); it does not hold for the neural-I/O
+builds, for which the fast pipeline (kernels, static proofs, drafter, the tool-request host rule) does not exist.
+mzoom on `cdd71098` was not run (one frame is 1.1G tokens: ~8 minutes of GPU and ~40 minutes of reference VM).
 
 ## 8. Rerun
 
