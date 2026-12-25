@@ -7,7 +7,8 @@ A session directory DIR (default `/dev/shm/llmvm_live/<session>`).
   front-end WRITES  keys.json     atomically (temp file in DIR, rename over it) on every key change:
                                   {"t": unix s of the key event, "seq": int, increasing, "keys": [names held]}
   front-end READS   info.json     {"w": .., "h": .., "image": .., "ev": ..}
-                    frames/f<k>.raw   w*h*3 bytes, written when game frame k is verified
+                    frames/f<k>.raw   w*h*3 bytes, written when game frame k is verified; the driver keeps
+                                  the newest KEEP_RAW (256) only
                     frames.tsv    one line per frame: k <tab> verified_t <tab> event_t   (unix s; event_t =
                                   time of the newest key event committed for batch k, 0 if none)
                     events.jsonl  the driver's commits: {"event": "key_commit", "k": .., "t": ..,
@@ -194,11 +195,24 @@ def append_jsonl(d, name, obj):
         f.flush()
 
 
-def write_raw_atomic(d, k, data):
+KEEP_RAW = 256  # raw frame files a driver keeps in DIR/frames (the newest ones); the GPU driver's value
+
+
+def write_raw_atomic(d, k, data, keep=KEEP_RAW):
+    """frames/f<k>.raw via a temp file + rename; then frame k - keep is removed, so a session holds
+    at most `keep` raw frames (192 KB each: 256 = 49 MB) however long it runs.  keep = 0 keeps
+    every frame (1 GB per 3 minutes at 30 fps on the RAM disk: only for short tests).  The
+    front-end shows a frame within milliseconds of its frames.tsv line; one that is more than
+    `keep` frames behind finds the file gone and counts a raw error."""
     tmp = _tmp(d, f"f{k}.raw")
     with open(tmp, "wb") as f:
         f.write(data)
     os.replace(tmp, os.path.join(d, "frames", f"f{k}.raw"))
+    if keep and k - keep >= 0:
+        try:
+            os.unlink(os.path.join(d, "frames", f"f{k - keep}.raw"))
+        except FileNotFoundError:
+            pass
 
 
 def read_raw(d, k, size, timeout=0.05):
@@ -229,3 +243,76 @@ def wait_info(d, timeout=None, every=0.002):
         if timeout is not None and time.time() - t0 > timeout:
             return None
         time.sleep(every)
+
+
+# ---------------------------------------------------------------- resources over a session
+def rss_kb(pid="self"):
+    """VmRSS / VmHWM (kB) of a process from /proc; {} when it is gone."""
+    out = {}
+    try:
+        with open(f"/proc/{pid}/status") as f:
+            for ln in f:
+                if ln.startswith(("VmRSS", "VmHWM")):
+                    out[ln.split(":")[0]] = int(ln.split()[1])
+    except OSError:
+        pass
+    return out
+
+
+def fs_used_kb(path):
+    """kB used on the file system holding `path` (the shared RAM disk for a session directory)."""
+    try:
+        v = os.statvfs(path)
+        return (v.f_blocks - v.f_bfree) * v.f_frsize // 1024
+    except OSError:
+        return None
+
+
+class ResourceLog:
+    """One line per `every` seconds in DIR/<name>: t, RSS kB of this process, kB used on DIR's file
+    system, a counter (frames so far).  The series is what shows a drift; start / end alone
+    cannot tell a warm-up from a leak, and an RSS read after the final accounting includes it."""
+
+    def __init__(self, d, name, every=1.0):
+        self.d, self.every, self.next_t = d, every, 0.0
+        self.f = open(os.path.join(d, name), "a")
+
+    def maybe(self, now, count=0):
+        if now < self.next_t:
+            return
+        self.next_t = now + self.every
+        self.f.write(f"{now:.3f}\t{rss_kb().get('VmRSS', 0)}\t{fs_used_kb(self.d) or 0}\t{count}\n")
+        self.f.flush()
+
+
+def read_resource_log(path):
+    """[(t, rss_kb, fs_used_kb, count)] of a ResourceLog file ([] when absent)."""
+    out = []
+    try:
+        for ln in open(path):
+            p = ln.split("\t")
+            if len(p) >= 4 and ln.endswith("\n"):
+                out.append((float(p[0]), int(p[1]), int(p[2]), int(p[3])))
+    except FileNotFoundError:
+        pass
+    return out
+
+
+def drift(series, settle_s=10.0):
+    """Start / end / min / max of a (t, value) series and its least-squares slope per minute over
+    the samples after the first `settle_s` seconds (imports, the first frames and the allocator's
+    warm-up are in the first seconds).  None for fewer than 3 samples after the settling time."""
+    if not series:
+        return None
+    t0 = series[0][0]
+    v = [x for _, x in series]
+    o = {"n": len(series), "seconds": series[-1][0] - t0, "start": v[0], "end": v[-1], "min": min(v), "max": max(v),
+         "settle_s": settle_s, "after_settle": None, "slope_per_min": None}
+    late = [(t - t0, x) for t, x in series if t - t0 >= settle_s]
+    if len(late) >= 3:
+        n = len(late)
+        mt, mx = sum(t for t, _ in late) / n, sum(x for _, x in late) / n
+        den = sum((t - mt) ** 2 for t, _ in late)
+        o["after_settle"] = late[0][1]
+        o["slope_per_min"] = (sum((t - mt) * (x - mx) for t, x in late) / den * 60.0) if den > 0 else None
+    return o

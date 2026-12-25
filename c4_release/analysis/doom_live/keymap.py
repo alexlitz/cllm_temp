@@ -49,6 +49,15 @@ NAME_TO_CODE["0"] = 48
 for _c in range(ord("a"), ord("z") + 1):
     NAME_TO_CODE.setdefault(chr(_c), _c)
 
+# The names the GPU driver's key source accepts (c4_min/minparam_frames/live_play.py KEYMAP on
+# wave15-live-input): the page's e.key for the two punctuation keys, and no "0".  A name it does not
+# know raises in its key-source thread, so the front-end writes these names in keys.json: comma and
+# period go out as "," and "."; "0" is not sent unless --all-keys.  Both spellings map to one code here.
+WIRE_NAME = {"comma": ",", "period": "."}
+NOT_IN_DRIVER_KEYMAP = {"0"}
+NAME_TO_CODE[","] = 44
+NAME_TO_CODE["."] = 46
+
 # the page's JS key names -> our names
 JS_KEY_TO_NAME = {
     "ArrowUp": "up", "ArrowDown": "down", "ArrowLeft": "left", "ArrowRight": "right",

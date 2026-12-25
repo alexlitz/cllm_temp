@@ -199,7 +199,7 @@ class Mock:
     def write_frame(self, k, verified_unix):
         # frame k is computed after the READ of batch k: it shows batch k's keys
         self.scene.step(set(self.commits[k]["keys"]))
-        lp.write_raw_atomic(self.d, k, self.scene.frame(k))
+        lp.write_raw_atomic(self.d, k, self.scene.frame(k), keep=self.a.keep_raw)
         c = self.commits[k]
         lp.append_tsv(self.d, k, verified_unix, c["event_t"])
 
@@ -228,7 +228,9 @@ class Mock:
         S0 = S
         cadence = []
         gi = 0
+        res = lp.ResourceLog(self.d, "driver_resource.tsv")
         for k in range(N):
+            res.maybe(time.time(), k)
             # an injected stall: a long gap before frame k (times are seconds after frame 0)
             if gi < len(self.gaps) and k > 0 and self.gaps[gi][0] <= S - S0:
                 S += self.gaps[gi][1]
@@ -306,6 +308,7 @@ def main():
     ap.add_argument("--duration-s", type=float, default=0.0, help="alternative to --frames: about this long")
     ap.add_argument("--w", type=int, default=320)
     ap.add_argument("--h", type=int, default=200)
+    ap.add_argument("--keep-raw", type=int, default=lp.KEEP_RAW, help="raw frame files kept in DIR/frames (the newest; 0 = all)")
     ap.add_argument("--poll-s", type=float, default=0.0002, help="keys.json poll period of the watcher")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--fps-fall", type=float, default=0.0, help="degrade: the fps falls by this %% per minute (linearly) to --fps-floor")

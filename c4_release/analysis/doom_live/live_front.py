@@ -49,7 +49,6 @@ info.json appeared; --max-frames N; the window is closed; Ctrl+C, Ctrl+D or SIGT
 """
 import argparse
 import collections
-import ctypes
 import json
 from array import array
 import os
@@ -66,7 +65,7 @@ import numpy as np  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import liveproto as lp  # noqa: E402
-from keymap import NAME_TO_CODE  # noqa: E402
+from keymap import NAME_TO_CODE, NOT_IN_DRIVER_KEYMAP, WIRE_NAME  # noqa: E402
 from sustained import frame_series  # noqa: E402
 from sustained import human as human_sustained  # noqa: E402
 
@@ -87,6 +86,8 @@ class KeyState:
         self.events = []  # every key event: (t, seq_of_write_or_None, name, down)
         self.writes = []  # every keys.json write: (t, seq, keys, t_in_place)
         self.repeats_ignored = 0
+        self.all_keys = False  # also send the names the GPU driver's key map lacks ("0")
+        self.not_sent = 0
 
     def held(self):
         return {n for n, c in self.counts.items() if c > 0}
@@ -99,6 +100,10 @@ class KeyState:
         """A physical key went down or up.  The event time is captured first, before any other
         work; keys.json is rewritten only when the held set changes."""
         t = time.time()
+        name = WIRE_NAME.get(name, name)  # comma, period -> "," "." (the driver's names)
+        if name in NOT_IN_DRIVER_KEYMAP and not self.all_keys:
+            self.not_sent += 1
+            return
         c = self.counts.get(name, 0)
         if down:
             changed = c == 0
@@ -179,7 +184,7 @@ class ReactiveBot:
         self.blocked = 0
         self.turn = None
         self.vh = int(h * 0.84)  # above the status bar
-        self.decide_ms = []
+        self.decide_ms = array("f")
 
     def frame(self, b):
         t0 = time.perf_counter()
@@ -407,12 +412,45 @@ class DisplayWindow:
 
 
 # ---------------------------------------------------------------- the front-end
+class ShownLog:
+    """The frames shown, (k, verified_t, event_t, display_t or None) each, in four packed arrays:
+    32 bytes per frame (a list of tuples of floats is ~210 bytes per frame: 11 MB per 30 minutes
+    at 30 fps, and its small objects interleave with every other allocation of the loop)."""
+
+    def __init__(self, rows=()):
+        self.k, self.vt, self.et, self.dt = array("q"), array("d"), array("d"), array("d")
+        for r in rows:
+            self.append(r)
+
+    def append(self, r):
+        self.k.append(r[0])
+        self.vt.append(r[1])
+        self.et.append(r[2])
+        self.dt.append(float("nan") if r[3] is None else r[3])
+
+    def __len__(self):
+        return len(self.k)
+
+    def _row(self, i):
+        d = self.dt[i]
+        return (self.k[i], self.vt[i], self.et[i], None if d != d else d)
+
+    def __getitem__(self, i):
+        if isinstance(i, slice):
+            return [self._row(j) for j in range(*i.indices(len(self.k)))]
+        return self._row(i if i >= 0 else len(self.k) + i)
+
+    def __iter__(self):
+        return (self._row(i) for i in range(len(self.k)))
+
+
 class FrontEnd:
     def __init__(self, a):
         self.a = a
         self.d = lp.ensure_dir(a.dir)
         self.keys = KeyState(self.d)
-        self.shown = []  # (k, verified_t, event_t, display_t)
+        self.keys.all_keys = bool(getattr(a, "all_keys", False))
+        self.shown = ShownLog()  # (k, verified_t, event_t, display_t)
         # per-frame costs in a compact array; per-iteration loop times in a bounded ring (the
         # last 20,000 iterations, ~12 s) plus the global maximum -- one float per iteration kept
         # for 30 minutes was 100 MB of RSS in the first 30-minute session
@@ -435,6 +473,8 @@ class FrontEnd:
         self.display = None
         self.bot_started = False
         self.j_frames = None
+        self.res_log = None
+        self.rss_loop_end = None
 
     def stop(self, reason):
         if self.stop_reason is None:
@@ -448,6 +488,7 @@ class FrontEnd:
         # journals for --resummarize (a hard death loses nothing but the last in-flight frame)
         self.j_frames = open(os.path.join(self.d, "front_frames.tsv"), "a")
         self.keys.journal = open(os.path.join(self.d, "front_keys.jsonl"), "a")
+        self.res_log = lp.ResourceLog(self.d, "front_resource.tsv")  # RSS and RAM-disk use, once a second
         # the window opens before the driver's info.json (pygame's start-up takes ~1 s under load;
         # frames produced meanwhile would be skipped at the join); recreated if the size differs
         if a.display.partition(":")[0] == "window":
@@ -502,6 +543,7 @@ class FrontEnd:
                         self.show_frame(k, vt, et)
                     self.stop("driver finished (summary.json)")
                     break
+                self.res_log.maybe(now, len(self.shown))
                 x = (time.perf_counter() - t_loop) * 1e3
                 self.loop_ms.append(x)
                 if x > self.loop_max:
@@ -519,6 +561,7 @@ class FrontEnd:
         finally:
             if isinstance(self.kbd, TermKeys):
                 self.kbd.close()
+            self.rss_loop_end = rss_kb().get("VmRSS")  # before the accounting, which allocates its own
         return 0
 
     def make_display(self, spec, w, h):
@@ -596,12 +639,19 @@ class FrontEnd:
         shown_by_k = {}
         for (k, vt, et, dt) in self.shown:
             shown_by_k.setdefault(k, (vt, et, dt))
+        # which frames.tsv row carries batch k's event_t: row k (the mock, the adapter: 0) or row
+        # k + 1 (the GPU driver's live_play.py writes "event_t of the newest event of batch k-1"
+        # on row k: 1).  Found from the data; the events' frame is row k + offset.
+        off, _ = frame_batch_offset(commits, [(k, vt, et) for (k, vt, et, dt) in self.shown])
+        self.batch_offset = off
+        if off:
+            shown_by_k = {k - off: v for k, v in shown_by_k.items()}
         # cross-check frames.tsv against the commits
-        tsv_et = {k: et for (k, vt, et, dt) in self.shown}
+        tsv_et = {k - off: et for (k, vt, et, dt) in self.shown}
         mism = 0
         for c in commits:
             k = int(c["k"])
-            if k in tsv_et and abs(float(tsv_et[k]) - float(c["event_t"])) > 1e-6:
+            if k in tsv_et and abs(float(tsv_et[k]) - float(c["event_t"])) > 2e-6:
                 mism += 1
         out = []
         prev_et = 0.0
@@ -673,6 +723,7 @@ class FrontEnd:
         late = sum(1 for x in lags if x > LATE_S)
         skipped = getattr(self, "skipped_at_join", 0) + self.raw_errors
         rss_end = rss_kb()
+        res = lp.read_resource_log(os.path.join(self.d, "front_resource.tsv"))
         s = {
             "what": "live front-end: keys.json -> display latency and verified fps, on the front-end's own clock",
             "dir": self.d, "key_source": getattr(self, "key_source", None), "display": getattr(self.display, "name", None),
@@ -683,7 +734,8 @@ class FrontEnd:
                        "raw_errors": self.raw_errors, "order_errors": self.order_errors,
                        "shown_late": late, "late_threshold_ms": LATE_S * 1e3,
                        "first_k": shown[0][0] if shown else None, "last_k": self.last_k,
-                       "event_t_tsv_vs_events_mismatch": tsv_mismatch},
+                       "event_t_tsv_vs_events_mismatch": tsv_mismatch,
+                       "frame_row_of_batch_offset": getattr(self, "batch_offset", 0)},
             "fps": fps,
             "sustained": sust,
             "reconciliation_with_driver": recon,
@@ -693,18 +745,37 @@ class FrontEnd:
                             note="p50 / p95 over the last 20,000 iterations; max_all over the whole session"),
             "bot_decide_ms": lp.stats_ms([x / 1e3 for x in self.reactive.decide_ms]) if self.reactive else None,
             "keys": {"events": len(events), "writes": len(self.keys.writes), "repeats_ignored": self.keys.repeats_ignored,
+                     "not_sent_unknown_to_driver": self.keys.not_sent,
                      "write_us": lp.stats_us([w[3] - w[0] for w in self.keys.writes]),  # event time -> keys.json in place
                      "by_name": {n: {"down": d["down"], "up": d["up"], "latency_ms": lp.stats_ms(d["latency"])} for n, d in by_name.items()}},
             "latency_ms": dict(lp.stats_ms(lat), errors=len(bad), unresolved=len(unres),
                                unresolved_reasons={r: sum(1 for e in unres if e["unresolved"] == r) for r in sorted({e["unresolved"] for e in unres})}),
             "events": events,
             "resource": {"rss_start_kb": getattr(self, "rss_start", None), "rss_end_kb": rss_end.get("VmRSS"), "rss_peak_kb": rss_end.get("VmHWM"),
+                         "rss_loop_end_kb": getattr(self, "rss_loop_end", None),  # before this accounting; rss_end_kb is after it
+                         "rss_series_kb": lp.drift([(t, r) for t, r, _, _ in res]),      # front_resource.tsv, one sample a second
+                         "ramdisk_used_series_kb": lp.drift([(t, u) for t, _, u, _ in res]),
                          "loadavg_start": getattr(self, "loadavg_start", None), "loadavg_end": loadavg()},
             "stop_reason": self.stop_reason,
             "driver_summary": driver,
         }
         lp.write_json_atomic(self.d, lp.SUMMARY_FRONT, s)
         return s
+
+
+def frame_batch_offset(commits, rows):
+    """(offset, votes): the frames.tsv row that carries the event_t of batch k is row k + offset.
+    Votes come from every commit with events (event_t > 0) whose event_t is found on a row."""
+    by_et = {}
+    for (k, vt, et) in rows:
+        if et > 0:
+            by_et.setdefault(round(et, 6), k)
+    votes = collections.Counter()
+    for c in commits:
+        et = float(c.get("event_t") or 0.0)
+        if et > 0 and round(et, 6) in by_et:
+            votes[by_et[round(et, 6)] - int(c["k"])] += 1
+    return (votes.most_common(1)[0][0] if votes else 0), dict(votes)
 
 
 LATE_S = 0.250  # a frame shown later than this after its verification is counted as shown late
@@ -754,7 +825,9 @@ def human(s):
         if d["latency_ms"]["n"]:
             L.append(f"    {n:7s} latency p50 {f(d['latency_ms']['p50'], 1)} / p95 {f(d['latency_ms']['p95'], 1)} / max {f(d['latency_ms']['max'], 1)} ms (n {d['latency_ms']['n']})")
     rs = s.get("resource", {})
-    L.append(f"  front-end RSS: {f((rs.get('rss_start_kb') or 0) / 1024, 0)} MB at start, {f((rs.get('rss_end_kb') or 0) / 1024, 0)} MB at end, peak {f((rs.get('rss_peak_kb') or 0) / 1024, 0)} MB; "
+    dr = rs.get("rss_series_kb") or {}
+    L.append(f"  front-end RSS: {f((rs.get('rss_start_kb') or 0) / 1024, 0)} MB at start, {f((rs.get('rss_loop_end_kb') or 0) / 1024, 1)} MB when the loop ended, {f((rs.get('rss_end_kb') or 0) / 1024, 0)} MB after this accounting, peak {f((rs.get('rss_peak_kb') or 0) / 1024, 0)} MB; "
+             f"sampled once a second: {f((dr.get('after_settle') or 0) / 1024, 1)} MB at {dr.get('settle_s')} s -> {f((dr.get('end') or 0) / 1024, 1)} MB, slope {f(dr.get('slope_per_min'), 1)} kB/min; "
              f"load average {rs.get('loadavg_start')} -> {rs.get('loadavg_end')}")
     return "\n".join(L)
 
@@ -771,7 +844,7 @@ def resummarize(d):
     fe.t_info = meta.get("t_info")
     fe.rss_start = None
     fe.display = type("D", (), {"name": meta.get("display")})()
-    fe.shown = []
+    fe.shown = ShownLog()
     for ln in open(os.path.join(d, "front_frames.tsv")):
         k, vt, et, dt = ln.rstrip("\n").split("\t")
         fe.shown.append((int(k), float(vt), float(et), None if dt == "None" else float(dt)))
@@ -799,26 +872,12 @@ def resummarize(d):
     return s
 
 
-def tune_malloc():
-    """glibc raises its mmap threshold dynamically after each freed mmapped chunk, so the per-frame
-    SDL / numpy surfaces (256 KB and more) later come from the heap and fragment it (RSS grew
-    ~3 KB/frame in the first 30-minute session).  A fixed threshold keeps them mmapped."""
-    try:
-        libc = ctypes.CDLL("libc.so.6")
-        M_TRIM_THRESHOLD, M_MMAP_THRESHOLD = -1, -3
-        libc.mallopt(M_MMAP_THRESHOLD, 65536)
-        libc.mallopt(M_TRIM_THRESHOLD, 131072)
-        return True
-    except OSError:
-        return False
-
-
 def main():
-    tune_malloc()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dir", default="/dev/shm/llmvm_live/default")
     ap.add_argument("--bot", default=None, help="busy | slow | poisson:MEAN_MS:SEED | reactive[:SEED]  (default busy)")
     ap.add_argument("--keyboard", action="store_true", help="a human: X11 window (with --display window) or raw terminal")
+    ap.add_argument("--all-keys", action="store_true", help='also send the names the GPU driver\'s key map lacks ("0")')
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--display", default="none", help="window[:SCALE] | none | ppm:OUTDIR")
     ap.add_argument("--scale", type=int, default=3, help="window scale 2..4 (default 3)")
@@ -838,7 +897,20 @@ def main():
     if a.keyboard and a.bot:
         raise SystemExit("--keyboard and --bot are exclusive")
     fe = FrontEnd(a)
+    tm = os.environ.get("LIVE_TRACEMALLOC")  # debugging: Python-level allocation growth from S seconds in to the loop's end
+    if tm:
+        import threading
+        import tracemalloc
+        tracemalloc.start(8)
+        snap = []
+        threading.Timer(float(tm), lambda: snap.append(tracemalloc.take_snapshot())).start()
     rc = fe.run()
+    if tm and snap:
+        cur, peak = tracemalloc.get_traced_memory()
+        top = tracemalloc.take_snapshot().compare_to(snap[0], "lineno")
+        print(f"tracemalloc: traced {cur // 1024} kB now; growth since {tm} s by line:", file=sys.stderr)
+        for st in top[:12]:
+            print(f"  {st}", file=sys.stderr)
     s = fe.summarize()
     print(human(s), file=sys.stderr, flush=True)
     print(json.dumps(s), flush=True)

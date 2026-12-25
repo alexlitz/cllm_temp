@@ -301,7 +301,7 @@ def test_latency_terminal_keyboard_over_pty():
     ev = f["events"]
     names = [(e["name"], e["down"]) for e in ev]
     for want in [("up", True), ("left", True), ("ctrl", True), ("shift", True), ("alt", True), ("space", True), ("tab", True),
-                 ("y", True), ("1", True), ("comma", True), ("period", True), ("esc", True), ("enter", True), ("down", True),
+                 ("y", True), ("1", True), (",", True), (".", True), ("esc", True), ("enter", True), ("down", True),
                  ("right", True), ("5", True)]:
         assert want in names, (want, names)
     for n in ("up", "ctrl", "shift", "alt", "esc"):
@@ -431,7 +431,7 @@ def test_display_window_xvfb_keyboard_xdotool():
         names = [(e["name"], e["down"]) for e in f["events"]]
         for want in [("up", True), ("ctrl", True), ("shift", True), ("space", True), ("alt", True), ("right", True),
                      ("y", True), ("1", True), ("n", True), ("esc", True), ("enter", True), ("tab", True), ("left", True),
-                     ("down", True), ("comma", True), ("period", True)]:
+                     ("down", True), (",", True), (".", True)]:
             assert want in names, (want, names)
         assert ("w", True) not in names and ("d", True) not in names and ("a", True) not in names  # WASD are the arrows
         assert f["frames"]["displayed"] >= 90 and f["frames"]["order_errors"] == 0 and f["frames"]["raw_errors"] == 0, f["frames"]

@@ -25,6 +25,8 @@ import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import session_report  # noqa: E402
 PY = sys.executable
 
 
@@ -44,6 +46,8 @@ def main():
     ap.add_argument("--gap-ms", default="150:600")
     ap.add_argument("--out", default=os.path.join(HERE, "results"))
     ap.add_argument("--dir", default=None)
+    ap.add_argument("--archive", default=os.path.expanduser("~/c4_runs/wave15-live-front/sessions"), help="the session's records (no raw frames) are kept here")
+    ap.add_argument("--keep-session", action="store_true", help="leave the session directory (and its newest 256 raw frames) in /dev/shm")
     a = ap.parse_args()
     d = a.dir or f"/dev/shm/llmvm_live/{a.name}"
     shutil.rmtree(d, ignore_errors=True)
@@ -53,24 +57,20 @@ def main():
     env = dict(os.environ)
     xv = None
     if a.xvfb:
-        # a private X server that is OURS: several runners may start at once and race for a
-        # display number, so check that our Xvfb is alive and serving before using it
-        for n in range(89, 70, -1):
-            disp = f":{n}"
-            xv = subprocess.Popen(["Xvfb", disp, "-screen", "0", "1600x1200x24", "-nolisten", "tcp"],
-                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            t0 = time.time()
-            while time.time() - t0 < 3.0 and not os.path.exists(f"/tmp/.X11-unix/X{n}"):
-                if xv.poll() is not None:
-                    break
-                time.sleep(0.05)
-            if xv.poll() is None and os.path.exists(f"/tmp/.X11-unix/X{n}"):
-                env["DISPLAY"] = disp
-                break
-            xv.kill()
-            xv = None
-        assert xv is not None, "no free X display number 71..89"
-        time.sleep(0.3)
+        # a private X server that is OURS: Xvfb picks a free display number itself and reports it
+        # (-displayfd), so runners started together never share one (three that raced for :89
+        # shared the first one's server and died when it stopped it)
+        r, w = os.pipe()
+        xv = subprocess.Popen(["Xvfb", "-displayfd", str(w), "-screen", "0", "1600x1200x24", "-nolisten", "tcp"],
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, pass_fds=(w,))
+        os.close(w)
+        num = b""
+        while not num.endswith(b"\n"):
+            c = os.read(r, 16)
+            assert c, "Xvfb did not start"
+            num += c
+        os.close(r)
+        env["DISPLAY"] = ":" + num.decode().strip()
     mock_cmd = [PY, os.path.join(HERE, "mock_driver.py"), "--dir", d, "--duration-s", str(a.seconds), "--fps", str(a.fps),
                 "--latency-ms", str(a.latency_ms), "--lead", a.lead]
     if a.gap_every:
@@ -118,6 +118,8 @@ def main():
             xv.wait(timeout=5)
         except subprocess.TimeoutExpired:
             xv.kill()
+    if not os.path.exists(os.path.join(d, "summary_front.json")):  # the front-end died hard: rebuild from its journals
+        subprocess.run([PY, os.path.join(HERE, "live_front.py"), "--dir", d, "--resummarize"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     sf = json.load(open(os.path.join(d, "summary_front.json")))
     sm = json.load(open(os.path.join(d, "summary.json")))
     shutil.copy(os.path.join(d, "summary_front.json"), os.path.join(out, "summary_front.json"))
@@ -127,9 +129,22 @@ def main():
             "fps": a.fps, "latency_ms": a.latency_ms, "lead": a.lead, "gap_every": a.gap_every, "gap_ms": a.gap_ms,
             "front_exit": rc, "mock_exit": mp.returncode, "wall_s": time.time() - t0, "python": PY, "date": time.strftime("%Y-%m-%d %H:%M:%S"),
             "loadavg_end": open("/proc/loadavg").read().split()[:3]}
+    # the session's records (everything but the raw frames: a few MB) go to disk, the standard
+    # report is written from them, and the session directory leaves the shared RAM disk
+    keep = os.path.join(a.archive, a.name)
+    shutil.rmtree(keep, ignore_errors=True)
+    shutil.copytree(d, keep, ignore=shutil.ignore_patterns("frames", "*.raw", "*.tmp"))
+    sess["archive"] = keep
+    rep = session_report.report(keep)
+    json.dump(rep, open(os.path.join(out, "report.json"), "w"), indent=1)
+    open(os.path.join(out, "report.txt"), "w").write(session_report.human(rep) + "\n")
+    if not a.keep_session:
+        shutil.rmtree(d, ignore_errors=True)
     json.dump(sess, open(os.path.join(out, "session.json"), "w"), indent=1)
     print(json.dumps(sess))
-    print(open(os.path.join(d, ".front.out")).read().strip().split("\n")[0] if rc == 0 else open(os.path.join(d, ".front.out")).read()[-2000:])
+    print(session_report.human(rep))
+    if rc != 0:
+        print(open(os.path.join(keep, ".front.out")).read()[-2000:])
     return 0 if rc == 0 and mp.returncode == 0 else 1
 
 
