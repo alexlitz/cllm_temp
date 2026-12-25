@@ -1,13 +1,14 @@
 """Host-only tests. No GPU, network, weights or trace files required."""
 import io
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from c4_min.minparam_frames.frame_gate import FrameGate, read_batch, record
+from c4_min.minparam_frames.frame_gate import EventSampler, FrameGate, read_batch, record
 from c4_min.minparam_frames.rocm_build import hip_source
 from .verify_one import IMAGES, summarize
 
@@ -46,6 +47,21 @@ class FrameTests(unittest.TestCase):
         for line in ["", "0\n", "00\n", "02ad\n", "00"*600+"\n"]:
             with self.assertRaises(ValueError):
                 read_batch(3, io.StringIO(line), io.StringIO())
+
+    def test_partial_and_coalesced_lines(self):
+        fd, writer = os.pipe()
+        try:
+            events = EventSampler()
+            frame, prompts = {}, io.StringIO()
+            os.write(writer, b"00")
+            self.assertEqual(events.sample(1, fd, prompts, frame), bytes.fromhex("ff00"))
+            os.write(writer, b"ad\n01ad\n")
+            self.assertEqual(events.sample(2, fd, prompts, frame), bytes.fromhex("00ad01adff00"))
+            self.assertEqual(frame["replies_consumed"], 2)
+            self.assertEqual(frame["event_pairs"], 2)
+        finally:
+            os.close(writer)
+            os.close(fd)
 
     def test_deadline_accounting(self):
         a = SimpleNamespace(frames=2, image="f", hz=35, stdin=False)

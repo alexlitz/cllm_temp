@@ -21,6 +21,12 @@ The separate responder selects new event batches only after the corresponding re
 
 The verifier writes the received batches in the existing binary format to `input.bin`. After GPU execution it checks every frame against a separate CPU execution of those batches. This is a headless test. It measures the transport and compute path through verified frame availability. It excludes monitor scanout and hardware keyboard latency.
 
+## Nonblocking input from another machine
+
+Replace `--stdin` with `--sample` when a network round trip is longer than the frame budget. The responder must send one line per prompt in order. At each boundary the verifier polls the pipe, preserves any incomplete line, merges complete replies in order and supplies an empty batch if none arrived. The recording contains exactly the batches used. The responder can be outside the GPU machine if its command forwards standard input and stderr without buffering.
+
+Check `replies_sampled`, `in_flight` and `request_to_sample_p99_ms`. Late replies can span several frames, and replies still in transit at shutdown are excluded. Frame throughput alone does not measure input responsiveness.
+
 ## Interpreting a run
 
 Use `verified.json` after a successful exit. A raw `result.json` alone does not indicate that the CPU replay or comparisons passed. Full default runs check the reference frame hashes, network fingerprint and complete token digest against the earlier continuous AMD runs. The stream boundaries differ from the segmented runs in the original report.

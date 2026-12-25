@@ -29,7 +29,7 @@ def configure(a):
         os.environ["NS14_DRAFT_CPUS"] = group(16)
         os.sched_setaffinity(0, cores[:8])
     os.environ.update(NS_GATE_FRAME="1", NS_FRAME_HZ=str(a.hz),
-                      NS_FRAME_STDIN=str(int(a.stdin)), NS14_SLOT_POOL="1",
+                      NS_FRAME_STDIN=str(int(a.stdin)), NS_SAMPLE_INPUT=str(int(a.sample)), NS14_SLOT_POOL="1",
                       NS13_ASYNC_CLOSE="0", NS_NO_FINAL_CKPT="1", NS_DRAFT_PROC="1",
                       NS_FAST_SEED="1", NS_HASH_THREADS="8", NS_LOOP="4",
                       NS_FD_WORKERS="4", NS_DRAFT_NATIVE="1", NS_HOST_NATIVE="1",
@@ -72,7 +72,19 @@ def summarize(r, want, a):
         late = [f["ready_ns"] - f["deadline_ns"] for f in frames[1:]]
         result.update(missed=sum(x > 0 for x in late), worst_late_ms=round(max(0,max(late))/1e6,3))
     if a.stdin:
-        result["input_wait_p99_ms"] = p99([f["received_ns"]-f["request_ns"] for f in frames[:-1]])
+        waits = [f["received_ns"]-f["request_ns"] for f in frames[:-1]]
+        if a.sample:
+            delays = []
+            for frame in frames[:-1]:
+                while len(delays) < frame["replies_consumed"]:
+                    delays.append(frame["received_ns"] - frames[len(delays)]["request_ns"])
+            if not delays or min(delays) < 0:
+                raise RuntimeError("missing or unsolicited responses")
+            result.update(replies_sampled=len(delays), in_flight=len(dt)-len(delays),
+                          events=sum(f["event_pairs"] for f in frames[:-1]),
+                          request_to_sample_p99_ms=p99(delays), poll_p99_ms=p99(waits))
+        else:
+            result["input_wait_p99_ms"] = p99(waits)
     return result
 
 
@@ -82,10 +94,13 @@ def main():
     p.add_argument("--frames", type=int, default=1100)
     p.add_argument("--hz", type=float, default=35, help="0 for unpaced")
     p.add_argument("--stdin", action="store_true", help="request one batch per line, then check with CPU")
+    p.add_argument("--sample", action="store_true", help="sample available stdin events without waiting")
     p.add_argument("--out", required=True, type=Path, help="new directory")
     a = p.parse_args()
     if not 2 <= a.frames <= 1100 or not math.isfinite(a.hz) or a.hz < 0:
         p.error("choose 2 to 1100 frames and a finite nonnegative rate")
+    if a.sample:
+        a.stdin = True
     start = time.monotonic_ns()
     env = configure(a)
     from c4_min.minparam_frames import e1m1_faithful as ef, fastdraft
