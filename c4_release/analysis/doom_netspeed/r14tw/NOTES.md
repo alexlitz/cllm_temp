@@ -554,3 +554,104 @@ million steps under it against ≈ 8–10 without); (5) buddyinfo, huge pages an
   12 / 12 per device, src identity, loop controls with the knobs on). The branch is ready to merge; the docs commit `ee3cf8419` is
   docs only. Next fix to build and confirm in a window: worker and drafter memory taken once while the machine is quiet (persistent
   processes across segments; the drafter's per-segment copies pre-allocated at the warm-up and reset per segment).
+
+## 24. A worker that does not depend on the memory state — persistent workers and drafters (15:00–16:10; canonical at 1a33e7b32)
+
+* **Persistent workers** (`r14tw/runs15.sh`, `PERSIST=1 run.sh`): the served-worker job-dir protocol already served many jobs per
+  process; the harness had stopped the pair after every run. Now a pair is started once per image (`start` / the first run), its
+  `pid` + `conf` kept in `$S/serve_<w>`, every later run reuses it (`worker N reused`), `stop` / `status` on request; a stale or
+  foreign pair is replaced. Measured: the second run through the same pair 5.6 s wall instead of 33 s; exact; no block leaked
+  after `stop`.
+* **Persistent drafter** (`NS15_LIVE_DRAFT=1`, default off until gated): `fastdraft.c fd_reset(ctx, st, old)` resets a drafter
+  context for the next segment of the same program in place — the four expander threads, their 4 GB mappings and the 6 MB memory
+  copies stay; the fast pass's flat memory is the `FastRef`'s (refilled by `FastRef.load`, 4 GB mapping kept); the copies are
+  refilled from the new state, every page the copies may hold (`old`: the FastRef's dirty bitmap as it stood after the previous
+  segment = the previous state's pages + every page stored during it, taken before `load` clears it) zeroed where the new state
+  is clean; the round ring, log, flags, statistics and an epoch reset (the epoch makes each expander re-read its round index).
+  The child (`_child_fast`) runs `segment(cfg)` in a loop; between segments it waits for "reset" (→ in-place reset, ~30–55 ms:
+  payload pickle 5–7 ms, `load`, the page copies) or "stop"; "reset" is also accepted MID-segment (after every published round
+  has expanded) because the last segment stops on the parent's side while the drafter is ahead. The parent keeps the drafter and
+  its block in `_LIVE_DRAFT` instead of closing it, drains the previous segment's leftover messages, and sends "reset"; no spare
+  prespawn or pre-start with a live drafter; the worker's exit stops its kept drafters before unlinking the blocks.
+  Defects found on the way (each caught by a run): `shm._name` has a leading slash; `fd_reset` needs the state's address; the
+  copies' pages written during the segment are not in the previous state's dirty set (the second segment's draft diverged after
+  4 frames — caught by the network's comparison, the run refused); the last segment's "reset" swallowed by the in-segment handler;
+  the handler's `True` ("nothing pending") read as a message. Measured (`n1`–`n3`, three runs through one pair, loaded machine):
+  every run 110/110, seams equal, hashes `21c76e45…` / `a9101f3f…`, the same drafter pids across the runs, reset 54–62 ms, decode
+  28.3–29.4 / start-up 25.2–27.4 fps (the machine's state, not the design, sets these).
+* **Gate** `r14tw/live_gate.py`: one served worker, two jobs of two segments each through the same drafter: both jobs accepted
+  (110/110, seam equal, recorded hashes), 4 `fastdraft` events = 1 spare + 3 resets, no leaked block → **PROVEN** (cuda:0); the
+  control `NS15_LIVE_CTL=1` (stale pages not zeroed) is caught at the reset back to the frame-0 state (job 2 refused) →
+  **PROVEN** (at the first reset, the seam at 55, nothing is stale: the frame-55 state holds everything written before). Queued
+  for commit `92a5ade31`: the 16-job set + `live-{cuda0,cuda1}` + `live-ctl-cuda1` (`w14ns2d-*`, 19 jobs).
+* **Not yet persistent in the worker**: the per-segment verifier buffers (the 172 MB seed-token array, the hash threads' buffers,
+  the host's page bytearrays) are still allocated per segment; the window below shows whether the drafter's and the worker
+  process's own memory suffice (the mid-run fill said running workers are not touched; a persistent worker's remaining per-segment
+  allocations are small, the seed tokens excepted).
+
+**The sixth window (A + B; ≤ 15 min; pause the queue; every run must be accepted, 110/110, recorded hashes).**
+```
+cd ~/c4_runs/wave14_netspeed_two_workers; PY=~/.pyenv/versions/3.12.6/bin/python3
+export PERSIST=1 NS15_LIVE_DRAFT=1                       # every run of this window
+NOCHASE=1 SAMPLER=0 ./run.sh P_u1 walk2; NOCHASE=1 SAMPLER=0 ./run.sh P_u2 walk2; NOCHASE=1 SAMPLER=0 ./run.sh P_u3 walk2   # 1 e8d9b910 pair (started by P_u1), three short runs
+WB=0,550,1099 NOCHASE=1 SAMPLER=0 ./run.sh P_L1 walk2                                                               # 2 its 1,099-frame run
+./run.sh x stop
+NOCHASE=1 SAMPLER=0 ./run.sh P_uf1 walk2f; NOCHASE=1 SAMPLER=0 ./run.sh P_uf2 walk2f; NOCHASE=1 SAMPLER=0 ./run.sh P_uf3 walk2f  # 3 a fresh ff751b71 pair, three short runs
+WB=0,550,1099 NOCHASE=1 SAMPLER=0 ./run.sh P_L1f walk2f                                                              # 4 its long run
+./run.sh x stop
+NS12_SEEDPROF=1 NS14_UPLOAD_T=1 NOCHASE=1 SAMPLER=0 ./run.sh P_e1 walk2                                               # 5 a fresh e8d9b910 pair, start-up instrumented
+NOCHASE=1 SAMPLER=0 ./run.sh P_e2 walk2                                                                               # 6 and plain
+$PY holdmem.py 16 420 & sleep 25; NOCHASE=1 SAMPLER=0 ./run.sh P_p16 walk2                                             # 7 +16 GB resident, SAME workers
+$PY holdmem.py 30 300 & sleep 45; NOCHASE=1 SAMPLER=0 ./run.sh P_p46 walk2                                             # 8 +30 GB more (46 GB held), same workers
+kill %1 %2 2>/dev/null; sleep 5; NOCHASE=1 SAMPLER=0 ./run.sh P_rel walk2                                              # 9 released, same workers
+WB=0,550,1099 NOCHASE=1 SAMPLER=0 ./run.sh P_L2 walk2; WB=0,550,1099 NOCHASE=1 SAMPLER=0 ./run.sh P_L3 walk2           # 10 sustained: the long run twice back to back, same workers
+./run.sh x stop
+python3 perstep.py P_u1 P_u2 P_u3 P_e1 P_e2 P_p16 P_p46 P_rel P_uf1 P_uf2 P_uf3;  python3 quarters.py P_L1 P_L1f P_L2 P_L3
+```
+(~10 min.)  Before the window: the machine idle for a few minutes, the queue paused, nothing else resident (the state the fifth
+window had).  What each outcome means: (1–3) the persistent pair's rate in the quiet state, to compare with the fresh-worker runs
+of the fifth window (37.9–39.0 / 35.8–43.2 fps) — equal → the persistent design costs nothing; (5–6) the per-run start-up through
+a persistent pair: decode / with-start-up, the seed-phase marks and the copy's duration — the remaining start-up should be ≈ the
+seed phase (0.24 s) + the first frame (0.13 s) + the reset (0.05 s); (7–8) **the decision**: with 16 and 46 GB held resident, the
+SAME workers' fps and per-step host costs against P_e1–P_e2 — unchanged (±1 fps, segment 1 decode ≈ 9 ms per million steps) →
+"workers started on a quiet machine keep N fps whatever is loaded afterwards"; dropping to ≈ 12 ms per million steps → the lever
+also reaches running workers' per-segment allocations (the 172 MB seed tokens, the verifier's buffers: the next fix), and (9)
+says how fast the state recovers; (10) the sustained rate per quarter (`quarters.py`): flat → no drift over 2 × 25 s back to back;
+declining quarters → something accumulates (the drafter's log ring, the verifier's state) and (4)–(10) locate it.
+**How a realtime session would start them**: the session's driver (whatever launches `fast_segments --serve` today) starts the
+pair once, as the FIRST thing on the machine — queue paused, no other session resident, after a pause of a few minutes (every
+window's first run after a pause is the fastest) — with `PERSIST=1 NS15_LIVE_DRAFT=1 ./run.sh x start` (`start` brings the
+e8d9b910 pair up idle; `startf` for ff751b71), checks it with one short run (≥ 35 fps expected), and keeps it for the whole
+session (`./run.sh x stop` at the end).  **Is the start state deterministic?**  Not shown.  What is measured: the first runs after
+a pause are the fastest and successive runs in a tight-memory window decline; 16 GB resident at start costs 6–7 fps; running
+workers are not slowed by memory filled later (the mid-run fill); huge pages are not it; neither core set, GPU, worker index nor
+segment.  What is not: which physical pages the fast state has, nor a way to reset the allocator to it without a reboot (dropping
+caches and compacting memory need root; the owner could try `sync; echo 3 > /proc/sys/vm/drop_caches; echo 1 >
+/proc/sys/vm/compact_memory` before a session — untested).  The window's (7)–(9) decide whether the start state even matters once
+the pair runs.
+
+## 25. The sixth window: the decision; the hang and its fix; sustained gate (15:30–16:00)
+
+* **The decision** (coordinator's window 15:14–15:30, queue frozen, other session's stages exited 15:13:36, 100 s idle): through ONE
+  persistent pair started quiet (P_e1's, e8d9b910) — P_e1 39.35 / 36.44, P_e2 39.07 / 36.45; 16 GB held: P_p16 39.30 / 36.48; 35 GB
+  held: P_p46 39.53 / 35.87; released: P_rel 39.85 / 37.05; then the 1,099-frame run through the same pair P_L2 53.62 / 53.08. Fresh
+  workers started under 16 GB (fifth window): 31.75. **Workers started quiet keep their speed whatever is loaded afterwards.** The pairs in
+  the quiet state: e8d9b910 P_u1–3 36.47 / 34.19 (a pair's first run), 39.67 / 37.08, 38.72 / 36.42, long 52.50 / 52.06; ff751b71
+  P_uf1–3 38.98 / 35.85, 42.38 / 39.06, 43.52 / 40.48, long 58.82 / 58.15 → the stretch (35 with start-up) met in five of six short runs
+  on e8d9b910 and six of six on ff751b71. Start-up through a pair (`startup.py`): 0.20–0.28 s per run = seed phase 0.15–0.18 s (ckpt
+  0.05, prefix 0.04, seed tokens 0.03, device copies 0.003, seed feed 0.04–0.05; the drafter's reset inside) + first frame 0.13–0.16 s +
+  seam 0.02 s; H2D copy 2.3–2.5 ms per chunk.
+* **The hang** (P_L3, the second long run back to back): the drafter child in a futex wait, its parent in `outq.get()`, the tool waiting
+  forever. Cause: the mid-segment reset waited with `fd_wait(0, r_pub)` — by round index over the 16,384-slot ring — satisfiable only
+  while the drafter had published fewer rounds than that (short runs: yes; after a 70,000-round long run: never). Fix: `fd_sync` (every
+  expander has consumed every published round). Also: `fast_segments --job-timeout` (default 900 s; the job is reported failed and a result
+  written), `runs15.sh` returns non-zero and stops the pair when a run has no accepted result, `stop_workers` escalates SIGTERM → SIGKILL and
+  removes unmapped blocks, `run.sh` exits with the runner's status.
+* **Sustained gate** `live_gate.py --long`: two 1,099-frame jobs back to back through one worker (cuda:0, loaded machine): **PROVEN** —
+  both jobs 1099/1099, seams equal, per-quarter fps 27.4 / 31.9 (job 1) and 27.1 / 31.6 (job 2) per segment, 3 resets, no leaked block.
+* Gates: commit `92a5ade31` (`w14ns2d-*`): 18 / 18 landed PROVEN (live gate both GPUs + control). Commit `52ff7f48e` (fix + timeouts +
+  stop escalation; `w14ns2e-*`, 21 jobs incl. `live-long-{cuda0,cuda1}`): queued.
+* Docs: `FRAMES_DOOM_FAITHFUL.md` §3.32, `FEATURE_MATRIX.md` §3.1 row / caveat / §5, `TODO` bullet + known limits, from these numbers.
+* End to end through the harness after the fix: `WB=0,550,1099 PERSIST=1 NS15_LIVE_DRAFT=1 ./run.sh QL1 walk2; ... QL2 walk2` (two long
+  runs back to back through one pair, both workers, the gate job sharing the GPUs): both accepted 1099/1099, seams equal, no hang, no
+  leaked block after `stop`.

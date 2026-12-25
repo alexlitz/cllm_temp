@@ -1,0 +1,274 @@
+{
+"img": "/home/alexlitz/c4_runs/steps_opt/lean_hot_o2.c4img",
+"keys": "walk_7",
+"compact": true,
+"frames": [
+{
+"frame": 0,
+"sha256": "e956fd0063db59a16fc17788e214fd8eca78f970e0de01220d2ec75b368fed66",
+"step": 112597714
+},
+{
+"frame": 1,
+"sha256": "e956fd0063db59a16fc17788e214fd8eca78f970e0de01220d2ec75b368fed66",
+"step": 118556936
+},
+{
+"frame": 2,
+"sha256": "994cc60ba13dbb4dd853a1341e661ded1baaac1ff228d7647950e0bdf1be5151",
+"step": 124511251
+},
+{
+"frame": 3,
+"sha256": "994cc60ba13dbb4dd853a1341e661ded1baaac1ff228d7647950e0bdf1be5151",
+"step": 130358992
+},
+{
+"frame": 4,
+"sha256": "de481432ba9f3def9f3687311b7370b514471144c2b73c09fe0f68c5311d055b",
+"step": 136157387
+},
+{
+"frame": 5,
+"sha256": "de481432ba9f3def9f3687311b7370b514471144c2b73c09fe0f68c5311d055b",
+"step": 141955137
+},
+{
+"frame": 6,
+"sha256": "de481432ba9f3def9f3687311b7370b514471144c2b73c09fe0f68c5311d055b",
+"step": 147752758
+},
+{
+"frame": 7,
+"sha256": "de481432ba9f3def9f3687311b7370b514471144c2b73c09fe0f68c5311d055b",
+"step": 153552073
+},
+{
+"frame": 8,
+"sha256": "dda4a148d9276cffac0b75e3f3cdf07eb0f89c21335b963588a67552c239d201",
+"step": 159363160
+},
+{
+"frame": 9,
+"sha256": "35b0e847ee2b91ec5789b93a6dff07527f81684626bd5d09813ef4e777286735",
+"step": 165169123
+},
+{
+"frame": 10,
+"sha256": "5f385050a58d7f547cb53c4120019f80aacff0b7f9457f3a3cb1a86de6e18401",
+"step": 171006796
+},
+{
+"frame": 11,
+"sha256": "e1b07d1fc224ba3c41b7bf611ebeea2462c67ca0f76fab4565484e34ace60494",
+"step": 176867363
+},
+{
+"frame": 12,
+"sha256": "e2333764c9d031ffc73e009e40971cc375faffba53951d0960737ee452099ba8",
+"step": 182699028
+},
+{
+"frame": 13,
+"sha256": "b416c50ae01ebce89f8e6bca046af74a857bf9f9de4f6cb294bd9a6a05fd86d5",
+"step": 188549561
+},
+{
+"frame": 14,
+"sha256": "c057b3ab9536ea838454594aa9562553706634cf445d038331efd37f63e7911b",
+"step": 194404078
+},
+{
+"frame": 15,
+"sha256": "1712ab6e6203072e5367d0c6917ddacbd78c6cb3269bfadb767d656cf30dfeca",
+"step": 200258200
+},
+{
+"frame": 16,
+"sha256": "536fac50ad7266e2b9f8541ba5140f4aa39f92573af71d78ea4bca6d7cff2933",
+"step": 206080792
+},
+{
+"frame": 17,
+"sha256": "5406656cd21251941f07721821abdb80faf20feec3b06b5ac22553c99481bf16",
+"step": 211970726
+},
+{
+"frame": 18,
+"sha256": "6f35b9eacbc30a05ffc06bd664759b54c08afebb2976657df094192de5d42e0e",
+"step": 217865564
+},
+{
+"frame": 19,
+"sha256": "97357bd06624834ac8854a6ea8e638d91677af0bffeb9d1e830e7a4d709fadb1",
+"step": 223727715
+},
+{
+"frame": 20,
+"sha256": "d330699fd82c5936b5770bc56595cf692c28fe15201d15f5dffd684f2d32c0d5",
+"step": 229560254
+},
+{
+"frame": 21,
+"sha256": "62656e14ccb72f97873110c926451763963500f6c886b8ca16b8a0ce44ff3d00",
+"step": 235382309
+},
+{
+"frame": 22,
+"sha256": "f54277354086f190781e6d460cb881ae8d4e72d39fd15e1db2a4fec6e65053f9",
+"step": 241199321
+},
+{
+"frame": 23,
+"sha256": "4531497ae6ee70aa1d675164612a81df45d6ab2abbdb061e3efb48ece53385b1",
+"step": 247032125
+},
+{
+"frame": 24,
+"sha256": "5596ca851341d5ea91cd8af4decd40d259377f4f5a3d0538999e6456e41bae6f",
+"step": 252937441
+},
+{
+"frame": 25,
+"sha256": "4d689c520484455d9db416302bdcbe7ca35f502ae58e714d62ecc9f882fc2f27",
+"step": 258826500
+},
+{
+"frame": 26,
+"sha256": "d36fd9f9f416204f6059641b785593146aff36428af52b0c5e35b9025e219402",
+"step": 264616837
+},
+{
+"frame": 27,
+"sha256": "284b629d8a0d3d6b6e6f9b0eb7851b1d1480eb5c11f172132fd20bc4f9655e91",
+"step": 270539197
+},
+{
+"frame": 28,
+"sha256": "dfe192df99fa002ac017405359dabfda23f0dca1473c2666ae00da0b66898aab",
+"step": 276421209
+},
+{
+"frame": 29,
+"sha256": "267c0aa2689d1890089664d82d0e9ab907f59f5fd4c0dfd39eff6b39a92ffd33",
+"step": 282364302
+},
+{
+"frame": 30,
+"sha256": "18a18bf434693429ba756cbf896f8f45626efaa7bfffda3ea7a7588f8781e2fa",
+"step": 288352967
+},
+{
+"frame": 31,
+"sha256": "e3778982ebf29a3e02c826c1faeb69c32b0070413cc561104b561dabf2f33339",
+"step": 294318074
+},
+{
+"frame": 32,
+"sha256": "1e8347fb1678958dd64bd696ea7b8664af5660d0eaa0c4451144d021d2b72b01",
+"step": 300276951
+},
+{
+"frame": 33,
+"sha256": "6192b00606b9f81fdae68f52ab151240e60d7e8b9792f734705c295918d5f61f",
+"step": 306244817
+},
+{
+"frame": 34,
+"sha256": "f71fa0ab7fb824965b37fed58bcd6932d7bac7a2c608d5fb43cf656608310ca5",
+"step": 312254179
+},
+{
+"frame": 35,
+"sha256": "3a9a77372da8923ffa0ae0c0e03a65d77846892dc736ca31eac3f2a0d3c06f41",
+"step": 318328990
+},
+{
+"frame": 36,
+"sha256": "3103c56a757c29cd13d553abd8607ce1670b44b65e4f5e00dac5ee7422871d06",
+"step": 324419365
+},
+{
+"frame": 37,
+"sha256": "6a77af81d2f4e74fa0531b13061d7b21f71019a68d58cc349d451eec21a2e613",
+"step": 330598707
+},
+{
+"frame": 38,
+"sha256": "822ebe8d2e026e84dc6bc30a087d660e9464c7371155f89cc21c73da5b7d4ea4",
+"step": 336740205
+},
+{
+"frame": 39,
+"sha256": "d3f3320f463c3609a1b7f238dfb316c81eff1f22781a0a822aecdc4379811e5f",
+"step": 342887985
+},
+{
+"frame": 40,
+"sha256": "33be878e61dd8702da2652aeb1c8bb49635c9fa99cd5d182a3bff46e045d0a4d",
+"step": 349085467
+},
+{
+"frame": 41,
+"sha256": "366da914db169eb393cfea46ebee7dbf217148fb01d708a4bcc163ce01049ad4",
+"step": 355265570
+},
+{
+"frame": 42,
+"sha256": "934e891f6bbfbf7e54c01e06a3e3f7d215c556a5537a4378768e251507e786a3",
+"step": 361460091
+},
+{
+"frame": 43,
+"sha256": "cea4ad6cf7c4ff8db43d3e681e421f3eb56cd6f2b04c4ee2769c359bf408d6bb",
+"step": 367614886
+},
+{
+"frame": 44,
+"sha256": "37fd0dddd79d744c0db54c904f2f743a0c30992c1b2b41fc7e1afc6dee1ba12b",
+"step": 373770669
+},
+{
+"frame": 45,
+"sha256": "4d5c019c5adc532225538b953449c13b0d13e348a114d12240bbf5893dcc78bf",
+"step": 379922653
+},
+{
+"frame": 46,
+"sha256": "073a82d85dbbc4445a583f3d0528a3b36469f4648975dd1a209774d26c04f5cc",
+"step": 386069866
+},
+{
+"frame": 47,
+"sha256": "537a47961297c370c66d519e9f11562e49a16e9edc601243efbc06ead8ef0317",
+"step": 392282983
+},
+{
+"frame": 48,
+"sha256": "22f104eedff2cdbc6e397413e3cd2317d81018362dfcd74dfb9fc65109ad7cd9",
+"step": 398437402
+},
+{
+"frame": 49,
+"sha256": "2506246e6f926387469447f82641407b50f4ff12402c8de7930517711c2b0be2",
+"step": 404581305
+},
+{
+"frame": 50,
+"sha256": "1c476f0146b2d272c29a79f3ff892bb77302c0e2cce4c30605d4f20a65ecf7aa",
+"step": 410751059
+},
+{
+"frame": 51,
+"sha256": "ae917fbc6b90c88412a39398eea7346645d5e8d28747b6717984a364e278b321",
+"step": 416929620
+}
+],
+"counted_from": 1,
+"counted_to": 51,
+"counted_steps": 298372684,
+"steps_f0_f1": 298372684,
+"wall_s": 4.4,
+"translated": 376117,
+"n_doom": 375780
+}

@@ -1,0 +1,9 @@
+16G	/dev/shm/w14f/press.bin
+MemAvailable:   35572548 kB
+{"event": "end", "kind": "fp32", "bounds": [0, 55, 110], "de
+{"event": "end", "kind": "fp32", "bounds": [0, 55, 110], "de
+/home/alexlitz/c4_runs/wave14_netspeed_two_workers/series11.sh: line 10: /proc/sys/vm/drop_caches: Permission denied
+MemAvailable:   52215380 kB
+{"event": "end", "kind": "fp32", "bounds": [0, 55, 110], "de
+{"event": "end", "kind": "fp32", "bounds": [0, 55, 110], "de
+SERIES11 DONE

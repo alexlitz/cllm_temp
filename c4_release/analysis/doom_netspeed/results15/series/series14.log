@@ -1,0 +1,4 @@
+"event": "end", "kind": "fp32", "bounds"
+9, "tokens": 97522140520, "wall_all_s": 29.0, "max_decode_wall_s": 28.3, "verified_fps_decode": 38.83392, "verified_fps_
+
+SERIES14 DONE

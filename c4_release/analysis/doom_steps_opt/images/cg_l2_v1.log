@@ -1,0 +1,19 @@
+{
+ "level": 2,
+ "disable": "",
+ "negctl": "",
+ "programs": 1096,
+ "compiled": 1096,
+ "identical": 1096,
+ "differ": 0,
+ "differ_ids": [],
+ "base_errors": 0,
+ "base_expected_ok": 1096,
+ "instr_base": 19838,
+ "instr_opt": 17753,
+ "steps_base": -1096,
+ "steps_opt": -1096,
+ "default_listings_sha256": "59de3de2bd1d2bdb09519d33e123e3cc021d93b7eb2a52ab287c80bb90546917",
+ "wall_s": 1.6
+}
+$PY analysis/doom_steps_opt/corpus_gate.py --level 2 --out   8.32s user 0.47s system 522% cpu 1.682 total

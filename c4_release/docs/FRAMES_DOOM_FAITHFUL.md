@@ -3435,7 +3435,7 @@ tested and are not it (same rate with them switched off). The investigation's ow
 
 **Sixth quiet window (2026-12-24, 15:14:02–15:30:22): workers that keep their memory.** *[draft — AI-written, pending review]* The
 investigation's persistent worker pair and persistent drafter (branch `wave14-netspeed-two-workers` at `8f6bb8dbd`, drafter
-commit `92a5ade31`; opt-in `PERSIST=1 NS15_LIVE_DRAFT=1`; not merged when this was written, gates `w14ns2d-*` landing). The
+commit `92a5ade31`; opt-in `PERSIST=1 NS15_LIVE_DRAFT=1`; merged 2026-12-24, gates 19 / 19 and, for the hang fix of §3.32, 21 / 21 PROVEN). The
 other session's stages had all exited at 15:13:36; the queue was frozen with its one gate job; 100 s idle; then the pair was
 started as the first thing on the machine. fp32, walk_7, no probes; the 14 runs that completed are exact and accepted:
 
@@ -3905,6 +3905,100 @@ fp32 modules byte-identical to the base), `-loopctl14-fp32` (16 / 16 with the kn
 memory is taken once while the machine is quiet; the drafter's per-segment copies pre-allocated and reset instead of re-created); start-up on
 the 110-frame runs (0.5–0.7 s); the fast state's dependence on the machine being quiet; live input and the unseeded boot are not part of these
 figures (seeded at frames 0 and 55, long runs at 0 and 550, replayed walk_7 keys). Rerun: `r14tw/NOTES.md` §22 (the fifth window's commands).
+
+### 3.32 Workers that do not depend on the memory state: the persistent pair, and start-up through it (2026-12-24)
+
+*[draft — AI-written, pending review]* Branch `wave14-netspeed-two-workers` (canonical `1a33e7b32` / `d04c08845` merged in). Working notes
+`analysis/doom_netspeed/r14tw/NOTES.md` §24–25; tools `r14tw/runs15.sh`, `r14tw/live_gate.py`, `r14tw/tools/{quarters.py, holdmem.py,
+startup.py}`. §3.31 item 3 established that the host-side cost per step follows the pages new workers and drafters get at start-up and
+that a running worker is not slowed by memory filled later; this section builds the consequence.
+
+**1. The persistent pair.** *Workers* (`runs15.sh`, `PERSIST=1 run.sh`): a served-worker pair is started once per image and serves job
+after job, run after run (`start`, `status`, `stop`; a stale or foreign pair is replaced); before, the harness stopped it after every run and
+each run took whatever pages the allocator then handed out. *Drafter* (`NS15_LIVE_DRAFT=1`, default off until gated): a drafter process
+serves segment after segment, reset in place by `fastdraft.c fd_reset` — its four expander threads, their 4 GB mappings and their 6 MB
+memory copies stay; the copies are refilled from the new state and every page they may hold (the FastRef's dirty bitmap as it stood after the
+previous segment, taken before `load` clears it) is zeroed where the new state is clean; the round ring, log, flags, statistics and an epoch
+reset; the reset is also accepted mid-segment because the last segment stops on the parent's side while the drafter is ahead. Cost of a
+reset 30–55 ms. Four defects on the way were each caught by a run refusing (the second segment's draft diverged after 4 frames, the
+network's comparison refused the run; notes §24). Still per segment in the worker: the verifier's buffers (the 172 MB seed-token array, the
+hash threads' buffers, the host's page bytearrays) — shown below not to matter.
+
+**2. The sixth quiet window (15:14–15:30; other session's stages all exited at 15:13:36, queue frozen, 100 s idle; every run 110/110 or
+1099/1099 == refvm, seams equal).** fp32 `8b5d4fe1`, v14, two GPUs, decode span / with warm-worker start-up:
+
+| | run 1 | run 2 | run 3 | per device (frames after the first) |
+|---|---|---|---|---|
+| `e8d9b910`, a new pair, three short runs (P_u1–3) | **36.47 / 34.19** | **39.67 / 37.08** | **38.72 / 36.42** | 20.61 / 21.09, 20.61 / 20.07 |
+| `ff751b71`, a new pair, three short runs (P_uf1–3) | **38.98 / 35.85** | **42.38 / 39.06** | **43.52 / 40.48** | 22.59 / 22.31, 22.13 / 22.13, 22.78 / 23.89 |
+| the pairs' 1,099-frame runs (P_L1, P_L1f) | 52.50 / 52.06 | 58.82 / 58.15 | — | 27.2 / 30.9 and 29.6 / 33.6 |
+
+**The stretch — 35 fps with start-up counted — is met by the persistent pair in five of six short runs on `e8d9b910` (36.42–37.08) and in six
+of six on `ff751b71` (35.85–40.48)**; a pair's very first run is the exception (34.19 and 35.85). Per-quarter rates of the long runs
+(`quarters.py`): segment 0 21.7–21.8 / 34.9–35.2 / 32.0–32.3 / 23.5–23.8 fps (the game's heavy opening and lighter middle, as §3.31 item 1),
+segment 1 31.6–32.7 / 31.6–31.9 / 34.5–34.7 / 26.0 — the same in P_L1 and in P_L2, the 1,099-frame run that followed everything below.
+
+**3. The lever no longer reaches running workers — the decision.** A fresh `e8d9b910` pair (P_e1's), then memory held resident by `holdmem.py`
+while the same pair ran:
+
+| same pair, 110 frames | decode / start-up fps | per device | decode ms per million steps (seg 0 / seg 1) |
+|---|---|---|---|
+| P_e1 (start-up instrumented), P_e2 | **39.35 / 36.44**, **39.07 / 36.45** | 20.53 / 21.18, 20.45 / 20.77 | 6.5 / 8.7–9.8 |
+| 16 GB held resident (P_p16) | **39.30 / 36.48** | 20.53 / 20.38 | 6.5 / 9.7 |
+| 19 GB more held, 35 GB in all (P_p46) | **39.53 / 35.87** | 20.53 / 21.26 | 6.3 / 8.5 |
+| after the release (P_rel) | **39.85 / 37.05** | 20.69 / 21.43 | 5.9 / 7.0 |
+| then the 1,099-frame run through the same pair (P_L2) | **53.62 / 53.08** | 26.98 / 30.86 | — |
+
+(In the fifth window, workers *started* with 16 GB resident gave 31.75, §3.31 item 3.) **So: a pair started on a quiet machine keeps its
+speed — 39.1–39.9 fps by decode span on `e8d9b910` — whatever is loaded afterwards.** The coordinator held 16 then 19 GB rather than the
+planned 30 because the box had less available (`/tmp/w6_mem*.txt`).
+
+**4. Start-up through a persistent pair (`startup.py`; P_e1 ran with `NS12_SEEDPROF=1 NS14_UPLOAD_T=1`).** Wall span minus decode span,
+0.20–0.28 s per run: the job's seed phase before the run 0.15–0.18 s (checkpoint load 0.05, prefix memo 0.04, seed tokens 0.03, device
+copies 0.003, the drafter's reset and the seed feed 0.04–0.05; the seed chunks' kernel times 0.02–0.04 s each), the first frame 0.13–0.16 s
+after the run start (the pipeline filling: the GPU takes ~6 ms per 16.8M-row chunk, a frame is 7.5 chunks), the seam 0.02 s; the H2D copy
+of a chunk's 15.4 MB 2.3–2.5 ms with two workers. What remains removable without touching a token: the first frame's 0.13 s (a frame's chunks
+must be drafted, uploaded and evaluated before its last token is compared — the drafter is 3 chunks ahead, so little of this is latency
+that can be removed) and the checkpoint load (pre-seeding the next segment's checkpoint during the previous run). Not done; the stretch
+is met.
+
+**5. A defect, and its fix.** The second 1,099-frame run back to back through one pair hung (P_L3): the drafter child in a futex wait, its
+parent waiting for the reset, the coordinator's tool waiting forever. Cause: the mid-segment reset waited for "every published round" by
+round index (`fd_wait(0, r_pub)`) over a ring of 16,384 slots — satisfiable only while a drafter has published fewer rounds than that, i.e.
+for any number of short runs but not for a long run (70,000 rounds). Fixed with `fd_sync` (every expander has consumed every published
+round). With it the sustained gate passes (item 6). Three more things the hang showed, fixed: a served job must never be awaited forever
+(`fast_segments --job-timeout`, default 900 s: the job is then reported failed and a result is written); a run without an accepted result
+returns non-zero from the runner and stops the pair (`runs15.sh`, `run.sh` exits with the runner's status); `stop` escalates from the stop
+file to SIGTERM and SIGKILL and removes blocks no live process maps (the hung worker had survived SIGTERM and kept its block).
+
+**6. Gates** (queue; `r14tw/submit14tw.py`; `LIVE=1` adds `live-{cuda0,cuda1}` + `live-ctl-cuda1`, `LONG=1` the two sustained jobs): commit
+`92a5ade31` (the persistent drafter): the 16-job set **18 / 18 landed PROVEN** at the time of writing (one pending), `live_gate.py` on both
+GPUs **PROVEN** — one served worker, two jobs of two segments each through the same drafter: both jobs accepted (110/110, seam equal, the
+recorded segment hashes `21c76e45…` / `a9101f3f…`), four `fastdraft` events = 1 spare + 3 in-place resets, no leaked block — and its
+control **PROVEN** (`NS15_LIVE_CTL=1`, the stale pages of the previous segment left in the copies: the reset back to the frame-0 state
+produces a wrong draft and the network's comparison refuses the job; at the first reset, the seam at 55, nothing is stale because the
+frame-55 state holds everything written before). Commit `52ff7f48e` (the fix): the same set plus `live-long-{cuda0,cuda1}` queued as
+`w14ns2e-*`; measured here on the loaded machine, `live_gate.py --long` — two 1,099-frame jobs back to back through one worker —
+**PROVEN**: both jobs 1099/1099, seams equal, per-quarter rates flat between the jobs (segment 0 27.4 then 27.1 fps, segment 1 31.9 then
+31.6), three resets, no leaked block.
+
+**7. How a realtime session starts the pair; what is deterministic.** The session's driver (whatever launches `fast_segments --serve`
+today) starts the pair once, as the first thing on the machine — the queue paused, no other session resident, after a pause of a few
+minutes (in every window the first run after a pause is the fastest) — with `PERSIST=1 NS15_LIVE_DRAFT=1 ./run.sh x start` (`startf`
+for `ff751b71`), checks it with one short run (a pair's first run is its slowest, 36.5 by decode span here), keeps it for the whole
+session and stops it at the end (`./run.sh x stop`). Measured: the start state is what matters and a running pair is insulated from
+memory loaded later (item 3); 16 GB resident at start costs 6–7 fps to workers started then (§3.31 item 3); huge pages, the core sets,
+the GPU order, the worker index and the segment are not it (§3.31 item 2). Not measured: which physical pages the fast state has, nor a
+way to reset the allocator to it without a reboot (dropping caches and compacting memory need root; the owner could try `sync; echo 3 >
+/proc/sys/vm/drop_caches; echo 1 > /proc/sys/vm/compact_memory` before a session). The per-segment verifier buffers are still allocated
+per segment (item 1); item 3 says they do not carry the lever.
+
+**8. Conditions of the 35 fps results (§3.31 item 6, §3.31 item 3, this section).** fp32 `8b5d4fe1`, evaluator v14, fewer-steps images
+`e8d9b910` / `ff751b71` (opt-in, not canonical), two RTX A5000, walk_7 frames 1–110 seeded at the frame-0 and frame-55 reference checkpoints
+(frames 1–1099 at 0 and 550), replayed walk_7 keys, every emitted token compared by the network; a quiet machine with its memory mostly free
+at the start; by decode wall 35 fps or more in three consecutive quiet runs on both images with fresh workers (§3.31 item 6) and with a
+persistent pair; with start-up counted 35 or more through a persistent pair except on a pair's first run; the long runs 53–58 fps. Not in
+these figures: live input, the unseeded boot, the faithful image (7.75 / 7.59 on two GPUs by decode span, §3.28), fp64 and mixed (§3.27).
 
 ## 4. Lean faithful image
 
