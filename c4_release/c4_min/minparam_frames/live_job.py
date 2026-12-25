@@ -88,7 +88,7 @@ def machine_snapshot():
             gpus.append(dict(index=int(p[0]), util_pct=int(p[1]), mem_used_mib=int(p[2]), clock_sm_mhz=int(p[3]),
                              clock_mem_mhz=int(p[4]), temp_c=int(p[5]), power_w=float(p[6])))
     apps = []
-    for ln in sh("nvidia-smi --query-compute-apps=pid,used_memory,gpu_bus_id --format=csv,noheader").splitlines():
+    for ln in sh("nvidia-smi --query-compute-apps=pid,used_memory,gpu_bus_id --format=csv,noheader,nounits").splitlines():
         p = [x.strip() for x in ln.split(",")]
         if len(p) == 3 and p[0].isdigit():
             apps.append(dict(pid=int(p[0]), mem_mib=int(p[1]), bus_id=p[2], cmd=sh(f"ps -o args= -p {p[0]}")[:160]))
@@ -147,6 +147,10 @@ def main():
     ap.add_argument("--sampler", default=str(SAMPLER))
     ap.add_argument("--no-sampler", action="store_true")
     ap.add_argument("--name", default=None, help="the session's name in reports (default: OUTDIR's name)")
+    ap.add_argument("--role", default="solo", choices=["solo", "leader", "follower"],
+                    help="two GPUs (NOTES.md §6): leader = this worker commits the key batches (its --lead is the session's); "
+                         "follower = the displayed session, waits for the leader's commits at every READ (--lead 0).  One session "
+                         "directory for both; start the leader first (the follower waits for its info.json)")
     a = ap.parse_args()
 
     sd, sess, out = Path(a.serve), Path(a.session), Path(a.out)
@@ -157,7 +161,9 @@ def main():
     ckpt = "boot" if a.boot else (a.ckpt or (F_FRAME0 if img == F_IMG else E_FRAME0))
     px = a.prefix_cache or ("/dev/shm/w14f/prefix_r3_fp32.pkl" if img == F_IMG else "/dev/shm/w14f/prefix_e_fp32.pkl")
     info = dict(w=320, h=200, image=os.path.basename(img), ev=rd["ev"], dev=rd["dev"])
-    live = dict(lead=a.lead, seconds=a.seconds, sources=list(a.peer), record_keys=a.record_keys, info=info)
+    live = dict(lead=a.lead, seconds=a.seconds, sources=list(a.peer), record_keys=a.record_keys, info=info, role=a.role)
+    if a.role == "follower":
+        assert a.lead == 0 and not a.peer, "a follower takes the leader's commits: --lead 0 and no --peer"
     job = dict(kind=rd["kind"], ev=rd["ev"], chunk=a.chunk, keys=f"live:{sess}", img=img, expect=a.expect, compact=True,
                planar="word" if a.wordhex else a.planar, want="", prefix_cache=px, env={},
                segments=[dict(ckpt=ckpt, out=str(out / "seg0"), frames=None, stop_step=None)], live=live)
@@ -199,7 +205,7 @@ def main():
     (out / "resources.json").write_text(json.dumps(dict(start=res0, end=res1), indent=1))
     result = dict(name=a.name or out.name, session=str(sess), serve=str(sd), dev=rd["dev"], worker_pid=pid, exact=False,
                   timed_out=timed_out, job_s=round(t1 - t0, 3), lead=a.lead, seconds=a.seconds, sources=list(a.peer),
-                  ckpt=ckpt, image=os.path.basename(img))
+                  ckpt=ckpt, image=os.path.basename(img), role=a.role)
     if done.exists():
         dj = json.loads(done.read_text())
         done.unlink()

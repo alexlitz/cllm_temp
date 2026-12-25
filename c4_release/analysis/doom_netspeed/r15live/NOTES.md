@@ -102,3 +102,53 @@ No push, no gh; every process stopped by PID (one stale session from before §2.
 check, killed by PID); speed numbers only under `~/c4_runs/gpu_bench.lock` (the live runs take it, so they never run beside a
 queued job's measurement); the other agent's front-end mock replaced `/dev/shm/llmvm_live/t1` mid-run once — my sessions live
 in `/dev/shm/llmvm_live/w15/<name>` now.
+
+## 6. Two GPUs, live — what a second GPU can and cannot buy (design; implementation in progress)
+
+A frame is FINAL when it is verified and every input batch it depends on is committed (the lead rule makes a committed batch
+immutable). The display shows final frames.
+
+1. **One GPU** (the mode of §1-§3): the commit clock is the GPU's own verification frontier, and lead D >= 1 is the minimum
+   (§2.1). An event arrives -> committed at the next verification -> its frame j+D+1 is decoded by the same GPU -> verified
+   (D+1)..(D+2) frame times after arrival, plus the commit's own overheads. At 35 fps: lead 1 = 57-86 ms, lead 2 = 86-114 ms.
+2. **Lead 0 on one GPU** (the page's lock-step: an input affects the very next displayed frame) would serialise drafter and
+   GPU: the drafter may not pass READ(k+1) before batch k+1 is committed, i.e. before frame k is verified, so frame k+1 is
+   drafted only after frame k is decoded: 1 / (t_gpu + t_draft) ~ 28 fps. Not realtime.
+3. **Two GPUs, leader + follower.** Both decode the SAME stream from the same seed with the same committed log. The leader
+   runs the session of (1): it commits by the lead rule at ITS frontier. The follower commits nothing and never guesses:
+   its tools wait at every READ for the leader's commit (`LiveBatches`), so it is lead-0 relative to the commits. An event
+   committed when the leader verifies frame j goes into batch j+1+D; the follower is waiting at READ(j+1+D) (it may not
+   pass it earlier) and decodes frame j+1+D at once: the event's frame is verified ON THE FOLLOWER one frame time after the
+   commit, whatever D is -> latency 1..2 frame times = 29-57 ms at 35 fps. Throughput: one stream decoded twice at rate r
+   each; the follower is throttled only by the leader (fps = min of the two GPUs). No throughput gain; the price is the
+   second GPU.
+   *Soundness.* A follower frame is accepted for display only if (a) the network checked its tokens on the follower as part
+   of its contiguous stream, the host recomputing every READ answer (the pipeline's exactness, unchanged); (b) every input
+   batch up to its READ had been committed by the leader's lead rule before the follower passed that READ (its tools block
+   otherwise); (c) the leader's own verification of the same frame yields the same hash (a cross-check the one-GPU mode does
+   not have; a difference fails the session). (a)+(b) is the one-GPU criterion verbatim, on the follower. No state moves
+   between the GPUs: no re-seed, no jump. (The brief's "leader jumps to frontier minus D via cheap incremental re-seed" is
+   not needed here and would not be cheap: a segment start costs 0.2-0.3 s warm = 7-9 frames, and network state cannot be
+   copied between GPUs.)
+   *Limits.* It cannot beat 1..2 frames (the event still waits for the next commit point and one decode); it cannot raise
+   fps; if the leader lags, the follower waits. The reactive bot gets the same numbers (the follower never guesses, so
+   nothing is thrown away).
+4. **Rejected alternative:** speculation on "no new input" with rollback on one GPU (lead 0 with guesses). The wasted work
+   per event is the speculation depth; with the bot (a key change nearly every frame) it degenerates to case 2.
+
+Implementation: `LiveSession(role=leader|follower)`, `e1m1_faithful --role`. One session directory: the leader writes
+`events.jsonl`, `commits.bin`, `frames_leader.tsv`, `summary_leader.json`; the follower writes `frames.tsv`,
+`frames/f<k>.raw`, `summary.json` (latency at ITS verifications, read from the leader's log). The front-end reads the
+follower's files exactly as in one-GPU mode.
+
+## 7. The standard report of a live session (owner, 2026-12-24: "measure for like ongoing fps")
+
+`analysis/doom_netspeed/r15live/live_report.py SESSION_DIR OUTDIR` -> `OUTDIR/report.json` + a fixed short table, the same
+fields for a 60-second test and a 30-minute run: sustained fps over the session and excluding the first second; the
+per-second fps series and fps per 30-second window (first, last, worst); frame time p50/p95/p99/max and the 1 % low; stalls
+over 100 ms / 250 ms / 1 s and the largest gap; exactness (tokens checked, contradicted tokens in the accepted stream —
+must be 0 —, draft tokens discarded by lazy rollbacks, rollbacks, rejected segments, hangs, timeouts); input latency
+p50/p95/p99/max per key source; resource drift of the worker and its drafter (RSS, GPU memory, /dev/shm: start, end); CPU
+temperature and GPU clocks / temperature over the session (the r14tw sampler at 2 Hz); the machine state at the start and
+every process seen during the session. `live_job.py` records all of it for a persistent worker; `live.sh` / `base.sh` the
+machine snapshots for fresh processes.

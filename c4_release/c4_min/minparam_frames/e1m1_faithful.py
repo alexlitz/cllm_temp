@@ -195,6 +195,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
         live = live_play.LiveSession(keys[5:], lead=cfg.get("lead", 1), seconds=cfg.get("seconds", 60.0),
                                     sources=cfg.get("sources", ()), info=cfg.get("info"), record_keys=cfg.get("record_keys"),
                                     frames_before=0 if ckpt in (None, "", "boot") else 1,   # the stepper stops after frame 0
+                                    role=cfg.get("role", "solo"),          # two GPUs: leader (commits) | follower (display)
                                     log=lambda m: print(json.dumps(m), flush=True))
         live.set_palette(wad)
     fr = FastRef(prog, make_tool(keys, planar, wad))
@@ -417,6 +418,10 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
             live.verified(r["k"])
     V.on_frame = on_frame
     if live is not None:
+        live.deadline_sink = lambda t: setattr(V, "deadline", t)   # (two GPUs) the follower ends with the leader
+        if live.role == "leader" and not live.wait_for_follower():
+            logf(dict(event="live_follower_timeout", what="the follower did not reach its first commit-gated READ"))
+        t_run = time.time()                          # (live) the run's clock starts here, sources included
         V.deadline = t_run + live.seconds            # the session ends by time: run() breaks its loop at the deadline
         live.start(t_run)                            # the key sources and the session's clock start with the run
     if live is not None:                             # (wave 15) a live session ends like any run (the common tail below)
@@ -506,6 +511,9 @@ def main():
     ap.add_argument("--peer", action="append", default=[], help="live keys: a key source, repeatable: poisson:MEAN_MS:SEED | file[:DIR]")
     ap.add_argument("--seconds", type=float, default=60.0, help="live keys: the session's length")
     ap.add_argument("--record-keys", default=None, help="live keys: a copy of the committed key log (replayable with --keys FILE)")
+    ap.add_argument("--role", default="solo", choices=["solo", "leader", "follower"],
+                    help="live keys, two GPUs: leader = commits the key batches (its --lead is the session's); follower = the "
+                         "displayed session, waits for the leader's commits at every READ (--lead 0)")
     ap.add_argument("--need-gib", type=float, default=15.0)
     ap.add_argument("--max-tokens", type=int, default=None)
     ap.add_argument("--no-stop", action="store_true")
@@ -516,12 +524,13 @@ def main():
     ap.add_argument("--prefix-cache", default=None, help="CPU prefill of the program prefix (pickle; made if missing)")
     a = ap.parse_args()
     if isinstance(a.keys, str) and a.keys.startswith("live:"):
-        assert a.lead >= 1, "live keys: --lead 0 is a cycle with this drafter (it waits for batch k+1 inside the READ whose \
-answer the host needs to report frame k); the minimum is 1"
+        assert a.lead >= 1 or a.role == "follower", \
+            "live keys: --lead 0 is a cycle with this drafter (it waits for batch k+1 inside the READ whose answer the host \
+needs to report frame k); the minimum is 1 (a follower takes the leader's commits and may sit at 0)"
         # (wave 15) live keys: the trusted key orchestrator's configuration for this process (load_keys / gpu read it)
         from . import live_play
         live_play.configure(a.keys[5:], a.lead, a.seconds, a.peer, a.record_keys,
-                           dict(w=320, h=200, image=os.path.basename(a.img), ev=a.ev, dev=a.dev))
+                           dict(w=320, h=200, image=os.path.basename(a.img), ev=a.ev, dev=a.dev), role=a.role)
     if a.wordhex:
         a.planar = "word"
     expect = a.expect or None

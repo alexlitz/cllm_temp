@@ -83,7 +83,8 @@ def _pct(v):
         return None
     v = sorted(v)
     return dict(n=len(v), p50=round(v[len(v) // 2], 1), p95=round(v[min(len(v) - 1, int(0.95 * len(v)))], 1),
-                max=round(v[-1], 1), mean=round(sum(v) / len(v), 1))
+                p99=round(v[min(len(v) - 1, int(0.99 * len(v)))], 1), max=round(v[-1], 1), min=round(v[0], 1),
+                mean=round(sum(v) / len(v), 1))
 
 
 def _record(k, b):
@@ -202,16 +203,25 @@ class LiveSession:
     """the trusted orchestrator (worker process): key events in, committed batches out, the session's records"""
 
     def __init__(self, directory, lead=1, seconds=60.0, sources=(), info=None, record_keys=None, frames_before=1,
-                 log=print):
+                 log=print, role="solo"):
+        """role: solo | leader | follower (two GPUs; see the module docstring's last section)"""
         self.dir = Path(directory)
         (self.dir / "frames").mkdir(parents=True, exist_ok=True)
-        for name in ("events.jsonl", "frames.tsv", "summary.json"):      # a session starts with clean records of its own
-            q = self.dir / name
-            if q.exists():
+        assert role in ("solo", "leader", "follower"), role
+        self.role = role
+        self.display = role != "leader"                 # this session's frames are the displayed ones (frames.tsv, f<k>.raw)
+        if role != "follower":                          # a session starts with clean records (the follower must not touch
+            for name in ("events.jsonl", "frames.tsv", "frames_leader.tsv", "summary.json", "summary_leader.json"):   # them)
+                q = self.dir / name
+                if q.exists():
+                    q.unlink()
+            for q in (self.dir / "frames").glob("f*.raw*"):
                 q.unlink()
-        for q in (self.dir / "frames").glob("f*.raw*"):
-            q.unlink()
         self.lead = int(lead)
+        self.leader_events_off = 0                      # (follower) how much of the leader's events.jsonl was read
+        self.batch_times = {}                           # (follower) batch -> [event times], from the leader's log
+        self.deadline_sink = None                       # (follower) gpu() sets it: the run ends at the leader's end
+        self.leader_t_run = None
         self.seconds = float(seconds)
         self.logf = log
         self.record_keys = record_keys
@@ -226,11 +236,21 @@ class LiveSession:
         self.commit_t = {}
         self.tool = None                                # the verifier's host tool (frame bytes by k); set by gpu()
         self.closed = False                              # close() ran (summary.json written)
-        self.events_f = open(self.dir / "events.jsonl", "a")
-        self.frames_tsv = open(self.dir / "frames.tsv", "a")
         self.commits_path = self.dir / "commits.bin"
-        if self.commits_path.exists():
-            self.commits_path.unlink()
+        if role == "follower":
+            # the follower opens the session's display records once the leader has reset them (it writes info.json after
+            # its cleanup); the session directory must be clean when a two-GPU session starts
+            t_w = time.time()
+            while not (self.dir / "info.json").exists():
+                if time.time() - t_w > 300.0:
+                    raise RuntimeError(f"live follower: no leader at {self.dir} (no info.json after 300 s)")
+                time.sleep(0.02)
+            self.events_f = None
+        else:
+            self.events_f = open(self.dir / "events.jsonl", "a")
+            if self.commits_path.exists():
+                self.commits_path.unlink()
+        self.frames_tsv = open(self.dir / ("frames.tsv" if self.display else "frames_leader.tsv"), "a")
         self.t0 = time.time()
         self.sources = []
         self.stop = threading.Event()
@@ -240,7 +260,7 @@ class LiveSession:
         self.n_written = 0
         self.wth = threading.Thread(target=self._writer, daemon=True)
         self.wth.start()
-        if info:
+        if info and role != "follower":
             _write_atomic(self.dir / "info.json", json.dumps(info).encode())
         self.info = info or {}
         # frames_before = the frames verified before the run (1 from the frame-0 checkpoint: frame 0 is the seed, a verified
@@ -249,7 +269,8 @@ class LiveSession:
         # for the verification of the frame before it, which the host can only report when it answers that same READ (the
         # drafter scans the frame line inside its READ handler): a cycle -- lead >= 1 is the minimum (main refuses 0).
         self.frames_before = int(frames_before)
-        self._commit_upto(self.frames_before + self.lead)
+        if role != "follower":
+            self._commit_upto(self.frames_before + self.lead)
         self.specs = list(sources)
         self.has_bot = any(s.startswith("bot:") for s in self.specs)
         self.started = False
@@ -260,8 +281,29 @@ class LiveSession:
         assert not self.started
         self.started = True
         self.t0 = time.time() if t_run is None else t_run
+        if self.role == "leader":                      # (two GPUs) the follower takes its deadline from this
+            _write_atomic(self.dir / "run.json", json.dumps(dict(t_run=self.t0, seconds=self.seconds)).encode())
         for spec in self.specs:
             self.start_source(spec)
+
+    def wait_for_follower(self, need=None, timeout=600.0):
+        """(the leader, two GPUs) block until the follower has verified `need` frames (default frames_before + lead: it is
+        then parked at its first READ that waits for a commit, i.e. exactly that far AHEAD of the leader's frontier -- the
+        position the latency of the design needs).  A follower that starts later and runs at the same rate would otherwise
+        stay behind all session.  -> True if the follower got there, False on timeout (the session then runs with a lagging
+        follower, which the summary's latency shows)."""
+        need = self.frames_before + self.lead - 1 if need is None else need   # -1: the frame before the READ it waits at is decoded but not yet reported
+        p = self.dir / "frames.tsv"
+        t_w = time.time()
+        while time.time() - t_w < timeout:
+            try:
+                n = sum(1 for _ in open(p))
+            except OSError:
+                n = 0
+            if n >= need:
+                return True
+            time.sleep(0.01)
+        return False
 
     # ---- key events (any thread)
     def event(self, name, typ, t, source, seq=None):
@@ -274,6 +316,8 @@ class LiveSession:
                        seq=seq))
 
     def _log(self, m):
+        if self.events_f is None:                      # the follower keeps no event log (the leader's is the record)
+            return
         m.setdefault("t_log", time.time())
         line = json.dumps(m) + "\n"
         with self.log_lock:
@@ -299,18 +343,64 @@ class LiveSession:
             with open(self.commits_path, "ab") as f:
                 f.write(_record(k, b))                 # one append per record; readers skip partial records
             self._log(dict(event="key_commit", k=k, t=tc, event_t=max((e[3] for e in ev), default=0.0),
-                           keys=[e[2] for e in ev], types=[e[0] for e in ev], sources=sorted({e[4] for e in ev})))
+                           keys=[e[2] for e in ev], types=[e[0] for e in ev], sources=sorted({e[4] for e in ev}),
+                           times=[e[3] for e in ev], srcs=[e[4] for e in ev]))
 
     def verified(self, k):
         """the pipeline's frame callback (main or host thread): frame k is verified -> commit by the lead rule; the
         frame's files are written by the writer thread (this stays short: it delays the next frame's tokens)"""
         tv = time.time()
         self.verified_t[k] = tv
-        self._commit_upto(k + 1 + self.lead)
-        ev_prev = self.batch_events.get(k - 1, ())
-        newest = max((e[3] for e in ev_prev), default=0.0)
+        if self.role == "follower":
+            self._poll_leader()
+            newest = max(self.batch_times.get(k - 1, ()), default=0.0)
+        else:
+            self._commit_upto(k + 1 + self.lead)
+            ev_prev = self.batch_events.get(k - 1, ())
+            newest = max((e[3] for e in ev_prev), default=0.0)
         fb = self.tool.frame_bytes(k) if self.tool is not None else None
         self.wq.put((k, tv, newest, fb))
+
+    def _poll_leader(self):
+        """(the follower) the leader's commits so far, from DIR/events.jsonl: batch -> its events (time, source).  The
+        leader's run start (DIR/run.json) sets this run's end; its session_end record ends this run."""
+        if self.leader_t_run is None and self.deadline_sink is not None:
+            try:
+                r = json.loads((self.dir / "run.json").read_text())
+                self.leader_t_run = float(r["t_run"])
+                self.deadline_sink(self.leader_t_run + float(r.get("seconds", self.seconds)))
+            except (OSError, ValueError, KeyError):
+                pass
+        try:
+            with open(self.dir / "events.jsonl") as f:
+                f.seek(self.leader_events_off)
+                pos = self.leader_events_off
+                while True:                          # whole lines only: a half-written last line is read next time
+                    ln = f.readline()
+                    if not ln or not ln.endswith("\n"):
+                        break
+                    pos = f.tell()
+                    if '"session_end"' in ln and self.deadline_sink is not None:
+                        self.deadline_sink(time.time())   # the leader is gone: nothing past its last commit is the session
+                        continue
+                    if '"key_commit"' not in ln:
+                        continue
+                    try:
+                        r = json.loads(ln)
+                    except ValueError:
+                        continue
+                    k = r.get("k")
+                    if k is None:
+                        continue
+                    self.batch_times[k] = list(r.get("times") or [])
+                    self.commit_t[k] = r.get("t")
+                    self.batch_events[k] = [(t_, 0, n_, tt, s_, None) for t_, n_, tt, s_ in
+                                            zip(r.get("types") or [], r.get("keys") or [], r.get("times") or [],
+                                                r.get("srcs") or [])]
+                    self.n_events = max(self.n_events, sum(len(v) for v in self.batch_times.values()))
+                self.leader_events_off = pos
+        except FileNotFoundError:
+            pass
 
     def _writer(self):
         import numpy as np
@@ -409,8 +499,10 @@ class LiveSession:
         self.wq.put(None)
         self.wth.join(timeout=30)
         self.botq.put(None)
+        if self.role == "follower":
+            self._poll_leader()
         n_uncommitted = len(self.pending)
-        real_end = self.next_k
+        real_end = self.next_k if self.role != "follower" else (max(self.batch_events) + 1 if self.batch_events else 0)
         real_bytes = sum(8 + len(b) for b in self.committed.values())
         lat, wait, c2v = {}, {}, {}
         for k, ev in self.batch_events.items():
@@ -423,9 +515,10 @@ class LiveSession:
                     lat.setdefault(src, []).append((tv - t) * 1000.0)
                     c2v.setdefault(src, []).append((tv - tc) * 1000.0)
                 wait.setdefault(src, []).append((tc - t) * 1000.0)
-        with open(self.commits_path, "ab") as f:      # release: idle batches far past the session's end (not part of
-            f.write(b"".join(_record(k, PREFIX + END) for k in range(real_end, real_end + RELEASE)))   # the session)
-        if self.record_keys:
+        if self.role != "follower":                     # release: idle batches far past the session's end (not part of
+            with open(self.commits_path, "ab") as f:    # the session)
+                f.write(b"".join(_record(k, PREFIX + END) for k in range(real_end, real_end + RELEASE)))
+        if self.record_keys and self.role != "follower":
             Path(self.record_keys).parent.mkdir(parents=True, exist_ok=True)
             with open(self.commits_path, "rb") as f:
                 real = f.read(real_bytes)
@@ -441,7 +534,7 @@ class LiveSession:
             eq = sum(1 for i in range(m) if ref_frames[i] == host_frames[i])
         p50gap = sorted(gaps)[len(gaps) // 2] * 1000.0 if gaps else None
         summary = dict(
-            frames=n, seconds=round(t_end - (t_run or self.t0), 3), lead=self.lead,
+            role=self.role, frames=n, seconds=round(t_end - (t_run or self.t0), 3), lead=self.lead,
             fps_decode_span=round((n - 1) / span, 3) if span > 0 else None,
             fps_with_startup=round(n / max(vt[-1] - t_run, 1e-9), 3) if (vt and t_run) else None,
             frame_gap_ms=dict(p50=round(p50gap, 2) if p50gap is not None else None,
@@ -458,8 +551,10 @@ class LiveSession:
             info=self.info, t_start=self.t0, t_run=t_run, t_end=t_end)
         self._log(dict(event="session_end", frames=n, fps_decode_span=summary["fps_decode_span"],
                        hangs=summary["hangs"], exact=summary["exact"]))
-        _write_atomic(self.dir / "summary.json", json.dumps(summary, indent=1).encode())
-        self.events_f.close()
+        _write_atomic(self.dir / ("summary.json" if self.display else "summary_leader.json"),
+                      json.dumps(summary, indent=1).encode())
+        if self.events_f is not None:
+            self.events_f.close()
         self.frames_tsv.close()
         self.closed = True
         return summary
@@ -468,10 +563,10 @@ class LiveSession:
 _CONFIG = {}
 
 
-def configure(session, lead, seconds, sources, record_keys, info):
+def configure(session, lead, seconds, sources, record_keys, info, role="solo"):
     """the worker process: set before gpu(); load_keys('live:...') and gpu() read it"""
     _CONFIG.update(session=session, lead=int(lead), seconds=float(seconds), sources=list(sources), record_keys=record_keys,
-                   info=info)
+                   info=info, role=role)
 
 
 def config():
