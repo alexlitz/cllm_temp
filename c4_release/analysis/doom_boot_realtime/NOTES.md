@@ -121,3 +121,26 @@ worker) died 7 s in with `OSError: [Errno 28] No space left on device` on a log 
 root file system had 5.5 GB free of 3.4 TB at that time (76 GB an hour earlier; not from this work: 0.7 MB
 written). The second boot through a kept worker is covered by `L1_b2_2` / `L1_b2bal_2` (worker 0's 4th and 6th
 segment were boots after seeded segments) and by the gate.
+
+## 5. Session L2: the second boot through one worker, the long run, the second image (2026-12-24 22:56–23:04, LOADED machine)
+
+Load average 34–47, other agents' processes on both GPUs. Every run accepted, every seam equal.
+
+- **Two boots back to back through one worker** (`L2_b1_1`, `L2_b1_2`; cuda:0): 111/111 each, stream `64802c45…`
+  both times; frame 0 after 3.86 s / 4.63 s; frames 1→110 11.5 / 12.0 fps. (This is the run that the full disk
+  had cut short in L1.)
+- **Boot, then 1,099 frames on two GPUs** (`L2_b2long_1`, `boot,0,550,1099`): accepted, 1,100/1,100 == reference,
+  101,387,196,470 tokens, seams at S0 and at frame 550 equal. Boot segment 4.90 s on worker 0 (frame 0 at
+  4.70 s); worker 1's frames 1–550 took 55.9 s and worker 0's 551–1099 39.9 s; all 1,100 frames unconditional
+  at 56.1 s = 19.6 frames/s from the first decode start, boot included. Seeded baseline right after
+  (`L2_s2long_1`, `0,550,1099`): 20.2 fps by decode span. With this split the boot rides on the worker whose
+  later segment is the lighter one, so it costs 1.5 s of 56.
+- **`ff751b71`** (`IMGF=1`, session L2f): S0 = 109,877,024, boot segment 3,845,695,840 tokens, stream `1597d68c…`.
+  One GPU `boot,110`: 111/111, stream `55809522…` twice; frame 0 after 21.98 s in the worker's first job (13.9 s
+  of it in the drafter; a first-use cost of the worker on this image, cause not looked at) and 3.57 s in the
+  second; frames 1→110 14.8 / 16.0 fps against 13.6–13.7 seeded in the same session.
+  `compare_boot_vs_seeded_L2f.json`: frames 1–110 same hash and same token position (offset 3,845,695,840),
+  tokens after S0 equal. Two GPUs `boot,0,55,110`: accepted twice, seams equal, seeded segments' hashes the
+  recorded `9aafb4a9…` / `1e9dc629…`; second run: boot 3.67 s, frame 0 at 3.64 s, all 111 frames at 7.28 s
+  (15.3 frames/s boot included, 30.2 after frame 0); seeded baseline 22.7 / 18.3 fps by decode span.
+- The root disk was back to 54 GB free by 23:05.
