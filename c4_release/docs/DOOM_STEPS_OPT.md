@@ -716,3 +716,32 @@ $PY analysis/doom_steps_opt/categorize.py --an A.json ; $PY analysis/doom_steps_
 # doom_gpu --mode e1m1 --rule c1prime --block-aligned --gpus none --K 262144 --S 1 --cpu-workers 2 --cpu-queue 64 \
 #   --cpu-K 262144 --cpu-S 1 --img IMG --mirror PGO.so --events file:keys_walk_7.bin --frames 600 --json out.json
 ```
+
+## 10. Session length: the same images with a 30-minute input budget (2026-12-25)
+
+*[draft — AI-written, pending review]* Branch `wave16-session-length`. Working notes with every run:
+`analysis/doom_session_length/NOTES.md`; code `analysis/doom_session_length/` (`sl_patches.py`, `build_sl.py`).
+
+Every tool answer is appended to the machine's input region (2^21 − 1 bytes; the bound is in the fp32 build's
+cells and the address map, NOTES §1) and never leaves it. `e8d9b910` and `ff751b71` use 1.91M of it to load the
+level and 70 bytes per frame (64 of them the result words of the 16 frame-line printfs), so one machine life ends
+near frame 2,500. Two more source patches, plain C in the base ISA, change what the program asks the host for and
+nothing else:
+
+* `fin1` / `fin1c`: the frame line in one printf of 16,000 `%08x` (the 64,000-char format is built by the program
+  in its own heap): 4 result bytes per frame instead of 64.
+* `lres`: the level load reserves its lumps' zone blocks (the same allocations in the same order, so every address
+  is where it was) and reads only each lump's first 128 bytes; a lump is read at its first real use. The 128
+  bytes keep vanilla's out-of-block texel reads (DOOM_PORT_FIDELITY §5.2) on the bytes they read before.
+
+| image | from | sha256 | input bytes at frame 0 | per frame idle / with a key event | steps per frame, walk_7 1–1099 |
+|---|---|---|---|---|---|
+| `sl2` | `e8d9b910` | `8d49d0c2…` | 415,389 (was 1,906,013) | 10 / 12 (was 70 / 72) | 2,539,406 (was 2,535,347) |
+| `sl3` | `ff751b71` | `38c5c817…` | 415,461 (was 1,910,101) | 10 / 12 | 2,346,332 (was 2,341,429) |
+
+Measured (frame reference unless said; NOTES §5–§7): scripted 26/26 == native in both translations, walk_7 and
+combat_7 1,100/1,100 each, for both images (queue `w16sla-framegates-sl{2,3}` PROVEN); 6,001/6,001 frames equal
+to `e8d9b910`'s on two long key logs. Through the fp32 frame network (evaluator v14, one GPU, loaded machine, no
+speed figure): `sl2`, one machine life from its frame-0 seed, **frames 1–6000 exact, 6,000/6,000 equal,
+577,855,363,365 tokens**; live keys on `sl2`: the wave-15 gate and its control PROVEN (`w16sla-keys-cuda0-sl2`,
+`w16slb-keys-ctl-sl2`). Session length, the longer runs, what is queued and every speed: NOTES §6–§10.

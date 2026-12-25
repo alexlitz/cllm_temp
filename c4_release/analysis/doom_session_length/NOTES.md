@@ -116,7 +116,7 @@ Budget of `sl2` (ref, `results/budget_sl2_walk7_120.json`; `sl3` + 72 data rows)
 |---|---|---|
 | data segment | 39,192 | 35,280 |
 | level load, WAD reads | 1,863,175 (835 READs) | 375,967 (974 READs): sprites 69,800, patches 88,388, flats 27,504, the rest as before |
-| level load, other requests | 3,642 | 4,134 |
+| level load, other requests | 3,642 | 4,138 |
 | **used at frame 0 / left** | 1,906,013 / 191,138 | **415,389 / 1,681,762** |
 | per frame, idle / with a key event | 70 / 72 | **10 / 12** |
 | a lump at its first use | — (all read at load) | its length + 8 (LSEEK + READ result words); largest burst in one frame 35,098 (frame 1) |
@@ -136,10 +136,10 @@ Steps per frame (ref, the gates' per-frame means; the on-demand reads and the tw
 | same, full translation | **26/26** | **26/26** |
 | walk_7 frames 0–1099 == the faithful image's frames | **1,100/1,100** | **1,100/1,100** |
 | combat_7 frames 0–1099 | **1,100/1,100** | **1,100/1,100** |
-| mix7 key log (walk_7 / combat_7 batches cyclically, `make_keys.py`), frames 0–6000 == `e8d9b910`'s frames on the frame reference (4,818 distinct frames) | **6,001/6,001** | @@SL3MIX@@ |
+| mix7 key log (walk_7 / combat_7 batches cyclically, `make_keys.py`), frames 0–6000 == `e8d9b910`'s frames on the frame reference (4,818 distinct frames) | **6,001/6,001** | **6,001/6,001** |
 | god key log (`make_keys.py … god`: iddqd, idkfa, then walk_7 / combat_7 / turns_7 cyclically), frames 0–6000 == `e8d9b910`'s (5,006 distinct) | **6,001/6,001** | **6,001/6,001** |
 
-Files `results/gate_sl{2,3}_*.json`, `results/ref_sl2_mix7_6001.json`, the reference lists
+Files `results/gate_sl{2,3}_*.json`, `results/ref_sl{2,3}_mix7_6001.json`, the reference lists
 `results/want_{mix7,god}_e8d9b910_6001.json` (made by `e8d9b910` on the frame reference; its input rows pass the
 bound near frame 2,600 there, so they are frame references, not machine lives). Run by hand; the same four gates are
 queued as `w16sla-framegates-sl{2,3}` (§8).
@@ -153,7 +153,9 @@ All on a loaded machine (load average 60–130, the GPU shared): correctness onl
 | control of the recipe | `e8d9b910` | walk_7 1–20 | yes | 20/20 | 2,521,324,540 | 1,907,415 |
 | smoke | version 2 `4c8a1b64` | mix7 1–20 | yes | 20/20 | 2,524,953,235 | 353,859 |
 | **past the old end** | version 2 `4c8a1b64` | **mix7 1–6000** | **yes** | **5,999/6,000** (frame 5,486: the out-of-block pixel that version 3 removes, §3) | 578,028,229,695 | 628,455 |
-@@NETROWS@@
+| smoke | **`sl2` `8d49d0c2`** | mix7 1–20 | yes | 20/20 | 2,524,428,585 | 417,635 |
+| **past the old end** | **`sl2` `8d49d0c2`** | **mix7 1–6000** | **yes** | **6,000/6,000** == `e8d9b910`'s frames | **577,855,363,365** | 692,231 (the reference VM's count) |
+@@NET21@@
 
 `results/net_*.json`. The old images' life ends at frame 2,491–2,730; `e8d9b910`'s rows on the mix7 log pass
 2,097,151 near frame 2,600 (ref).

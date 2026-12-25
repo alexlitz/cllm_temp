@@ -135,6 +135,12 @@ rows per frame on average after frame 25. *Derived*: the remaining ~180K rows la
 new area of the map) costs ~4K rows each and is what would end it first. The limit is the fp32
 build's 2^21 input-row index; consumed input rows are not evicted.
 
+*(2026-12-25, `wave16-session-length`; draft.)* The fewer-steps images `e8d9b910` / `ff751b71` spend 70 rows
+per frame (16 printf result words) and end one machine life near frame 2,500 (r15live §11). The images `sl2`
+`8d49d0c2…` / `sl3` `38c5c817…` (same frames; one frame-line printf, the level's lumps read at first use) start
+frame 0 with 415,389 rows used and spend 10–12 per frame: DOOM_STEPS_OPT.md §10,
+`analysis/doom_session_length/NOTES.md` (where the bound sits in the weights, the budget by source, the runs).
+
 ### 3.4 Through the network on the GPU
 
 `python -m c4_min.minparam_frames.e1m1_faithful gpu --kind fp64 --ckpt
