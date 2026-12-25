@@ -118,7 +118,9 @@ add("live-ctl-cuda1", "control of the persistent drafter's reset: stale pages no
     f"--out {out_dir}/live_gate_ctl.jsonl", timeout=3600)
 
 # ---- 3. live keys (wave 15)
-KENV = f"LLMVM_IMG={IMG_E} LLMVM_PREFIX={S}/prefix_e_fp32.pkl LLMVM_CKPT={S}/refck_e_walk7/frame00_read.pkl "
+# LLMVM_GATE_KEEP: a run that is not PROVEN leaves its logs and session records there (r15live/live_keys_gate.py keep_evidence)
+KENV = (f"LLMVM_GATE_KEEP={RUNS}/keys_evidence LLMVM_IMG={IMG_E} LLMVM_PREFIX={S}/prefix_e_fp32.pkl "
+        f"LLMVM_CKPT={S}/refck_e_walk7/frame00_read.pkl ")
 KCLAIM = ("TEST (fp32 8b5d4fe1, e8d9b910, fresh worker process(es), from the frame-0 seed, the ported random peer at 250 ms, lead 1, 20 s): the live "
           "session is accepted by the network (no contradicted token in the accepted stream), key events committed, at least 20 frames; its committed key "
           "log replayed on the reference VM gives the hash of every frame the session verified; the same log through the NON-live pipeline "
@@ -207,7 +209,7 @@ for n in ("sl2", "sl3"):
         f"MY={RUNS}/sl S={S}/sl KEYS={cr}/{SL}/keys_mix7_70000.bin WANT={cr}/{SL}/results/want_mix7_e8d9b910_6001.json "
         f"CKDIR={SLMY}/refck_{n}_mix7 PREFIX={SLMY}/prefix_{n}_fp32.pkl {pre}{PY} {SL}/net_gate.py "
         f"{img} {n}q 6000 --sha {s8} --dev {dev}", timeout=5400)
-ENV = (f"LLMVM_IMG={cr}/{SL}/images/sl2.c4img LLMVM_PREFIX={SLMY}/prefix_sl2_fp32.pkl LLMVM_CKPT={SLMY}/refck_sl2_idle/frame00_read.pkl "
+ENV = (f"LLMVM_GATE_KEEP={RUNS}/keys_evidence LLMVM_IMG={cr}/{SL}/images/sl2.c4img LLMVM_PREFIX={SLMY}/prefix_sl2_fp32.pkl LLMVM_CKPT={SLMY}/refck_sl2_idle/frame00_read.pkl "
        "LLMVM_INPUT_MARGIN=131072 ")
 KCLAIM2 = (f"TEST (fp32 8b5d4fe1, image sl2 {SHA['sl2'][:8]}, one live session of 20 s from the frame-0 seed, the ported random peer at "
            "250 ms, lead 1): the session accepted with key events committed; its committed key log replayed on the reference VM gives "

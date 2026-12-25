@@ -76,6 +76,35 @@ def frames_of(res):
     return {int(f["k"]): f["sha256"] for f in (res or {}).get("frames_verified", [])}
 
 
+def keep_evidence(extra=()):
+    """(wave 16 integration) LLMVM_GATE_KEEP=DIR: before the clean-up of a run that is not PROVEN, the logs and the small
+    files of the session (events, frame times, summaries, results; no raw frames, nothing over 8 MB) are copied to
+    DIR/<name>/ -- the two REFUTED two-GPU records of wave 15 could not be explained from what was left."""
+    keep = os.environ.get("LLMVM_GATE_KEEP")
+    if not keep:
+        return
+    try:
+        _keep(Path(keep) / name, extra)
+    except Exception as e:                              # noqa: BLE001  (never in the way of the verdict)
+        print(f"keep_evidence failed: {e!r}", flush=True)
+
+
+def _keep(dst, extra):
+    import shutil
+    for src in [logs, Path(f"/dev/shm/llmvm_live/w15/{name}"), Path(f"/dev/shm/w15live/{name}"), Path(f"/dev/shm/w15live/{name}_leader"),
+                Path(f"/dev/shm/w15live/{name}_follower"), *map(Path, extra)]:
+        if not src.is_dir():
+            continue
+        for f in src.rglob("*"):
+            try:
+                if f.is_file() and "frames" not in f.relative_to(src).parts[:-1] and f.stat().st_size <= 8 << 20:
+                    t = dst / src.name / f.relative_to(src)
+                    t.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(f, t)
+            except OSError:
+                pass
+
+
 def cleanup():
     subprocess.run(["rm", "-rf", f"/dev/shm/llmvm_live/w15/{name}", f"/dev/shm/w15live/{name}", f"/dev/shm/w15live/{name}_leader",
                     f"/dev/shm/w15live/{name}_follower", f"/dev/shm/w15live/{name}_replay", str(logs), rec,
@@ -88,6 +117,8 @@ def finish(verdict, msg):
     if a.out:
         Path(a.out).parent.mkdir(parents=True, exist_ok=True)
         Path(a.out).write_text(json.dumps(R, indent=1))
+    if verdict != "PROVEN":
+        keep_evidence()
     cleanup()
     print(f"PROOF_RESULT: {verdict} {msg}")
     raise SystemExit(0 if verdict == "PROVEN" else 1)
@@ -125,8 +156,10 @@ if a.served:
         okc = okc and eq == len(fv) and len(fv) >= 10 and sm.get("role") == disp
     R["sessions"] = sess
     import shutil
-    shutil.rmtree(C, ignore_errors=True)
     okc = okc and len(sess) >= 2
+    if not okc:
+        keep_evidence([C])
+    shutil.rmtree(C, ignore_errors=True)
     finish("PROVEN" if okc else "REFUTED",
            f"persistent worker(s), {R['mode']}: {len(sess)} sessions back to back, each accepted in its role with key events; "
            f"frames == the reference replay of each committed log: {[(x['equal_reference'], x['frames']) for x in sess]}"
