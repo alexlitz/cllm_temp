@@ -509,3 +509,22 @@ day; a correctness and bookkeeping result, not a speed result.
   the change.
 * Worker memory: grew for three sessions and then FELL (2,283 -> 2,006 MB) with the box under memory pressure — so
   the +80 MB per job of 16.2 and §13 is not established as a leak. Open.
+
+## 18. Status at hand-over (2026-12-25 00:10)
+
+* **Gates** (proof queue; verdicts in `~/c4_runs/proof_queue/done/w15live{b,c}-*.json`). Shared-code gates on commit
+  `9c6c06f25` (`w15liveb-*`: fastdraft / e1m1_faithful / fast_segments / fast_verify4 / doom_e1m1 as they are at HEAD;
+  the commits after it change `live_play.py` and the r15live scripts only): PROVEN so far `srcid-fp32`,
+  `gate-fp32-cuda0-s0of4`, `-s1of4`; running / pending the other 10 netspeed shards, the two negative-control jobs,
+  `loopctl14`, the persistent drafter's five. Live-keys gates on commit `405074bd0` (`w15livec-keys-*`): `keys-unit`
+  PROVEN; pending `keys-cuda0`, `keys-cuda1`, `keys-two`, `keys-ctl`, `keys-served-cuda0`, `keys-served-two`. Run by
+  hand on earlier commits (§12, §14): the one-GPU, two-GPU, control and served gates passed and the non-live stream
+  was `f24ee2ee706cf443`. **Until the queue says PROVEN, §13 and §16 are unrated measurements.**
+* **Measured, all on a loaded machine:** the replay 19,200 / 19,200 frames (§13); the 5-minute chains (§16.2 one
+  GPU, §16.3 two GPUs); a real front-end session (§15).
+* **Not done:** the 6000-frame replay and any single session longer than one machine life (they cannot exist: §11);
+  the 30-minute chains (a 30-minute hold of the bench locks would time out queued gate jobs, and the box was at load
+  50-280; they are in §17); every quiet-machine number; the tool's late fetch of a batch (one frame of latency, §15.1);
+  the worker's memory growth (§16.2, §16.3); docs outside this file (nothing is gated yet).
+* /dev/shm: nothing of this work is left but the small session records of the first agent's runs (raw frames and
+  release logs pruned); no worker of this work is alive.
