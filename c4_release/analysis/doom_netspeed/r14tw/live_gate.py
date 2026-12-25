@@ -37,8 +37,8 @@ REC = ["21c76e45", "a9101f3f"]          # the recorded segment stream hashes of 
 rec_ok = all(Path(p).exists() for p in (f"{S}/prefix_e_fp32.pkl", f"{S}/refck_e_walk7/frame00_read.pkl",
                                          f"{S}/refck_e_walk7/frame55_read.pkl"))
 if not rec_ok:
-    print(f"INCONCLUSIVE: seeds missing under {S} (prefix_e_fp32.pkl, refck_e_walk7/frame00_read.pkl, frame55_read.pkl)")
-    raise SystemExit(0)
+    print(f"PROOF_RESULT: INCONCLUSIVE seeds missing under {S} (prefix_e_fp32.pkl, refck_e_walk7/frame00_read.pkl, frame55_read.pkl)")
+    raise SystemExit(1)                  # (wave 16 integration: a result line and a non-zero status, as the other gates)
 work = Path(S) / f"live_gate_{os.getpid()}"
 work.mkdir(parents=True, exist_ok=True)
 jd = work / "jobs"
@@ -74,7 +74,10 @@ try:
         time.sleep(0.5)
     if p.poll() is not None:
         say(dict(event="worker_died", rc=p.returncode, tail=open(work / "serve.out").read()[-1500:]))
-        raise SystemExit(0)
+        # (wave 16 integration) a worker that died before it was ready tested nothing: INCONCLUSIVE and a non-zero status
+        # (it was `PROOF_RESULT: None` with status 0 -- the five w15liveb-live-* queue records, whose frozen copy had no image)
+        verdict = "INCONCLUSIVE"
+        raise SystemExit(1)
     say(dict(event="ready", s=round(time.time() - t0, 1)))
     results = []
     bounds = "0,550,1099" if a.long else "0,55,110"
