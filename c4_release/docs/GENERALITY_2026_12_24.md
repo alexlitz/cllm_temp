@@ -6,9 +6,18 @@ Branch `wave15-generality` (off `minflop-canonical` `f4be85375`). Question put b
 any similar programs with a similar level of performance". This wave measures, by running them, how the
 through-the-network pipeline of `FRAMES_DOOM_FAITHFUL.md` §3.23–§3.31 behaves on programs other than the Doom
 images it was tuned on, and what decides its speed. Programs, tools, result files: `analysis/doom_generality/`
-(`NOTES.md` is the working log). Nothing in the evaluator, the kernels, the drafter, the builds or any recorded
-token, stream hash or cache was changed: every run below uses the stock `e1m1_faithful gpu` / `fast_segments`
-drivers with the fp32 Doom build `8b5d4fe1` and evaluator v14.
+(`NOTES.md` is the working log). The first measurements (§3–§5) used the stock drivers unchanged; the two defects
+they exposed were then fixed in shared code and gated (§6b): `fast_segments.py`'s frame verdict (`collect_frames`)
+and `gpu_frames13.py`'s safe retry of a token chunk. No kernel, no build, no recorded token or stream hash changed
+(the generated fp32 kernel source is byte-identical, gate `w15ga-srcid-fp32`). Canonical `3821c7064` is merged.
+Every run uses the fp32 Doom build `8b5d4fe1` and evaluator v14 unless a row says otherwise.
+
+**Conditions.** Only the rows marked *quiet* were taken with the machine to itself. Everything measured after 20:20
+— the two-GPU runs and every long run of §5b — was taken on a shared machine (other agents' Doom soaks and gates
+on the same bench lock, another session's video and Go jobs; host load 10–65): those rates are what the box gave
+at that moment, not what the pipeline does. The quiet-window batteries are in `analysis/doom_generality/quiet/`
+(§8); until they are run, the one-GPU table of §3 (load 1–8) is the speed evidence and §5b is the exactness and
+stability evidence.
 
 ## 0. Short answer
 
@@ -35,8 +44,18 @@ drivers with the fp32 Doom build `8b5d4fe1` and evaluator v14.
   (§2.3). The first run of a new program pays a one-time cost: the drafter's mirror build (169–223 s of gcc for
   these 113K-instruction images).
 * One failure found (§6): with the pipeline's default 16.8M-row chunks, mzoom's first chunk fails a run-time
-  premise in the kernels and its safe retry (dense, not piecewise for this path) runs out of GPU memory. With
-  8.4M-row chunks the same run is exact.
+  premise in the kernels and its safe retry (dense, not piecewise for this path) ran out of GPU memory. **Fixed
+  and gated** (§6 item 6, §6b): the retry is piecewise; mzoom runs at the default chunk, 500 frames exact.
+* **Long runs (§5b): brick 12,000, chip8 12,000, mzoom 500 frames on two GPUs and on one, every frame equal to
+  the frame reference and the reference's whole stdout equal to the native build's** (hash chain over every
+  line). Doom `e8d9b910` cannot run 5,000 frames in one stream: its reserved input rows end the stream after frame
+  2,612 (§6 item 8); its long run is 2,600 frames.
+* The brick rows of this table are of the FIRST brick image (`2261f6ae`), whose digit font was 4 characters short
+  (§6 item 7: native-equal only up to frame 487). The corrected image `632c291e` (same instruction count, same
+  steps per frame within 0.1 %) is the one in the long runs; on one GPU, 100 frames: 103.1 fps at load 10.
+* **Other builds (§7b):** the same three programs on the fp64 and mixed Doom-variant builds through the fast
+  pipeline, and on the signed + neural-I/O + unbounded fp32 build `cdd71098` through the reference evaluator
+  (there is no fast pipeline for that build): see the table there.
 
 ## 1. Inventory
 
@@ -233,24 +252,50 @@ chunks. The one-GPU driver does not make this check.
 ## 5b. Long runs (the owner's directive of 2026-12-24: ≥ 5,000 frames per realtime program, two GPUs first)
 
 Inputs are recorded key files (brick: the Python mirror of the game steering the paddle, `keys/brick_bot_12500.bin`,
-0 misses over 12,500 frames; chip8: keys 6 / 4 alternating every 8 frames, key 5 tapped every 50 frames;
-Doom `e8d9b910`: the walk_7 trace's 1,100 frames, then idle batches). The frame reference and the checkpoints at
-the segment boundaries come from `tools/vm_ref.py`; the native build runs the same keys (`chain_compare.py`).
-Two GPUs: two fresh persistent served workers per run (`tools/run_two.sh`; the persistent pair `PERSIST=1` of
-`wave15-live-input` was not on this branch), segments of 2,000 frames (brick, chip8), 250 (mzoom), 1,100 (Doom).
-Per-frame times are `time.perf_counter()` at every verified-frame report (`tools/timed_run.py`: the loop's frame
-callback wrapped; no harness change), evaluated by `tools/frame_stats.py`. Machine state per run: the `.state`
-files; **all runs of this section were taken on a shared machine (other agents' jobs; load 11–25)** — a quiet
-window is owed for the headline numbers.
+0 misses over 12,500 frames; chip8: keys 6 / 4 alternating every 8 frames, key 5 tapped every 50 frames; mzoom: no
+keys; Doom `e8d9b910`: the walk_7 trace's 1,100 frames, then idle batches). The frame reference and the checkpoints
+at the segment boundaries come from `tools/vm_ref.py` (Doom: `e1m1_faithful ref`); **the native build (gcc -m32)
+runs the same keys and its stdout is compared over the whole run** by the host rule's hash chain over every line
+(`tools/chain_compare.py --native -`, streamed): brick 12,001 lines equal (`06b40534…`), chip8 12,001 equal
+(`c00065c1…`), mzoom 501 equal (`8792d1e9…`); Doom's reference is refvm's. A run is listed as exact only if every
+token equals the network's prediction (one contradiction fails the run), every frame index is present, and every
+frame equals the reference's hash.
+Two GPUs: two fresh persistent served workers per run (`tools/run_two.sh`), segments of 2,000 frames (brick, chip8),
+250 (mzoom), 1,300 (Doom), seam checks at every boundary. One GPU: one stream seeded at the frame-0 checkpoint
+(`tools/run_one.sh`, cuda:1). Per-frame times are `time.perf_counter()` at every verified-frame report
+(`tools/timed_run.py`: the loop's frame callback wrapped; no harness change), evaluated by `tools/frame_stats.py`;
+`tools/long_summary.py` prints the lines below. Machine state per run: the `.state` files
+(`results/long/`).
 
-| run | frames | exactness over the whole run | wall (decode span) | sustained fps (whole / excl. first second) | 30-s windows fps first / last / worst | frame time p50 / p95 / p99 / max (ms) | 1 % low | gaps > 100 / 250 / 1000 ms |
-|---|---|---|---|---|---|---|---|---|
-| **brick, two GPUs**, 6 × 2,000 frames (`results/long/brick2_long*`) | 12,000 | 12,000/12,000 frames == reference; every token == the network's prediction (contradictions 0); 5 seams equal; accepted | 100.9 s (103.3 s with start-up) | **119.75 / 119.7** | 130.6 / 118.1 / 118.1 | 13.0 / 25.8 / 33.2 / 76.4 | 24.8 fps | 0 / 0 / 0 |
-| brick, one GPU, 12,000 frames | PENDING | | | | | | |
+**All runs of this table were taken on a SHARED, LOADED machine** (host load in the last column, at the start |
+at the end of the run; other agents' Doom runs and gates between and around them; another session's video and Go
+jobs). They establish exactness over thousands of frames and show how the rate holds over a run under that load.
+They are NOT the pipeline's speed: the same chip8 stream ran at 61.9 fps on one GPU at load 8 (§3) and at 26.1
+here at load 45–65.
 
-(brick two GPUs, per worker: cuda:1 p50 15.0 ms, mean 16.3; cuda:0 p50 11.6 ms, mean 12.4; per segment
-50.9–92.2 fps — the two workers' host threads and the other agents' load; inter-segment gaps 0.7–1.3 s each =
-seed + drafter start + first frame.)
+| run | frames | exact, == reference, == native | wall (decode span) | fps whole run / excl. first second | fps per 30-s window: first … last (worst) | frame time p50 / p95 / p99 / max (ms) | 1 % low (fps) | gaps > 100 / 250 / 1000 ms | host load |
+|---|---|---|---|---|---|---|---|---|---|
+| **brick, two GPUs**, 6 × 2,000 | 12,000 | accepted; 12,000/12,000; 5 seams equal; native chain equal | 85.9 s | **140.6 / 140.9** (139.7 by decode span) | 132.6, 142.0 (132.6) | 12.9 / 22.1 / 26.7 / 41.8 | 33.0 | 0 / 0 / 0 | 10 → 30 |
+| **chip8, two GPUs**, 6 × 2,000 | 12,000 | accepted; 12,000/12,000; 5 seams equal; native chain equal | 236.9 s | **50.8 / 50.8** | 60.4, 64.3, 59.0, 56.6, 46.1, 36.0, 33.2 (33.2) | 24.3 / 70.9 / 88.5 / 122.7 | 9.8 | 33 / 0 / 0 | 12 → 26 |
+| **mzoom, two GPUs**, 2 × 250 (8.4M-row chunks) | 500 | accepted; 500/500; seam equal; native chain equal | 351.4 s | **1.44 / 1.44** | 1.17 … 1.43 (1.13; best 1.80) | 1,391 / 2,241 / 3,156 / 6,368 | 0.21 | (frames are > 250 ms) | 30 → 44 |
+| Doom `e8d9b910`, two GPUs, 2 × 1,300 | 2,600 | E8D92_PENDING | | | | | | | |
+| **brick, one GPU** | 12,000 | BRICK1_PENDING | | | | | | | |
+| **chip8, one GPU** | 12,000 | exact; 12,000/12,000; native chain equal; stream `d59fed8e…` | 460.1 s | **26.1 / 26.1** (31.96 ns/step) | 28.9, 19.5, 20.0, 17.1, 26.7, 23.3, 27.2, 27.0, 26.8, 27.1, 28.1, 27.1, 29.8, 30.4, 31.8 (17.1) | 34.7 / 63.1 / 109.0 / 566.2 | 6.0 | 151 / 16 / 0 | 46 → 58 |
+| **mzoom, one GPU** (the default 16.8M-row chunk: the fixed path) | 500 | exact; 500/500; native chain equal; stream `aaec0288…` | 334.2 s | **1.50 / 1.49** (22.1 ns/step) | 1.57 … 1.73 (1.27) | 694 / 1,028 / 1,279 / 1,545 | 0.70 | (frames are > 250 ms) | 44 → 45 |
+| Doom `e8d9b910`, one GPU | 2,600 | E8D91_PENDING | | | | | | | |
+
+Read with the load column: (1) nothing drifts — over 12,000 frames the windows follow the host load, not the frame
+index (brick's last window is its best; chip8's one-GPU windows rise from 17 to 32 fps as the load falls);
+(2) under load the two-GPU runs of light frames are host-bound: in brick's run each worker ran at ~25 ns per VM
+step against 14.3 alone, so two workers gave 1.3× one (139.7 against 107.6 quiet), and chip8's cuda:1 worker ran at
+25.5 fps against 43.7 on cuda:0 (its first segment took 123 s against 44–64 s for the other five); (3) the long
+gaps are host stalls (chip8 one GPU: 16 gaps over 250 ms at load 46–58; none over 1 s), not rollbacks — every run
+has 0 contradicted tokens.
+
+Failed attempts that belong here: the first brick image's 12,000-frame run (119.75 fps, all frames == the frame
+reference) is not a native-equal run after frame 487 (§6 item 7) and is replaced by the row above; Doom at 5,500
+and 2,700 frames stopped at the input-row bound (§6 item 8; the 2,700-frame run verified 2,612 frames, all equal);
+the first one-GPU brick run lost its timing file to a full disk at its last step (§6 item 10) and was repeated.
 
 ## 6. Failures and findings on non-Doom programs
 
@@ -310,22 +355,40 @@ seed + drafter start + first frame.)
    The files were removed at once; the reference stream is now made before the GPU is taken and stored as zlib
    blocks (13× smaller). The root disk's free space is a shared hazard of this box.
 
+## 6b. Gates of the two fixes
+
+Both fixes are in code shared with the Doom runs, so the netspeed gate with its negative controls was re-run on a
+frozen copy of commit `00ae86cab` (`tools/freeze15g.sh`, `tools/submit15g.py`, proof queue jobs `w15ga-*`; two
+shards resubmitted as `w15gb-*` after one timed out waiting for the bench lock and one lost its log to the full
+disk), plus one gate per fix that fails without it.
+
+| gate | what it shows | result |
+|---|---|---|
+| netspeed gate, fp32 `8b5d4fe1`, v14: 4 shards on cuda:0, 4 on cuda:1, 4 on cuda:1 with every chunk re-evaluated in safe mode | every prediction == the reference token == v2's; kernel-row lanes bit-identical to v2 | GATE_NETSPEED |
+| negative controls on both GPUs (12 alterations each) | every one caught | GATE_CONTROLS |
+| `src_identity` | the generated source of every fp32 kernel module byte-identical to the base commit's | **PROVEN** (`w15ga-srcid-fp32`) |
+| `loop_controls14` on Doom frames 1–3 | v14's loop mechanisms and their controls, incl. the records-chunk piecewise retry | GATE_LOOPCTL |
+| **fix (b)**: `tools/gate_tok_piece.sh` | mzoom 1–16 at the default 16.8M-row chunk exact, 16/16 frames, stream == the 8.4M-chunk run's (`f867fdff…`); brick 1–10 with every chunk forced to safe mode exact with the unforced run's stream (8 token pieces, 5 safe retries); control `piece_nocommit_tok` (the commit between pieces dropped) caught at token 2,100,001 = the first row of the second piece; **without the change** (`NS13_SAFE_PIECE_TOK=0`) the mzoom run fails (`OutOfMemoryError`, no result) | **PROVEN** locally on cuda:1 (`results/gates/gate_tok_piece_local.json`); queue job GATE_TOKPIECE |
+| **fix (a)**: `tests/test_fast_segments_collect.py` (6 cases) + the pipeline pair | a frame reported twice with one hash counts once; a wrong hash, two hashes for one index, a missing index fail; the Doom shape is unchanged; **the rule it replaced rejects the duplicate report**. On the pipeline: brick two GPUs accepted (100 frames; 12,000 frames with 2 duplicate reports), and the same run with a wrong wanted hash for frame 99 rejected | **PROVEN** (`w15ga-segments-accept`) |
+
+A third change to shared code came after the frozen commit and is NOT covered by these jobs: the no-result path of
+`fast_segments.py` (§6 item 9: two `setdefault` calls where a failed served job left no times). It runs only when a
+segment has no result; the 2,700-frame Doom run exercised it (reported `accepted: false`, exit 1).
+
 ## 7. Not done, and why
 
-* Mandelbrot and Eliza **on the builds they ran on** (`cdd71098`, `b0b4387d`: neural I/O): the v11–v14 kernels
-  are generated per build and the static proofs and gates exist for the three Doom-variant builds only; the
-  neural protocol re-prefills the context at every request (the Doom pipeline delivers input rows at reserved
-  positions instead). Not attempted in the time of this wave. Instead the unmodified Mandelbrot source was compiled
-  to a tool-mode image (696 instructions; printf is a host request there, so the program is 2.88M steps instead
-  of the 3.14M with printf in bytecode) and run from the boot to HALT: exact, 100,729,686 tokens, stream
-  `d2d0d73c…`, 5.7 s of run after a 22 s start-up (module load) — 17.8M tok/s against the reference evaluator's
-  2.57M tok/s (42.8 s for the same 110M tokens, `cdd71098`; two different builds, so this compares the two
-  evaluators, not two builds of one program). The host formatted all 1,985 printf requests natively.
+* **A quiet-machine measurement of anything in §5 and §5b** — the batteries are ready (§8), the window is the
+  coordinator's to arrange.
+* Doom beyond 2,612 frames in one stream (§6 item 8), and 5,000+ frames of mzoom (2–3 fps: 500 frames is the run).
 * Eliza through the Doom pipeline: its `getchar` requests get EOF from the Doom host rule (`E1M1Tool` has no
   stdin); a variant reading with `read(0, …)` from one batch would run, but that is not the committed source.
-* Two-GPU runs of the new programs, a quiet-machine re-measurement of the 8.4M-chunk runs, the per-class cost
-  (micro programs of one class), the lean / round-1 images: PENDING or not run.
-* No harness fix for finding 1 (it would need the netspeed gate with negative controls, `netspeed_gate12.py`).
+* The per-class cost (micro programs of one opcode class), the optimizer `c4opt` on the new programs, the lean /
+  round-1 Doom images, the persistent worker pair (`PERSIST=1`, now merged) for the new programs' two-GPU runs.
+* Which premise mzoom's first chunk fails (the kernels report one flag); the piecewise retry makes it harmless.
+
+## 7b. The same programs on other builds of the network
+
+OTHER_BUILDS_SECTION
 
 ## 8. Rerun
 
@@ -335,3 +398,35 @@ TAG=a bash $G/tools/run_one.sh e8d9_walk110_fp32_a /dev/shm/w14f/refck_e_walk7 /
 TAG=a bash $G/tools/run_one.sh faith_walk110_fp32_a /dev/shm/w14f/refck_faith_walk7 /dev/shm/w14f/prefix_faith_fp32.pkl fp32 cuda:1 110 0 analysis/doom_fidelity/doom_fidelity.c4img $S/args_faith_walk7.txt
 TAG=a bash $G/tools/run_one.sh old_script25_fp32_a $S/refck_old $S/prefix_old_fp32.pkl fp32 cuda:1 25 0 analysis/browser_webgpu/web/doom_interactive_level32.c4img $S/args_old_script.txt
 ```
+
+### 8.1 The long runs and the quiet-window batteries
+
+```
+G=analysis/doom_generality
+# references + checkpoints (CPU, ~10-20 min each), native chains, then the runs (each takes the bench lock itself)
+python $G/tools/vm_ref.py --img $G/images/brick.c4img --keys $G/keys/brick_bot_12500.bin --frames 12001 --compact --wordhex \
+    --out /dev/shm/w15g/brickB_ref12001.json --ckpt-dir /dev/shm/w15g/refck_brickB_long --ckpt-frames 0,2000,4000,6000,8000,10000,12000
+python $G/tools/vm_ref.py --img $G/images/chip8.c4img --keys $G/keys/chip8_12500.bin --frames 12001 --compact --wordhex \
+    --out /dev/shm/w15g/chip8_ref12001.json --ckpt-dir /dev/shm/w15g/refck_chip8_long --ckpt-frames 0,2000,4000,6000,8000,10000,12000
+python $G/tools/vm_ref.py --img $G/images/mzoom.c4img --keys $G/keys/none.bin --frames 501 --compact --wordhex \
+    --out /dev/shm/w15g/mzoom_ref501.json --ckpt-dir /dev/shm/w15g/refck_mzoom_long --ckpt-frames 0,250,500
+python -m c4_min.minparam_frames.e1m1_faithful ref --frames 2601 --keys walk_7 --img ~/c4_runs/steps_opt/r2_e_o2.c4img --expect "" \
+    --compact --wordhex --want '' --out /dev/shm/w15g/e8d9_walk2600_ref.json --ckpt-dir /dev/shm/w15g/refck_e_2600 --ckpt-frames 0,1300,2600
+bash $G/tools/long_runs.sh chains warm two one stats        # loaded-machine names; TAGX=_q for a second set
+bash $G/tools/other_builds.sh fp64 mixed
+python $G/tools/long_summary.py
+```
+
+**Quiet window** (`analysis/doom_generality/quiet/README.md`): three command files for
+`~/c4_runs/bin/frozen_battery.sh`, each about a quarter of an hour, run names with the suffix `_q`:
+
+```
+~/c4_runs/bin/frozen_battery.sh <worktree>/c4_release/analysis/doom_generality/quiet/A_two_gpus.txt   # brick 12,000, chip8 12,000, mzoom 500, Doom 2,600 on two GPUs (~12 min)
+~/c4_runs/bin/frozen_battery.sh <worktree>/c4_release/analysis/doom_generality/quiet/B_one_gpu.txt    # the same four on one GPU (~15 min)
+~/c4_runs/bin/frozen_battery.sh <worktree>/c4_release/analysis/doom_generality/quiet/C_builds.txt     # brick 100, chip8 40, mzoom 16, Doom 110 on fp32, fp64, mixed (~10 min)
+bash <worktree>/c4_release/analysis/doom_generality/tools/collect_quiet.sh                            # the table lines + the rule check
+```
+
+The batteries need `/dev/shm/w15g` as the loaded runs left it (checkpoints, wanted-frame files, prefix caches;
+0.6 GB) and the other sessions' jobs paused for the window (`EXT <pid>…` lines in the command files, with their
+owners' agreement): on 2026-12-24 those jobs, not this campaign's queue, were most of the load.

@@ -155,3 +155,39 @@ records chunks are under one piece).
   12,000-frame run is NOT a native-equal run after frame 487 and is replaced below.
   Native chains now: brickB 12,001 lines == reference (`06b40534…`), chip8 12,001 == (`c00065c1…`), mzoom 501 ==
   (`8792d1e9…`).
+* 21:15–21:55 long runs on two GPUs (`long_runs.sh warm two`; machine SHARED throughout: other agents' Doom soaks and
+  gates on the same bench lock, another session's video / Go jobs; load 10–46):
+  - chip8 12,000 (6 × 2,000): accepted, 12,000/12,000 == reference, native chain equal, 5 seams equal; 50.66 fps by decode
+    span (236.9 s), windows 60.4 / 64.3 / 59.0 / 56.6 / 46.1 / 36.0 / 33.2; the cuda:1 worker ran at 25.5 fps against
+    43.7 on cuda:0 (its first segment took 123 s against 44–64 for the others: the local gate was preparing on the same
+    cores).  p50 24.3 / p95 70.9 / p99 88.5 / max 122.7 ms.
+  - brickB 100 frames one GPU (the warm-up: mirror build + prefix): exact, 100/100, 103.1 fps, 14.94 ns/step (load 10).
+  - brickB 12,000 (6 × 2,000): accepted, 12,000/12,000 == reference == native, 139.67 fps by decode span (85.9 s),
+    140.6 whole-stream, windows 132.6 / 142.0, p50 12.9 / p95 22.1 / p99 26.7 / max 41.8 ms, no gap > 100 ms; segments
+    26.3–30.8 s each (65–76 fps per worker: each worker runs at ~25 ns/step against 14.3 alone — light frames are
+    host-bound and the two workers share the host).
+  - mzoom 500 (2 × 250, 8.4M-row chunks as launched before the fix was gated): accepted, 500/500 == reference == native;
+    **1.42 fps** by decode span (351 s) at load 30–46 (3.05 on the 16-frame run at load 16) — a loaded-machine number.
+  - Doom e8d9b910 5,500 frames: FAILED in both workers, `input reservation exhausted` (not a wrong token): the fp32
+    build's 2,097,151 input rows; the image has used 1,906,013 at frame 0 and takes 70–78 per frame.  2,700 frames
+    (0,1350,2700): segment 0 exact (1,350 frames, 127 s), segment 1 verified frames 1,351–2,612, all equal, then the same
+    assertion: with walk_7 the stream ends after frame 2,612.  Rerun at 2,600 (0,1300,2600).
+    `fast_segments` raised `KeyError: 't1'` on the first of these (the no-result path of canonical's round 15: a served
+    job that fails sets no end time) — defaults set; the second failure was reported as `accepted: false` with
+    `first_bad: {where: no_result}`.
+* 21:30–22:35 the neural-I/O build (`tools/neural_io_run.py`, the route of `examples/blog_examples_frames.py`):
+  - the images as written do not fit: `ValueError: The prompt encodes only 16 instruction-index bits` (114,983
+    instructions; 112K are the 16 print calls).  `--loop-print` replaces the generated print section by a loop of 16,000
+    `printf("%08x", word)` calls: 2,934 / 5,531 / 2,057 instructions (brick / chip8 / mzoom); the reference VM's stdout
+    for two frames of each == the UNCHANGED source's native build (same padded key batches).
+  - with the neural libc a frame is 12.96M (brick), 13.5M / 12.2M (chip8, frames 0 / 1), 32.5M / 43.4M (mzoom) VM steps
+    — printf of 16,000 words through bytecode is ~780 steps per word.
+  - MY MISTAKES here: the first version stepped the Python reference VM (~13K steps/s with `frame_tokens`) while holding
+    the bench lock (chip8 held it ~10 min before I stopped it), and the second wrote raw reference tokens to the root
+    disk, which was at 100 % (under 4 GB free): 2.4 GB of them filled it at 22:30 — `brickB1_long` (one GPU, 12,000
+    frames) lost its timing file at its last step, and other sessions' jobs may have been hit.  Files removed at once;
+    the stream is now made before the GPU is taken, stored as zlib blocks (60 MB per frame).
+* 22:18–22:44 one-GPU long runs (`long_runs.sh one`): chip8 12,000 frames exact, 12,000/12,000 == reference, native
+  chain equal, stream `d59fed8e…`; **26.1 fps, 31.96 ns/step at load 45–65** (61.9 fps / 13.48 ns at load 8 in the
+  afternoon) — windows 17.1–31.8 fps, 151 gaps > 100 ms, 16 > 250 ms.  The loaded numbers say what the box was doing,
+  not what the pipeline does; the quiet-window batteries (`quiet/`) are the measurement owed.
