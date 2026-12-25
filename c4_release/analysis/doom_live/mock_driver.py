@@ -32,6 +32,17 @@ the diff from the last committed held set (liveproto: batch_bytes); event_t of t
 newest snapshot's t.  A press and a release that both arrive before the next commit cancel (that is
 what a snapshot protocol gives the guest); the mock still records both events in that batch.
 
+Records: mock_events.jsonl (every key event with its batch, commit time, verification time and
+latency), mock_frames.jsonl (every verified frame's time), summary.json (the parameters, the closed
+form as `predicted_steady_state`, the measured cadence / latency / commit-to-verified, and the
+sustained-play statistics of the verified frames under `measured.sustained`, the same function the
+front-end applies to the displayed frames).
+
+Degrading mode (the owner's sustained-play question): --fps-fall PCT_PER_MIN lowers the frame rate
+linearly towards --fps-floor; --gaps "t_s:gap_ms,..." injects long gaps (stalls of the pipeline)
+before the frame due t_s seconds after frame 0; --gap-every S --gap-ms MIN:MAX adds random ones.
+`predicted_steady_state` is None while degrading.
+
 The frames are a synthetic scene that answers the keys (turning moves the view, forward approaches
 a wall, fire flashes it), so the reactive bot has something to react to.  No GPU, no network.
 """

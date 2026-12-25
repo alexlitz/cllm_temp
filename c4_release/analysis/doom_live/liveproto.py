@@ -159,13 +159,6 @@ class FrameLog:
         except FileNotFoundError:
             return 0
 
-    def _count_lines(self):
-        try:
-            with open(self.path, "rb") as f:
-                return sum(1 for ln in f if ln.endswith(b"\n"))
-        except FileNotFoundError:
-            return 0
-
     def poll(self):
         """New rows; [] when there are none.  Never raises for a missing file."""
         n = self._size()

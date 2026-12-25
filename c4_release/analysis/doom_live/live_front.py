@@ -721,7 +721,7 @@ def human(s):
     L.append(f"  frames: {fr['displayed']} displayed of {fr['rows']} verified rows; skipped {fr['skipped']} (at join {fr['skipped_at_join']}, raw errors {fr['raw_errors']}); "
              f"shown late (> {fr['late_threshold_ms']:.0f} ms after verification) {fr['shown_late']}; out of order {fr['order_errors']}")
     if st:
-        L.append(human_series(st, "  "))
+        L.append(human_sustained(st, "  "))
     r = s.get("reconciliation_with_driver")
     if r:
         L.append(f"  vs the driver: verified {f(r['verified_fps_whole_session'], 3)} fps, displayed {f(r['displayed_fps_whole_session'], 3)} fps, "
@@ -740,10 +740,6 @@ def human(s):
     L.append(f"  front-end RSS: {f((rs.get('rss_start_kb') or 0) / 1024, 0)} MB at start, {f((rs.get('rss_end_kb') or 0) / 1024, 0)} MB at end, peak {f((rs.get('rss_peak_kb') or 0) / 1024, 0)} MB; "
              f"load average {rs.get('loadavg_start')} -> {rs.get('loadavg_end')}")
     return "\n".join(L)
-
-
-def human_series(st, prefix="  "):
-    return human_sustained(st, prefix)
 
 
 def resummarize(d):
