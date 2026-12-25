@@ -458,3 +458,54 @@ the follower has verified frame k + lead - 1 — the last frame the follower can
 at, or one decode from, the READ that waits for it). Holding back the commit stops the leader's drafter at its next
 READ, so the pair runs at the slower GPU's rate. The wait is bounded (5 s; three timeouts end the waiting and are
 logged as `follower_lag`); `summary_leader.json` reports `follower_sync` (waits, seconds, timeouts).
+
+### 16.2 One GPU (`chain.py L5one --minutes 5 --mode one --dev cuda:0 --peer poisson:250:1`, 23:35-23:40)
+
+`results15/chain_L5one_report.json`. **Load average 62 at the start, 250 at the end** — the most loaded run of the
+day; a correctness and bookkeeping result, not a speed result.
+
+| | |
+|---|---|
+| sessions / verified frames | 5 / 2,458 (469, 584, 400, 555, 450); every session accepted, each ended by time |
+| tokens checked / contradicted in the accepted streams | 290,270,383,130 / 0 (6 rollbacks, 0 tokens discarded) |
+| sustained fps | 8.22 whole run (299.2 s, the 4 restarts included); 8.48 within sessions; 8.63 excluding each first second |
+| fps per 30 s | first 5.7, last 10.0, worst 3.2; 5.7 9.9 8.0 11.2 3.2 8.1 8.6 9.4 7.8 10.0 |
+| frame time | p50 99.3 ms, p95 193.1, p99 328.7, max 1,297.7; 1 % low 2.2 fps |
+| gaps within sessions | 1,202 over 100 ms, 58 over 250 ms, 1 over 1 s; restarts 2.8 / 5.7 / 5.3 / 3.5 s |
+| input latency (to frame k + 1) | p50 394.3 ms, p95 1,361.1, p99 5,612.9, max 7,271.5 (n 1,186); commit -> verified p50 329.2, p95 806.5 |
+| worker RSS after sessions 1..5 | 2,167 / 2,224 / 2,331 / 2,414 / 2,484 MB (1,884 before the first): **+57 to +107 MB per session** |
+| drafter RSS, GPU memory, /dev/shm | 18 MB; 2.5-2.6 GiB; 8,280 -> 8,281 MB |
+
+* p50 latency is 4 frame times at this rate (lead 1: (D+2)..(D+3) = 3..4 frames, §15). The tail (p99 5.6 s) is the
+  start of each session under this load: the first frame of a session came 2.8-5.7 s after the previous one's last.
+* **Worker memory grows per job, not per frame:** about +80 MB per session here (400-580 frames each) and +86 MB per
+  replay in §13 (1,200 frames per worker). Thirty one-minute sessions would add about 2.4 GB. Not located (a retained
+  per-job host state is the suspect); a 30-minute run needs it fixed or the workers restarted.
+* **Input bytes per frame in live play: 81-89** (41,592 bytes over 469 frames in session 0; lump reads on demand come
+  on top of the 70-72 of §11). With the 12,288-byte margin one machine life is about 2,000-2,200 frames: **at 35-39
+  fps a session ends by `input region full` after 52-63 s**, before its 60 seconds or just at them.
+
+### 16.3 Two GPUs with the leader waiting for the follower (`chain.py L5twoB --minutes 5 --mode two --peer poisson:250:1`, 00:00-00:06)
+
+`results15/chain_L5twoB_report.json`. Load average 51-81 (107 over the previous 5 minutes): LOADED, not a speed result.
+
+| | 16.1 (leader free) | **16.3 (leader waits)** |
+|---|---|---|
+| verified frames (follower) / leader's per session | 1,508; leader 409 353 409 325 353 vs 292 305 300 290 321 | **2,193**; leader 421 482 589 420 281 vs **421 481 589 420 282** |
+| every session accepted; frames identical on the two GPUs | yes; 1,508 / 1,508 | yes; **2,192 / 2,192** |
+| tokens checked / contradicted in the accepted streams | 194.5e9 / 0 | 255,499,865,950 / 0 (7 rollbacks, 0 tokens discarded) |
+| sustained fps: whole run / within sessions / excl. each first second | 5.02 / 5.24 / 5.33 | **7.32 / 7.65 / 7.78** (299.7 s, 4 restarts of 3.0 / 7.6 / 3.0 / 3.4 s) |
+| fps per 30 s | worst 3.3 | first 5.7, last 7.1, worst 5.7; 5.7 7.4 6.8 8.3 6.9 10.4 6.5 6.7 7.2 7.1 |
+| frame time p50 / p95 / p99 / max | 168 / 336 / 467 / 975 ms | 117.9 / 208.9 / 277.4 / 1,666.1 ms; 1 % low 2.0 fps |
+| gaps within sessions over 100 / 250 / 1000 ms | 1,399 / 228 / 0 | 1,565 / 37 / 2 |
+| **input latency p50 / p95 / p99 / max** | 4,463 / 15,081 / 16,640 / 16,896 ms | **449.4 / 768.2 / 1,154.5 / 1,914.9 ms** (n 1,149); commit -> verified p50 381.5, p95 631.6 |
+| the leader's waits for the follower, per session | - | 4.0-17.8 s in 167-442 waits; one 5-second timeout in session 1 |
+| worker RSS after sessions 1..5 | +120 MB per session | leader 2,128 2,205 2,283 2,075 2,006 MB; follower 2,092 2,182 2,252 1,983 1,836 MB |
+
+* The defect of 16.1 is gone: the two GPUs stay within a frame of each other and the latency is the pipeline's, not
+  the lag's. p50 is 3.8 frame times at this rate (one GPU, 16.2: 4.0) — under this load the two modes cannot be told
+  apart; whether the second GPU takes the one frame off that §10 expects is a quiet-window question.
+* The fps is the slower GPU's (the leader waited 4-18 s per session); the higher figure than 16.1's is the box, not
+  the change.
+* Worker memory: grew for three sessions and then FELL (2,283 -> 2,006 MB) with the box under memory pressure — so
+  the +80 MB per job of 16.2 and §13 is not established as a leak. Open.

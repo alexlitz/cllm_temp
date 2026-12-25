@@ -11,7 +11,8 @@ then three independent checks of what it produced:
      orchestrator, no waiting): accepted, every frame equal to the reference's -- the live session and the scripted run
      of its log are the same computation.
 `--two`: the session runs on two GPUs (leader on --dev, follower on --dev2); both must be accepted, both equal to the
-reference, and equal to each other on every common frame.
+reference, equal to each other on every common frame, and the leader at most 4 frames ahead of the follower at the end
+(the leader waits for the follower before each commit).
 `--control` (negative control, NS15_LIVE_CTL_BATCH=K): the DRAFTER's copy of batch K gets one key event the orchestrator
 never committed (the host's and the checkpoint stepper's copies are the committed ones).  The draft is then wrong from that
 READ on and the session must NOT be accepted with those frames: caught = the run is refused (`exact` false) or, if the
@@ -111,7 +112,10 @@ if a.served:
                           ckpt_dir=None, log=lambda m: None)
         ref = {int(f["frame"]): f["sha256"] for f in rr["frames"]}
         eq = sum(1 for k, h in fv.items() if ref.get(k) == h)
-        x = dict(s=d.name, role=sm.get("role"), frames=len(fv), equal_reference=eq, exact=sm.get("exact"), hangs=sm.get("hangs"),
+        nl = len(jl(d / "leader_frames_sha.json") or {}) if a.two else None
+        if a.two:
+            okc = okc and nl - len(fv) <= 4            # the leader does not run ahead of the displayed session
+        x = dict(s=d.name, role=sm.get("role"), frames=len(fv), leader_frames=nl, equal_reference=eq, exact=sm.get("exact"), hangs=sm.get("hangs"),
                  cross=jl(d / "cross.json"), latency_ms=sm.get("latency_ms"))
         sess.append(x)
         okc = okc and eq == len(fv) and len(fv) >= 10 and sm.get("role") == disp
@@ -185,12 +189,14 @@ if a.control:
                          f"{eq}/{len(fv)} verified frames == the reference replay of the committed log")
     finish("REFUTED", f"control NOT caught: exact {exact}, frames == reference {eq}/{len(fv)}, rejected draft tokens {rej}")
 
+AHEAD = 4                                            # frames the leader may have verified beyond the follower's last (lead 1)
 MINF = 20                                            # frames a session must verify (not a speed test: the box may be loaded)
 ok1 = bool(res.get("exact")) and len(fv) >= MINF and (R["session"]["key_events"] or 0) > 0
 ok2 = eq == len(fv)
 if a.two:
     L_ = R["leader"]
     ok1 = ok1 and bool(resL.get("exact")) and L_["common"] >= MINF and L_["equal_follower"] == L_["common"]
+    ok1 = ok1 and L_["beyond"] <= AHEAD            # the leader does not run ahead of the displayed session (_wait_follower)
 if not (ok1 and ok2):
     finish("REFUTED", f"session {json.dumps(R['session'])} reference {json.dumps(R['reference'])} leader {json.dumps(R.get('leader'))}")
 

@@ -112,7 +112,7 @@ for dev in ("cuda:0", "cuda:1"):
         f"flock {LOCK} {PY} analysis/doom_netspeed/r15live/live_keys_gate.py --dev {dev} --seconds 20 --out {out_dir}/live_keys_{d}.json", timeout=1200)
 add(f"{T}-keys-two", f"live keys, two GPUs: leader cuda:1, follower cuda:0 (commit {commit})",
     KCLAIM + "; two GPUs: the leader commits by the lead rule, the follower (the displayed session) waits for the commits at every READ; both "
-    "accepted, every common frame identical on the two GPUs",
+    "accepted, every common frame identical on the two GPUs, the leader at most 4 frames ahead of the follower at the end",
     f"flock {LOCK1} flock {LOCK} {PY} analysis/doom_netspeed/r15live/live_keys_gate.py --dev cuda:1 --dev2 cuda:0 --two --seconds 20 "
     f"--out {out_dir}/live_keys_two.json", timeout=1500)
 add(f"{T}-keys-ctl", f"control of the live-keys path: the drafter's copy of one committed batch altered (commit {commit})",
@@ -127,7 +127,7 @@ SCLAIM = ("TEST (fp32 8b5d4fe1, e8d9b910, PERSISTENT worker(s) started for the j
 add(f"{T}-keys-served-cuda0", f"live keys through a persistent worker, one GPU (cuda:0) (commit {commit})", SCLAIM,
     f"flock {LOCK} {PY} analysis/doom_netspeed/r15live/live_keys_gate.py --dev cuda:0 --served --seconds 20 --out {out_dir}/live_keys_served_cuda0.json", timeout=1500)
 add(f"{T}-keys-served-two", f"live keys through a persistent worker pair, two GPUs (commit {commit})",
-    SCLAIM + "; two GPUs (leader cuda:1, follower cuda:0): every common frame identical on the two GPUs",
+    SCLAIM + "; two GPUs (leader cuda:1, follower cuda:0): every common frame identical on the two GPUs, the leader at most 4 frames ahead",
     f"flock {LOCK1} flock {LOCK} {PY} analysis/doom_netspeed/r15live/live_keys_gate.py --dev cuda:0 --two --served --seconds 20 "
     f"--out {out_dir}/live_keys_served_two.json", timeout=1800)
 
