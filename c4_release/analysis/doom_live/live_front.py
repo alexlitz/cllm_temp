@@ -746,6 +746,46 @@ def human_series(st, prefix="  "):
     return human_sustained(st, prefix)
 
 
+def resummarize(d):
+    """Rebuild summary_front.json from the journals of DIR (front_frames.tsv, front_keys.jsonl,
+    front_meta.json) after a hard death (an X server loss ends the process from Xlib).  What is
+    not journalled (loop / show times, the display's own costs) is left empty."""
+    meta = lp.read_json_if_present(d, "front_meta.json") or {}
+    fe = FrontEnd(type("A", (), {"dir": d})())
+    fe.key_source = meta.get("key_source")
+    fe.info = meta.get("info")
+    fe.t_start = meta.get("t_start")
+    fe.t_info = meta.get("t_info")
+    fe.rss_start = None
+    fe.display = type("D", (), {"name": meta.get("display")})()
+    fe.shown = []
+    for ln in open(os.path.join(d, "front_frames.tsv")):
+        k, vt, et, dt = ln.rstrip("\n").split("\t")
+        fe.shown.append((int(k), float(vt), float(et), None if dt == "None" else float(dt)))
+    fe.keys.events, fe.keys.writes = [], []
+    for o in lp.read_jsonl(os.path.join(d, "front_keys.jsonl")):
+        if o.get("seq") is None:
+            fe.keys.events.append((o["t"], None, o["name"], o["down"]))
+            fe.keys.repeats_ignored += 1
+        else:
+            fe.keys.writes.append((o["t"], o["seq"], o["keys"], o["t_in_place"]))
+            fe.keys.seq = max(fe.keys.seq, o["seq"])
+            if o.get("name") is not None:
+                fe.keys.events.append((o["t"], o["seq"], o["name"], o["down"]))
+    fe.last_k = -1
+    for (k, vt, et, dt) in fe.shown:
+        fe.order_errors += 1 if k <= fe.last_k else 0
+        fe.raw_errors += 1 if dt is None else 0
+        fe.last_k = max(fe.last_k, k)
+    fe.skipped_at_join = 0  # not journalled: frames skipped at the join are unknown after a reconstruction
+    fe.stop_reason = "reconstructed from the journals (--resummarize)"
+    s = fe.summarize()
+    s["reconstructed_from_journal"] = True
+    s["skipped_at_join_unknown"] = True
+    lp.write_json_atomic(d, lp.SUMMARY_FRONT, s)
+    return s
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dir", default="/dev/shm/llmvm_live/default")
@@ -760,7 +800,13 @@ def main():
     ap.add_argument("--wait-s", type=float, default=60.0, help="give up if info.json does not appear")
     ap.add_argument("--poll-s", type=float, default=0.0005, help="main loop sleep (s)")
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--resummarize", action="store_true", help="rebuild summary_front.json from the journals of DIR and exit")
     a = ap.parse_args()
+    if a.resummarize:
+        s = resummarize(a.dir)
+        print(human(s), file=sys.stderr, flush=True)
+        print(json.dumps(s), flush=True)
+        return 0
     if a.keyboard and a.bot:
         raise SystemExit("--keyboard and --bot are exclusive")
     fe = FrontEnd(a)

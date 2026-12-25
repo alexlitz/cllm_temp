@@ -60,13 +60,16 @@ def last_json(path):
 
 
 def start_pair(d, bot=None, mock_args=(), front_args=(), stdin=None, env=None):
-    """Start the front-end and the mock as two processes (the front-end first, as a user would).
-    Returns (front proc, mock proc)."""
+    """Start the front-end and the mock as two processes (the front-end first, as a user would:
+    with a window it gets a head start so its start-up skips no frames).  Returns (front proc,
+    mock proc)."""
     mock_cmd = [PY, os.path.join(HERE, "mock_driver.py"), "--dir", d, "--frames", str(FRAMES)] + list(mock_args)
     front_cmd = [PY, os.path.join(HERE, "live_front.py"), "--dir", d] + (["--bot", bot] if bot else []) + list(front_args)
     e = dict(os.environ)
     e.update(env or {})
     fp = subprocess.Popen(front_cmd, stdout=open(d + ".front.out", "w"), stderr=open(d + ".front.err", "w"), stdin=stdin, env=e)
+    lead = 2.5 if any(x.startswith("window") for x in front_args) else 0.15
+    time.sleep(lead)
     mp = subprocess.Popen(mock_cmd, stdout=open(d + ".mock.out", "w"), stderr=subprocess.STDOUT, env=e)
     return fp, mp
 
@@ -362,8 +365,8 @@ def test_display_window_xvfb_keyboard_xdotool():
         time.sleep(0.8)
         env = dict(os.environ, DISPLAY=display)
         d = fresh("window")
-        fp, mp = start_pair(d, front_args=["--keyboard", "--display", "window:2", "--seconds", "8.0"],
-                            mock_args=["--frames", str(FRAMES + 180)], env=env)
+        fp, mp = start_pair(d, front_args=["--keyboard", "--display", "window:2"],
+                            mock_args=["--frames", str(FRAMES + 210)], env=env)  # 10 s: the typing needs ~7 s
 
         def xd(*args, check=True, timeout=8.0):
             r = subprocess.run(["xdotool"] + list(args), env=env, capture_output=True, timeout=timeout)
@@ -424,7 +427,8 @@ def test_display_window_xvfb_keyboard_xdotool():
             assert want in names, (want, names)
         assert ("w", True) not in names and ("d", True) not in names and ("a", True) not in names  # WASD are the arrows
         assert f["frames"]["displayed"] >= 90 and f["frames"]["order_errors"] == 0 and f["frames"]["raw_errors"] == 0, f["frames"]
-        assert f["stop_reason"].startswith("--seconds"), f["stop_reason"]
+        assert f["frames"]["skipped"] == 0, f["frames"]
+        assert f["stop_reason"].startswith("driver finished"), f["stop_reason"]
         lag, sh, lp_, wu = f["display_lag_ms"], f["display_show_ms"], f["loop_ms"], f["keys"]["write_us"]
         state = [ln.split(":")[1].strip() for ln in info.split("\n") if ln.strip().startswith("Map State")]
         print(f"  window ({state[0] if state else '?'}): {len(f['events'])} key events, {f['frames']['displayed']} frames shown in order, {f['fps']['first_to_last']:.2f} fps | "
@@ -437,6 +441,24 @@ def test_display_window_xvfb_keyboard_xdotool():
             xv.wait(timeout=5)
         except subprocess.TimeoutExpired:
             xv.kill()
+
+
+def test_resummarize_from_journal():
+    """After a hard death (an X server loss ends the process from Xlib) the summary is rebuilt
+    from the journals: the same frames, fps, display lag and latencies as the live one."""
+    d = fresh("resummarize")
+    f, m = run_pair(d, bot="busy", mock_args=["--frames", "60"])
+    live = json.load(open(os.path.join(d, lp.SUMMARY_FRONT)))
+    r = subprocess.run([PY, os.path.join(HERE, "live_front.py"), "--dir", d, "--resummarize"], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr[-2000:]
+    s = json.loads(r.stdout.strip().split("\n")[-1])
+    assert s["reconstructed_from_journal"] and s["frames"]["displayed"] == live["frames"]["displayed"] == 60, s["frames"]
+    for q in ("p50", "p95", "max"):
+        assert abs(s["latency_ms"][q] - live["latency_ms"][q]) < 1e-6 and abs(s["display_lag_ms"][q] - live["display_lag_ms"][q]) < 1e-6, q
+    assert abs(s["sustained"]["fps_whole_session"] - live["sustained"]["fps_whole_session"]) < 1e-9
+    assert s["keys"]["write_us"]["p50"] == live["keys"]["write_us"]["p50"] and len(s["events"]) == len(live["events"])
+    assert s["loop_ms"]["n"] == 0  # not journalled: the loop / show costs are lost
+    print(f"  resummarize: {s['frames']['displayed']} frames, latency p50 {s['latency_ms']['p50']:.2f} ms == live, {len(s['events'])} events")
 
 
 # ------------------------------------------------------------------ sustained play

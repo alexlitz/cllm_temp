@@ -100,6 +100,7 @@ def main():
 
     t0 = time.time()
     fp = subprocess.Popen(front_cmd, stdout=open(os.path.join(d, ".front.out"), "w"), stderr=subprocess.STDOUT, stdin=stdin, env=env)
+    time.sleep(2.5 if a.display.startswith("window") else 0.15)  # the front-end's start-up (its window) skips no frame
     mp = subprocess.Popen(mock_cmd, stdout=open(os.path.join(d, ".mock.out"), "w"), stderr=subprocess.STDOUT, env=env)
     if a.keyboard_pty:
         typer = threading.Thread(target=type_loop, daemon=True)
