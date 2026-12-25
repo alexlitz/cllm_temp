@@ -3,7 +3,7 @@ programs; the evaluator, the kernels, the drafter and the loop are the gated one
 are the IMAGE's: its frame gates on the reference VM, one machine life of 6,000 frames through the fp32 network past
 the old images' end (frame 2,491), and the live-keys gate and its negative control on the new image.
 *[draft -- AI-written, pending review]*
-usage: submit16.py FROZEN_ROOT COMMIT TAG   (the mirror libraries, prefix caches and frame-0 checkpoints of both images
+usage: submit16.py FROZEN_ROOT COMMIT TAG [ONLY,...]   (the mirror libraries, prefix caches and frame-0 checkpoints of both images
 must exist: net.sh ref / mirror)"""
 import json
 import os
@@ -57,7 +57,10 @@ add(f"{T}-keys-ctl-sl2", f"control of the live-keys path on sl2: the drafter's c
     "record and every verified frame equal to the reference replay of the committed log",
     f"{ENV}flock {LOCK} {PY} analysis/doom_netspeed/r15live/live_keys_gate.py --dev cuda:0 --seconds 20 --control --out {SL}/results/live_keys_sl2_ctl_q.json",
     timeout=1500)
+only = sys.argv[4].split(",") if len(sys.argv) > 4 else None     # optional: only the jobs whose id contains one of these
 for j in jobs:
+    if only and not any(o in j["id"] for o in only):
+        continue
     tmp = q / f".{j['id']}.tmp"
     tmp.write_text(json.dumps(j, indent=1))
     os.replace(tmp, q / f"{j['id']}.json")
