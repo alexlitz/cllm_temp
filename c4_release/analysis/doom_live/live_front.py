@@ -223,24 +223,34 @@ class ReactiveBot:
     def __init__(self, keys, w, h, seed):
         self.keys = keys
         self.w, self.h = w, h
-        self.prev = None
         self.rng = random.Random(seed)
         self.held = set()
         self.blocked = 0
         self.turn = None
         self.vh = int(h * 0.84)  # above the status bar
         self.decide_ms = array("f")
+        # the luminance planes are reused: four 215 KB temporaries per frame, one of them kept to
+        # the next frame, made the allocator's heap creep (RSS +0.7 MB a minute, no Python object
+        # growing); the arithmetic and its order are unchanged
+        self.L, self.prevL, self.dbuf, self.tmp = (np.empty((self.vh, w), np.float32) for _ in range(4))
+        self.have_prev = False
 
     def frame(self, b):
         t0 = time.perf_counter()
         a = np.frombuffer(b, dtype=np.uint8).reshape(self.h, self.w, 3)[: self.vh]
-        L = a[..., 0] * np.float32(0.299) + a[..., 1] * np.float32(0.587) + a[..., 2] * np.float32(0.114)
+        L, tmp = self.L, self.tmp
+        np.multiply(a[..., 0], np.float32(0.299), out=L)
+        np.multiply(a[..., 1], np.float32(0.587), out=tmp)
+        L += tmp
+        np.multiply(a[..., 2], np.float32(0.114), out=tmp)
+        L += tmp
         want = {self.UP}
         cols = L.mean(axis=0)
         third = self.w // 3
         left, right = cols[:third].mean(), cols[-third:].mean()
-        if self.prev is not None:
-            d = np.abs(L - self.prev)
+        if self.have_prev:
+            d = np.subtract(L, self.prevL, out=self.dbuf)
+            np.abs(d, out=d)
             dc = d.mean(axis=0)
             c = d[self.vh // 3: 2 * self.vh // 3, third: 2 * third].mean()
             if c > 6.0:
@@ -257,7 +267,7 @@ class ReactiveBot:
                 self.turn = self.LEFT if left > right else self.RIGHT
             else:
                 self.turn = None
-        self.prev = L
+        self.L, self.prevL, self.have_prev = self.prevL, L, True
         if self.blocked >= 3:
             want.add(self.STRAFE_L if self.rng.random() < 0.5 else self.STRAFE_R)
             want.add(self.RIGHT if self.rng.random() < 0.5 else self.LEFT)

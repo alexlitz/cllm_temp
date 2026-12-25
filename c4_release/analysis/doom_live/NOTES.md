@@ -2,7 +2,9 @@
 
 *[draft — AI-written, pending review]*
 
-Scratch: `/dev/shm/llmvm_live/` (session dirs), `/home/alexlitz/c4_runs/wave15-live-front/` (logs, helper scripts).
+Scratch: `/dev/shm/llmvm_live/<name>` (a session directory while it runs: at most 256 raw frames = 49 MB; removed by
+`run_session.py` at the end), `/home/alexlitz/c4_runs/wave15-live-front/` (logs; `sessions/<name>/` = every finished
+session's records without raw frames, 1-4 MB each). `/dev/shm/llmvm_live/w15/` is the other agent's (GPU driver): not mine.
 Python: `~/.pyenv/versions/3.12.6/bin/python3` (pygame 2.6.1 / SDL 2.28.4, numpy, pytest 9; the system `python3` 3.14 has
 numpy + tkinter + python-xlib but no pygame, so it runs every mode except `--display window`).
 
@@ -16,9 +18,10 @@ numpy + tkinter + python-xlib but no pygame, so it runs every mode except `--dis
 | `sustained.py` | sustained-play statistics of a frame-time series (one implementation for displayed and verified frames) |
 | `mock_driver.py` | CPU stand-in for the driver: lead-D commit model with known latencies; degrading mode |
 | `doom_play_adapter.py` | serves the same protocol from the ported pipeline's `doom_play` (optional item 4) |
-| `test_live.py` | 14 tests (`python3 test_live.py` or pytest) |
-| `run_session.py` | one collected session against the mock (`results/<name>/`) |
-| `results/` | `doom_play_e2e/` (real pipeline), the sustained sessions (`*_5min`, `busy_30min`) |
+| `session_report.py` | THE sustained-play report of any session directory, from its files alone (mock, adapter, GPU driver; with or without a front-end): `session_report.py DIR [--out D] [--driver-out D]`, `--table DIR..` |
+| `test_live.py` | 22 tests (`python3 test_live.py` or pytest; 107 s; nothing left on the RAM disk) |
+| `run_session.py` | one collected session against the mock: `results/<name>/` (summaries, `report.json`, `report.txt`), records archived to disk, session directory removed |
+| `results/` | `doom_play_e2e/` (real pipeline), the sustained sessions (`*_5min`, `*_30min`), `gpu_driver_sessions/` (the report on the GPU driver's real sessions) |
 
 ## What is established (with the evidence)
 
@@ -56,8 +59,11 @@ DIR (default `/dev/shm/llmvm_live/<session>`): front-end writes `keys.json` atom
 `{"t","seq","keys":[names]}` on every key change (and once at start, before it waits for info.json); reads `info.json`,
 `frames/f<k>.raw` (w*h*3), `frames.tsv` (`k verified_t event_t`), `events.jsonl`
 (`{"event":"key_commit","k","t","event_t","keys"}`), `summary.json`. Key names: `up down left right ctrl alt shift
-space enter esc tab backspace comma period`, digits `0`-`9`, letters `a`-`z` (the page maps only y, n; the rest are
-ASCII, Doom ignores unbound keys). I ADD `comma`, `period`, `0`.
+space enter esc tab backspace , .`, digits `1`-`9`, letters `a`-`z` (the page maps only y, n; the rest are ASCII, Doom
+ignores unbound keys). The two strafe keys go out as `","` and `"."` (the GPU driver's names; `comma` / `period` are
+accepted as aliases here) and `0` is not sent unless `--all-keys`: the GPU driver's key map has no `0`, `comma` or
+`period`, and an unknown name raises in its key-source thread (see "The GPU driver's real sessions" below).
+The driver keeps only the newest 256 raw frames (`liveproto.KEEP_RAW`, the GPU driver's value; mock `--keep-raw N`).
 
 Recommendations to the driver's owner (not in the interface text):
 1. keys.json is a snapshot, not events: poll it fast (<= 0.2 ms; the mock's watcher) or inotify `IN_MOVED_TO` on DIR.
@@ -104,30 +110,111 @@ frame 2.03 s), 37 key events; the front-end shows 60/60 in order, 0 skipped, 0 l
 p95 528.0 / max 529.0 ms by the front-end vs p50 456.3 / max 526 ms by doom_play**; **60/60 frames == refvm** on the
 committed input log. Not a speed measurement (4 threads, contended box); it shows the front-end works on real frames.
 
-## Status
+## Status (2026-12-24, after the takeover)
 
-- [x] keymap.py, liveproto.py, mock_driver.py (+ degrading mode), live_front.py (+ sustained accounting, journals,
-      `--resummarize`), sustained.py, test_live.py (16 tests), doom_play_adapter.py, run_session.py
-- [x] 5-minute sessions per key source (`results/{busy,slow,reactive,term}_5min/`), one 30-minute session
-      (`results/busy_30min/`, busy, 3x window on a private Xvfb)
-- [x] docs: DOOM_MIRROR_DRAFT.md §22, FEATURE_MATRIX.md (row + footnote [^live] + open cell), TODO_2026_12_21.md
+- [x] keymap.py, liveproto.py, mock_driver.py (+ degrading mode, `--keep-raw`, `--dialect gpu`), live_front.py (+ sustained
+      accounting, journals, `--resummarize`, resource series), sustained.py, session_report.py, test_live.py (22 tests),
+      doom_play_adapter.py, run_session.py
+- [x] RAM disk: bounded (below). Memory: bisection finished (below); 30-minute sessions in the table.
+- [x] `session_report.py` runs on the GPU driver's real session directories (19 of them: fps and latency equal its own
+      `summary.json`); differences from the interface listed below.
+- [x] docs: DOOM_MIRROR_DRAFT.md §22 (+ §22.6), FEATURE_MATRIX.md (row + footnote [^live]), TODO_2026_12_21.md
+- [ ] NOT done: the front-end attached to a live GPU session (`--peer file:keys.json` on the driver side). No GPU job was
+      started from this branch; no real session has used the `file` key source yet (no `keys.json` in any of its
+      directories). A human at the X11 window on the owner's display (only Xvfb + xdotool here).
 
-## Sustained sessions (mock: 30 fps, L 60 ms, lead 1; `run_session.py`; the load average is the whole box's)
+## The RAM disk (the incident and the fix)
 
-| session | key source | display | frames | skipped / late / ooo | fps whole (driver) | excl. 1 s | 30 s windows first / last / worst | frame time p50 / p95 / p99 / max ms | 1 % low | stalls >100 / >250 / >1 s (largest) | latency p50 / p95 / max ms (n) | display lag p50 / max ms | RSS MB | load |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| busy_5min | busy | none | 9002 | 0 / 0 / 0 | 30.000 (30.000) | 30.000 | 30.03 / 30.00 / 30.00 | 33.3 / 34.1 / 35.2 / 54.2 | 27.6 | 0 / 0 / 0 (54) | 85.0 / 100.2 / 102.4 (1233) | 1.1 / 19.6 | 32 -> 56 | 6.3 -> 8.1 |
-| slow_5min | slow | none | 9002 | 0 / 0 / 0 | 30.000 (30.000) | 30.000 | 30.03 / 30.00 / 29.97 | 33.3 / 34.2 / 35.0 / 44.2 | 27.9 | 0 / 0 / 0 (44) | 84.8 / 100.2 / 101.7 (305) | 1.1 / 12.1 | 34 -> 56 | 6.3 -> 8.1 |
-| reactive_5min | reactive:5 | window:3x | 9002 | 0 / 0 / 0 | 30.000 (30.000) | 30.000 | 30.03 / 29.97 / 29.97 | 33.3 / 35.4 / 37.6 / 86.6 | 24.2 | 0 / 0 / 0 (87) | 102.4 / 105.3 / 154.3 (7654) | 4.5 / 56.8 | 34 -> 162 | 6.3 -> 8.1 |
-| term_5min | keyboard(terminal, typed over a pty every 0.5 s) | none | 9002 | 0 / 0 / 0 | 30.000 (30.000) | 30.000 | 30.03 / 30.00 / 29.97 | 33.3 / 34.2 / 35.1 / 44.6 | 28.0 | 0 / 0 / 0 (45) | 85.6 / 100.0 / 104.2 (1198) | 1.1 / 11.9 | 37 -> 58 | 6.3 -> 8.1 |
-| busy_30min | busy | window:3x | see results/ | | | | | | | | | | | |
+The first sessions kept every raw frame (192 KB each) in `/dev/shm`: 1.66 GB per 5-minute session and 9.9 GB for the
+30-minute one, ~16.5 GB in all, which filled the shared 32 GB RAM disk and killed another agent's run. Now:
+`liveproto.write_raw_atomic(d, k, data, keep=256)` removes frame k-256 as it writes frame k (the mock and the adapter use
+it; the GPU driver does the same with its own `KEEP_RAW = 256`), so a session holds at most 49 MB of frames however long it
+runs (measured: 48-50 MB per session directory during the 30-minute sessions; `test_raw_frames_bounded_window`: 600 frames
+at 100 fps with a window of 32 -> never more than 32 files, all 600 displayed, 0 raw errors). `run_session.py` copies the
+session's records without frames to `~/c4_runs/wave15-live-front/sessions/<name>/` (1-4 MB per 5 minutes), writes the
+report and removes the session directory. `test_live.py` removes `/dev/shm/llmvm_live_test` at the end, under pytest too.
 
-The mock's own verified-frame series in the same runs: frame time p99 33.8 / 33.8 / 33.8 / 33.9 ms, largest gap
-36.6 / 37.0 / 39.7 / 35.8 ms. Displayed fps == verified fps to 0.001 in every session: the front-end's cost is the
-display lag (1.1 ms headless, 4.5 ms in the 3x window under this load) and the jitter it adds to the frame-time
-maximum, not lost frames.
+## Memory of the front-end (the bisection's end)
+
+What was seen: RSS 34 -> 38 MB over 1,352 frames headless (~3 kB/frame), and 35 -> 316 MB in the first 30-minute window
+session. Four separate things, each measured with a once-a-second RSS series (`front_resource.tsv`), not start / end:
+
+1. **The growth of the headless loop was the malloc tuning itself.** `tune_malloc()` (mallopt: mmap threshold 64 KB, trim
+   threshold 128 KB), added after the first 30-minute session as a fix, makes RSS wander upward: 150 s busy headless
+   **with** it 36.1 -> 41.8 MB (slope 1,080 kB/min, steps up and down); **without** it 37,576 kB at every one of 150
+   samples (slope 0.0). In the window: with it between 154.6 and 163.1 MB, without it 157.4 -> 157.9 MB (one 512 kB
+   step). tracemalloc over the same 150 s: Python-level allocations grew 220 kB in all (55 B/frame: the key event records
+   and the packed frame arrays) -- so it was never the journal write or the 1,700 Hz stat loop. `tune_malloc` is removed.
+2. **Records that grow with the session**, now packed: frames shown were tuples of floats (~210 B/frame = 11 MB per 30
+   min), now four arrays (32 B/frame = 1.7 MB per 30 min at 30 fps); key events and keys.json writes were tuples + lists
+   (~350 B/event; the reactive bot makes ~26 events/s = 0.5 MB/min), now arrays (43 B/event); the loop-time list (one
+   float per iteration at 1,700 Hz) was already a ring of 20,000. What remains is 32 B per frame and 43 B per key event:
+   67 kB/min of frame records at 35 fps plus 10 kB/min for a busy player. Not zero, by choice: the summary needs them.
+3. **`rss_end_kb` was read after the final accounting**, which loads events.jsonl and builds the summary: 39.1 MB when the
+   loop ended, 48.3 MB after the accounting (busy_5min). `rss_loop_end_kb` and the series are now recorded as well.
+4. **The window's ~160 MB is its start-up** (pygame + SDL + the X connection: 38 MB before the window, 157-162 MB right
+   after), not growth.
+
+The reactive bot's RSS is not flat sample to sample: in a 100 s run it moved between 39 and 48 MB with no trend (numpy
+temporaries of 215 KB per frame, at glibc's dynamic mmap threshold; tracemalloc: 0.5 MB of Python-level growth in 90 s,
+the loop ring filling). Its 30-minute slope is in the table.
+
+## Sustained sessions (mock: 30 fps, L 60 ms, lead 1; `run_session.py`; a shared box, load average 6-25)
+
+Columns from `session_report.py --table` on each session's archived records: displayed frames (the front-end's
+`front_frames.tsv`), the verified fps in brackets (`frames.tsv`), latency = key event -> its frame on screen.
+
+<!--TABLE-->
+
+`busy_window_30min` = the X11 window at 3x on a private Xvfb; `reactive_5min` likewise; `term_5min` = the terminal
+keyboard typed over a pty every 0.5 s; `degraded_5min` = the mock with a random stall every 20 s on average (150-1500 ms):
+the front-end's counts are the mock's (18 / 14 / 4 gaps, largest 1,459.8 vs 1,459.7 ms), and the latency tail is the
+stalls. In every session: 0 frames skipped, 0 shown later than 250 ms after verification, 0 out of order; displayed fps
+== verified fps to 0.001. The 5-minute sessions ran before the key logs were packed (item 2 above).
+
+<!--EXTRA30-->
+
+## The GPU driver's real sessions (wave15-live-input: `c4_min/minparam_frames/live_play.py`, `/dev/shm/llmvm_live/w15/*`)
+
+`session_report.py` runs on them as they are (`results/gpu_driver_sessions/table.md` + one `report.json` each; 19
+directories with a `summary.json`, written 2026-12-24 17:05-20:53 on a loaded machine -- their fps are not speed
+measurements). Verified fps equals the driver's `fps_decode_span` to 0.002 in all 19; latency per key source equals the
+driver's (n, min, mean, max) to 0.06 ms in all 19 (`test_session_report_real_gpu_session_if_present`). Example,
+`m1_e_p250_l1` (one GPU, busy player, lead 1, 60 s): 1,478 frames, 24.676 fps (24.748 excluding the first second), 30 s
+windows 23.80 / 25.59, per-second 17-33 fps, frame time p50 38.2 / p95 54.9 / p99 64.6 / max 119.8 ms, 1 % low 12.9 fps,
+gaps 2 / 0 / 0; latency p50 97.5 / p95 145.3 / p99 173.2 / max 180.5 ms (250 events).
+
+Differences between the interface text and what the driver writes (none needs an adapter process; `session_report.py` and
+`live_front.py` handle each, and the mock reproduces them with `--dialect gpu` for the tests):
+
+1. **One frame of latency is in question.** `frames.tsv` row k carries the event_t of batch **k-1** (its docstring: "the
+   batch read just before frame k was computed"), while its `summary.json` counts an event of batch k to the verification
+   of **frame k** ("the first frame computed after the READ of its batch k"). Read by the interface (row k's event_t = the
+   newest event frame k shows), an event is shown one frame later than the driver's latency says: p50 137.3 ms by
+   `frames.tsv` against 97.5 ms in `summary.json` for `m1_e_p250_l1` (one frame time; an offset of one row in all 19).
+   One of the two is off by a frame; which one, the driver's owner has to settle from the game loop (does frame line k
+   follow the tic that consumed batch k, or precede it). The report gives both (`latency_ms.verified` by frames.tsv,
+   `to_frame_k_verified`); the front-end follows `frames.tsv` (it finds the row offset from the data:
+   `frames.frame_row_of_batch_offset`).
+2. **Key names.** The driver's KEYMAP has `","` and `"."`, no `comma` / `period`, no `0`; `key_code()` raises KeyError on
+   an unknown name inside the `file` source thread (the thread ends, the session goes on without keys, silently). The
+   front-end now writes the driver's names. Suggested on the driver side: skip unknown names and count them.
+3. **`--peer file` reads a directory.** `_source`: `Path(arg if "/" in arg else self.dir / arg)` -- with `file` (no
+   argument) or `file:DIR` (what the help text documents) the path is a directory, `read_text()` raises, the `except`
+   swallows it, and no key is ever read. `file:keys.json` (or the full path of keys.json) works. Read from the code
+   (its working copy at 21:10), not run: no session has used the `file` source yet.
+4. `key_commit`'s `"keys"` lists the batch's EVENTS (names, with `"types"` 0 = down / 1 = up, `"times"`, `"srcs"`), not
+   the held set; `events.jsonl` also holds `key_event` (one per event, with its source) and `session_end` records.
+5. Frames are numbered from 1 (frame 0 is the seed of the start checkpoint).
+6. `summary.json` has no `measured.sustained`; the report computes the verified series from `frames.tsv`.
+7. The driver polls `keys.json` every 2 ms (the mock: 0.2 ms): up to 2 ms more before an event is seen; the event keeps
+   the front-end's time `t`, so the latency includes it.
+8. No resource series in the session directory; the driver's `report.json` (`live_report.py`) carries `resources` when a
+   persistent worker ran the session (null in these fresh-process sessions). `--driver-out DIR` quotes it.
 
 ## Excluded / not doing
 
 - No change to the GPU pipeline (driver) code. No GPU used. No windows on the owner's display `:0`.
+- The first 5-minute table (RSS 32 -> 56 MB) and the first 30-minute window session (RSS 316 MB at the end) are
+  superseded by the tables above; those sessions predate the fixes listed under "Memory".
 - No speed claim for the real pipeline from the adapter run (4 threads, contended).
