@@ -191,7 +191,39 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
     ck = out_dir / "ckpt.pkl"
     logf = lambda m: print(json.dumps(m), flush=True)
     seed_info = None
-    if boot:
+    # (wave 16) boot through the persistent machinery: with a prefix cache the unseeded start loads the program prefix as the
+    # seeded runs do (the CPU prefill's pickle, or a served worker's device copy) and feeds the prompt's 36 fixed seed tokens
+    # (SEED + the initial frame of prompt_layout: constants of the layout, no VM state) on the GPU.  Nothing else is supplied:
+    # no memory frames, no reference checkpoint.  NS16_BOOT_FAST=0: the old path (CPU prefill of prefix + seed in this call).
+    boot_fast = boot and bool(prefix_cache) and os.environ.get("NS16_BOOT_FAST", "1") == "1"
+    if boot_fast:
+        S0 = 0
+        if not ck.exists():
+            t0 = time.time()
+            R = EvictBatchRunner(net)
+            pc_key = (fpr, prog["translation_sha256"])
+            if Path(prefix_cache).exists():
+                pk = (str(prefix_cache), os.path.getmtime(prefix_cache))
+                pst = _PREFIX_MEMO.get(pk) if os.environ.get("NS_PREFIX_MEMO") == "1" else None
+                if pst is None:
+                    pst = pickle.load(open(prefix_cache, "rb"))
+                    if os.environ.get("NS_PREFIX_MEMO") == "1":
+                        _PREFIX_MEMO.clear()
+                        _PREFIX_MEMO[pk] = pst
+                assert pst["key"] == pc_key, "prefix cache of another build / image"
+                R.load(pst["runner"])
+            else:
+                head = lay["head"]
+                for i in range(0, len(head), prefill_chunk):
+                    R.feed_many(head[i:i + prefill_chunk])
+                    R.commit()
+                tmp = Path(prefix_cache).with_suffix(".tmp")
+                with open(tmp, "wb") as fh:
+                    pickle.dump(dict(key=pc_key, runner=R.state()), fh, protocol=pickle.HIGHEST_PROTOCOL)
+                os.replace(tmp, prefix_cache)
+            seed_info = dict(boot=True, boot_fast=True, memory_frames=0, seed_tokens=0, prefill_s=round(time.time() - t0, 1))
+            mark("prefix")
+    elif boot:
         S0 = 0
         if not ck.exists():
             t0 = time.time()
@@ -304,6 +336,41 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
         if hasattr(G, "sync_to_worker"):
             G.sync_to_worker()
         V.log(dict(event="resume", tokens=V.S["n_em"], frames=len(V.S["frames"])))
+    elif boot_fast:
+        mark("verifier")
+        stop_tok = None if stop_step is None else F * stop_step
+        if (pipe and os.environ.get("NS_LOOP") == "4" and hasattr(V, "prestart_draft")
+                and os.environ.get("NS12_DRAFT_EARLY", "1") == "1" and getattr(G, "_v12on", False)
+                and os.environ.get("NS15_LIVE_DRAFT") != "1"):
+            V.prestart_draft(chunk, int(lay["seed"][-1]), stop_tok, frames=None if stop_step is not None else frames)
+        gk = (pc_key, str(prefix_cache), id(G))
+        snap = _GPU_PREFIX.get(gk) if os.environ.get("NS_PREFIX_MEMO") == "1" else None
+        if snap is not None:              # a persistent worker: the prefix caches from its device copy (as the seeded path)
+            from .doom_gpu import unique_caches
+            for c, (p_, K_, V_, h_) in zip(unique_caches(G), snap[0], strict=True):
+                c.pos, c.K, c.V, c.hk = p_.clone(), K_.clone(), V_.clone(), h_.clone()
+                c._grp = None
+            G.next_pos, G.n = snap[1], snap[2]
+        else:
+            G.load_cpu_runner(R)
+            if os.environ.get("NS_PREFIX_MEMO") == "1":
+                from .doom_gpu import unique_caches
+                _GPU_PREFIX.clear()
+                _GPU_PREFIX[gk] = ([(c.pos.clone(), c.K.clone(), c.V.clone(), c.hk.clone()) for c in unique_caches(G)],
+                                   G.next_pos, G.n)
+        del R
+        torch.cuda.synchronize(G.dev)
+        mark("load_cpu_runner")
+        t0 = time.time()
+        G.next_pos = lay["seed_pos"]
+        G.feed_chunk(np.asarray(lay["seed"][:-1], np.int64))
+        torch.cuda.synchronize(G.dev)
+        mark("seed_feed")
+        V.S["last"] = lay["seed"][-1]
+        seed_info.update(seed_s=round(time.time() - t0, 3), start_step=0, cache=G.cache_rows(), by_role=cache_by_role(G),
+                         frames_before=0, n_input=host.n_input)
+        V.S["seed"] = seed_info
+        V.log(dict(event="prefill_done", **seed_info))
     elif boot:
         G.load_cpu_runner(R)
         del R
