@@ -31,7 +31,7 @@ ap.add_argument("--long", action="store_true", help="the sustained test: two job
 ap.add_argument("--job-timeout", type=float, default=600.0)
 a = ap.parse_args()
 S = os.environ.get("S", "/dev/shm/w14f")
-IMG = "/home/alexlitz/c4_runs/steps_opt/r2_e_o2.c4img"
+IMG = os.environ.get("IMG_E", str(ROOT / "analysis/doom_steps_opt/images/r2_e_o2.c4img"))      # e8d9b910 (portable: the committed copy)
 WANT = str(ROOT / "analysis/doom_steps_opt/results/gate_faithful_walk7_1100.json")
 REC = ["21c76e45", "a9101f3f"]          # the recorded segment stream hashes of the e8d9b910 walk (FRAMES_DOOM_FAITHFUL.md 3.26)
 rec_ok = all(Path(p).exists() for p in (f"{S}/prefix_e_fp32.pkl", f"{S}/refck_e_walk7/frame00_read.pkl",

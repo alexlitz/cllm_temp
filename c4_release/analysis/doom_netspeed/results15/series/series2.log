@@ -1,0 +1,25 @@
+rc=0
+{"event": "job_done", "ok": true, "segments": [0], "errors": [], "t": "2026-12-24 01:42:53"}
+{"event": "end", "kind": "fp32", "bounds": [0, 110], "devs": ["cuda:0"], "evaluator": "v14", "long_lived": false, "served": true, "accepted": true, "seams": [], "frames_equal": 110, "frames": 110, "tokens": 13903774045, "wall_all_s": 5.9, "max_decode_wall_s": 5.5, "verified_fps_decode": 20.0, "verified_fps_wall": 18.59817, "decode_span_s": 5.502, "verified_fps_decode_span": 19.993, "wall_span_s": 5.915, "verified_fps_wall_span": 18.598, "total_s": 5.9, "t": "2026-12-24 01:42:53"}
+rc=0
+{"event": "job_done", "ok": true, "segments": [0], "errors": [], "t": "2026-12-24 01:43:35"}
+{"event": "end", "kind": "fp32", "bounds": [0, 110], "devs": ["cuda:0"], "evaluator": "v14", "long_lived": false, "served": true, "accepted": true, "seams": [], "frames_equal": 110, "frames": 110, "tokens": 13903774045, "wall_all_s": 6.4, "max_decode_wall_s": 5.9, "verified_fps_decode": 18.64407, "verified_fps_wall": 17.24134, "decode_span_s": 5.937, "verified_fps_decode_span": 18.526, "wall_span_s": 6.38, "verified_fps_wall_span": 17.241, "total_s": 6.4, "t": "2026-12-24 01:43:35"}
+rc=0
+{"event": "job_done", "ok": true, "segments": [0], "errors": [], "t": "2026-12-24 01:44:17"}
+{"event": "end", "kind": "fp32", "bounds": [0, 110], "devs": ["cuda:0"], "evaluator": "v14", "long_lived": false, "served": true, "accepted": true, "seams": [], "frames_equal": 110, "frames": 110, "tokens": 13903774045, "wall_all_s": 5.8, "max_decode_wall_s": 5.5, "verified_fps_decode": 20.0, "verified_fps_wall": 18.90342, "decode_span_s": 5.455, "verified_fps_decode_span": 20.164, "wall_span_s": 5.819, "verified_fps_wall_span": 18.903, "total_s": 5.8, "t": "2026-12-24 01:44:17"}
+rc=0
+{"event": "job_done", "ok": true, "segments": [0], "errors": [], "t": "2026-12-24 01:45:03"}
+{"event": "end", "kind": "fp32", "bounds": [0, 110], "devs": ["cuda:0"], "evaluator": "v14", "long_lived": false, "served": true, "accepted": true, "seams": [], "frames_equal": 110, "frames": 110, "tokens": 13903774045, "wall_all_s": 6.9, "max_decode_wall_s": 6.4, "verified_fps_decode": 17.1875, "verified_fps_wall": 15.99246, "decode_span_s": 6.368, "verified_fps_decode_span": 17.275, "wall_span_s": 6.878, "verified_fps_wall_span": 15.992, "total_s": 6.9, "t": "2026-12-24 01:45:03"}
+rc=0
+{"event": "job_done", "ok": true, "segments": [0], "errors": [], "t": "2026-12-24 01:45:42"}
+{"event": "end", "kind": "fp32", "bounds": [0, 110], "devs": ["cuda:0"], "evaluator": "v14", "long_lived": false, "served": true, "accepted": true, "seams": [], "frames_equal": 110, "frames": 110, "tokens": 13903774045, "wall_all_s": 5.9, "max_decode_wall_s": 5.5, "verified_fps_decode": 20.0, "verified_fps_wall": 18.74322, "decode_span_s": 5.5, "verified_fps_decode_span": 20.001, "wall_span_s": 5.869, "verified_fps_wall_span": 18.743, "total_s": 5.9, "t": "2026-12-24 01:45:42"}
+rc=0
+{"event": "job_done", "ok": true, "segments": [0], "errors": [], "t": "2026-12-24 01:46:28"}
+{"event": "end", "kind": "fp32", "bounds": [0, 110], "devs": ["cuda:0"], "evaluator": "v14", "long_lived": false, "served": true, "accepted": true, "seams": [], "frames_equal": 110, "frames": 110, "tokens": 13903774045, "wall_all_s": 7.2, "max_decode_wall_s": 6.8, "verified_fps_decode": 16.17647, "verified_fps_wall": 15.21479, "decode_span_s": 6.812, "verified_fps_decode_span": 16.148, "wall_span_s": 7.23, "verified_fps_wall_span": 15.215, "total_s": 7.2, "t": "2026-12-24 01:46:28"}
+rc=0
+{"event": "job_done", "ok": true, "segments": [0], "errors": [], "t": "2026-12-24 01:47:12"}
+{"event": "end", "kind": "fp32", "bounds": [0, 110], "devs": ["cuda:0"], "evaluator": "v14", "long_lived": false, "served": true, "accepted": true, "seams": [], "frames_equal": 110, "frames": 110, "tokens": 13903774045, "wall_all_s": 6.2, "max_decode_wall_s": 5.8, "verified_fps_decode": 18.96552, "verified_fps_wall": 17.67197, "decode_span_s": 5.775, "verified_fps_decode_span": 19.047, "wall_span_s": 6.225, "verified_fps_wall_span": 17.672, "total_s": 6.2, "t": "2026-12-24 01:47:12"}
+rc=0
+{"event": "job_done", "ok": true, "segments": [0], "errors": [], "t": "2026-12-24 01:47:54"}
+{"event": "end", "kind": "fp32", "bounds": [0, 110], "devs": ["cuda:0"], "evaluator": "v14", "long_lived": false, "served": true, "accepted": true, "seams": [], "frames_equal": 110, "frames": 110, "tokens": 13903774045, "wall_all_s": 5.9, "max_decode_wall_s": 5.5, "verified_fps_decode": 20.0, "verified_fps_wall": 18.58538, "decode_span_s": 5.509, "verified_fps_decode_span": 19.966, "wall_span_s": 5.919, "verified_fps_wall_span": 18.585, "total_s": 5.9, "t": "2026-12-24 01:47:54"}
+SERIES2 DONE

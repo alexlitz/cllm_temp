@@ -18,6 +18,7 @@ fdoom-fp64-recip-bound (check_recip.py: gamma_n bounds, any order) and the +-1 c
 """
 from __future__ import annotations
 
+import os
 import time
 
 import numpy as np
@@ -30,7 +31,11 @@ from .gpu_frames import Cache, _hash_cols, keyspace
 
 _EXT = None
 
-EXT_CUDA_FLAGS = ["--fmad=false", "-ccbin", "g++-15", "-O3"]
+# the host compiler nvcc is told to use (-ccbin).  RV_HOSTCXX overrides it (gcc 16 headers are not accepted by nvcc 13.2 here, hence
+# 15); the default is this box's.  load_ext's other machine-specific defaults (CUDA_HOME, TORCH_CUDA_ARCH_LIST, CC) are environment
+# overrides as well; docs/TRY_ON_ANOTHER_MACHINE.md lists them.
+HOSTCXX = os.environ.get("RV_HOSTCXX", "g++-15")
+EXT_CUDA_FLAGS = ["--fmad=false", "-ccbin", HOSTCXX, "-O3"]
 EXT_C_FLAGS = ["-O2"]
 
 
@@ -47,8 +52,8 @@ def load_ext(stem, src):
     import torch
     os.environ.setdefault("CUDA_HOME", "/opt/cuda")
     os.environ.setdefault("TORCH_CUDA_ARCH_LIST", "8.6")
-    os.environ.setdefault("CXX", "g++-15")
-    os.environ.setdefault("CC", "gcc-15")
+    os.environ.setdefault("CXX", HOSTCXX)
+    os.environ.setdefault("CC", os.environ.get("RV_HOSTCC", "gcc-15"))
     os.environ.setdefault("MAX_JOBS", "4")
     text = open(src, "rb").read()
     key = repr((EXT_CUDA_FLAGS, EXT_C_FLAGS, torch.__version__, torch.version.cuda, sys.version_info[:2],
