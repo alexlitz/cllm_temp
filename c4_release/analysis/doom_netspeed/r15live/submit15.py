@@ -131,6 +131,12 @@ add(f"{T}-keys-served-two", f"live keys through a persistent worker pair, two GP
     f"flock {LOCK1} flock {LOCK} {PY} analysis/doom_netspeed/r15live/live_keys_gate.py --dev cuda:0 --two --served --seconds 20 "
     f"--out {out_dir}/live_keys_served_two.json", timeout=1800)
 
+add(f"{T}-keys-unit", f"the live key orchestrator alone (commit {commit})",
+    "TEST (CPU, no network): the three spellings of the file key source (+ an absolute file) read a real keys.json; an unknown key name is logged and "
+    "ignored with the source's thread alive; a batch is (type, code) pairs + ff 00 with nothing in front; key_commit carries the held set; latency "
+    "is counted to the verification of frame k + 1; summary.json has measured.sustained; info.json has first_frame",
+    f"{PY} analysis/doom_netspeed/r15live/test_live_play.py", gpu=False, timeout=300, mem=2)
+
 n0 = len(list(q.glob("*.json"))) if q.exists() else 0
 for j in jobs:
     tmp = q / f".{j['id']}.tmp"

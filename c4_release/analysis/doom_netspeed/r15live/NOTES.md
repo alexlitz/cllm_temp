@@ -377,3 +377,23 @@ the batch bytes, the held sets, latency to frame k + 1, `measured.sustained`, `i
 3.5-4.2 cores each, plus their drafter and hash threads: about 10-16 of the load), the chain and gate runs
 22:07-22:10 and 22:21-22:27 (the same two workers), single-core reference replays. The load of 60-185 is not mine:
 `go test`, pytest and postgres jobs, video jobs, another agent's workers. Everything measured today is under it.
+
+**A real session with the front end's `file` key source (front1, 22:46, one GPU cuda:0, 45 s, lead 1; load average
+44-62 — LOADED, not a speed figure).** `live.sh front1 cuda:0 1 45 file` with the front-end agent's
+`live_front.py --dir /dev/shm/llmvm_live/w15/front1 --display none --bot busy` (its headless busy bot writing
+`keys.json`; run from its worktree at `e7f717cbb`, unchanged). Records: `results15/front1/`.
+
+| | |
+|---|---|
+| verified / displayed frames | 407 / 407 (none skipped, none out of order, none shown later than 250 ms after verification) |
+| accepted by the network | yes: 46,060,500,150 tokens checked, 0 contradicted in the accepted stream; 4 draft tokens discarded in 2 rollbacks |
+| key events from keys.json | 186 written by the front end, 184 committed (2 after the last commit), 0 unknown names |
+| fps | 9.09 whole session, 9.09 excluding the first second (the front end's displayed fps: the same) |
+| frame time | p50 94.9 ms, p95 193.8, p99 308.3, max 976.4; 167 gaps over 100 ms, 13 over 250 ms, 0 over 1 s |
+| latency, event -> frame verified | driver's summary: p50 374.3 / p95 980.9 / max 2,114.0 ms (n 182); the front end's `session_report.py` from frames.tsv: 371.7 / 980.9 / 2,114.0 — the two now agree (p50 differs by the percentile convention) |
+| latency, event -> on screen | p50 377.7 / p95 986.3 / max 2,122.2 ms (the front end's cost: 3.9 ms p50) |
+| event -> commit | p50 55.0 ms, p95 202.1 |
+
+The front end's remaining "differences from the interface text" after this run: frames.tsv starts at k = 1 (stated in
+`info.json` `first_frame`); row k carries batch k - 1's event time (stated in `info.json`; the driver's summary now
+counts the same frame); the newest 256 raw frames only.
