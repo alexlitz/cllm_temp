@@ -9,8 +9,8 @@
 #      same stream hash as the unforced run of the same frames;
 #   3. CONTROL: the same with NS13_CTL=piece_nocommit_tok=1 (the commit between the token pieces dropped): caught = the run
 #      is not exact (a mismatch reported) or fails.
-# usage: DEV=cuda:1 bash tools/gate_tok_piece.sh OUT.json      (holds the bench lock; ~3 min)
-*[draft -- AI-written, pending review]*
+# usage: DEV=cuda:1 bash tools/gate_tok_piece.sh OUT.json      (holds the bench lock per run; ~5 min)
+# *[draft -- AI-written, pending review]*
 D=$(cd "$(dirname "$0")/.." && pwd); R=$(cd "$D/../.." && pwd); cd "$R"
 PY=/home/alexlitz/.pyenv/versions/3.12.6/bin/python3; G=analysis/doom_generality; DEV=${DEV:-cuda:1}
 OUT=${1:?out json}; S=$(mktemp -d /dev/shm/w15g_gate_XXXX); LOCK=/home/alexlitz/c4_runs/gpu_bench.lock
