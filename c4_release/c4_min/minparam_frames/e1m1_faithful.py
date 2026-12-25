@@ -331,6 +331,11 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
             Verifier.tamper_draft = int(os.environ["NS_TAMPER_DRAFT"])
     V = Verifier(G, stream, host, pin, out_dir, f"e1m1-faithful-{kind}", fpr, prog, lay["gap_len"], len(prog["data"]))
     V.tool_args = (keys, planar)                   # (round 5: the drafter process rebuilds the tool from these)
+    if boot and os.environ.get("NS16_MAX_MERGE"):
+        # (wave 16, opt-in, unseeded runs only) the size up to which a tool answer rides inside a chunk (the drafter's bytes fed
+        # as input rows through the input-row kernel, the host's own answer compared with them afterwards) instead of ending
+        # the chunk: the level load's WAD reads are up to 20,228 bytes, 129 of them above the default 4,096
+        V.max_merge = int(os.environ["NS16_MAX_MERGE"])
     if ck.exists():
         V.load(ck)
         if hasattr(G, "sync_to_worker"):
