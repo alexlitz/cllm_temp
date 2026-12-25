@@ -101,9 +101,9 @@ reference checkpoint; worker 0 then runs 56–110 seeded at frame 55):
 
 | run | accepted, seams (S0 = 110,430,170; frame 55/70) | boot segment | frame 0 unconditional | all of frames 0–110 unconditional | seeded baseline, same pair |
 |---|---|---|---|---|---|
-| `L1_b2_1` (the pair's first job) | yes, equal / equal | 7.01 s | 6.9 s | 17.67 s | `L1_s2_1` 7.37 fps by decode span |
+| `L1_b2_1` (the pair's first job) | yes, equal / equal | 7.01 s | 6.42 s | 17.46 s | `L1_s2_1` 7.37 fps by decode span |
 | `L1_b2_2` | yes, equal / equal | 4.20 s | 4.16 s | 8.77 s (12.7 frames/s boot included; 23.9 fps after frame 0) | `L1_s2_2` 20.3 fps |
-| `L1_b2bal_1` (`boot,0,70,110`) | yes, equal / equal | — | — | 12.27 s | |
+| `L1_b2bal_1` (`boot,0,70,110`) | yes, equal / equal | 7.56 s | 5.70 s | 12.25 s | |
 | `L1_b2bal_2` | yes, equal / equal | 4.64 s | 4.44 s | 8.45 s (13.1; 27.4 after frame 0) | |
 
 Boot segment: 3,865,055,950 tokens (35 · S0), stream `ed18d2c8…` in all four runs, frame 0 == reference, 1,746
@@ -112,8 +112,8 @@ tool requests / 1,866,821 input rows. The seeded segments' hashes are the record
 
 Timeline of `L1_b2_2` (seconds from the first decode start): worker 1's first frame (frame 1) is checked at
 0.33 s, but it rests on the frame-0 reference checkpoint; the boot ends on worker 0 at 4.20 s with its seam
-state equal to that checkpoint's, at which moment frame 0 and the 49 frames worker 1 has checked by then
-all become unconditional; frame 55 at 4.82 s; frames 56–110 (worker 0, seeded at frame 55, itself confirmed
+state equal to that checkpoint's, at which moment the 47 frames worker 1 has checked by then become
+unconditional (frame 0 itself was checked by the unseeded stream at 4.16 s); frame 55 at 4.82 s; frames 56–110 (worker 0, seeded at frame 55, itself confirmed
 when worker 1's segment ends at 4.90 s) by 8.77 s.
 
 **A failed run that was the machine, not the path**: `L1_b1_2` (the second `boot,110` through the same
