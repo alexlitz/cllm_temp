@@ -54,3 +54,23 @@ The producer starts when it receives the first frame notification. It sends a ra
 The probe reports elapsed time from each send to each acknowledgement on the producer's clock. This includes both network directions when using a remote launcher. Check missing counts before interpreting percentiles. An event near shutdown may never reach the second acknowledgement.
 
 With `--effects`, after the independent CPU check, the process repeats the reference with one nonempty batch omitted at a time, retaining every other input. It reports the first different frame hash within six frames of sampling. The time is from sampling to that frame's readiness in the original run, measured entirely on the verification host. `effect.json` separates batches with no change in the window from those with insufficient frames left. To use a different window on an existing run, run `python -m analysis.doom_netspeed.input_effect pushed --window 10`. The extra CPU work is outside the measured frame interval.
+
+## 50,000 frame test
+
+The fixed fp32 input table has 2,097,151 rows. Image f reaches the last row at frame 2,554 (zero based). This experiment checks one continuous CPU execution against three GPU segments. It preserves the original trace and uses the loader's empty batch after the last recorded input. The simulation keeps running. No further inputs are generated.
+
+The first reference command below runs without any resets. The other produces seeds in a separate pass. Each seed drops consumed input bytes, moves the outstanding read to the start of the input area and resets the stub's read cursor. The original state is restored before the reference proceeds. The GPU starts at boot for the first segment. The next two segments use those seeds, including one CPU step to initialize the verifier. Each segment has its own token stream digest. There is no published digest for the whole 50,000 frames.
+
+Run with a fresh output directory. The two CPU passes can run concurrently with GPU verification if spare CPU cores are available. Finish the seed pass through each boundary before starting its corresponding GPU segment. Use only locally generated checkpoints and prefix caches.
+
+```bash
+D=analysis.doom_netspeed
+python -m "$D.long_reference" long50 --frames 50000 --seeds
+python -m "$D.long_reference" long50 --frames 26000 --seeds 2000 26000
+python -m "$D.long_segment" long50 0 2000
+python -m "$D.long_segment" long50 2000 26000
+python -m "$D.long_segment" long50 26000 50000
+python -m "$D.long_report" long50 part-0-2000 part-2000-26000 part-26000-50000
+```
+
+Use verified-50000.json for the final result. The report requires every GPU segment to pass token verification and compares each frame's index, hash and step offset to the uninterrupted CPU run. It checks the first 1,100 frame hashes against the supplied record. Within-segment timing excludes the two transitions. The first-ready to last-release figure includes the transitions and excludes initial boot. The paced target is 35 Hz. Timing and scheduling depend on the CPU load from concurrent reference generation.
