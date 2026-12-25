@@ -3435,7 +3435,7 @@ tested and are not it (same rate with them switched off). The investigation's ow
 
 **Sixth quiet window (2026-12-24, 15:14:02–15:30:22): workers that keep their memory.** *[draft — AI-written, pending review]* The
 investigation's persistent worker pair and persistent drafter (branch `wave14-netspeed-two-workers` at `8f6bb8dbd`, drafter
-commit `92a5ade31`; opt-in `PERSIST=1 NS15_LIVE_DRAFT=1`; not merged when this was written, gates `w14ns2d-*` landing). The
+commit `92a5ade31`; opt-in `PERSIST=1 NS15_LIVE_DRAFT=1`; merged 2026-12-24, gates 19 / 19 and, for the hang fix of §3.32, 21 / 21 PROVEN). The
 other session's stages had all exited at 15:13:36; the queue was frozen with its one gate job; 100 s idle; then the pair was
 started as the first thing on the machine. fp32, walk_7, no probes; the 14 runs that completed are exact and accepted:
 
