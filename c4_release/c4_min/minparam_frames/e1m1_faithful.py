@@ -413,9 +413,17 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
 
     def on_frame(r):
         r["equal"] = want.get(r["k"]) == r["sha256"] if want else None
+        r["t_abs"] = round(time.time(), 6)             # (wave 15) the verification's wall time, unrounded (frame-time statistics)
         if live is not None:
             # (wave 15) a verified frame: commit the due key batches (by the lead rule), queue the frame's files
             live.verified(r["k"])
+            # the machine's input region (0xC00000 + i, i < 2^21 - 1: every tool answer is appended, nothing is evicted) is
+            # nearly full: the session ends here, as at its time limit (an input past the region is refused by the loop)
+            left = V.n_data + V.gap_len - host.n_input
+            if left < live_play.INPUT_MARGIN and not live.input_full:
+                live.input_full = dict(k=r["k"], input_rows=int(host.n_input), left=int(left))
+                logf(dict(event="live_input_region_full", **live.input_full))
+                V.deadline = time.time()
     V.on_frame = on_frame
     if live is not None:
         live.deadline_sink = lambda t: setattr(V, "deadline", t)   # (two GPUs) the follower ends with the leader
@@ -478,6 +486,8 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
             except Exception as e:                      # noqa: BLE001
                 logf(dict(event="live_reference_failed", error=repr(e)[:300]))
         res["live"] = live.close(list(host.tool.frames), V.S.get("bad"), V.S.get("lazy_redone", 0), fr_frames, t_run)
+        res["live"]["ended_by"] = "input region full" if live.input_full else "time"
+        res["live"]["input_rows"] = dict(end=int(host.n_input), reserved=int(V.n_data + V.gap_len), full_at=live.input_full or None)
     (out_dir / "result.json").write_text(json.dumps(res, indent=1))
     V.log(res)
     return res

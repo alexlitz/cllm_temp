@@ -391,6 +391,10 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
             from . import e1m1_faithful as EF
             tool = EF.make_tool(keys, planar, EF.E.read_wad())
             fr = FastRef(prog, tool)
+        if os.environ.get("NS15_LIVE_CTL_BATCH") and hasattr(fr.tool.script, "available"):
+            # (wave 15, negative control of the live-keys path) the drafter's copy of one committed batch is altered
+            fr.tool.script.tamper = int(os.environ["NS15_LIVE_CTL_BATCH"])
+            logs.append(f"CONTROL: drafter batch {fr.tool.script.tamper} tampered")
         t_ = time.perf_counter()
         fr.load(st["ref"])
         logs.append(f"load {(time.perf_counter() - t_) * 1e3:.0f}ms")

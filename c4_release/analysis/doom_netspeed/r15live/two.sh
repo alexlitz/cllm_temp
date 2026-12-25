@@ -15,7 +15,8 @@ PY=${PY:-/home/alexlitz/.pyenv/versions/3.12.6/bin/python3}
 S=/dev/shm/llmvm_live/w15/$NAME
 rm -rf "$S"
 export R15 L NAME SECS LEAD DEVL DEVF S PY
-flock -w ${LOCKWAIT:-1800} ~/c4_runs/gpu_bench.lock bash -c '
+FL="flock -w ${LOCKWAIT:-1800} $HOME/c4_runs/gpu_bench.lock"; [ -n "$LOCKED" ] && FL=""     # LOCKED=1: the caller holds the bench lock
+$FL bash -c '
   LOCKED=1 $R15/live.sh ${NAME}_leader $DEVL $LEAD $SECS --role leader --session $NAME --record /dev/shm/w15live/${NAME}.record.bin "$@" &
   while [ ! -f $S/info.json ]; do sleep 0.2; done      # the leader has reset the session directory: the follower may start
   LOCKED=1 $R15/live.sh ${NAME}_follower $DEVF 0 $SECS --role follower --session $NAME --cores 8-15,40-47 --hash-cpus 24-31 --draft-cpus 56-63 &

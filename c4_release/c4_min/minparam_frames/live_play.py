@@ -60,6 +60,8 @@ POISSON_KEYS = ["right", "left", "up", "ctrl"]  # the ported peer's set: ->, <-,
 CODE_NAME = {v: k for k, v in KEYMAP.items() if k in ("right", "left", "up", "down", "ctrl", ",", ".", "space", "alt", "shift")}
 RELEASE = 200000                               # idle batches appended past the session's end (see the module docstring)
 HANG_S = 1.0                                   # a gap between consecutive verified frames longer than this is a hang
+INPUT_MARGIN = 12288                           # input-region bytes left at which a session ends (two on-demand lump reads of
+                                               # 4,110 + the frames the drafter may be ahead of the verified frontier)
 KEEP_RAW = 256                                 # raw frame files kept in DIR/frames (the newest ones)
 
 
@@ -161,6 +163,7 @@ class LiveBatches:
         self.path = Path(directory) / "commits.bin"
         self.d = {}
         self.off = 0
+        self.tamper = None                            # (negative control, the DRAFTER's copy only: fastdraft._child_fast)
         self.waits = 0                                # calls that had to wait (the reader reached a READ before the commit)
         self.wait_s = 0.0
 
@@ -196,6 +199,8 @@ class LiveBatches:
                 time.sleep(0.001)
             self.waits += 1
             self.wait_s += time.perf_counter() - t0
+        if k == self.tamper:                           # control NS15_LIVE_CTL_BATCH: one key event nobody committed
+            return self.d[k][:-len(END)] + bytes([0, KEYMAP["right"]]) + END
         return self.d[k]
 
 
@@ -218,6 +223,7 @@ class LiveSession:
             for q in (self.dir / "frames").glob("f*.raw*"):
                 q.unlink()
         self.lead = int(lead)
+        self.input_full = None                          # gpu() sets it when the machine's input region is nearly full
         self.leader_events_off = 0                      # (follower) how much of the leader's events.jsonl was read
         self.batch_times = {}                           # (follower) batch -> [event times], from the leader's log
         self.deadline_sink = None                       # (follower) gpu() sets it: the run ends at the leader's end
@@ -547,7 +553,7 @@ class LiveSession:
             latency_ms={s: _pct(v) for s, v in lat.items()},
             commit_wait_ms={s: _pct(v) for s, v in wait.items()},
             commit_to_verified_ms={s: _pct(v) for s, v in c2v.items()},
-            frames_written=self.n_written, key_log=str(self.commits_path), record_keys=self.record_keys,
+            input_full=self.input_full, frames_written=self.n_written, key_log=str(self.commits_path), record_keys=self.record_keys,
             info=self.info, t_start=self.t0, t_run=t_run, t_end=t_end)
         self._log(dict(event="session_end", frames=n, fps_decode_span=summary["fps_decode_span"],
                        hangs=summary["hangs"], exact=summary["exact"]))
