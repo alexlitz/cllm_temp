@@ -1,0 +1,12 @@
+{
+ "reference": "/dev/shm/w15g/chip8_ref12001.json",
+ "native": "-",
+ "lines": 12001,
+ "line_lengths": [
+  128000
+ ],
+ "native_chain": "c00065c18ad383296beb168523409ee4679ebe08f8784ac367e12403089d9efb",
+ "reference_chain": "c00065c18ad383296beb168523409ee4679ebe08f8784ac367e12403089d9efb",
+ "equal": true,
+ "reference_frames": 12001
+}

@@ -1,0 +1,45 @@
+{
+ "mzoom_default": {
+  "exact": true,
+  "frames_equal": 16,
+  "stream": "f867fdff208c9920b126e287aa0e35531827bc7814f9f692c2ae198fb09561a8",
+  "ok": true,
+  "tok_pieces": 8,
+  "tok_pieces_safe": 0,
+  "tail": "cannot close exported pointers exist\n/home/alexlitz/.pyenv/versions/3.12.6/lib/python3.12/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 1 leaked shared_memory objects to clean up at shutdown\n  warnings.warn('resource_tracker: There appear to be %d '\nrc=0\n"
+ },
+ "brick_base": {
+  "exact": true,
+  "stream": "12d7b13939858e0d528a0f8ec77fe65e9a17a9d652ab80a9a3c6f23e63d4dbe4",
+  "tok_pieces": 0
+ },
+ "brick_forced": {
+  "exact": true,
+  "stream": "12d7b13939858e0d528a0f8ec77fe65e9a17a9d652ab80a9a3c6f23e63d4dbe4",
+  "ok": true,
+  "tok_pieces": 8,
+  "tok_pieces_safe": 8,
+  "rec_pieces": 0,
+  "safe_retries": 5,
+  "tail": "cannot close exported pointers exist\n/home/alexlitz/.pyenv/versions/3.12.6/lib/python3.12/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 1 leaked shared_memory objects to clean up at shutdown\n  warnings.warn('resource_tracker: There appear to be %d '\nrc=0\n"
+ },
+ "brick_control_nocommit": {
+  "exact": false,
+  "first_bad": {
+   "index": 2100001,
+   "step": 60000,
+   "offset": 1,
+   "got": 232,
+   "expected": 114,
+   "where": "device"
+  },
+  "caught": true,
+  "tail": "\": 25.1, \"t\": \"2026-12-24 21:15:52\"}\n/home/alexlitz/.pyenv/versions/3.12.6/lib/python3.12/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 1 leaked shared_memory objects to clean up at shutdown\n  warnings.warn('resource_tracker: There appear to be %d '\nrc=1\n"
+ },
+ "mzoom_without_change": {
+  "exact": null,
+  "fails": true,
+  "out_of_memory": true,
+  "tail": "ed memory 22.11 GiB is allocated by PyTorch, and 70.66 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)\n/home/alexlitz/.pyenv/versions/3.12.6/lib/python3.12/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 1 leaked shared_memory objects to clean up at shutdown\n  warnings.warn('resource_tracker: There appear to be %d '\nrc=1\n"
+ }
+}

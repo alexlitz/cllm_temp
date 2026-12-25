@@ -1,0 +1,140 @@
+{
+ "timing": [
+  "/home/alexlitz/c4_runs/wave15_generality/e8d91_2600.frames.jsonl"
+ ],
+ "bounds": [
+  0,
+  2600
+ ],
+ "frames_distinct": 2600,
+ "frames_reported": 2600,
+ "duplicate_reports": 0,
+ "hash_conflicts": [],
+ "complete": true,
+ "frames_equal_reference": 2600,
+ "frames_flagged_equal": 0,
+ "frames_not_equal": [],
+ "frames_deferred_reported": 2599,
+ "native_chain_equal": null,
+ "wall_span_s": 167.166,
+ "fps_whole": 15.553,
+ "frames_after_first_second": 2585,
+ "fps_excluding_first_second": 15.557,
+ "windows_30s": {
+  "window_s": 30.0,
+  "n_full_windows": 5,
+  "first": 15.0,
+  "last": 16.4,
+  "worst": 14.83,
+  "best": 16.4,
+  "per_window": [
+   15.0,
+   15.23,
+   15.87,
+   14.83,
+   16.4
+  ]
+ },
+ "workers": [
+  {
+   "file": "e8d91_2600.frames.jsonl",
+   "pid": 2808473,
+   "frames": 2600,
+   "span_s": 167.166,
+   "fps": 15.55,
+   "frame_ms": {
+    "p50": 58.936,
+    "p95": 107.054,
+    "p99": 144.731,
+    "max": 560.162,
+    "mean": 64.3193
+   },
+   "low_1pct_fps": 5.74,
+   "inter_segment_gaps": []
+  }
+ ],
+ "segments": {
+  "0": {
+   "frames": 2600,
+   "t0": 1798175566.3737946,
+   "t1": 1798175733.5396557,
+   "file": "e8d91_2600.frames.jsonl",
+   "seconds": 167.166,
+   "fps": 15.55
+  }
+ },
+ "gaps_over_ms": {
+  "100": 175,
+  "250": 1,
+  "1000": 0
+ },
+ "largest_gaps": [
+  {
+   "ms": 560.2,
+   "k": 381,
+   "segment": 0,
+   "file": "e8d91_2600.frames.jsonl"
+  },
+  {
+   "ms": 197.6,
+   "k": 2203,
+   "segment": 0,
+   "file": "e8d91_2600.frames.jsonl"
+  },
+  {
+   "ms": 192.9,
+   "k": 462,
+   "segment": 0,
+   "file": "e8d91_2600.frames.jsonl"
+  },
+  {
+   "ms": 176.6,
+   "k": 383,
+   "segment": 0,
+   "file": "e8d91_2600.frames.jsonl"
+  },
+  {
+   "ms": 175.5,
+   "k": 2271,
+   "segment": 0,
+   "file": "e8d91_2600.frames.jsonl"
+  },
+  {
+   "ms": 167.2,
+   "k": 459,
+   "segment": 0,
+   "file": "e8d91_2600.frames.jsonl"
+  },
+  {
+   "ms": 164.6,
+   "k": 2148,
+   "segment": 0,
+   "file": "e8d91_2600.frames.jsonl"
+  },
+  {
+   "ms": 163.0,
+   "k": 498,
+   "segment": 0,
+   "file": "e8d91_2600.frames.jsonl"
+  },
+  {
+   "ms": 161.2,
+   "k": 2204,
+   "segment": 0,
+   "file": "e8d91_2600.frames.jsonl"
+  },
+  {
+   "ms": 159.4,
+   "k": 461,
+   "segment": 0,
+   "file": "e8d91_2600.frames.jsonl"
+  }
+ ],
+ "all_workers_frame_ms": {
+  "p50": 58.936,
+  "p95": 107.054,
+  "p99": 144.731,
+  "max": 560.162
+ },
+ "low_1pct_fps_worst_worker": 5.74
+}

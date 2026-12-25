@@ -1,0 +1,73 @@
+{
+ "timing": [
+  "/home/alexlitz/c4_runs/wave15_generality/brickB100_fp32.frames.jsonl"
+ ],
+ "bounds": [
+  0,
+  100
+ ],
+ "frames_distinct": 100,
+ "frames_reported": 100,
+ "duplicate_reports": 0,
+ "hash_conflicts": [],
+ "complete": true,
+ "frames_equal_reference": 100,
+ "frames_flagged_equal": 0,
+ "frames_not_equal": [],
+ "frames_deferred_reported": 99,
+ "native_chain_equal": null,
+ "wall_span_s": 0.961,
+ "fps_whole": 104.075,
+ "frames_after_first_second": 0,
+ "fps_excluding_first_second": null,
+ "windows_30s": {
+  "window_s": 30.0,
+  "n_full_windows": 0,
+  "first": null,
+  "last": null,
+  "worst": null,
+  "best": null,
+  "per_window": []
+ },
+ "workers": [
+  {
+   "file": "brickB100_fp32.frames.jsonl",
+   "pid": 685696,
+   "frames": 100,
+   "span_s": 0.961,
+   "fps": 103.03,
+   "frame_ms": {
+    "p50": 8.44,
+    "p95": 14.584,
+    "p99": 15.986,
+    "max": 16.196,
+    "mean": 9.7055
+   },
+   "low_1pct_fps": 61.75,
+   "inter_segment_gaps": []
+  }
+ ],
+ "segments": {
+  "0": {
+   "frames": 100,
+   "t0": 1798165456.4598894,
+   "t1": 1798165457.4207363,
+   "file": "brickB100_fp32.frames.jsonl",
+   "seconds": 0.961,
+   "fps": 103.02
+  }
+ },
+ "gaps_over_ms": {
+  "100": 0,
+  "250": 0,
+  "1000": 0
+ },
+ "largest_gaps": [],
+ "all_workers_frame_ms": {
+  "p50": 8.44,
+  "p95": 14.584,
+  "p99": 15.986,
+  "max": 16.196
+ },
+ "low_1pct_fps_worst_worker": 61.75
+}

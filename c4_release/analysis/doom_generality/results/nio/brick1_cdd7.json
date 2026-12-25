@@ -1,0 +1,49 @@
+{
+ "prog": "brick",
+ "source": "analysis/doom_generality/src/brick.c",
+ "source_sha256": "4dd1a74b85128ea68db9707de7b6ebf39078fdbecf5f6091d2859fb8a1ec9751",
+ "loop_print": true,
+ "kind": "fp32",
+ "fingerprint": "cdd710982a3c262775d7244264e9d2f1a6344759be119003b6fab386735e7187",
+ "signed_divmod": true,
+ "unbounded": true,
+ "io": "neural",
+ "evaluator": "gpu_frames2.GpuFrameRunner2 (teacher-forced causal chunks; draft = reference stream)",
+ "dev": "cuda:0",
+ "chunk": 350000,
+ "instructions": 2934,
+ "input_rows": 4181,
+ "prompt_tokens": 27690,
+ "frames": 1,
+ "emitted_tokens": 453536265,
+ "reference_steps": 12958179,
+ "exact": true,
+ "first_bad": null,
+ "stream_sha256_u32le": "9c207f48a1ba49e50e4d59ac4a0b0a1a19efd15d8de17bd4daf1d01b583bbea6",
+ "stdout_bytes": 128001,
+ "frames_equal_reference_vm": 1,
+ "frames_equal_native": 1,
+ "frames_equal_frame_reference": 1,
+ "frame_done_s": [
+  265.19
+ ],
+ "frame_s": [
+  265.19
+ ],
+ "wall_s": 265.8,
+ "prefill_s": 0.6,
+ "decode_gpu_s": 198.4,
+ "reference_s": 926.3,
+ "reference_read_s": 63.5,
+ "fps_all_frames": 0.00377,
+ "fps_after_first": null,
+ "tok_per_s_decode": 2285505,
+ "cache_rows": 22021,
+ "peak_gpu_gib": 2.03,
+ "load": [
+  "48.33",
+  "69.01",
+  "70.90"
+ ],
+ "pass": true
+}

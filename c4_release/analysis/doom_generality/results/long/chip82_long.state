@@ -1,0 +1,13 @@
+== chip82_long (two GPUs) 2026-12-24_21:10:43 kind=fp32 ev=v14 chunk=16800000 bounds=0,2000,4000,6000,8000,10000,12000 img=/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-ad59b3fd7f07456dd/c4_release/analysis/doom_generality/images/chip8.c4img
+0, 59 MiB, 0 %
+1, 1040 MiB, 0 %
+2124483, 29 MiB
+1949221, 73 MiB
+609949, 262 MiB
+load: 12.35 11.74 12.39  free: 44 GiB available
+== done 2026-12-24_21:15:27 rc=0
+0, 56 MiB, 2 %
+1, 770 MiB, 0 %
+2124483, 29 MiB
+1949221, 73 MiB
+load: 25.75 22.66 16.95

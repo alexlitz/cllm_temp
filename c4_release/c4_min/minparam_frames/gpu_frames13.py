@@ -128,7 +128,58 @@ class V13Runner(V12Runner):
                 self.stats["v13_safe_pieces"] = self.stats.get("v13_safe_pieces", 0) + len(parts)
                 self.stats["v13_safe_pieces_safe"] = self.stats.get("v13_safe_pieces_safe", 0) + nsafe
                 return torch.cat([p.to(torch.int16) for p in parts])
+        if (self._safe and toks is not None and self._rec_args is None and positions is None and not record
+                and int(os.environ.get("NS13_SAFE_PIECE_TOK", "1")) == 1):
+            """(wave 15, 2026-12-24) a TOKEN chunk in safe mode.  The run's first chunk is token mode (no previous record:
+            fast_verify4.run), and when its premise fails v12 re-evaluates its tokens through the dense path in ONE piece
+            (~1.1 KB per row: 16.8M rows do not fit an A5000 -- docs/GENERALITY_2026_12_24.md §6, mzoom).  As for records
+            chunks: consecutive pieces of at most B rows (B a multiple of 35, so the frame phase is kept; a loop chunk starts
+            at a step row), each committed before the next -- the serial feeds of smaller chunks -- with the context of piece
+            k > 0 the 35 stream tokens before its first row (what _after_chunk keeps for a whole chunk); each piece first by
+            v12's fast path and, only if ITS premise fails, by v12's safe path.  (Negative control NS13_CTL=piece_nocommit_tok=1:
+            the commit between pieces is dropped.)"""
+            N = int(toks.shape[0]) if isinstance(toks, torch.Tensor) else len(toks)
+            if N > B:
+                assert B % 35 == 0
+                parts, nsafe = [], 0
+                try:
+                    for a in range(0, N, B):
+                        b = min(N, a + B)
+                        if a:
+                            self._ctx_from_tokens(toks, a)
+                            self._anchor = self.next_pos
+                        self._safe = False
+                        self._fail = torch.zeros(1, dtype=torch.int32, device=self.dev)
+                        p = V12Runner._feed(self, toks[a:b], None, False)
+                        if int(self._fail[0]) or self.force_retry:
+                            self._pend, self._lsmC, self._deferred, self._ht_pend, self._flag11 = {}, {}, [], None, None
+                            self._safe = True
+                            p = V12Runner._feed(self, toks[a:b], None, False)
+                            self._safe = False
+                            nsafe += 1
+                        parts.append(p)
+                        if b < N and not self._ctl13.get("piece_nocommit_tok"):
+                            self.commit_pending()       # (_safe False: the commit as _feed_chunk6 runs it)
+                        elif b < N:                      # (negative control) the piece's entries never committed
+                            self._pend, self._lsmC, self._deferred, self._ht_pend, self._flag11 = {}, {}, [], None, None
+                finally:
+                    self._safe = True
+                    self._mm11 = None
+                self.stats["v13_safe_pieces_tok"] = self.stats.get("v13_safe_pieces_tok", 0) + len(parts)
+                self.stats["v13_safe_pieces_tok_safe"] = self.stats.get("v13_safe_pieces_tok_safe", 0) + nsafe
+                return torch.cat([p.to(torch.int16) for p in parts])
         return V12Runner._feed(self, toks, positions, record)
+
+    def _ctx_from_tokens(self, toks, a):
+        """the token context (_ctx: device int16[35]) of the piece that starts at row a: the 35 stream tokens before it"""
+        t = toks[a - 35:a]
+        if not isinstance(t, torch.Tensor):
+            import numpy as np
+            t = torch.as_tensor(np.asarray(t).astype(np.int64))
+        t = t.to(self.dev, non_blocking=True)
+        if t.dtype != torch.int16:
+            t = t.to(torch.int16)
+        self._ctx = t[-35:].clone()
 
     def lazy_ok(self):
         return (self._v12on and not self._safe and not self.force_retry and self._lazy_tok is None

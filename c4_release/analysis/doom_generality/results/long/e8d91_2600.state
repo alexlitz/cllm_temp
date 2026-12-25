@@ -1,0 +1,13 @@
+== e8d91_2600 2026-12-25_00:09:52 kind=fp32 dev=cuda:1 ev=v14 chunk=16800000 frames=2600 ckpt=/dev/shm/w15g/refck_e_2600/frame00_read.pkl img=/home/alexlitz/c4_runs/steps_opt/r2_e_o2.c4img
+0, 532 MiB, 0 %
+1, 753 MiB, 0 %
+2124483, 29 MiB
+2716268, 468 MiB
+1949221, 73 MiB
+load: 38.72 56.14 83.77  free: 25 GiB available
+== done 2026-12-25_00:15:35 rc=0
+0, 56 MiB, 0 %
+1, 750 MiB, 0 %
+2124483, 29 MiB
+1949221, 73 MiB
+load: 37.98 44.82 70.46
