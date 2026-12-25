@@ -230,3 +230,150 @@ In flight at the time of writing (results on disk next turn): `~/c4_runs/wave15_
 early long two-GPU replay the owner asked for (runs15.sh `soak`: the ported 10-minute bot soak's committed key log, frames
 1-6000 in six segments of 1000 through a persistent pair started from this worktree, private scratch root /dev/shm/w15f; the
 reference makes the boundary checkpoints; the want is the soak's own refvm frame list; the pair is stopped at the end).
+
+## 11. One machine life is about 2,500 frames: the input region (found by the 6000-frame replay, 2026-12-24 21:08)
+
+The 6000-frame two-GPU replay (`soak_launch.sh 6000 1000`, relaunched with its checkpoints on disk) was **refused**:
+`AssertionError: input reservation exhausted` (fast_verify4.run) in segment 2 at frame 2,491 (segments 0 and 1, frames
+1-2000, were verified and equal; segment 3, seeded at frame 3000, was refused at once). It is not a pipeline defect; it
+is the machine's address map:
+
+* Every tool answer is appended to the input region: row i of it is memory byte `0xC00000 + i` (`STDIN_BASE`), the flags
+  start at `0xE00000`, so i < 2^21 - 1 = 2,097,151 (`doom_frames.GAP_ROWS_FP32`), and consumed input is never evicted
+  (docs/FRAMES_DOOM_FAITHFUL.md §3.3). The count `n_input` is machine state (the stubs' cursor), carried by every
+  checkpoint and seam; a segment seed cannot reset it.
+* The level load uses 1,906,013 bytes by frame 0 (`e8d9b910`). 191,138 are left.
+* A frame of the lean images costs **70 bytes idle** (measured on the reference VM, frames 20-119, idle keys: 1.01 READ =
+  6.06 bytes and **16.0 PRTF requests = 64.0 bytes** per frame — the frame line goes out in 16 printf calls and each
+  returns a 4-byte result word), 72 with a key event, and 4,110 for an on-demand lump read. Measured on the soak's key
+  log: 1,987,307 at frame 1000, 2,060,943 at 2000 (81 then 74 per frame) -> full at frame ~2,490.
+* So a session from the frame-0 seed is at most ~2,730 frames idle, ~2,500 in play: **about 70 s at 35 fps** — for the
+  replay and for a live session alike, on one GPU or two. The 60-second sessions of §8 were inside it by chance of their
+  length (2,400 frames was the longest baseline).
+
+Consequences for the owner's "ongoing fps":
+
+1. The 6000-frame replay does not exist on this machine. What is measured instead (§13): frames 1-2400 of the same key
+   log on two GPUs, repeated back to back through one persistent pair (`soak_chain.sh`).
+2. A 5- or 30-minute live session does not exist either. What is measured (§14): a **chain** of live sessions through
+   persistent workers, each one machine life from the frame-0 seed (the game restarts), the restart gaps included in the
+   run's figures (`chain.py`). A live session now ends cleanly when fewer than 12,288 input bytes are left
+   (`live_play.INPUT_MARGIN`; `live_input_region_full` in the log, `ended_by: input region full` in the result) instead
+   of running into the assertion.
+3. *Derived, not measured:* 64 of the 70 bytes per frame are printf result words. An image whose frame line needs no
+   result word (the faithful image's PUTCHAR path costs 6 bytes per frame, §3.3 there) would make one life ~31,000
+   idle frames (~15 min at 35 fps); eviction of consumed input would remove the limit and is a change of the build.
+   Neither is done here.
+
+## 12. Gates (commit `4b6d6a3ae`, frozen copy `~/c4_runs/wave15_live_input/frozen_4b6d6a3ae`)
+
+`r15live/live_keys_gate.py` (new): one short live session, then (1) the session accepted, no hang, events committed;
+(2) its committed key log replayed on the reference VM: every verified frame's hash; (3) the log through the NON-live
+pipeline (`--keys FILE`): accepted, every frame equal to the reference's and the live session's. `--two`: leader and
+follower both accepted, every common frame identical. `--control` (`NS15_LIVE_CTL_BATCH=K`: the drafter's copy of batch
+K carries one key event nobody committed; `fastdraft._child_fast` sets `LiveBatches.tamper`).
+
+Run by hand before the queue (12 s sessions, loaded box):
+* one GPU (cuda:0): PROVEN — 243 frames, 45 key events, 243/243 == reference, replay 243/243 == reference == live.
+* control: caught — the run refused at batch 60 (`first_bad`: `tool_result`, the host's `06000000 02000000 ff00`
+  against the draft's `08000000 02000000 00ae ff00`); the 60 frames before it == reference.
+* two GPUs (leader cuda:1, follower cuda:0): PROVEN — 217 frames, 217/217 == reference, 217/217 identical on the two
+  GPUs, replay 217/217.
+* non-live sanity: walk_7 1-110 on e8d9b910, one GPU: 110/110, stream `f24ee2ee706cf443` == the recorded one.
+
+Queued 2026-12-24 21:30 (`r15live/submit15.py <frozen> 4b6d6a3ae a`, 25 jobs `w15livea-*`, 16 jobs of other agents
+ahead): the netspeed gate (4 shards per GPU + the safe-mode retries, 12), its negative controls on both GPUs (2),
+`src_identity`, `loop_controls14`, the persistent drafter's gates (2 + 2 sustained + its control), and the live-keys
+gates (`keys-cuda0`, `keys-cuda1`, `keys-two`, `keys-ctl`). **Nothing below is a result before these are PROVEN.**
+
+## 13. The sustained two-GPU replay (`soak_chain.sh L1 8 2400`, 2026-12-24 21:29-21:45, **LOADED machine**)
+
+The ported 10-minute bot session's committed key log, frames 1-2400 (two segments at the same time: cuda:1 frames
+1-1200, cuda:0 frames 1201-2400), 8 times back to back through ONE persistent worker pair started for the run; both
+bench locks held throughout. Report: `results15/soak_L1_report.json`.
+
+**Conditions: not a quiet machine.** Load average 26 at the start, 63 at the end (the fps falls as the load rises);
+another job computing on cuda:0 throughout (`esc_reread.py`, 566 MiB), two idle workers of another agent (262 MiB
+each), CPU jobs of other tenants. The quiet-machine figure for this pair is 52-59 fps on a long run (§3.32 of
+FRAMES_DOOM_FAITHFUL). Gates of the commit: queued, not yet PROVEN (§12).
+
+| | |
+|---|---|
+| frames verified / equal to the reference VM | **19,200 / 19,200** (8 replays x 2,400; every replay accepted, the seam at 1,200 equal, the same two stream hashes `d82f7cfddc4f` / `e8f55317123c` every time) |
+| tokens checked by the network | 1,965,831,561,120 |
+| fps, whole run (777.9 s, the 7 restarts included) | **24.7** |
+| fps within the replays | 25.2; per replay 31.2, 33.6, 33.8, 23.7, 23.2, 23.4, 24.5, 17.5 |
+| fps per 30-second window | first 34.8, last full 18.1, worst 17.7; series 34.8 29.3 26.0 37.9 31.5 34.4 32.7 26.8 26.4 18.1 22.4 23.1 24.5 25.0 17.8 23.0 24.8 21.6 29.1 25.0 20.9 17.7 18.9 22.3 18.1 |
+| frame time, merged timeline of the two GPUs | p50 38.2 ms, p95 82.6, p99 119.1, max 1,040.8; 1 % low 5.9 fps |
+| frame time per GPU | cuda:1 p50 71.6 / p95 134.8 / p99 184.0 / max 1,040.8 ms; cuda:0 p50 63.2 / 114.0 / 161.8 / 334.6 ms |
+| gaps (merged) | 413 over 100 ms, 11 over 250 ms, 1 over 1 s |
+| restart between replays (last frame of one to first of the next) | 2.2-2.8 s (the job hand-over and two segment seeds; the checkpoints are on disk) |
+| worker RSS, start -> end | 2,039 -> 2,814 MB and 1,938 -> 2,796 MB: **+86 MB per replay, steady — a leak or growth in the persistent worker, not yet located** |
+| worker GPU memory | 2.5 GiB each, flat |
+| /dev/shm (machine-wide) | 8,277 -> 8,588 MB |
+
+What it is: a correctness result over 19,200 frames and the standard table's shape. What it is not: a speed result —
+the rate follows the load (three replays at 31-34 fps while the load was 26-35, then 23, then 17.5 at load 63).
+
+## 14. Live sessions through persistent workers: one defect found and fixed; the chain
+
+`chain.py NAME --minutes M --mode two|one` starts the worker(s) once and runs session after session through them
+(`live_job.py`), each one machine life from the frame-0 seed (§11); `chain_report.py` is the standard table over the
+whole run (restart gaps included). Per session it keeps the committed key log, the verified frames' hashes, the
+orchestrator's records and a resource snapshot under `~/c4_runs/wave15_live_input/chains/NAME/sNN`; nothing stays in
+/dev/shm.
+
+**Defect (the first chain, T2, 22:07):** a served job's live configuration was thrown away — `gpu(..., live=None)`
+began with `live = None`, so a session through a persistent worker always ran with the defaults: role solo, 60 s, no
+key source. T2's two "leader / follower" sessions were two solo sessions writing one directory (0 key events, 5 fps).
+The path had never been run. Fixed (`live_cfg`); `chain.py` now refuses a session whose summary has the wrong role or
+no key event, and the gate has a served mode (`live_keys_gate.py --served [--two]`: two sessions back to back through
+persistent worker(s), each replayed on the reference VM).
+
+After the fix (22:21-22:27, load average **131-156**, not a measurement of speed):
+* one GPU, three 20-second sessions through one worker: each accepted as `solo` with key events, 168 / 219 / 157 frames,
+  every frame equal to the reference replay of its committed log.
+* two GPUs, two sessions through one pair: both accepted (leader + follower roles, key events), 19 / 97 frames, every
+  frame equal to the reference replay and identical on the two GPUs (116/116) — and 8 gaps over 1 s: at that load the
+  pair made 1-5 fps. The gate's old floor of 5 frames per second refused it; the gates now require 20 (10 served)
+  verified frames and report hangs instead of judging them — they are not speed tests.
+
+## 15. The front-end agent's four points (coordinator, 2026-12-24 ~22:27) — settled
+
+1. **One frame of latency: frames.tsv was right, summary.json was one frame short.** Measured on the reference VM
+   (e8d9b910, idle log + one event in batch 40): RIGHT -> the first differing frame is **41**; UP -> 41; FIRE -> 45 (the
+   weapon's own delay). The READ that follows frame line 40 is the one that returns batch 40 (`04000000 00ae ff00`), so
+   **frame k + 1 is the first frame that can show a key of batch k**. `summary.json` now counts latency to the
+   verification of frame k + 1 (`latency_definition` says so); `frames.tsv` row k keeps the event time of batch k - 1
+   (now stated in `info.json`); `chain_report.py` the same. **Every latency figure in §3, §8 and §10 above is one frame
+   time too short** (e.g. m1_e_p250_l1: p50 137 ms, not 97.5). With lead D the true figure is (D+2)..(D+3) frame times
+   on one GPU; the model lines of §1 and §6 are short by the same frame.
+   *Where the frame goes (structure, read from `E1M1Tool`):* at the READ after frame line k the tool scans the line and
+   FETCHES batch k + 1 (`owed += script(k + 1)`) although it delivers batch k; batch k + 1 is delivered one READ later.
+   So a batch must be committed a whole frame before it is delivered. A tool that fetched batch k at the READ that
+   delivers it would take one frame time off every latency (same bytes, same stream, same checks). Not done here: it
+   changes the tool's checkpointed state and the drafter's wait point, and needs its own gates.
+2. **Unknown key names:** `LiveSession.event` logs `key_unknown` and ignores the event; the source's thread goes on.
+   The map now has the front-end's names (`comma`, `period`, `0`) and the browser's (`ArrowLeft` .., `Control`,
+   `Escape`, `" "`).
+3. **`--peer file`, `file:DIR`:** read a directory and never saw a key. Now `file` = the session directory's
+   `keys.json`, `file:NAME.json` = that file in it, `file:/dir` = its `keys.json`, `file:/path/x.json` = the file; the
+   path is logged (`key_source_file`). The snapshot already there when the run starts is timed at the start (its old
+   `t` would count the worker's start-up as latency).
+4. `key_commit` carries `held` (the keys held once the batch is applied) besides the batch's events; `info.json` has
+   `first_frame` (1 from the frame-0 seed: frame 0 is the seed) and the meaning of the `frames.tsv` columns;
+   `summary.json` has `measured.sustained` with the field names and definitions of the front-end's `frame_series`.
+
+**A fifth defect, found on the way: the batch format.** The first build put `02 00 00 00` in front of every committed
+batch (the length word of a `keys_<name>.bin` record header read as data). Doom read it as two key events of key 0 per
+tic; on the reference VM 60 frames of such a log equal the idle log's, so no frame of the earlier sessions is known to
+be wrong, but the logs were not the page's format and cost 4 of the input region's bytes per frame. A batch is now the
+(type, code) pairs + `ff 00` and nothing else, as in the ported side's committed logs (`bot_1_keys.bin`).
+
+`test_live_play.py` (CPU, no network): the four spellings of the file source with a real keys.json, unknown names,
+the batch bytes, the held sets, latency to frame k + 1, `measured.sustained`, `info.first_frame` — PROVEN.
+
+*Load on the box (the coordinator's question).* Mine in the last hours: the replay chain 21:29-21:45 (two workers,
+3.5-4.2 cores each, plus their drafter and hash threads: about 10-16 of the load), the chain and gate runs
+22:07-22:10 and 22:21-22:27 (the same two workers), single-core reference replays. The load of 60-185 is not mine:
+`go test`, pytest and postgres jobs, video jobs, another agent's workers. Everything measured today is under it.

@@ -103,7 +103,7 @@ if True:
 # (wave 15) the live-keys path
 LOCK1 = "/home/alexlitz/c4_runs/gpu1_long.lock"
 KCLAIM = ("TEST (fp32 8b5d4fe1, e8d9b910, fresh worker process(es), from the frame-0 seed, the ported random peer at 250 ms, lead 1, 20 s): the live "
-          "session is accepted by the network (no contradicted token in the accepted stream), no hang, key events committed; its committed key "
+          "session is accepted by the network (no contradicted token in the accepted stream), key events committed, at least 20 frames; its committed key "
           "log replayed on the reference VM gives the hash of every frame the session verified; the same log through the NON-live pipeline "
           "(--keys FILE) is accepted with every frame equal to the reference's and to the live session's")
 for dev in ("cuda:0", "cuda:1"):
@@ -120,6 +120,16 @@ add(f"{T}-keys-ctl", f"control of the live-keys path: the drafter's copy of one 
     "the session must not be accepted with frames that differ from the reference replay of the committed log: caught = the run refused, "
     "or the draft repaired with the rejection on record and every verified frame equal to the reference",
     f"flock {LOCK} {PY} analysis/doom_netspeed/r15live/live_keys_gate.py --dev cuda:0 --seconds 20 --control --out {out_dir}/live_keys_ctl.json", timeout=1200)
+
+SCLAIM = ("TEST (fp32 8b5d4fe1, e8d9b910, PERSISTENT worker(s) started for the job, two live sessions of 20 s back to back through them, each from the "
+          "frame-0 seed, the ported random peer at 250 ms, lead 1): every session accepted in its configured role with key events committed; each "
+          "session's committed key log replayed on the reference VM gives the hash of every frame the session verified")
+add(f"{T}-keys-served-cuda0", f"live keys through a persistent worker, one GPU (cuda:0) (commit {commit})", SCLAIM,
+    f"flock {LOCK} {PY} analysis/doom_netspeed/r15live/live_keys_gate.py --dev cuda:0 --served --seconds 20 --out {out_dir}/live_keys_served_cuda0.json", timeout=1500)
+add(f"{T}-keys-served-two", f"live keys through a persistent worker pair, two GPUs (commit {commit})",
+    SCLAIM + "; two GPUs (leader cuda:1, follower cuda:0): every common frame identical on the two GPUs",
+    f"flock {LOCK1} flock {LOCK} {PY} analysis/doom_netspeed/r15live/live_keys_gate.py --dev cuda:0 --two --served --seconds 20 "
+    f"--out {out_dir}/live_keys_served_two.json", timeout=1800)
 
 n0 = len(list(q.glob("*.json"))) if q.exists() else 0
 for j in jobs:

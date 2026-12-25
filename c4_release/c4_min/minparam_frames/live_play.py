@@ -2,10 +2,13 @@
 *[draft — AI-written, pending review]*
 
 The ported side's model (DOOM_MIRROR_DRAFT.md §5, §17) mirrored on the verifying pipeline:
-  * Doom reads one input batch per tic.  The host rule (`doom_e1m1.E1M1Tool`): batch b is delivered by the fd-0 READ that
-    precedes frame line b (`pending = script(0)` at construction; after frame line k, `owed += script(k + 1)`); a batch is the
-    READ's result word `02 00 00 00` + the key events since the last commit as (type, code) pairs + the end marker `ff 00`
-    (the deployed page's rule, `analysis/doom_realtime/web/pipeline.js` `_commitBatch`).  From the frame-0 checkpoint the
+  * Doom reads one input batch per tic.  The host rule (`doom_e1m1.E1M1Tool`): `pending = script(0)` at
+    construction; the READ that follows frame line k first scans the line (`owed += script(k + 1)`: batch k + 1 is FETCHED
+    here), returns what is pending (batch k) and moves the owed bytes to pending.  So batch k is delivered by the READ
+    after frame line k and frame k + 1 is the first frame that can show its keys (measured on the reference VM,
+    NOTES.md §15), and the tool asks for batch k + 1 one READ before it delivers it.  A batch is the key events since
+    the last commit as (type, code) pairs + the end marker `ff 00`, nothing else (the deployed page's rule,
+    `analysis/doom_realtime/web/pipeline.js` `_commitBatch`; the READ's result word in front of it is the host's).  From the frame-0 checkpoint the
     pipeline's first frame line is frame 0.
   * A trusted orchestrator in the WORKER process (`LiveSession`) COMMITS batch k = every key event received and not yet
     committed, once frames 0..k-1-lead are verified (`--lead D`, the page's `_tryCommitHeld` rule; D = 0 lock-step, in which
@@ -16,9 +19,10 @@ The ported side's model (DOOM_MIRROR_DRAFT.md §5, §17) mirrored on the verifyi
     before: a drafted token the network's own prediction contradicts still fails the run; the host still recomputes every
     READ answer from its own memory (a difference fails the run) -- no new trust.
   * Latency of an event = its arrival (the key source's clock: the Poisson peer's wake-up, the front-end's capture time in
-    `keys.json`) to the wall time at which frame k, the first frame computed after the READ of its batch k, is VERIFIED
-    (the pipeline's frame callback).  With lead D an event is committed at the next verification v_j with j >= k-1-D and
-    its frame k is verified about (D+1)..(D+2) frame times after arrival.
+    `keys.json`) to the wall time at which the first frame that can show it is VERIFIED
+    (the pipeline's frame callback).  Latency of an event of batch k = its arrival -> the verification of frame k + 1.
+    With lead D the event is committed at the next verification v_j (j >= k-1-D) and frame k + 1 is verified about
+    (D+2)..(D+3) frame times after arrival.
   * Key sources (threads in the worker, all producing the same records; the first two are ports of
     `analysis/doom_realtime/peers/doom_peer.py`): `poisson:MEAN_MS:SEED` = the ported `random` peer (one key held at a
     time: press, release, press, .. of one of ->, <-, UP, FIRE at exponential intervals: the "busy player" 250 ms / "slow
@@ -50,11 +54,17 @@ KEYMAP = {
     "right": 0xae, "left": 0xac, "up": 0xad, "down": 0xaf, "esc": 27, "enter": 13, "tab": 9, "backspace": 127,
     "ctrl": 0x80 + 0x1d, "space": 32, "alt": 0x80 + 0x38, "shift": 0x80 + 0x36, ",": 44, ".": 46,
 }
-for c, i in zip("123456789", range(49, 58)):
+for c, i in zip("0123456789", range(48, 58)):
     KEYMAP[c] = i
+# the front-end's names (analysis/doom_live/keymap.py) and the browser's e.key spellings of the same keys
+KEYMAP.update({"comma": 44, "period": 46, "arrowright": 0xae, "arrowleft": 0xac, "arrowup": 0xad, "arrowdown": 0xaf,
+               "control": 0x80 + 0x1d, "escape": 27, " ": 32})
 for c, i in zip("abcdefghijklmnopqrstuvwxyz", range(97, 123)):
     KEYMAP.setdefault(c, i)                     # the page maps only y and n; other letters pass as their ASCII code
-PREFIX = b"\x02\x00\x00\x00"                   # the READ's result word, then the key bytes
+PREFIX = b""                                   # a batch is the (type, code) pairs + END and nothing else (the page's rule;
+                                               # the first build put `02 00 00 00` in front of every batch: the record
+                                               # header's length word of keys_<name>.bin misread as data -- four bytes Doom
+                                               # read as two key events of key 0 and that cost 4 input rows per frame)
 END = b"\xff\x00"
 POISSON_KEYS = ["right", "left", "up", "ctrl"]  # the ported peer's set: ->, <-, UP, FIRE (RIGHT, LEFT, UP, FIRE)
 CODE_NAME = {v: k for k, v in KEYMAP.items() if k in ("right", "left", "up", "down", "ctrl", ",", ".", "space", "alt", "shift")}
@@ -87,6 +97,47 @@ def _pct(v):
     return dict(n=len(v), p50=round(v[len(v) // 2], 1), p95=round(v[min(len(v) - 1, int(0.95 * len(v)))], 1),
                 p99=round(v[min(len(v) - 1, int(0.99 * len(v)))], 1), max=round(v[-1], 1), min=round(v[0], 1),
                 mean=round(sum(v) / len(v), 1))
+
+
+def _sustained(times, exclude_first_s=1.0, window_s=30.0):
+    """the sustained-play statistics of the verified frames' times, with the field names and definitions of the
+    front-end's analysis/doom_live/sustained.py frame_series (so its report reconciles with this summary)"""
+    import bisect
+    d = sorted(times)
+    n = len(d)
+    if n < 2:
+        return dict(frames=n, session_s=None, fps_whole_session=None, fps_excluding_first_s=None)
+    t0, t1 = d[0], d[-1]
+    gaps = [b - a for a, b in zip(d, d[1:])]
+
+    def buckets(size):
+        out, i = [], 0
+        while t0 + i * size < t1:
+            lo, hi = t0 + i * size, t0 + (i + 1) * size
+            x = d[bisect.bisect_left(d, lo):bisect.bisect_left(d, hi)]
+            if hi <= t1 + 1e-9:
+                out.append(len(x) / size)
+            else:
+                out.append((len(x) - 1) / (x[-1] - x[0]) if len(x) >= 2 and x[-1] > x[0] else None)
+            i += 1
+        return out
+    after = [x for x in d if x >= t0 + exclude_first_s]
+    w = buckets(window_s)
+    wv = [(i, x) for i, x in enumerate(w) if x is not None]
+    wi = min(wv, key=lambda p_: p_[1]) if wv else (None, None)
+    sg = sorted(gaps, reverse=True)
+    k1 = max(1, -(-len(sg) // 100))
+    g = sorted(gaps)
+    nr = lambda p_: g[min(len(g) - 1, int(round(p_ * (len(g) - 1))))] * 1e3      # noqa: E731  (nearest rank, as liveproto.pct)
+    big = max(range(len(gaps)), key=lambda i: gaps[i])
+    return dict(frames=n, exclude_first_s=exclude_first_s, window_s=window_s, session_s=t1 - t0, fps_whole_session=(n - 1) / (t1 - t0),
+                fps_excluding_first_s=((len(after) - 1) / (after[-1] - after[0])) if len(after) >= 2 and after[-1] > after[0] else None,
+                frames_after_first_s=len(after), per_second=buckets(1.0),
+                windows_30s=dict(series=w, first=wv[0][1] if wv else None, last=wv[-1][1] if wv else None, worst=wi[1], worst_index=wi[0]),
+                frame_time_ms=dict(mean=sum(gaps) / len(gaps) * 1e3, min=g[0] * 1e3, p50=nr(0.5), p95=nr(0.95), p99=nr(0.99), max=g[-1] * 1e3),
+                fps_1pct_low=1.0 / (sum(sg[:k1]) / k1), frames_in_1pct=k1,
+                stalls=dict(over_100ms=sum(1 for x in gaps if x > 0.100), over_250ms=sum(1 for x in gaps if x > 0.250),
+                            over_1s=sum(1 for x in gaps if x > 1.0), largest_ms=gaps[big] * 1e3, largest_after_frame_index=big + 1))
 
 
 def _record(k, b):
@@ -236,6 +287,7 @@ class LiveSession:
         self.pending = []                                # key events not yet committed: (type, code, name, t, source, seq)
         self.n_events = 0
         self.next_k = 0                                 # the next batch to commit
+        self.held_names = set()                         # the keys held after the last committed batch (key_commit "held")
         self.batch_events = {}                          # k -> [(type, code, name, t, source, seq)]
         self.committed = {}                             # k -> bytes
         self.verified_t = {}                            # frame -> verification time (the pipeline's frame callback)
@@ -267,6 +319,9 @@ class LiveSession:
         self.wth = threading.Thread(target=self._writer, daemon=True)
         self.wth.start()
         if info and role != "follower":
+            # first_frame: the first frame this run verifies (frame 0 is the seed of a run from the frame-0 checkpoint: the
+            # first frames.tsv line and raw file are frame 1's); event_t of frames.tsv row k = the newest event of batch k-1
+            info = dict(info, first_frame=int(frames_before), frames_tsv="k, verified_t, event_t of the newest key event of batch k-1 (the batch whose keys frame k is the first to show)")
             _write_atomic(self.dir / "info.json", json.dumps(info).encode())
         self.info = info or {}
         # frames_before = the frames verified before the run (1 from the frame-0 checkpoint: frame 0 is the seed, a verified
@@ -313,13 +368,20 @@ class LiveSession:
 
     # ---- key events (any thread)
     def event(self, name, typ, t, source, seq=None):
-        code = key_code(name)
+        """one key event from a source.  A name the key map does not know is logged and ignored (it never ends the
+        source's thread).  -> True if the event was taken"""
+        try:
+            code = key_code(name)
+        except KeyError:
+            self._log(dict(event="key_unknown", key=str(name)[:40], type=int(typ), t=float(t), source=source, seq=seq))
+            return False
         with self.lock:
             self.n_events += 1
             n = self.n_events
             self.pending.append((int(typ), code, str(name).lower(), float(t), source, seq if seq is not None else n))
         self._log(dict(event="key_event", type=int(typ), key=str(name).lower(), code=code, t=float(t), source=source,
                        seq=seq))
+        return True
 
     def _log(self, m):
         if self.events_f is None:                      # the follower keeps no event log (the leader's is the record)
@@ -342,6 +404,9 @@ class LiveSession:
                 self.pending = []
                 self.next_k += 1
                 self.batch_events[k] = ev
+                for e in ev:                            # the keys held once this batch is applied (in event order)
+                    (self.held_names.discard if e[0] == 1 else self.held_names.add)(e[2])
+                held = sorted(self.held_names)
                 b = PREFIX + b"".join(bytes((e[0] & 0xff, e[1] & 0xff)) for e in ev) + END
                 self.committed[k] = b
                 tc = time.time()
@@ -349,7 +414,7 @@ class LiveSession:
             with open(self.commits_path, "ab") as f:
                 f.write(_record(k, b))                 # one append per record; readers skip partial records
             self._log(dict(event="key_commit", k=k, t=tc, event_t=max((e[3] for e in ev), default=0.0),
-                           keys=[e[2] for e in ev], types=[e[0] for e in ev], sources=sorted({e[4] for e in ev}),
+                           keys=[e[2] for e in ev], types=[e[0] for e in ev], held=held, sources=sorted({e[4] for e in ev}),
                            times=[e[3] for e in ev], srcs=[e[4] for e in ev]))
 
     def verified(self, k):
@@ -472,7 +537,12 @@ class LiveSession:
                 for ty, kc in bot.decide(it):
                     self.event(CODE_NAME[kc], ty, t, spec)
         elif kind == "file":
-            path = Path(arg if "/" in arg else self.dir / arg)
+            # file            -> DIR/keys.json of the session directory
+            # file:NAME.json  -> DIR/NAME.json;  file:/abs/dir -> that directory's keys.json;  file:/abs/file.json -> it
+            path = (Path(arg) if "/" in arg else self.dir / arg) if arg else self.dir
+            if path.is_dir() or path.suffix != ".json":
+                path = path / "keys.json"
+            self._log(dict(event="key_source_file", path=str(path)))
             last = None
             held = set()
             while not self.stop.is_set():
@@ -481,8 +551,10 @@ class LiveSession:
                 except Exception:                       # noqa: BLE001
                     j = None
                 if isinstance(j, dict) and j.get("seq") != last and isinstance(j.get("keys"), list):
-                    last = j.get("seq")
                     t = float(j.get("t", time.time()))
+                    if last is None and t < self.t0:       # the snapshot that was there when the run started: its keys are
+                        t = time.time()                    # held from now (an old t would count the start-up as latency)
+                    last = j.get("seq")
                     now = set(str(x).lower() for x in j["keys"])
                     for nme in sorted(held - now):
                         self.event(nme, 1, t, spec, seq=last)
@@ -512,7 +584,10 @@ class LiveSession:
         real_bytes = sum(8 + len(b) for b in self.committed.values())
         lat, wait, c2v = {}, {}, {}
         for k, ev in self.batch_events.items():
-            tv = self.verified_t.get(k)                # frame k: the first frame computed after the READ of batch k
+            # batch k is delivered by the READ that FOLLOWS frame line k (doom_e1m1.E1M1Tool: the READ after frame line k
+            # returns script(k)), so frame k + 1 is the first frame that can show its keys (measured on the reference VM:
+            # RIGHT or UP in batch 40 -> the first differing frame is 41; NOTES.md §15)
+            tv = self.verified_t.get(k + 1)
             if k < self.frames_before:                 # read before the run (frame k is seed): no latency to measure
                 continue
             tc = self.commit_t.get(k)
@@ -553,6 +628,8 @@ class LiveSession:
             latency_ms={s: _pct(v) for s, v in lat.items()},
             commit_wait_ms={s: _pct(v) for s, v in wait.items()},
             commit_to_verified_ms={s: _pct(v) for s, v in c2v.items()},
+            latency_definition="key event arrival -> verification of frame k + 1 for an event of batch k (the first frame that can show it)",
+            measured=dict(sustained=_sustained(vt)),
             input_full=self.input_full, frames_written=self.n_written, key_log=str(self.commits_path), record_keys=self.record_keys,
             info=self.info, t_start=self.t0, t_run=t_run, t_end=t_end)
         self._log(dict(event="session_end", frames=n, fps_decode_span=summary["fps_decode_span"],

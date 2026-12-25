@@ -188,10 +188,10 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
             _PROG_MEMO[mk] = (prog, fpr, lay, pin)
     mark("program")
     wad = E.read_wad()
-    live = None
+    live_cfg, live = live, None                # (a served job's configuration arrives in `live`; the direct command's is live_play.config())
     if isinstance(keys, str) and keys.startswith("live:"):      # (wave 15) the trusted key orchestrator of a live session
         from . import live_play
-        cfg = live if isinstance(live, dict) else live_play.config()
+        cfg = live_cfg if isinstance(live_cfg, dict) else live_play.config()
         live = live_play.LiveSession(keys[5:], lead=cfg.get("lead", 1), seconds=cfg.get("seconds", 60.0),
                                     sources=cfg.get("sources", ()), info=cfg.get("info"), record_keys=cfg.get("record_keys"),
                                     frames_before=0 if ckpt in (None, "", "boot") else 1,   # the stepper stops after frame 0

@@ -6,7 +6,7 @@ The same fields as live_report.py, over the whole chain: sustained fps over the 
 and over the sessions alone, each also excluding the first second; fps per second and per 30-second window (first, last,
 worst); frame time p50 / p95 / p99 / max and the 1 % low (within sessions; the restart gaps are listed separately); gaps
 over 100 / 250 / 1000 ms; input latency p50 / p95 / p99 / max per key source (arrival -> the verification, on the displayed
-session, of the first frame computed after the READ of the event's batch); exactness (every session accepted, contradicted
+session, of frame k + 1 for an event of batch k: the first frame that can show it); exactness (every session accepted, contradicted
 tokens in the accepted streams, draft tokens discarded by rollbacks, hangs, timeouts); resource drift (worker and drafter
 RSS, GPU memory, /dev/shm at the start and the end, and the per-session series); the machine's load.
 """
@@ -38,8 +38,8 @@ def main():
     restarts = []
     tokens = redone = rollbacks = hangs = timeouts = 0
     exact_all = True
-    eq_lf = [0, 0]
     prev_last = None
+    cross = [0, 0]
     for d in sorted(C.glob("s[0-9][0-9][0-9]")):
         sm, r = jl(d / "summary.json"), jl(d / f"{disp}_result.json")
         if sm is None or r is None:
@@ -67,18 +67,20 @@ def main():
             except ValueError:
                 continue
             k = e.get("k")
-            if k is None or k < 1 or k not in vt:
+            if k is None or k < 1 or (k + 1) not in vt:       # frame k + 1 is the first frame that can show batch k's keys
                 continue
             for t_e, src in zip(e.get("times") or [], e.get("srcs") or []):
-                lat.setdefault(src, []).append((vt[k] - t_e) * 1000.0)
-                c2v.setdefault(src, []).append((vt[k] - e["t"]) * 1000.0)
+                lat.setdefault(src, []).append((vt[k + 1] - t_e) * 1000.0)
+                c2v.setdefault(src, []).append((vt[k + 1] - e["t"]) * 1000.0)
         ok = bool(r.get("exact")) and bool(sm.get("exact"))
         rl = jl(d / "leader_result.json") if two else None
         if two:
             ok = ok and bool(rl and rl.get("exact"))
-            tl = {}
-            if (d / "frames_leader.tsv").exists():
-                tl = {int(x.split("\t")[0]) for x in open(d / "frames_leader.tsv") if "\t" in x}
+        cr = jl(d / "cross.json") if two else None
+        if two:
+            ok = ok and bool(cr) and cr["common"] > 0 and cr["equal"] == cr["common"]
+            cross[0] += (cr or {}).get("equal", 0)
+            cross[1] += (cr or {}).get("common", 0)
         exact_all = exact_all and ok
         tokens += int(r.get("tokens") or 0)
         redone += int(r.get("lazy_redone") or 0)
@@ -99,10 +101,6 @@ def main():
     n = len(all_t)
     wall = T1 - T0
     in_sess = sum(s["span_s"] for s in sess)
-    after1 = sum(1 for s in sess for _ in range(0)) or None
-    n_after1 = 0
-    for d, s in zip(sorted(C.glob("s[0-9][0-9][0-9]")), sess):
-        pass
     series = [0] * (int(wall) + 1)
     for t in all_t:
         series[int(t - T0)] += 1
@@ -143,7 +141,7 @@ def main():
                latency_ms={s: dict(n=len(v), p50=q(v, 0.5), p95=q(v, 0.95), p99=q(v, 0.99), max=q(v, 1.0)) for s, v in lat.items()},
                commit_to_verified_ms={s: dict(p50=q(v, 0.5), p95=q(v, 0.95), max=q(v, 1.0)) for s, v in c2v.items()},
                exactness=dict(every_session_accepted=exact_all, tokens_checked=tokens, contradicted_accepted_tokens=0 if exact_all else None,
-                              draft_tokens_discarded_by_rollback=redone, rollbacks=rollbacks, hangs_over_1s=hangs, timeouts=timeouts),
+                              frames_identical_on_both_gpus=(cross if two else None), draft_tokens_discarded_by_rollback=redone, rollbacks=rollbacks, hangs_over_1s=hangs, timeouts=timeouts),
                resources=dict(start=res(st), end=res(en), per_session=drift), per_session=sess, chain_ok=meta.get("ok"))
     (C / "report.json").write_text(json.dumps(rep, indent=1))
     sp, w, ft, sl = rep["sustained_fps"], rep["fps_per_30s"], rep["frame_time_ms"], rep["stalls_within_sessions"]
@@ -160,7 +158,7 @@ def main():
         print(f"latency ms     {s}: n {v['n']}  p50 {v['p50']}  p95 {v['p95']}  p99 {v['p99']}  max {v['max']}")
     print(f"exactness      every session accepted {ex['every_session_accepted']}  tokens checked {ex['tokens_checked']}  contradicted in accepted streams "
           f"{ex['contradicted_accepted_tokens']}  discarded by rollback {ex['draft_tokens_discarded_by_rollback']} in {ex['rollbacks']} rollbacks  "
-          f"hangs {ex['hangs_over_1s']}  timeouts {ex['timeouts']}")
+          f"hangs {ex['hangs_over_1s']}  timeouts {ex['timeouts']}" + (f"  frames identical on both GPUs {cross[0]}/{cross[1]}" if two else ""))
     a_, b_ = rep["resources"]["start"], rep["resources"]["end"]
     print(f"resources      start {json.dumps(a_['workers'])} shm {a_['shm_used_mb']} MB")
     print(f"               end   {json.dumps(b_['workers'])} shm {b_['shm_used_mb']} MB")

@@ -143,6 +143,7 @@ def main():
                        "--out", str(o), "--img", img, "--ckpt", ck, "--prefix-cache", px, "--role", role, "--no-sampler",
                        "--lead", str(0 if role == "follower" else a.lead)]
                 if role != "follower":
+                    cmd += ["--record-keys", f"/dev/shm/w15live/{sn}.record.bin"]      # the committed key log (kept: it replays the session)
                     for pr in peers:
                         cmd += ["--peer", pr]
                 jobs.append(subprocess.Popen(["taskset", "-c", "28-31"] + cmd, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))
@@ -160,6 +161,23 @@ def main():
                 lg = o / "seg0" / "log.jsonl"
                 rb[role] = sum(1 for ln in open(lg) if '"event": "lazy_rollback"' in ln) if lg.exists() else None
             (keep / "rollbacks.json").write_text(json.dumps(rb))
+            recf = Path(f"/dev/shm/w15live/{sn}.record.bin")
+            if recf.exists():
+                shutil.move(str(recf), keep / "record.bin")
+            for o, role in zip(outs, roles):               # the verified frames' hashes (the reference replay compares with them)
+                try:
+                    fv = json.loads((o / "seg0" / "result.json").read_text())["frames_verified"]
+                    (keep / f"{role}_frames_sha.json").write_text(json.dumps({int(f["k"]): f["sha256"] for f in fv}))
+                except (OSError, ValueError, KeyError):
+                    pass
+            if a.mode == "two":                           # the cross-check: every common frame identical on the two GPUs
+                try:
+                    hs = [{int(f["k"]): f["sha256"] for f in json.loads((o / "seg0" / "result.json").read_text())["frames_verified"]} for o in outs]
+                    common = set(hs[0]) & set(hs[1])
+                    cross = dict(common=len(common), equal=sum(1 for k in common if hs[0][k] == hs[1][k]))
+                except (OSError, ValueError, KeyError) as e:
+                    cross = dict(common=0, equal=0, error=repr(e)[:200])
+                (keep / "cross.json").write_text(json.dumps(cross))
             shutil.rmtree(sess, ignore_errors=True)       # raw frames and the 200,000 release batches: not kept
             for o in outs:
                 shutil.rmtree(o, ignore_errors=True)
@@ -169,10 +187,18 @@ def main():
             rec = dict(i=i, rcs=rcs, seconds=secs, t_submit=t_s, t_done=time.time(), frames=sm.get("frames"), exact=sm.get("exact"),
                        fps=sm.get("fps_decode_span"), hangs=sm.get("hangs"), input_full=sm.get("input_full"),
                        loadavg=snap["loadavg"][0])
+            sl = json.loads((keep / "summary_leader.json").read_text()) if (keep / "summary_leader.json").exists() else sm
+            rec.update(role=sm.get("role"), key_events=sl.get("key_events"))
+            if sm.get("role") != roles[-1] or not sl.get("key_events"):     # the session ran as configured: its role, its key sources
+                ok = False
+            if a.mode == "two":
+                rec["cross"] = cross
+                if cross["common"] == 0 or cross["equal"] != cross["common"]:
+                    ok = False
             meta["sessions"].append(rec)
             print(json.dumps(dict(event="session", **rec)), flush=True)
             (chain / "chain.json").write_text(json.dumps(meta, indent=1))
-            if any(rcs) or not sm.get("exact"):
+            if any(rcs) or not sm.get("exact") or not ok:
                 ok = False
                 break
             i += 1
