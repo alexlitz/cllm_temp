@@ -310,7 +310,7 @@ cells (or parts of cells) that are **pending** or **not done**, nothing else. "D
   a pair 0.20–0.28 s (seed phase 0.15–0.18 s with the 0.05 s reset, first frame 0.13–0.16 s, seam 0.02 s); the hang on the second long run
   (a wait by round index over the 16,384-slot round ring, never satisfiable after a long run) is fixed with `fd_sync`, jobs time out and a run
   without an accepted result fails and stops the pair; gates: the persistent drafter 18 / 18 landed PROVEN incl. its control, the sustained
-  gate (two 1,099-frame jobs back to back through one worker) PROVEN; the fix commit's set queued. Realtime start: the driver starts the pair
+  gate (two 1,099-frame jobs back to back through one worker) PROVEN; the fix commit's set 21 / 21 PROVEN. Realtime start: the driver starts the pair
   first, on a quiet machine with its memory mostly free, after a pause, checks it with one short run, keeps it for the session. Not in these
   figures: live input, the unseeded boot; the start state's identity is not known (no no-reboot reset shown). One GPU 21.46 / 23.75 (reproduces). fp64 and mixed have evaluators v11–v14 since round 13
   (§3.27) but are not realtime: one GPU 7.7–8.6 / 9.3–10.4, two GPUs 14.5–16.3 / 17.5–19.6 by decode wall on the quiet machine, their
