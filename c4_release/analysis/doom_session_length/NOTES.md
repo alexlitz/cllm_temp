@@ -155,7 +155,8 @@ All on a loaded machine (load average 60–130, the GPU shared): correctness onl
 | **past the old end** | version 2 `4c8a1b64` | **mix7 1–6000** | **yes** | **5,999/6,000** (frame 5,486: the out-of-block pixel that version 3 removes, §3) | 578,028,229,695 | 628,455 |
 | smoke | **`sl2` `8d49d0c2`** | mix7 1–20 | yes | 20/20 | 2,524,428,585 | 417,635 |
 | **past the old end** | **`sl2` `8d49d0c2`** | **mix7 1–6000** | **yes** | **6,000/6,000** == `e8d9b910`'s frames | **577,855,363,365** | 692,231 (the reference VM's count) |
-@@NET21@@
+| **the longest** | **`sl2` `8d49d0c2`** | **god 1–21000** (10 minutes of play at 35 fps) | **yes** | **21,000/21,000** == the reference VM's frames of the same log (its first 6,001 == `e8d9b910`'s) | **1,814,992,841,410** | 865,527 |
+@@NETSL3@@
 
 `results/net_*.json`. The old images' life ends at frame 2,491–2,730; `e8d9b910`'s rows on the mix7 log pass
 2,097,151 near frame 2,600 (ref).
@@ -196,7 +197,16 @@ bytes of lumps in the gates). The live-keys gate on `sl2` is queued (§8).
   `LLMVM_INPUT_MARGIN`, default 12,288 as before) and three r15live scripts + the live gate (`LLMVM_IMG` /
   `LLMVM_PREFIX` / `LLMVM_CKPT`, default the old paths). `test_live_play.py`: PROVEN after the change (by hand).
 * **Queued** (`submit16.py`, frozen copy `~/c4_runs/wave16_session_length/frozen_<commit>`; verdicts in
-  `~/c4_runs/proof_queue/done/w16sla-*.json`): @@QUEUED@@
+  `~/c4_runs/proof_queue/done/w16sla-*.json`): 
+  * `w16sla-framegates-sl2`, `w16sla-framegates-sl3`: **PROVEN** (26/26, 26/26, 1,100/1,100, 1,100/1,100 each);
+  * `w16sla-keys-cuda0-sl2` (wave 15's live-keys gate on `sl2`: a 20 s live session, its committed log replayed on the
+    reference VM and through the non-live pipeline): **PROVEN** (39 frames, 79 key events; 39/39; 39/39);
+  * `w16sla-keys-ctl-sl2` (its negative control, the drafter's batch 60 altered): **REFUTED as submitted — the control
+    never fired**: under the load the session verified 42 frames in its 20 s, so batch 60 was never delivered and the
+    session was (correctly) accepted. The gate reports "not caught" for a control that did not run; resubmitted as
+    `w16slb-keys-ctl-sl2` with batch 12: **PROVEN** (the run refused at the tampered READ, the 12 frames before it equal);
+  * `w16sla-net-sl2-mix6000` (cuda:0), `w16sla-net-sl3-mix6000` (cuda:1) — one life of 6,000 frames each through the
+    network as queue jobs: @@QNET@@
 * **Not run:** the netspeed gate set, loop controls and source-identity jobs — they gate evaluator / loop / kernel
   code and none changed; two GPUs on the new images; a live session on the new images; the images on the fp64 /
   mixed networks; the ported Rust pipeline and the runtime packages on the new images (their 4,096-byte C-string
@@ -219,7 +229,7 @@ handling, so it needs the image gates and the loop's gate set. A larger region i
 ## 10. Quiet-window commands (no speed was measured here)
 
 Preconditions: the proof queue frozen, no other GPU user; `net.sh mirror` done for both images (done for `sl2`;
-@@SL3MIRROR@@); branch `wave16-session-length`. Each run starts its own worker and stops it.
+done for `sl3` too — its first build failed in gcc under memory pressure and passed unchanged on the retry); branch `wave16-session-length`. Each run starts its own worker and stops it.
 
     cd analysis/doom_session_length; W=~/c4_runs/wave16_session_length; PY=~/.pyenv/versions/3.12.6/bin/python3
     export KEYS=$PWD/keys_god_70000.bin WANT=$PWD/results/ref_sl3_god.json PIN=1
