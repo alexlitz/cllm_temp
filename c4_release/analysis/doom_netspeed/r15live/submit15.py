@@ -137,6 +137,8 @@ add(f"{T}-keys-unit", f"the live key orchestrator alone (commit {commit})",
     "is counted to the verification of frame k + 1; summary.json has measured.sustained; info.json has first_frame",
     f"{PY} analysis/doom_netspeed/r15live/test_live_play.py", gpu=False, timeout=300, mem=2)
 
+if os.environ.get("ONLY"):                       # ONLY=keys: the live-keys jobs alone (a commit that changes live_play.py only)
+    jobs = [j for j in jobs if f"-{os.environ['ONLY']}-" in j["id"]]
 n0 = len(list(q.glob("*.json"))) if q.exists() else 0
 for j in jobs:
     tmp = q / f".{j['id']}.tmp"

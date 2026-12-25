@@ -193,7 +193,7 @@ What it shows and what it does not:
   Fixed (leader waits for the follower; the follower takes its end from the leader); the rerun is §10.
 * Reactive bot (20 s, lead 1, one GPU): exact, 459 frames, 23.0 fps, 177 events in 96 commits; latency 124 / 208 / 239 ms.
 
-## 9. Quiet-window command list (<= 15 min; fresh processes; two GPUs first)
+## 9. Quiet-window command list (<= 15 min; fresh processes; two GPUs first) — SUPERSEDED by §17
 
     cd analysis/doom_netspeed/r15live          # the branch wave15-live-input (>= e7228147f)
     ./two.sh   q_two      60 1 poisson:250:1          # two GPUs, busy, lead 1, 60 s         ~1.7 min
@@ -397,3 +397,64 @@ the batch bytes, the held sets, latency to frame k + 1, `measured.sustained`, `i
 The front end's remaining "differences from the interface text" after this run: frames.tsv starts at k = 1 (stated in
 `info.json` `first_frame`); row k carries batch k - 1's event time (stated in `info.json`; the driver's summary now
 counts the same frame); the newest 256 raw frames only.
+
+## 17. Quiet-window command list (supersedes §9)
+
+Preconditions: the proof queue frozen by PID and no other GPU user (the scripts take `gpu1_long.lock` and
+`gpu_bench.lock` themselves and wait for them; they never stop anybody's process); the seeds in `/dev/shm/w14f`
+(`prefix_e_fp32.pkl`, `refck_e_walk7/frame00_read.pkl`); the replay's checkpoints on disk
+(`~/c4_runs/wave15_live_input/w15/refck_soak/frame00_read.pkl`, `frame1200_read.pkl`, `want.json` — they are there).
+Branch `wave15-live-input` at the gated commit. Every run starts its own workers and stops them by PID.
+
+    cd analysis/doom_netspeed/r15live
+    PY=~/.pyenv/versions/3.12.6/bin/python3
+    # window A, about 17 min: the sustained replay and the two 5-minute live chains
+    ./soak_chain.sh QA 4 2400                                              # two-GPU replay, 4 x 2,400 frames      ~4 min
+    $PY chain.py QA_two --minutes 5 --mode two --peer poisson:250:1        # live, two GPUs (leader cuda:1)         ~6.5 min
+    $PY chain.py QA_one --minutes 5 --mode one --dev cuda:0 --peer poisson:250:1   # live, one GPU                  ~6.5 min
+    # window B, about 65 min: the 30-minute runs
+    $PY chain.py QB_two --minutes 30 --mode two --peer poisson:250:1
+    $PY chain.py QB_one --minutes 30 --mode one --dev cuda:0 --peer poisson:250:1
+    # optional, 6.5 min each: the reactive bot; the leader at lead 2 (its drafter never throttled, §8)
+    $PY chain.py QA_two_bot --minutes 5 --mode two --peer bot:1
+    $PY chain.py QA_two_l2  --minutes 5 --mode two --lead 2 --peer poisson:250:1
+    # the tables (each run prints its own at the end; again with:)
+    $PY soak_report.py ~/c4_runs/wave15_live_input/soak/QA
+    for n in QA_two QA_one QB_two QB_one; do $PY chain_report.py ~/c4_runs/wave15_live_input/chains/$n; done
+
+Each live session is one machine life from the frame-0 seed and ends at 60 s or when the input region is nearly full
+(§11: at 39 fps a life is about 64-70 s, so sessions may end by `input region full`); the chain's whole-run fps counts
+the restarts.
+
+## 16. The 5-minute live chains (2026-12-24 23:05 on, **LOADED machine**: load average 32-87, GPUs at 30-40 % because the
+pipeline's CPU threads are starved; gates of the code queued, not yet PROVEN)
+
+### 16.1 Two GPUs, first run (`chain.py L5two --minutes 5 --mode two --peer poisson:250:1`, 23:07-23:13) — exact, and a design defect
+
+`results15/chain_L5two_nothrottle_report.json`. Leader cuda:1 (lead 1), follower cuda:0, five sessions through one
+persistent pair, the ported busy player.
+
+| | |
+|---|---|
+| sessions / verified frames (follower) | 5 / 1,508; every session accepted in its role |
+| frames identical on the two GPUs | 1,508 / 1,508 |
+| tokens checked / contradicted in the accepted streams | 194,524,896,685 / 0 (7 rollbacks, 0 tokens discarded) |
+| sustained fps | 5.02 whole run (300.7 s, the 4 restarts included); 5.24 within sessions; 5.33 excluding each first second |
+| fps per 30 s | first 4.6, last full 7.9, worst 3.3; 4.6 4.7 5.6 3.9 4.8 4.7 3.3 5.0 5.5 7.9 |
+| frame time | p50 168.1 ms, p95 336.0, p99 467.3, max 975.4; 1 % low 1.6 fps |
+| gaps within sessions | 1,399 over 100 ms, 228 over 250 ms, 0 over 1 s; restarts 4, p50 4.7 s, max 6.2 s |
+| **input latency (to frame k + 1 on the follower)** | **p50 4,463 ms, p95 15,081, p99 16,640, max 16,896 (n 950)** |
+| worker RSS start -> end | 1,884 -> 2,488 MB and 1,873 -> 2,411 MB (+120 MB per session); GPU memory 2.56 GiB each; /dev/shm 8,384 -> 8,385 MB |
+
+The latency is a defect, not the load: **the leader ran ahead of the follower.** Per session the leader verified 409 /
+353 / 409 / 325 / 353 frames to the follower's 292 / 305 / 300 / 290 / 321 (the follower's GPU and cores were the
+busier ones), and nothing held the leader back: every committed event then waited in the log until the follower got
+there (per session the follower's p50 8.5 / 6.9 / 7.7 / 2.3 / 1.8 s, while the leader's own was 0.4-0.6 s). §6 said "the
+follower is throttled only by the leader" and missed the other direction; with two GPUs of equal speed a difference of
+1 % already costs 0.6 s per minute.
+
+Fix (`live_play.LiveSession._wait_follower`): before the leader commits at its verification of frame k it waits until
+the follower has verified frame k + lead - 1 — the last frame the follower can report before that commit (it is then
+at, or one decode from, the READ that waits for it). Holding back the commit stops the leader's drafter at its next
+READ, so the pair runs at the slower GPU's rate. The wait is bounded (5 s; three timeouts end the waiting and are
+logged as `follower_lag`); `summary_leader.json` reports `follower_sync` (waits, seconds, timeouts).

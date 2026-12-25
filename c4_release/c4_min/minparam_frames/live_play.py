@@ -69,6 +69,7 @@ END = b"\xff\x00"
 POISSON_KEYS = ["right", "left", "up", "ctrl"]  # the ported peer's set: ->, <-, UP, FIRE (RIGHT, LEFT, UP, FIRE)
 CODE_NAME = {v: k for k, v in KEYMAP.items() if k in ("right", "left", "up", "down", "ctrl", ",", ".", "space", "alt", "shift")}
 RELEASE = 200000                               # idle batches appended past the session's end (see the module docstring)
+FOLLOWER_WAIT_S = 5.0                          # (leader) the longest wait for the follower before one commit
 HANG_S = 1.0                                   # a gap between consecutive verified frames longer than this is a hang
 INPUT_MARGIN = 12288                           # input-region bytes left at which a session ends (two on-demand lump reads of
                                                # 4,110 + the frames the drafter may be ahead of the verified frontier)
@@ -274,6 +275,8 @@ class LiveSession:
             for q in (self.dir / "frames").glob("f*.raw*"):
                 q.unlink()
         self.lead = int(lead)
+        self.follower_off, self.follower_k = 0, -1      # (leader) how much of the follower's frames.tsv was read; its newest frame
+        self.sync_wait_s, self.sync_waits, self.sync_timeouts, self.follower_gone = 0.0, 0, 0, False
         self.input_full = None                          # gpu() sets it when the machine's input region is nearly full
         self.leader_events_off = 0                      # (follower) how much of the leader's events.jsonl was read
         self.batch_times = {}                           # (follower) batch -> [event times], from the leader's log
@@ -426,11 +429,57 @@ class LiveSession:
             self._poll_leader()
             newest = max(self.batch_times.get(k - 1, ()), default=0.0)
         else:
+            if self.role == "leader":
+                self._wait_follower(k + self.lead - 1)
             self._commit_upto(k + 1 + self.lead)
             ev_prev = self.batch_events.get(k - 1, ())
             newest = max((e[3] for e in ev_prev), default=0.0)
         fb = self.tool.frame_bytes(k) if self.tool is not None else None
         self.wq.put((k, tv, newest, fb))
+
+    def _follower_k(self):
+        """(the leader) the newest frame the follower has verified, from the new lines of its DIR/frames.tsv"""
+        try:
+            with open(self.dir / "frames.tsv", "rb") as f:
+                f.seek(self.follower_off)
+                b = f.read()
+        except OSError:
+            return self.follower_k
+        cut = b.rfind(b"\n")
+        if cut >= 0:
+            self.follower_off += cut + 1
+            last = b[:cut].rsplit(b"\n", 1)[-1]
+            try:
+                self.follower_k = max(self.follower_k, int(last.split(b"\t", 1)[0]))
+            except ValueError:
+                pass
+        return self.follower_k
+
+    def _wait_follower(self, need, timeout=FOLLOWER_WAIT_S):
+        """(the leader, two GPUs) the leader does not run ahead of the displayed session: before it commits at its
+        verification of frame k it waits until the follower has verified frame k + lead - 1 -- the last frame the
+        follower can report before this commit (it is then at, or one decode from, the READ that waits for it).  Without
+        this a follower that is slower than the leader by any margin falls behind for the rest of the session and every
+        committed event waits in the log for it (the first 5-minute chain: the leader 409 frames to the follower's 292,
+        latency up to 17 s).  The wait holds back the leader's commits, so its drafter stops at its next READ: the pair
+        runs at the slower GPU's rate.  Bounded: a follower that does not come is logged and the leader goes on."""
+        if self.follower_gone or self.stop.is_set():
+            return
+        if self._follower_k() >= need:
+            return
+        t0 = time.time()
+        while self._follower_k() < need:
+            if self.stop.is_set():
+                return
+            if time.time() - t0 > timeout:
+                self.sync_timeouts += 1
+                self._log(dict(event="follower_lag", need=need, follower_k=self.follower_k, waited_s=round(time.time() - t0, 3)))
+                if self.sync_timeouts >= 3:
+                    self.follower_gone = True          # no follower any more: the leader ends the session alone
+                break
+            time.sleep(0.0005)
+        self.sync_wait_s += time.time() - t0
+        self.sync_waits += 1
 
     def _poll_leader(self):
         """(the follower) the leader's commits so far, from DIR/events.jsonl: batch -> its events (time, source).  The
@@ -630,6 +679,7 @@ class LiveSession:
             commit_to_verified_ms={s: _pct(v) for s, v in c2v.items()},
             latency_definition="key event arrival -> verification of frame k + 1 for an event of batch k (the first frame that can show it)",
             measured=dict(sustained=_sustained(vt)),
+            follower_sync=(dict(waits=self.sync_waits, wait_s=round(self.sync_wait_s, 3), timeouts=self.sync_timeouts) if self.role == "leader" else None),
             input_full=self.input_full, frames_written=self.n_written, key_log=str(self.commits_path), record_keys=self.record_keys,
             info=self.info, t_start=self.t0, t_run=t_run, t_end=t_end)
         self._log(dict(event="session_end", frames=n, fps_decode_span=summary["fps_decode_span"],
