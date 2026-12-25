@@ -27,6 +27,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import zlib
 import time
 from pathlib import Path
 
@@ -77,7 +78,7 @@ def main():
                          "than the 65,536 this build's prompt can index) by a loop of 16,000 printf(\"%%08x\", word) calls: the "
                          "same output text; the native comparison stays the UNCHANGED source's build")
     ap.add_argument("--ref-cache", type=Path, default=None,
-                    help="the reference stream as a file (PATH.u16 + PATH.json), made if missing: the Python reference VM "
+                    help="the reference stream as a file (PATH.z: zlib blocks of uint16 tokens, ~13x smaller than raw; PATH.json), made if missing: the Python reference VM "
                          "produces ~15K steps/s, so the stream is made BEFORE the GPU (and its lock) is taken")
     ap.add_argument("--ref-only", action="store_true", help="make the reference stream file and stop (no GPU)")
     ap.add_argument("--want", default=None, help="a vm_ref.py json of the same program and keys (frame hashes; optional)")
@@ -124,7 +125,7 @@ def main():
     if meta is None or meta["code_sha"] != code_sha or meta["frames"] != a.frames:
         t0 = time.perf_counter()
         nl_steps, steps, parts, buf = [], 0, [], []
-        fh = open(str(rc) + ".u16", "wb") if rc is not None else None
+        fh = open(str(rc) + ".z", "wb") if rc is not None else None
         while len(nl_steps) < a.frames:
             st = m.step()
             steps += 1
@@ -137,7 +138,11 @@ def main():
                     nl_steps.append(steps)
             if len(buf) >= 3_500_000 or len(nl_steps) == a.frames:
                 arr = np.asarray(buf, np.uint16)
-                (fh.write(arr.tobytes()) if fh is not None else parts.append(arr))
+                if fh is not None:
+                    z = zlib.compress(arr.tobytes(), 6)
+                    fh.write(struct.pack("<II", len(z), len(arr)) + z)
+                else:
+                    parts.append(arr)
                 buf = []
         ref_stdout = bytes(m.stdout)
         meta = dict(code_sha=code_sha, frames=a.frames, steps=steps, tokens=steps * F, nl_steps=nl_steps,
@@ -148,21 +153,44 @@ def main():
             Path(str(rc) + ".stdout").write_bytes(ref_stdout)
             Path(str(rc) + ".json").write_text(json.dumps(meta))
         else:
-            ref_all = np.concatenate(parts)
+            ref_parts = parts
         print(json.dumps(dict(reference="made", **{k: v for k, v in meta.items() if k != "nl_steps"})), flush=True)
-    if rc is not None:
-        ref_all = np.memmap(str(rc) + ".u16", dtype=np.uint16, mode="r")
-        ref_stdout = Path(str(rc) + ".stdout").read_bytes()
-    nl_steps, ref_steps = meta["nl_steps"], [meta["steps"]]
-    assert len(ref_all) == meta["tokens"]
     if a.ref_only:
         return 0
+    if rc is not None:
+        ref_stdout = Path(str(rc) + ".stdout").read_bytes()
+
+        def blocks():
+            with open(str(rc) + ".z", "rb") as f:
+                while True:
+                    hd = f.read(8)
+                    if not hd:
+                        return
+                    nz, n = struct.unpack("<II", hd)
+                    arr = np.frombuffer(zlib.decompress(f.read(nz)), np.uint16)
+                    assert len(arr) == n
+                    yield arr
+        ref_parts = blocks()
+    nl_steps, ref_steps = meta["nl_steps"], [meta["steps"]]
+    n_ref = meta["tokens"]
+    ref_it = iter(ref_parts)
+    rbuf = [np.zeros(0, np.int64)]
+
+    def take(n):
+        """the next n reference tokens (fewer at the end of the stream)"""
+        while len(rbuf[0]) < n:
+            nx = next(ref_it, None)
+            if nx is None:
+                break
+            rbuf[0] = np.concatenate([rbuf[0], nx.astype(np.int64)])
+        out, rbuf[0] = rbuf[0][:n], rbuf[0][n:]
+        return out
     spec, net = get_io_net(a.kind, "neural", True)
     fp = spec.fingerprint()
     SG.wait_gpu(a.dev, a.need_gib)
     Gr = SG.make_runner(net, a.dev, True, True)
     print(json.dumps(dict(prog=a.prog, kind=a.kind, fingerprint=fp[:8], instructions=len(lk["code"]), input_rows=len(inp),
-                          frames=a.frames, stdin_bytes=len(stdin), reference_tokens=int(len(ref_all)))), flush=True)
+                          frames=a.frames, stdin_bytes=len(stdin), reference_tokens=n_ref)), flush=True)
     pos = 0
 
     t_all = time.perf_counter()
@@ -179,9 +207,9 @@ def main():
     decode_s = ref_s = 0.0
     frame_t, nl_seen = [], 0
     t_dec = time.perf_counter()
-    while bad is None and pos < len(ref_all):
+    while bad is None and pos < n_ref:
         tr = time.perf_counter()
-        d = np.asarray(ref_all[pos:pos + a.chunk - 1], np.int64)
+        d = take(a.chunk - 1)
         ref_s += time.perf_counter() - tr
         tg = time.perf_counter()
         preds = Gr.feed_chunk(np.concatenate([[last], d]), commit=False).cpu().numpy()
@@ -193,10 +221,11 @@ def main():
             break
         # the chunk's rows are [last] + d: the last row's prediction is the token after d (examples/blog_examples_frames.py).
         # It is consumed (and becomes the first row of the next chunk) unless the reference stops here.
-        if pos + len(d) < len(ref_all):
+        if pos + len(d) < n_ref:
             nxt = int(preds[len(d)])
-            if int(ref_all[pos + len(d)]) != nxt:
-                bad = dict(index=n_emitted + len(d), got=nxt + VB, expected=int(ref_all[pos + len(d)]) + VB)
+            want1 = int(take(1)[0])
+            if want1 != nxt:
+                bad = dict(index=n_emitted + len(d), got=nxt + VB, expected=want1 + VB)
                 break
             d = np.concatenate([d, [nxt]])
         Gr.commit_pending()

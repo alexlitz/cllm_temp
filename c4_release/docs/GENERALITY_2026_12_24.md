@@ -277,6 +277,39 @@ seed + drafter start + first frame.)
    new programs; the Mandelbrot's `printf("%c")` per pixel is one tool request per character in tool mode (1,985
    requests for 2,454 characters).
 
+6. **Fixed and gated (finding 1 and 2): the safe retry of a token chunk is piecewise** (`gpu_frames13.py`,
+   `V13Runner._feed`, commits `812b76aa1` + `6b018f92e`): pieces of at most 2.1M rows, each committed before the next,
+   the context of piece k the 35 stream tokens before it (what a whole chunk keeps); kill-switch
+   `NS13_SAFE_PIECE_TOK=0`, negative control `NS13_CTL=piece_nocommit_tok=1`. mzoom now runs at the default chunk:
+   frames 1–16 exact, stream `f867fdff…` equal to the 8.4M-row-chunk run's. Gate `tools/gate_tok_piece.sh` (§6b).
+7. **A program bug found by the long native comparison (brick):** the digit font string had 46 of its 50
+   characters, so the digit 9 read past the string; the bytes there differ between gcc's rodata and the VM's data
+   segment, and from frame 488 (score 9) the native build's frames differed from the VM's. The network and the frame
+   reference agreed throughout — the VM is deterministic and the network follows it — so no check of the pipeline
+   could see it; only the native chain over the whole run did (`chain_compare.py --native -`, streamed: 12,001
+   lines are 1.5 GB of text). The 100-frame native check of the first version stopped before the score reached 9.
+   Corrected image `632c291e…` (same 113,601 instructions); every long run below uses it and its 12,001 native
+   lines equal the reference's (`06b40534…`). chip8 (12,001 lines, `c00065c1…`) and mzoom (501 lines,
+   `8792d1e9…`) were equal as written.
+8. **The length of one stream is bounded by the reserved input rows** (the fp32 build's 2^21 − 1 = 2,097,151
+   input-row index, `FRAMES_DOOM_FAITHFUL.md` §1): every request answer consumes rows, and consumed rows are not
+   reclaimed. Doom `e8d9b910` enters frame 0 with 1,906,013 rows used (the WAD loads) and takes 70–78 per frame: **with
+   walk_7 the stream ends after frame 2,612** — the attempts at 5,500 and at 2,700 frames failed with `input
+   reservation exhausted` (the 2,700-frame run verified frames 1–2,612, all equal to the reference, and stopped;
+   the frame reference does not enforce the bound). The new programs take 71 rows per frame from an empty
+   reservation: brick and chip8 could run ~29,000 frames in one stream (about 3.5 minutes at 140 fps), mzoom
+   ~500,000. A longer run needs a new stream or reclaiming consumed rows — not built.
+9. **`fast_segments` crashed instead of reporting when a served job failed** (`KeyError: 't1'` in the no-result
+   path that came with canonical's round-15 merge: a served job that raises sets no end time). Defaults set; the
+   verdict of such a run is `accepted: false`, exit 1, with the segment marked `no_result` (before: a traceback,
+   exit 1).
+10. **The first version of the long-run tooling held the bench lock while a Python reference VM ran** (the
+   neural-I/O runs, §7b) and wrote 2.4 GB of raw reference tokens to the root disk, which was at 100 % (3.4 TB,
+   under 4 GB free): the disk ran out at 22:30, the brick one-GPU long run lost its timing file at its last step
+   (`OSError: No space left on device`), and other sessions' jobs on the box may have been hit in the same minutes.
+   The files were removed at once; the reference stream is now made before the GPU is taken and stored as zlib
+   blocks (13× smaller). The root disk's free space is a shared hazard of this box.
+
 ## 7. Not done, and why
 
 * Mandelbrot and Eliza **on the builds they ran on** (`cdd71098`, `b0b4387d`: neural I/O): the v11–v14 kernels
