@@ -1,0 +1,5 @@
+{"event": "seed_step", "S0": 110430170, "boot_tokens": 3865055950, "max_merge": "65536", "t": "23:13:21"}
+{"event": "ready", "s": 62.1, "t": "23:14:23"}
+{"event": "job", "job": 1, "accepted": true, "frames_equal": 3, "hashes": ["ed18d2c8", "4a56b85f"], "seams": [[110430170, true]], "boot": {"tokens": 3865055950, "exact": true, "start_step": 0, "seed": {"memory_frames": 0, "seed_tokens": 0, "boot_fast": true}, "wall_s": 8.9, "frames": [[0, true]], "phase_s": {"pre_seed": 0.2, "seed": 0.04, "run": 10.18}}, "t": "23:14:38"}
+{"event": "job", "job": 2, "accepted": true, "frames_equal": 3, "hashes": ["ed18d2c8", "4a56b85f"], "seams": [[110430170, true]], "boot": {"tokens": 3865055950, "exact": true, "start_step": 0, "seed": {"memory_frames": 0, "seed_tokens": 0, "boot_fast": true}, "wall_s": 6.4, "frames": [[0, true]], "phase_s": {"pre_seed": 0.12, "seed": 0.02, "run": 6.64}}, "t": "23:14:48"}
+{"event": "cleanup", "new_blocks": 0, "unmapped_removed": 0, "t": "23:14:54"}

@@ -77,3 +77,14 @@ if __name__ == "__main__":
         raise SystemExit(1)
     print(f"PROOF_RESULT: PROVEN fast_segments.collect_frames: {n} cases (a duplicate report with one hash counts once; a wrong hash, "
           "two hashes for one index, a missing index fail; the Doom shape unchanged; the replaced rule rejects the duplicate report)")
+
+
+def test_boot_segment_wants_frames_from_zero():
+    # (wave 16 integration) --bounds boot,0,2: the unseeded boot segment contributes frame 0, the seeded one frames 1..2
+    boot, seg1 = [fr(0)], [fr(1), fr(2)]
+    frames, v = collect_frames([boot, seg1], [0, 2], first=0)
+    assert v["complete"] and v["all_equal"] and [f["k"] for f in frames] == [0, 1, 2]
+    assert not collect_frames([[], seg1], [0, 2], first=0)[1]["complete"]        # frame 0 missing: not complete
+    assert not collect_frames([boot, seg1], [0, 2])[1]["complete"]               # without a boot segment frame 0 is not wanted
+    # --bounds boot,3 alone: one unseeded run through frame 3
+    assert collect_frames([[fr(k) for k in range(4)]], [3], first=0)[1]["complete"]

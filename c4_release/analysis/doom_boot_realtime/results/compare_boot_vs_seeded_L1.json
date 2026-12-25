@@ -1,0 +1,17 @@
+{
+ "unseeded": "results/segments_L1_b1_1_seg0.json",
+ "seeded": "results/segments_L1_s1_1_seg0.json",
+ "S0": 110430170,
+ "offset_tokens": 3865055950,
+ "frames_compared": 110,
+ "first": 1,
+ "last": 110,
+ "differing": [],
+ "both_exact": true,
+ "same_image": true,
+ "same_build": true,
+ "tokens_after_S0": 13903774045,
+ "seeded_tokens": 13903774045,
+ "tokens_after_S0_equal": true,
+ "ok": true
+}
