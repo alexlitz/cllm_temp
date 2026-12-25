@@ -20,6 +20,7 @@ drivers with the fp32 Doom build `8b5d4fe1` and evaluator v14.
 | **brick** (new: Breakout-like game, keyboard input) | 113,601 instr (112K = the frame print) | 0.650M | 17 | **107.6** | 14.31 | 100/100 tokens == the network's prediction; 99/99 frames with a reference hash == the frame reference; == native gcc -m32 |
 | **mzoom** (new: Mandelbrot zoom, 3 MUL + 2 DIV per iteration per cell) | 112,724 instr | 16.2–38.2M (30.2M mean over frames 1–16) | 1.1 | **2.22** (8.4M-row chunks; **fails at 16.8M-row chunks**, §6) | 14.9 | 16/16 == reference hashes; == native gcc -m32 |
 | **chip8** (new: CHIP-8 interpreter + a 168-byte ROM) | 114,368 instr | 1.20M | 17 | **61.9** | 13.48 | 40/40 frames == reference hashes; == native gcc -m32 |
+| Mandelbrot 60×30 (`old/mandelbrot_c4.c`, unmodified; tool mode, boot → HALT) | 696 instr | 2.88M steps in all, 1,985 printf requests | — | not frame-shaped: **100,729,686 tokens in 5.7 s of run (17.8M tok/s)**; start-up 22 s | 19.7 over the run (12.85 for the records chunks) | exact to HALT, stream `d2d0d73c…`; the frame VM's stdout == native gcc -m32 (`7d2cdcf0…`) |
 
 * Every program runs through the stock pipeline with Doom's I/O conventions and is exact: every drafted token equals
   the network's own argmax (the device comparison in the kernels), the frames the host decodes from the network's
@@ -131,6 +132,7 @@ after the first / the time between the first and the last frame (`verified_fps_f
 | brick 1–100, 8.4M-row chunks (loaded: load 11–18, 38 GiB available) | 100/100 | 64,304,075 | 0.644M | 1,700 | 271 | 1.09 | 90.8 | 16.95 | 0.91 GiB |
 | mzoom 1–16, 8.4M-row chunks (loaded: load 18 at the start) | 16/16 | 453,605,774 | 30.24M | 272 | 2,015 | 6.76 | **2.22** | 14.9 | 0.91 GiB |
 | chip8 1–40, 16.8M-row chunks (shared: load 8, another agent's 302 MiB process on a GPU) | 40/40 | 46,733,233 | 1.198M | 680 | 100 | 0.63 | **61.9** | 13.48 | 1.77 GiB |
+| Mandelbrot, tool-mode image, boot → HALT (shared: load 11) | HALT | 2,877,991 in all | — | 1,985 | 31 | 5.67 (whole run after start-up) | 17.8M tok/s | 19.7 (5.67 s / 2.88M steps; the first, token-mode chunk takes 1.43 s) | 0.84 GiB |
 
 Tokens per second through the network (decode): e8d9b910 2.32G tok/s (segment rate incl. start-up 2.32G),
 faithful 2.55G, old 2.17G, brick 2.27G tok/s over the whole run (`seg_tok_s`: 2.27G). The reference evaluator
@@ -244,8 +246,12 @@ chunks. The one-GPU driver does not make this check. Not fixed (a harness change
 * Mandelbrot and Eliza **on the builds they ran on** (`cdd71098`, `b0b4387d`: neural I/O): the v11–v14 kernels
   are generated per build and the static proofs and gates exist for the three Doom-variant builds only; the
   neural protocol re-prefills the context at every request (the Doom pipeline delivers input rows at reserved
-  positions instead). Not attempted in the time of this wave. Mandelbrot as a tool-mode image (696 instructions,
-  reference == native) is built; its run through the pipeline is PENDING.
+  positions instead). Not attempted in the time of this wave. Instead the unmodified Mandelbrot source was compiled
+  to a tool-mode image (696 instructions; printf is a host request there, so the program is 2.88M steps instead
+  of the 3.14M with printf in bytecode) and run from the boot to HALT: exact, 100,729,686 tokens, stream
+  `d2d0d73c…`, 5.7 s of run after a 22 s start-up (module load) — 17.8M tok/s against the reference evaluator's
+  2.57M tok/s (42.8 s for the same 110M tokens, `cdd71098`; two different builds, so this compares the two
+  evaluators, not two builds of one program). The host formatted all 1,985 printf requests natively.
 * Eliza through the Doom pipeline: its `getchar` requests get EOF from the Doom host rule (`E1M1Tool` has no
   stdin); a variant reading with `read(0, …)` from one batch would run, but that is not the committed source.
 * Two-GPU runs of the new programs, a quiet-machine re-measurement of the 8.4M-chunk runs, the per-class cost

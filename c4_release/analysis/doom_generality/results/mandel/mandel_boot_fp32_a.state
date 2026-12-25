@@ -1,0 +1,13 @@
+== mandel_boot_fp32_a 2026-12-24_20:22:54 kind=fp32 dev=cuda:1 ev=v14 chunk=16800000 frames=1000000 ckpt=boot img=analysis/doom_generality/images/mandel.c4img
+0, 2632 MiB, 73 %
+1, 773 MiB, 0 %
+2124483, 29 MiB
+144879, 2568 MiB
+1949221, 73 MiB
+load: 11.10 10.14 6.03  free: 36 GiB available
+== done 2026-12-24_20:23:27 rc=0
+0, 56 MiB, 0 %
+1, 771 MiB, 28 %
+2124483, 29 MiB
+1949221, 73 MiB
+load: 8.67 9.71 6.04
