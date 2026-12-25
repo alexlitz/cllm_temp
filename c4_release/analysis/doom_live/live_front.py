@@ -72,6 +72,51 @@ from sustained import human as human_sustained  # noqa: E402
 POISSON_KEYS = ["right", "left", "up", "ctrl"]  # the peer's RIGHT, LEFT, UP, FIRE
 
 
+class PackedLog:
+    """A list of records in packed arrays, read back as tuples: 19 bytes per key event and 24 per
+    keys.json write instead of ~350 bytes of tuples, floats and lists (the reactive bot makes ~26
+    events a second: 0.55 MB a minute as objects).  `fields`: (array typecode, encode, decode)."""
+
+    def __init__(self, fields):
+        self.fields = fields
+        self.cols = [array(tc) for tc, _, _ in fields]
+
+    def append(self, rec):
+        for col, (_, enc, _), v in zip(self.cols, self.fields, rec):
+            col.append(enc(v))
+
+    def __len__(self):
+        return len(self.cols[0])
+
+    def __getitem__(self, i):
+        return tuple(dec(col[i]) for col, (_, _, dec) in zip(self.cols, self.fields))
+
+    def __iter__(self):
+        return (self[i] for i in range(len(self)))
+
+
+_NAMES = []  # key names seen, by index
+
+
+def _name_id(n):
+    if n not in _NAMES:
+        _NAMES.append(n)
+    return _NAMES.index(n)
+
+
+def event_log():
+    """(t, seq or None, name, down)"""
+    ident = lambda x: x
+    return PackedLog([("d", ident, ident), ("q", lambda q: -1 if q is None else q, lambda q: None if q < 0 else q),
+                      ("H", _name_id, lambda i: _NAMES[i]), ("b", int, bool)])
+
+
+def write_log():
+    """(t, seq, keys, t_in_place): the held set of a write is in the journal, not kept in memory"""
+    ident = lambda x: x
+    return PackedLog([("d", ident, ident), ("q", ident, ident), ("b", lambda k: 0, lambda k: None), ("d", ident, ident)])
+
+
 class KeyState:
     """The held keys (names, with a count: two physical keys may map to one name) and the
     keys.json writer: one atomic write per change of the held set.  Every event and every write
@@ -83,8 +128,8 @@ class KeyState:
         self.counts = {}
         self.cur = set()
         self.seq = 0
-        self.events = []  # every key event: (t, seq_of_write_or_None, name, down)
-        self.writes = []  # every keys.json write: (t, seq, keys, t_in_place)
+        self.events = event_log()  # every key event: (t, seq_of_write_or_None, name, down)
+        self.writes = write_log()  # every keys.json write: (t, seq, None, t_in_place)
         self.repeats_ignored = 0
         self.all_keys = False  # also send the names the GPU driver's key map lacks ("0")
         self.not_sent = 0
@@ -848,7 +893,7 @@ def resummarize(d):
     for ln in open(os.path.join(d, "front_frames.tsv")):
         k, vt, et, dt = ln.rstrip("\n").split("\t")
         fe.shown.append((int(k), float(vt), float(et), None if dt == "None" else float(dt)))
-    fe.keys.events, fe.keys.writes = [], []
+    fe.keys.events, fe.keys.writes = event_log(), write_log()
     for o in lp.read_jsonl(os.path.join(d, "front_keys.jsonl")):
         if o.get("seq") is None:
             fe.keys.events.append((o["t"], None, o["name"], o["down"]))

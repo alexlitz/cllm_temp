@@ -4,6 +4,7 @@
 *[draft -- AI-written, pending review]*
 
     python3 session_report.py SESSION_DIR [--out OUTDIR] [--driver-out DIR] [--json]
+    python3 session_report.py --table DIR DIR ...          # one markdown row per session
 
 Works on a directory written by the mock (mock_driver.py), by the doom_play adapter and by the GPU
 driver's live mode (c4_min/minparam_frames/live_play.py on wave15-live-input), with or without a
@@ -378,19 +379,23 @@ TABLE_HEAD = ("| session | frames | fps displayed (verified) | excl. 1 s | 30 s 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("dir")
+    ap.add_argument("dir", nargs="+")
     ap.add_argument("--out", default=None, help="write report.json and report.txt here (default: print only)")
     ap.add_argument("--driver-out", default=None, help="the GPU driver's run directory (report.json of live_report.py), for its resources")
     ap.add_argument("--json", action="store_true", help="print the JSON instead of the table")
+    ap.add_argument("--table", action="store_true", help="one markdown table row per directory")
     a = ap.parse_args()
-    if not os.path.exists(os.path.join(a.dir, lp.FRAMES_TSV)):
-        raise SystemExit(f"no {lp.FRAMES_TSV} in {a.dir}")
-    R = report(a.dir, a.driver_out)
-    if a.out:
-        os.makedirs(a.out, exist_ok=True)
-        json.dump(R, open(os.path.join(a.out, "report.json"), "w"), indent=1)
-        open(os.path.join(a.out, "report.txt"), "w").write(human(R) + "\n")
-    print(json.dumps(R) if a.json else human(R))
+    if a.table:
+        print(TABLE_HEAD)
+    for d in a.dir:
+        if not os.path.exists(os.path.join(d, lp.FRAMES_TSV)):
+            raise SystemExit(f"no {lp.FRAMES_TSV} in {d}")
+        R = report(d, a.driver_out)
+        if a.out:
+            os.makedirs(a.out, exist_ok=True)
+            json.dump(R, open(os.path.join(a.out, "report.json"), "w"), indent=1)
+            open(os.path.join(a.out, "report.txt"), "w").write(human(R) + "\n")
+        print(table_row(os.path.basename(os.path.normpath(d)), R) if a.table else json.dumps(R) if a.json else human(R))
     return 0
 
 
