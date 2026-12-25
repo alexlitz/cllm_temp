@@ -33,6 +33,10 @@ IMG=${LLMVM_IMG:-$IMG}; PC=${LLMVM_PREFIX:-$PC}; CK=${LLMVM_CKPT:-$CK}
 [ -n "$BOOT" ] && CK=boot
 PA=(); for p in "${PEERS[@]}"; do PA+=(--peer "$p"); done
 [ -n "$REC" ] && PA+=(--record-keys "$REC")
+# (wave 16 integration) LLMVM_MIN_FRAMES=N [LLMVM_MAX_SECONDS=S]: the session does not end at SECONDS before N frames are
+# verified (live_play --min-frames; a gate on a loaded machine)
+[ -n "$LLMVM_MIN_FRAMES" ] && PA+=(--min-frames "$LLMVM_MIN_FRAMES")
+[ -n "$LLMVM_MAX_SECONDS" ] && PA+=(--max-seconds "$LLMVM_MAX_SECONDS")
 RA=(); [ "$ROLE" != solo ] && RA=(--role "$ROLE")
 snap() { taskset -c 0-3 "$PY" -c "import json; from c4_min.minparam_frames.live_job import machine_snapshot; print(json.dumps(machine_snapshot()))" > "$1" 2>/dev/null; }
 [ "$ROLE" != follower ] && snap "$O/machine_start.json"

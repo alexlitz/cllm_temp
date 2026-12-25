@@ -143,7 +143,10 @@ def main():
     ap.add_argument("--wordhex", action="store_true", default=True)
     ap.add_argument("--chunk", type=int, default=16_800_000)
     ap.add_argument("--prefix-cache", default=None)
-    ap.add_argument("--job-timeout", type=float, default=None, help="default: seconds + 600")
+    ap.add_argument("--min-frames", type=int, default=0, help="the session does not end at --seconds before this many frames are "
+                    "verified (live_play; 0 = off); it ends at --max-seconds in any case")
+    ap.add_argument("--max-seconds", type=float, default=None, help="with --min-frames: the cap (default --seconds + 600)")
+    ap.add_argument("--job-timeout", type=float, default=None, help="default: seconds (the cap with --min-frames) + 600")
     ap.add_argument("--sampler", default=str(SAMPLER))
     ap.add_argument("--no-sampler", action="store_true")
     ap.add_argument("--name", default=None, help="the session's name in reports (default: OUTDIR's name)")
@@ -161,13 +164,15 @@ def main():
     ckpt = "boot" if a.boot else (a.ckpt or (F_FRAME0 if img == F_IMG else E_FRAME0))
     px = a.prefix_cache or ("/dev/shm/w14f/prefix_r3_fp32.pkl" if img == F_IMG else "/dev/shm/w14f/prefix_e_fp32.pkl")
     info = dict(w=320, h=200, image=os.path.basename(img), ev=rd["ev"], dev=rd["dev"])
-    live = dict(lead=a.lead, seconds=a.seconds, sources=list(a.peer), record_keys=a.record_keys, info=info, role=a.role)
+    live = dict(lead=a.lead, seconds=a.seconds, sources=list(a.peer), record_keys=a.record_keys, info=info, role=a.role,
+                min_frames=a.min_frames, max_seconds=a.max_seconds)
     if a.role == "follower":
         assert a.lead == 0 and not a.peer, "a follower takes the leader's commits: --lead 0 and no --peer"
     job = dict(kind=rd["kind"], ev=rd["ev"], chunk=a.chunk, keys=f"live:{sess}", img=img, expect=a.expect, compact=True,
                planar="word" if a.wordhex else a.planar, want="", prefix_cache=px, env={},
                segments=[dict(ckpt=ckpt, out=str(out / "seg0"), frames=None, stop_step=None)], live=live)
-    timeout = a.job_timeout or (a.seconds + 600.0)
+    cap = max(a.seconds, a.max_seconds or (a.seconds + 600.0)) if a.min_frames else a.seconds
+    timeout = a.job_timeout or (cap + 600.0)
     (out / "job.json").write_text(json.dumps(job, indent=1))
     own = {os.getpid(), pid} | set(children(pid))
     (out / "machine_start.json").write_text(json.dumps(machine_snapshot(), indent=1))

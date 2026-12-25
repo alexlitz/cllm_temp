@@ -54,7 +54,11 @@ if not all(Path(p).exists() for p in (PX, f"{RC}/frame00_read.pkl")):
     raise SystemExit(1)
 work = Path(S) / f"boot_gate_{os.getpid()}"
 work.mkdir(parents=True, exist_ok=True)
-psm0 = set(glob.glob("/dev/shm/psm_*"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "doom_netspeed" / "r14tw"))
+from psm_own import OwnBlocks                    # noqa: E402
+# (wave 16 integration) only the blocks this gate's own processes map are its blocks (another session's psm_* file made
+# during the run was counted, and removed if nothing mapped it)
+own = OwnBlocks()
 env = dict(os.environ, NS15_LIVE_DRAFT="1", NS_DRAFT_PROC="1", NS_FAST_SEED="1", NS_HASH_THREADS="8", NS_LOOP="4",
            NS_FD_WORKERS="4", NS_DRAFT_NATIVE="1", NS_HOST_NATIVE="1", NS11_REC="1", NS14_HASH_ASYNC="1", NS_FD_SPARE_NEXT="1",
            NS_PREFIX_MEMO="1", NS_NO_FINAL_CKPT="1", NS14_DRAFT_CPUS=a.draft_cpus, NS14_HASH_CPUS=a.hash_cpus,
@@ -231,12 +235,10 @@ try:
                     p.kill()
 finally:
     time.sleep(1.0)
-    leaked = sorted(set(glob.glob("/dev/shm/psm_*")) - psm0)
-    maps = glob.glob("/proc/[0-9]*/maps")
-    unmapped = [f for f in leaked if subprocess.run(["grep", "-lqs", os.path.basename(f)] + maps).returncode != 0]
-    say(dict(event="cleanup", new_blocks=len(leaked), unmapped_removed=len(unmapped)))
-    for f in unmapped:
-        os.unlink(f)
+    own.stop()
+    leaked = own.left()                              # this gate's blocks that outlived its workers
+    unmapped = own.remove_unmapped()
+    say(dict(event="cleanup", own_blocks_seen=len(own.names), new_blocks=len(leaked), unmapped_removed=len(unmapped)))
     if verdict == "PROVEN" and unmapped:
         verdict, summary = "REFUTED", summary + "; a drafter block outlived its process"
     if os.environ.get("BG_KEEP") != "1":

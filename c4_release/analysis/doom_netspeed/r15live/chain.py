@@ -64,6 +64,9 @@ def main():
     ap.add_argument("--peer", action="append", default=[])
     ap.add_argument("--f", action="store_true", help="the ff751b71 image (default e8d9b910)")
     ap.add_argument("--no-lock", action="store_true", help="the caller holds the bench lock(s)")
+    ap.add_argument("--min-sessions", type=int, default=0, help="(gates) at least this many full-length sessions, whatever --minutes says")
+    ap.add_argument("--min-frames", type=int, default=0, help="(gates) per session: live_job --min-frames")
+    ap.add_argument("--max-seconds", type=float, default=None, help="(gates) per session: live_job --max-seconds")
     a = ap.parse_args()
     peers = a.peer or ["bot:1"]
     img = str(HOME / "c4_runs/steps_opt" / ("r3_o3.c4img" if a.f else "r2_e_o2.c4img"))
@@ -95,7 +98,9 @@ def main():
                 NS12_SEEDPROF="0", NS_DRAFT_PROC="1", NS_FAST_SEED="1", NS_HASH_THREADS="8", NS_LOOP="4", NS_FD_WORKERS="4",
                 NS_DRAFT_NATIVE="1", NS_HOST_NATIVE="1", NS11_REC="1", NS14_HASH_ASYNC="1", NS_PREFIX_MEMO="1",
                 NS_NO_FINAL_CKPT="1")
-    psm0 = {f.name for f in Path("/dev/shm").glob("psm_*")}   # other people's blocks: never touched
+    sys.path.insert(0, str(R15.parent / "r14tw"))
+    from psm_own import OwnBlocks                    # (wave 16 integration) only the blocks this chain's processes map are its own
+    own = OwnBlocks()
     workers = []                                         # (serve dir, Popen, dev)
     rc_all = 1
     try:
@@ -125,6 +130,8 @@ def main():
         ok = True
         while True:
             left = t_end - time.time()
+            if i < a.min_sessions:
+                left = max(left, a.session_seconds)     # (gates) a slow first session does not use up the chain
             if left < 5.0:
                 break
             secs = min(a.session_seconds, left)
@@ -144,6 +151,8 @@ def main():
                 cmd = [PY, "-m", "c4_min.minparam_frames.live_job", "--serve", str(sd), "--session", str(sess), "--seconds", str(secs),
                        "--out", str(o), "--img", img, "--ckpt", ck, "--prefix-cache", px, "--role", role, "--no-sampler",
                        "--lead", str(0 if role == "follower" else a.lead)]
+                if a.min_frames:
+                    cmd += ["--min-frames", str(a.min_frames)] + (["--max-seconds", str(a.max_seconds)] if a.max_seconds else [])
                 if role != "follower":
                     cmd += ["--record-keys", f"/dev/shm/w15live/{sn}.record.bin"]      # the committed key log (kept: it replays the session)
                     for pr in peers:
@@ -221,12 +230,8 @@ def main():
                 except subprocess.TimeoutExpired:
                     p.kill()
         time.sleep(1.0)
-        for f in Path("/dev/shm").glob("psm_*"):          # a killed worker leaves its block: remove blocks no live process maps
-            if f.name not in psm0 and not sh(f"grep -ls {f.name} /proc/[0-9]*/maps 2>/dev/null").strip():
-                try:
-                    f.unlink()
-                except OSError:
-                    pass
+        own.stop()
+        own.remove_unmapped()                             # a killed worker leaves its block: its own blocks no live process maps
         shutil.rmtree(scratch, ignore_errors=True)
         for f in locks:
             f.close()

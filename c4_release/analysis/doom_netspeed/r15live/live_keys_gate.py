@@ -18,6 +18,22 @@ never committed (the host's and the checkpoint stepper's copies are the committe
 READ on and the session must NOT be accepted with those frames: caught = the run is refused (`exact` false) or, if the
 pipeline repaired the draft, every verified frame still equals the reference replay of the COMMITTED log and the
 repair is on record (rejected draft tokens > 0).  A session accepted with a frame that differs from the reference = REFUTED.
+
+(wave 16 integration) "ran long enough to mean something".  The sessions were 20 s by the clock, whatever they verified.
+On a loaded machine a cold worker's first frame can take longer than that: `w16intb-keys-ctl` verified ONE frame, never
+reached the batch it had tampered with (12) and was reported REFUTED "control NOT caught" -- a control that did not
+fire, not a control that failed.  Now:
+  * every session runs until it has verified a stated number of frames (live_play `--min-frames`; `--seconds` remains the
+    least length), with a cap (`--max-seconds`, default 900): MINF + 10 for the positive gates, the tampered batch + 8 for
+    the control (`--ctl-frames`);
+  * the control is PROVEN only if the run was refused AT the tampered batch (`first_bad` is a tool result and the last
+    verified frame is batch K or K - 1: the READ after frame line K delivers batch K), or the draft was repaired with
+    the rejection on record, every verified frame equal and the session past the batch; it is REFUTED only if the session
+    was accepted past the batch (frame K + 1 verified) with no rejection, or accepted a frame that differs from the
+    reference; a session that ended before the batch, a run without a result, or a refusal somewhere else is INCONCLUSIVE
+    (never PROVEN: nothing was tested);
+  * a positive gate whose session is exact and equal on every frame but short of the frame count (the cap ran out) is
+    INCONCLUSIVE, not REFUTED.
 usage: live_keys_gate.py [--dev cuda:0] [--two --dev2 cuda:1] [--control] [--seconds 20] [--out X.json]
 The caller holds ~/c4_runs/gpu_bench.lock (the scripts are run with LOCKED=1).
 prints PROOF_RESULT: PROVEN|REFUTED|INCONCLUSIVE ..."""
@@ -40,6 +56,8 @@ ap.add_argument("--two", action="store_true")
 ap.add_argument("--control", action="store_true")
 ap.add_argument("--ctl-batch", type=int, default=60)
 ap.add_argument("--seconds", type=int, default=20)
+ap.add_argument("--max-seconds", type=int, default=900, help="the cap of a session that has not verified its frame count")
+ap.add_argument("--ctl-frames", type=int, default=8, help="(control) frames past the tampered batch the session must be allowed to verify")
 ap.add_argument("--peer", default="poisson:250:1")
 ap.add_argument("--out", default=None)
 ap.add_argument("--served", action="store_true", help="the session(s) through PERSISTENT workers (chain.py: two sessions back to back "
@@ -58,11 +76,16 @@ name = f"gate{os.getpid()}"
 logs = Path(f"/dev/shm/w15live/{name}_logs")
 logs.mkdir(parents=True, exist_ok=True)
 rec = f"/dev/shm/w15live/{name}.record.bin"
-env = dict(os.environ, LOCKED="1", L=str(logs), PY=PY)
+AHEAD = 4                                            # frames the leader may have verified beyond the follower's last (lead 1)
+MINF = 20                                            # frames a session must verify (not a speed test: the box may be loaded)
+MINS = 10                                            # (served) frames each session of the chain must verify
+# the frames a session runs for at least (live_play --min-frames), whatever the clock says
+NEED = (a.ctl_batch + a.ctl_frames) if a.control else ((MINS if a.served else MINF) + 10)
+env = dict(os.environ, LOCKED="1", L=str(logs), PY=PY, LLMVM_MIN_FRAMES=str(NEED), LLMVM_MAX_SECONDS=str(a.max_seconds))
 if a.control:
     env["NS15_LIVE_CTL_BATCH"] = str(a.ctl_batch)
 R = dict(mode="two GPUs" if a.two else "one GPU", dev=a.dev, dev2=a.dev2 if a.two else None, control=a.control,
-         seconds=a.seconds, peer=a.peer, t=time.strftime("%H:%M:%S"))
+         seconds=a.seconds, min_frames=NEED, max_seconds=a.max_seconds, peer=a.peer, t=time.strftime("%H:%M:%S"))
 
 
 def jl(p):
@@ -129,13 +152,18 @@ if a.served:
     # replayed on the reference VM equal on every verified frame (and leader == follower on every common frame)
     from c4_min.minparam_frames import e1m1_faithful as EF     # noqa: E402
     cmd = [PY, str(R15 / "chain.py"), name, "--minutes", str(round((2 * a.seconds + 20) / 60.0, 3)), "--session-seconds", str(a.seconds),
-           "--mode", "two" if a.two else "one", "--dev", a.dev, "--peer", a.peer, "--no-lock"]
-    rc = subprocess.run(cmd, capture_output=True, text=True, timeout=4 * a.seconds + 900)
+           "--mode", "two" if a.two else "one", "--dev", a.dev, "--peer", a.peer, "--no-lock",
+           "--min-sessions", "2", "--min-frames", str(NEED), "--max-seconds", str(a.max_seconds)]
+    try:
+        rc = subprocess.run(cmd, capture_output=True, text=True, timeout=3 * (a.max_seconds + 600) + 900)
+    except subprocess.TimeoutExpired:
+        finish("INCONCLUSIVE", "the chain of sessions did not end in time (no verdict on the sessions)")
     C = Path.home() / "c4_runs/wave15_live_input/chains" / name
     meta = jl(C / "chain.json") or {}
     R["chain_rc"], R["chain_tail"] = rc.returncode, rc.stdout[-1200:]
     sess = []
     okc = bool(meta.get("ok")) and rc.returncode == 0
+    short = []                                          # sessions that are exact and equal but under the frame count
     for d in sorted(C.glob("s[0-9][0-9][0-9]")):
         disp = "follower" if a.two else "solo"
         fv = {int(k): v for k, v in (jl(d / f"{disp}_frames_sha.json") or {}).items()}
@@ -153,13 +181,21 @@ if a.served:
         x = dict(s=d.name, role=sm.get("role"), frames=len(fv), leader_frames=nl, equal_reference=eq, exact=sm.get("exact"), hangs=sm.get("hangs"),
                  cross=jl(d / "cross.json"), latency_ms=sm.get("latency_ms"))
         sess.append(x)
-        okc = okc and eq == len(fv) and len(fv) >= 10 and sm.get("role") == disp
+        okc = okc and eq == len(fv) and sm.get("role") == disp
+        if len(fv) < MINS:
+            short.append(d.name)
     R["sessions"] = sess
     import shutil
-    okc = okc and len(sess) >= 2
+    # too few sessions or too few frames with nothing wrong in what ran: the chain was too short to judge (INCONCLUSIVE)
+    thin = okc and (len(sess) < 2 or bool(short))
+    okc = okc and not thin
     if not okc:
         keep_evidence([C])
     shutil.rmtree(C, ignore_errors=True)
+    if thin:
+        finish("INCONCLUSIVE", f"persistent worker(s), {R['mode']}: nothing wrong in what ran, but too little ran to judge: {len(sess)} "
+               f"sessions (2 wanted), under {MINS} frames in {short}; frames == the reference replay: "
+               f"{[(x['equal_reference'], x['frames']) for x in sess]}")
     finish("PROVEN" if okc else "REFUTED",
            f"persistent worker(s), {R['mode']}: {len(sess)} sessions back to back, each accepted in its role with key events; "
            f"frames == the reference replay of each committed log: {[(x['equal_reference'], x['frames']) for x in sess]}"
@@ -169,7 +205,7 @@ if a.served:
 t0 = time.time()
 if a.two:
     rc = subprocess.run(["bash", str(R15 / "two.sh"), name, str(a.seconds), "1", a.peer], env=dict(env, DEVL=a.dev, DEVF=a.dev2),
-                        capture_output=True, text=True, timeout=a.seconds + 600)
+                        capture_output=True, text=True, timeout=max(a.seconds, a.max_seconds) + 1500)
     R["two_out"] = rc.stdout[-1500:]
     resL, resF = jl(f"/dev/shm/w15live/{name}_leader/result.json"), jl(f"/dev/shm/w15live/{name}_follower/result.json")
     res = resF
@@ -177,26 +213,27 @@ if a.two:
     summL = jl(f"/dev/shm/llmvm_live/w15/{name}/summary_leader.json")
 else:
     rc = subprocess.run(["bash", str(R15 / "live.sh"), name, a.dev, "1", str(a.seconds), "--record", rec, a.peer], env=env,
-                        capture_output=True, text=True, timeout=a.seconds + 600)
+                        capture_output=True, text=True, timeout=max(a.seconds, a.max_seconds) + 900)
     res = jl(f"/dev/shm/w15live/{name}/result.json")
     resL = summL = None
     summ = jl(f"/dev/shm/llmvm_live/w15/{name}/summary.json")
 R["session_wall_s"] = round(time.time() - t0, 1)
 R["session_rc"] = rc.returncode
 if res is None or summ is None or (a.two and (resL is None or summL is None)):
-    if a.control:
-        # a control that ends the run without a result: refused (the tail of the log says how)
-        tail = ""
-        for p in sorted(logs.glob("*.log")):
-            tail += p.read_text()[-600:]
-        R["log_tail"] = tail[-1500:]
-        finish("PROVEN", f"control caught: the session with a tampered drafter batch {a.ctl_batch} ended without an accepted result (rc {rc.returncode})")
+    # (wave 16 integration) also for the control: a run without a result may have died of anything (it was counted as
+    # "caught"); a refusal by the network leaves a result with first_bad
+    tail = ""
+    for p in sorted(logs.glob("*.log")):
+        tail += p.read_text()[-600:]
+    R["log_tail"] = tail[-1500:]
     finish("INCONCLUSIVE", f"no result from the session (rc {rc.returncode}); logs were in {logs}")
 fv = frames_of(res)
 R["session"] = dict(exact=res.get("exact"), frames=len(fv), first_bad=summ.get("first_bad"), hangs=summ.get("hangs"),
                     fps_decode_span=summ.get("fps_decode_span"), key_events=(summL or summ).get("key_events"),
                     batches=(summL or summ).get("batches_committed"), rejected_draft_tokens=summ.get("rejected_draft_tokens"),
-                    latency_ms=summ.get("latency_ms"), stream=str(res.get("stream_sha256"))[:16])
+                    latency_ms=summ.get("latency_ms"), stream=str(res.get("stream_sha256"))[:16],
+                    seconds=summ.get("seconds"), ended_by=(res.get("live") or {}).get("ended_by"),
+                    min_frames_met=(summL or summ).get("min_frames_met"))
 if not Path(rec).exists():
     finish("INCONCLUSIVE", "no recorded key log")
 
@@ -216,24 +253,45 @@ if a.two:
                        equal_reference=sum(1 for k, h in fl.items() if ref.get(k) == h or k > kmax), beyond=sum(1 for k in fl if k > kmax))
 
 if a.control:
+    K = a.ctl_batch
     exact = bool(res.get("exact"))
     rej = int(summ.get("rejected_draft_tokens") or 0)
+    bad = summ.get("first_bad") or res.get("first_bad") or {}
+    nb = int(R["session"]["batches"] or 0)
+    R["control"] = dict(batch=K, last_frame=kmax, batches_committed=nb, exact=exact, rejected=rej, first_bad=bad)
+    if eq != len(fv):
+        finish("REFUTED", f"control: the session verified a frame that differs from the reference replay of the committed log "
+                          f"({eq}/{len(fv)} equal; exact {exact}, last frame {kmax}, tampered batch {K})")
     if not exact:
-        finish("PROVEN", f"control caught: tampered drafter batch {a.ctl_batch} -> the run refused (first_bad {summ.get('first_bad')}); "
-                         f"{eq}/{len(fv)} frames before it == reference")
-    if eq == len(fv) and rej > 0:
-        finish("PROVEN", f"control caught: tampered drafter batch {a.ctl_batch} -> {rej} draft tokens rejected and redone; "
-                         f"{eq}/{len(fv)} verified frames == the reference replay of the committed log")
-    finish("REFUTED", f"control NOT caught: exact {exact}, frames == reference {eq}/{len(fv)}, rejected draft tokens {rej}")
+        # the READ after frame line K delivers batch K: the refusal is a tool result with frames up to K (or K - 1) verified
+        if kmax in (K - 1, K) and isinstance(bad, dict) and bad.get("kind") == "tool_result":
+            finish("PROVEN", f"control caught: tampered drafter batch {K} -> the run refused at that batch (first_bad {bad}); "
+                             f"{eq}/{len(fv)} frames before it == reference")
+        finish("INCONCLUSIVE", f"control: the run was refused, but not at the tampered batch {K} (last verified frame {kmax}, first_bad "
+                               f"{bad}); {eq}/{len(fv)} frames == reference -- not the control's catch")
+    if kmax <= K:
+        finish("INCONCLUSIVE", f"control did not fire: the session ended at frame {kmax} with {nb} batches committed, before the tampered "
+                               f"batch {K} was delivered (the READ after frame {K}); exact, {eq}/{len(fv)} frames == reference; "
+                               f"ended by {R['session']['ended_by']} after {R['session']['seconds']} s")
+    if rej > 0:
+        finish("PROVEN", f"control caught: tampered drafter batch {K} -> {rej} draft tokens rejected and redone; the session went on to "
+                         f"frame {kmax}, {eq}/{len(fv)} verified frames == the reference replay of the committed log")
+    finish("REFUTED", f"control NOT caught: the session was accepted past the tampered batch {K} (frame {kmax} verified, {nb} batches "
+                      f"committed) with no rejected draft token; frames == reference {eq}/{len(fv)}")
 
-AHEAD = 4                                            # frames the leader may have verified beyond the follower's last (lead 1)
-MINF = 20                                            # frames a session must verify (not a speed test: the box may be loaded)
 ok1 = bool(res.get("exact")) and len(fv) >= MINF and (R["session"]["key_events"] or 0) > 0
 ok2 = eq == len(fv)
 if a.two:
     L_ = R["leader"]
     ok1 = ok1 and bool(resL.get("exact")) and L_["common"] >= MINF and L_["equal_follower"] == L_["common"]
     ok1 = ok1 and L_["beyond"] <= AHEAD            # the leader does not run ahead of the displayed session (_wait_follower)
+clean = bool(res.get("exact")) and ok2 and (not a.two or (bool(resL.get("exact")) and L_["equal_follower"] == L_["common"]
+                                                            and L_["equal_reference"] == L_["frames"] and L_["beyond"] <= AHEAD))
+if clean and not ok1:
+    # nothing wrong in what ran, but under the frame count or without a key event: too short to judge
+    finish("INCONCLUSIVE", f"the session is exact and equal on every frame it verified but too short to judge (wanted {MINF} frames"
+                           f"{' common to both GPUs' if a.two else ''} and a key event): session {json.dumps(R['session'])} "
+                           f"reference {json.dumps(R['reference'])} leader {json.dumps(R.get('leader'))}")
 if not (ok1 and ok2):
     finish("REFUTED", f"session {json.dumps(R['session'])} reference {json.dumps(R['reference'])} leader {json.dumps(R.get('leader'))}")
 

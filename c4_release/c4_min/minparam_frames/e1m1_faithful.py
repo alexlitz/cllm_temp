@@ -196,6 +196,7 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
                                     sources=cfg.get("sources", ()), info=cfg.get("info"), record_keys=cfg.get("record_keys"),
                                     frames_before=0 if ckpt in (None, "", "boot") else 1,   # the stepper stops after frame 0
                                     role=cfg.get("role", "solo"),          # two GPUs: leader (commits) | follower (display)
+                                    min_frames=cfg.get("min_frames", 0), max_seconds=cfg.get("max_seconds"),
                                     log=lambda m: print(json.dumps(m), flush=True))
         live.set_palette(wad)
     fr = FastRef(prog, make_tool(keys, planar, wad))
@@ -502,7 +503,10 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
         if live.role == "leader" and not live.wait_for_follower():
             logf(dict(event="live_follower_timeout", what="the follower did not reach its first commit-gated READ"))
         t_run = time.time()                          # (live) the run's clock starts here, sources included
-        V.deadline = t_run + live.seconds            # the session ends by time: run() breaks its loop at the deadline
+        # the session ends by time: run() breaks its loop at the deadline.  (wave 16 integration) a follower has none until
+        # the leader's clock has started (live_play's poller thread sets it); with min_frames the deadline is max_seconds
+        # until the frame count is reached
+        V.deadline = live.first_deadline(t_run)
         live.start(t_run)                            # the key sources and the session's clock start with the run
     if live is not None:                             # (wave 15) a live session ends like any run (the common tail below)
         res = V.run(chunk, max_tokens=max_tokens, frames=frames, ckpt_every=ckpt_every)
@@ -559,6 +563,8 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
                 logf(dict(event="live_reference_failed", error=repr(e)[:300]))
         res["live"] = live.close(list(host.tool.frames), V.S.get("bad"), V.S.get("lazy_redone", 0), fr_frames, t_run)
         res["live"]["ended_by"] = "input region full" if live.input_full else "time"
+        if res["live"].get("min_frames") and res["live"].get("min_frames_met") is False and not live.input_full and V.S.get("bad") is None:
+            res["live"]["ended_by"] = "max_seconds before min_frames"
         res["live"]["input_rows"] = dict(end=int(host.n_input), reserved=int(V.n_data + V.gap_len), full_at=live.input_full or None)
     (out_dir / "result.json").write_text(json.dumps(res, indent=1))
     V.log(res)
@@ -592,6 +598,9 @@ def main():
     ap.add_argument("--session", default="/dev/shm/llmvm_live/session", help="live keys: the session directory (--keys live:DIR)")
     ap.add_argument("--peer", action="append", default=[], help="live keys: a key source, repeatable: poisson:MEAN_MS:SEED | file[:DIR]")
     ap.add_argument("--seconds", type=float, default=60.0, help="live keys: the session's length")
+    ap.add_argument("--min-frames", type=int, default=0, help="live keys: the session does not end at --seconds before this many "
+                    "frames are verified (0 = off); it ends at --max-seconds in any case")
+    ap.add_argument("--max-seconds", type=float, default=None, help="live keys, with --min-frames: the cap (default --seconds + 600)")
     ap.add_argument("--record-keys", default=None, help="live keys: a copy of the committed key log (replayable with --keys FILE)")
     ap.add_argument("--role", default="solo", choices=["solo", "leader", "follower"],
                     help="live keys, two GPUs: leader = commits the key batches (its --lead is the session's); follower = the "
@@ -612,7 +621,8 @@ needs to report frame k); the minimum is 1 (a follower takes the leader's commit
         # (wave 15) live keys: the trusted key orchestrator's configuration for this process (load_keys / gpu read it)
         from . import live_play
         live_play.configure(a.keys[5:], a.lead, a.seconds, a.peer, a.record_keys,
-                           dict(w=320, h=200, image=os.path.basename(a.img), ev=a.ev, dev=a.dev), role=a.role)
+                           dict(w=320, h=200, image=os.path.basename(a.img), ev=a.ev, dev=a.dev), role=a.role,
+                           min_frames=a.min_frames, max_seconds=a.max_seconds)
     if a.wordhex:
         a.planar = "word"
     expect = a.expect or None
