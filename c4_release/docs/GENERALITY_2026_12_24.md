@@ -439,7 +439,7 @@ bytecode: every output character is ~20 VM steps and leaves as a token triple of
 | program | build | frames | exact | frame == native / == the frame reference's hash | tokens | time for the frame | GPU decode | reference VM (before the GPU is taken) | host load |
 |---|---|---|---|---|---|---|---|---|---|
 | brick, frame 0 (print as a loop) | `cdd71098` | 1 | every token == the network's argmax | yes / yes (`34a05980…`) | 453,536,265 (12,958,179 steps) | **265.2 s (0.0038 fps)** | 198.4 s (2.29M tok/s) | 926 s | 48–87 |
-NIO_CHIP8_ROW
+| chip8, frame 0 (print as a loop) | `cdd71098` | 1 | every token == the network's argmax | yes / yes | 472,973,200 (13,513,520 steps) | **213.2 s (0.0047 fps)** | 171.7 s (2.75M tok/s) | 1017 s | 28–34 |
 
 So on `cdd71098` the same game is correct, token for token, and four to five orders of magnitude from realtime:
 ~20× more VM steps per frame (the I/O in bytecode) times a reference evaluator that is ~1,000× slower per token

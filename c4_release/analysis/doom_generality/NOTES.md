@@ -210,3 +210,10 @@ records chunks are under one piece).
 * Gates in the queue at 00:05: netspeed 10/12 shards PROVEN (+ srcid, segments-accept PROVEN); two shards resubmitted
   (`w15gb-*`); controls ×2, loopctl14, tokpiece PENDING (tokpiece PROVEN locally).  Check `~/c4_runs/proof_queue/done/w15g*`.
 * Quiet window: `quiet/README.md` (three batteries, ~12 + 15 + 10 min), `tools/collect_quiet.sh`.
+* 23:58–00:22 the last runs: brick 12,000 frames one GPU exact, == reference == native, stream `20a36f52…`, 71.4 fps
+  (24.7 ns/step, load 73 → 39), no gap > 100 ms; Doom e8d9b910 2,600 frames one GPU exact, stream `28553125…`, 15.6 fps
+  (23.9 ns/step, load 39); chip8 frame 0 on `cdd71098` exact, 472,973,200 tokens, frame == native == the frame
+  reference's hash, 213.2 s (GPU 171.7 s at 2.75M tok/s).  Rule re-check: `results/long/rule_check_loaded.json`.
+  Scratch trimmed: `/dev/shm/w15g` 0.4 GB (what the quiet batteries need), `~/c4_runs/wave15_generality` 0.25 GB incl.
+  the frozen gate copy (needed until the queue jobs `w15ga-*` / `w15gb-*` finish).  No process of this branch is left
+  running except those queue jobs.
