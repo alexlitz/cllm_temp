@@ -1,0 +1,19 @@
+live session /home/alexlitz/c4_runs/wave15-live-front/sessions/slow_5min  (mock, )
+  verified frames: 9002 frames over 300.0 s: 30.000 fps whole session, 30.000 fps excluding the first second
+    per second: min 29.0 / median 30.0 / max 31.0 fps over 300 s; 30 s windows (11): first 30.00, last 30.00, worst 29.97
+    frame time ms: p50 33.3 / p95 33.4 / p99 33.5 / max 34.9; 1 % low 29.78 fps; gaps > 100 ms 0, > 250 ms 0, > 1 s 0 (largest 34.9 ms)
+  displayed frames: 9002 frames over 300.0 s: 30.000 fps whole session, 30.000 fps excluding the first second
+    per second: min 29.0 / median 30.0 / max 31.0 fps over 300 s; 30 s windows (11): first 30.03, last 30.00, worst 30.00
+    frame time ms: p50 33.4 / p95 33.9 / p99 34.1 / max 43.4; 1 % low 29.01 fps; gaps > 100 ms 0, > 250 ms 0, > 1 s 0 (largest 43.4 ms)
+    display: verified -> on screen p50 1.11 / p95 1.87 / max 11.07 ms; not displayed 0, never seen 0, later than 250 ms 0
+  input latency (305 key events from front_keys.jsonl; errors 0, unresolved 0):
+    event -> frame verified    all              n   305  p50 84.0 / p95 99.2 / p99 100.2 / max 100.5 ms
+    event -> frame verified    front-end        n   305  p50 84.0 / p95 99.2 / p99 100.2 / max 100.5 ms
+    event -> frame on screen   all              n   305  p50 85.3 / p95 100.1 / p99 101.7 / max 102.1 ms
+    event -> frame on screen   front-end        n   305  p50 85.3 / p95 100.1 / p99 101.7 / max 102.1 ms
+    event -> commit            all              n   305  p50 17.2 / p95 32.3 / p99 33.4 / max 33.6 ms
+    event -> commit            front-end        n   305  p50 17.2 / p95 32.3 / p99 33.4 / max 33.6 ms
+  resources:
+    front-end: RSS 36.0 MB at start, 36.0 MB after 10 s, 37.0 MB at the end (min 36.0, max 37.0), slope 6.5 kB/min over 300.1 s; RAM disk used (whole file system) 7.14 -> 7.74 GB
+    driver   : RSS 43.1 MB at start, 43.1 MB after 10 s, 44.6 MB at the end (min 43.1, max 44.6), slope 429.7 kB/min over 299.6 s; RAM disk used (whole file system) 7.14 -> 8.04 GB
+  vs the driver's summary.json: fps 30.000 here, 30.000 there

@@ -1,0 +1,19 @@
+live session /home/alexlitz/c4_runs/wave15-live-front/sessions/busy_window_30min  (mock, )
+  verified frames: 54002 frames over 1801.5 s: 29.975 fps whole session, 29.975 fps excluding the first second
+    per second: min 20.0 / median 30.0 / max 31.0 fps over 1802 s; 30 s windows (61): first 30.03, last 30.01, worst 28.83
+    frame time ms: p50 33.3 / p95 33.7 / p99 35.2 / max 223.2; 1 % low 24.85 fps; gaps > 100 ms 5, > 250 ms 0, > 1 s 0 (largest 223.2 ms)
+  displayed frames: 54002 frames over 1801.5 s: 29.975 fps whole session, 29.975 fps excluding the first second
+    per second: min 18.0 / median 30.0 / max 38.0 fps over 1802 s; 30 s windows (61): first 30.00, last 30.12, worst 28.80
+    frame time ms: p50 33.3 / p95 37.4 / p99 45.3 / max 230.8; 1 % low 16.58 fps; gaps > 100 ms 25, > 250 ms 0, > 1 s 0 (largest 230.8 ms)
+    display: verified -> on screen p50 6.30 / p95 19.31 / max 464.21 ms; not displayed 0, never seen 0, later than 250 ms 43
+  input latency (7262 key events from front_keys.jsonl; errors 0, unresolved {'not committed': 5}):
+    event -> frame verified    all              n  7257  p50 83.7 / p95 98.9 / p99 100.3 / max 254.2 ms
+    event -> frame verified    front-end        n  7257  p50 83.7 / p95 98.9 / p99 100.3 / max 254.2 ms
+    event -> frame on screen   all              n  7257  p50 91.6 / p95 110.2 / p99 128.3 / max 397.6 ms
+    event -> frame on screen   front-end        n  7257  p50 91.6 / p95 110.2 / p99 128.3 / max 397.6 ms
+    event -> commit            all              n  7257  p50 16.8 / p95 32.0 / p99 33.4 / max 157.6 ms
+    event -> commit            front-end        n  7257  p50 16.8 / p95 32.0 / p99 33.4 / max 157.6 ms
+  resources:
+    front-end: RSS 158.2 MB at start, 158.2 MB after 10 s, 157.7 MB at the end (min 130.7, max 158.2), slope 273.3 kB/min over 1802.6 s; RAM disk used (whole file system) 6.85 -> 8.31 GB
+    driver   : RSS 42.5 MB at start, 42.5 MB after 10 s, 69.9 MB at the end (min 42.5, max 69.9), slope 1056.0 kB/min over 1801.3 s; RAM disk used (whole file system) 6.85 -> 8.30 GB
+  vs the driver's summary.json: fps 29.975 here, 29.975 there

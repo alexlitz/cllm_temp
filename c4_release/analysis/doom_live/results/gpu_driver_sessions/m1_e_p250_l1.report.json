@@ -1,0 +1,278 @@
+{
+ "what": "live session report: sustained fps, frame times, stalls, input latency, resource drift (session_report.py)",
+ "dir": "/dev/shm/llmvm_live/w15/m1_e_p250_l1",
+ "info": {
+  "w": 320,
+  "h": 200,
+  "image": "r2_e_o2.c4img",
+  "ev": "v14",
+  "dev": "cuda:0"
+ },
+ "files": {
+  "keys.json": false,
+  "info.json": true,
+  "frames.tsv": true,
+  "events.jsonl": true,
+  "summary.json": true,
+  "front_frames.tsv": false,
+  "front_keys.jsonl": false,
+  "summary_front.json": false,
+  "front_resource.tsv": false,
+  "driver_resource.tsv": false
+ },
+ "raw_frames_on_disk": {
+  "n": 0,
+  "kb": 0
+ },
+ "frames": {
+  "rows": 1478,
+  "first_k": 1,
+  "last_k": 1478,
+  "out_of_order": 0,
+  "missing_k": 0
+ },
+ "verified": {
+  "frames": 1478,
+  "exclude_first_s": 1.0,
+  "window_s": 30.0,
+  "session_s": 59.856130838394165,
+  "fps_whole_session": 24.67583486122347,
+  "fps_excluding_first_s": 24.747557073421728,
+  "frames_after_first_s": 1457,
+  "per_second": [
+   21.0,
+   19.0,
+   21.0,
+   21.0,
+   19.0,
+   21.0,
+   20.0,
+   20.0,
+   21.0,
+   20.0,
+   20.0,
+   20.0,
+   20.0,
+   21.0,
+   27.0,
+   26.0,
+   26.0,
+   27.0,
+   32.0,
+   32.0,
+   33.0,
+   32.0,
+   29.0,
+   29.0,
+   28.0,
+   26.0,
+   24.0,
+   21.0,
+   19.0,
+   19.0,
+   17.0,
+   17.0,
+   19.0,
+   20.0,
+   19.0,
+   21.0,
+   24.0,
+   27.0,
+   25.0,
+   27.0,
+   27.0,
+   30.0,
+   30.0,
+   31.0,
+   33.0,
+   31.0,
+   32.0,
+   31.0,
+   32.0,
+   32.0,
+   30.0,
+   25.0,
+   26.0,
+   27.0,
+   25.0,
+   22.0,
+   22.0,
+   21.0,
+   22.0,
+   21.25273500893067
+  ],
+  "windows_30s": {
+   "series": [
+    23.8,
+    25.5925531580124
+   ],
+   "first": 23.8,
+   "last": 25.5925531580124,
+   "worst": 23.8,
+   "worst_index": 0
+  },
+  "frame_time_ms": {
+   "mean": 40.52547788652279,
+   "min": 27.510881423950195,
+   "p50": 38.22183609008789,
+   "p95": 54.86178398132324,
+   "p99": 64.56899642944336,
+   "max": 119.8430061340332
+  },
+  "fps_1pct_low": 12.870732467736511,
+  "frames_in_1pct": 15,
+  "stalls": {
+   "over_100ms": 2,
+   "over_250ms": 0,
+   "over_1s": 0,
+   "largest_ms": 119.8430061340332,
+   "largest_after_frame_index": 31
+  }
+ },
+ "displayed": null,
+ "display": null,
+ "latency_ms": {
+  "events": 250,
+  "events_from": "events.jsonl key_event",
+  "definition": "key event time -> verification of the first frame showing it (frames.tsv: the row carrying its batch's event_t)",
+  "frame_row_of_batch_offset": 1,
+  "offset_votes": {
+   "1": 225
+  },
+  "verified": {
+   "all": {
+    "n": 250,
+    "min": 88.55128288269043,
+    "p50": 137.2513771057129,
+    "p95": 202.0118236541748,
+    "p99": 231.68635368347168,
+    "max": 234.7118854522705,
+    "mean": 142.6727809906006
+   },
+   "poisson:250:1": {
+    "n": 250,
+    "min": 88.55128288269043,
+    "p50": 137.2513771057129,
+    "p95": 202.0118236541748,
+    "p99": 231.68635368347168,
+    "max": 234.7118854522705,
+    "mean": 142.6727809906006
+   }
+  },
+  "displayed": null,
+  "to_frame_k_verified": {
+   "all": {
+    "n": 250,
+    "min": 60.0123405456543,
+    "p50": 97.49984741210938,
+    "p95": 145.34759521484375,
+    "p99": 173.1703281402588,
+    "max": 180.4971694946289,
+    "mean": 101.27673053741455
+   },
+   "poisson:250:1": {
+    "n": 250,
+    "min": 60.0123405456543,
+    "p50": 97.49984741210938,
+    "p95": 145.34759521484375,
+    "p99": 173.1703281402588,
+    "max": 180.4971694946289,
+    "mean": 101.27673053741455
+   }
+  },
+  "commit_wait": {
+   "all": {
+    "n": 250,
+    "min": 0.1289844512939453,
+    "p50": 17.584800720214844,
+    "p95": 47.211408615112305,
+    "p99": 58.00676345825195,
+    "max": 76.7369270324707,
+    "mean": 19.244547843933105
+   },
+   "poisson:250:1": {
+    "n": 250,
+    "min": 0.1289844512939453,
+    "p50": 17.584800720214844,
+    "p95": 47.211408615112305,
+    "p99": 58.00676345825195,
+    "max": 76.7369270324707,
+    "mean": 19.244547843933105
+   }
+  },
+  "errors": 0,
+  "unresolved": {},
+  "committed_by": {
+   "first event_t >= t": 250
+  }
+ },
+ "commits": {
+  "n": 1481,
+  "with_events": 225
+ },
+ "resources": {
+  "front_end": null,
+  "driver": null,
+  "driver_out": {
+   "file": "/dev/shm/w15live/m1_e_p250_l1/report.json",
+   "resources": null,
+   "exactness": {
+    "tokens_checked": 138700924460,
+    "exact": true,
+    "contradicted_accepted_tokens": 0,
+    "first_bad": null,
+    "draft_tokens_discarded_by_rollback": 26,
+    "rollbacks": 13,
+    "segments": 1,
+    "rejected_segments": 0,
+    "hangs": 0,
+    "timeouts": 0
+   }
+  }
+ },
+ "cross_check": {
+  "fps": {
+   "driver_fps_decode_span": 24.676,
+   "report_fps_whole_session": 24.67583486122347,
+   "difference": -0.0001651387765271295
+  },
+  "frame_gap_max_ms": {
+   "driver": 119.8,
+   "report": 119.8430061340332
+  },
+  "frames": {
+   "driver": 1478,
+   "report": 1478
+  },
+  "latency_ms": {
+   "poisson:250:1": {
+    "driver_n": 250,
+    "report_n": 250,
+    "driver_p50_p95_max": [
+     97.7,
+     145.3,
+     180.5
+    ],
+    "report_to_frame_k_p50_p95_max": [
+     97.5,
+     145.3,
+     180.5
+    ],
+    "report_by_frames_tsv_p50_p95_max": [
+     137.3,
+     202.0,
+     234.7
+    ]
+   }
+  }
+ },
+ "interface_differences": [
+  "no keys.json: no front-end wrote keys in this session (the keys came from a source inside the driver)",
+  "frames.tsv starts at k = 1, not 0 (frame 0 is the seed of the GPU driver's start checkpoint)",
+  "frames.tsv row k carries the event_t of batch k - 1 (votes {'1': 225}); the interface reads row k's event_t as the newest event frame k shows. By frames.tsv an event of batch k is shown by frame k + 1; the driver's summary.json counts its latency to the verification of frame k. The two differ by 1 frame(s): p50 137.3 ms by frames.tsv, 97.5 ms to frame k",
+  "key_commit \"keys\" lists the key names of the batch's EVENTS (with \"types\" 0 = down / 1 = up, \"times\", \"srcs\"), not the held set; a reader that wants the held set must replay the events",
+  "events.jsonl also holds key_event records (one per event, with its source) and session_end; readers must skip unknown events",
+  "frames/ holds 0 raw frames of 1478 rows (a bounded window, or cleaned after the session)",
+  "summary.json has no measured.sustained (the front-end's reconciliation line is computed from frames.tsv instead)"
+ ]
+}
