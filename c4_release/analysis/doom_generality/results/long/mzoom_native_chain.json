@@ -1,0 +1,12 @@
+{
+ "reference": "/dev/shm/w15g/mzoom_ref501.json",
+ "native": "-",
+ "lines": 501,
+ "line_lengths": [
+  128000
+ ],
+ "native_chain": "8792d1e90c8a738cd2ce67b74e0b3b66c0346325b83c1ec88608eba14ecd1e7a",
+ "reference_chain": "8792d1e90c8a738cd2ce67b74e0b3b66c0346325b83c1ec88608eba14ecd1e7a",
+ "equal": true,
+ "reference_frames": 501
+}

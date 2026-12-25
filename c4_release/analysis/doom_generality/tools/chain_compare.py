@@ -3,7 +3,7 @@
 per frame) against the frame reference's chain (tools/vm_ref.py: `tool_hash_chain`, the chain E1M1Tool keeps over every
 drained line): equal chains = the same stdout for the whole run.  *[draft -- AI-written, pending review]*
 
-    python analysis/doom_generality/tools/chain_compare.py --reference REF.json --native native_out.txt [--lines N] --out X.json
+    python analysis/doom_generality/tools/chain_compare.py --reference REF.json --native native_out.txt|- [--lines N] --out X.json
 """
 import argparse
 import hashlib
@@ -25,16 +25,30 @@ def main():
     ap.add_argument("--lines", type=int, default=None, help="compare the first N lines only")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
-    data = Path(a.native).read_bytes()
-    lines = data.split(b"\n")
-    assert lines[-1] == b"", "the native output must end with a newline"
-    lines = lines[:-1]
-    if a.lines:
-        lines = lines[:a.lines]
     ref = json.loads(Path(a.reference).read_text())
-    lens = sorted(set(len(x) for x in lines))
-    c = chain(lines)
-    out = dict(reference=a.reference, native=a.native, lines=len(lines), line_lengths=lens, native_chain=c,
+    if a.native == "-":
+        # streamed (a 12,001-frame run is 1.5 GB of text: never stored)
+        import sys
+        c, n, lens = "", 0, set()
+        for ln in sys.stdin.buffer:
+            if a.lines and n >= a.lines:
+                break
+            assert ln.endswith(b"\n"), "the native output must end with a newline"
+            c = hashlib.sha256(c.encode() + ln).hexdigest()
+            n += 1
+            lens.add(len(ln) - 1)
+        lens = sorted(lens)
+    else:
+        data = Path(a.native).read_bytes()
+        lines = data.split(b"\n")
+        assert lines[-1] == b"", "the native output must end with a newline"
+        lines = lines[:-1]
+        if a.lines:
+            lines = lines[:a.lines]
+        lens = sorted(set(len(x) for x in lines))
+        c = chain(lines)
+        n = len(lines)
+    out = dict(reference=a.reference, native=a.native, lines=n, line_lengths=lens, native_chain=c,
                reference_chain=ref.get("tool_hash_chain"), equal=(c == ref.get("tool_hash_chain")),
                reference_frames=ref.get("n_frames"))
     print(json.dumps(out))
