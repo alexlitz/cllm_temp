@@ -1,0 +1,13 @@
+== brick100_fp32_c8m 2026-12-24_17:19:12 kind=fp32 dev=cuda:1 ev=v14 chunk=8400000 frames=100 ckpt=/dev/shm/w15g/refck_brick/frame00_read.pkl img=analysis/doom_generality/images/brick.c4img
+0, 366 MiB, 0 %
+1, 809 MiB, 0 %
+2124483, 29 MiB
+3211051, 302 MiB
+1949221, 109 MiB
+load: 11.31 10.94 6.71  free: 38 GiB available
+== done 2026-12-24_17:20:35 rc=0
+0, 56 MiB, 0 %
+1, 807 MiB, 0 %
+2124483, 29 MiB
+1949221, 109 MiB
+load: 11.16 11.37 7.25

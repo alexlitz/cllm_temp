@@ -1,0 +1,187 @@
+{
+ "image": "analysis/doom_generality/images/mzoom.c4img",
+ "image_sha256": "04aa8b6a9d9e3deeeeb9b251078734344ca0f74853bb9deb08f897c4fe759dee",
+ "keys": "analysis/doom_generality/keys/none.bin",
+ "frames": [
+  {
+   "frame": 0,
+   "sha256": "8dda48dfbc031f6fd9a1786cdb46b0717eec88bfe8df56e55cc166cbda7c7af9",
+   "detected_at_step": 16156653,
+   "n_input": 4150
+  },
+  {
+   "frame": 1,
+   "sha256": "a8fc3be6de5d09e14a54f7a097cd031e97def3cd86582dfcc17d28257ecbf146",
+   "detected_at_step": 45917247,
+   "n_input": 4220
+  },
+  {
+   "frame": 2,
+   "sha256": "635852fa02913d30266bb39f9be15d3445246c6f55c4227503957854e8ae53c3",
+   "detected_at_step": 82666751,
+   "n_input": 4290
+  },
+  {
+   "frame": 3,
+   "sha256": "e16c6b7258958dd5765b4ac3b1aae575daf0d553e4e5c345e33166f5c7698c33",
+   "detected_at_step": 120841521,
+   "n_input": 4360
+  },
+  {
+   "frame": 4,
+   "sha256": "e16c6b7258958dd5765b4ac3b1aae575daf0d553e4e5c345e33166f5c7698c33",
+   "detected_at_step": 159016299,
+   "n_input": 4430
+  },
+  {
+   "frame": 5,
+   "sha256": "635852fa02913d30266bb39f9be15d3445246c6f55c4227503957854e8ae53c3",
+   "detected_at_step": 195765811,
+   "n_input": 4500
+  },
+  {
+   "frame": 6,
+   "sha256": "a8fc3be6de5d09e14a54f7a097cd031e97def3cd86582dfcc17d28257ecbf146",
+   "detected_at_step": 225526413,
+   "n_input": 4570
+  },
+  {
+   "frame": 7,
+   "sha256": "8dda48dfbc031f6fd9a1786cdb46b0717eec88bfe8df56e55cc166cbda7c7af9",
+   "detected_at_step": 241683129,
+   "n_input": 4640
+  },
+  {
+   "frame": 8,
+   "sha256": "8dda48dfbc031f6fd9a1786cdb46b0717eec88bfe8df56e55cc166cbda7c7af9",
+   "detected_at_step": 257839837,
+   "n_input": 4710
+  },
+  {
+   "frame": 9,
+   "sha256": "a8fc3be6de5d09e14a54f7a097cd031e97def3cd86582dfcc17d28257ecbf146",
+   "detected_at_step": 287600431,
+   "n_input": 4780
+  },
+  {
+   "frame": 10,
+   "sha256": "635852fa02913d30266bb39f9be15d3445246c6f55c4227503957854e8ae53c3",
+   "detected_at_step": 324349935,
+   "n_input": 4850
+  },
+  {
+   "frame": 11,
+   "sha256": "e16c6b7258958dd5765b4ac3b1aae575daf0d553e4e5c345e33166f5c7698c33",
+   "detected_at_step": 362524705,
+   "n_input": 4920
+  },
+  {
+   "frame": 12,
+   "sha256": "e16c6b7258958dd5765b4ac3b1aae575daf0d553e4e5c345e33166f5c7698c33",
+   "detected_at_step": 400699483,
+   "n_input": 4990
+  },
+  {
+   "frame": 13,
+   "sha256": "635852fa02913d30266bb39f9be15d3445246c6f55c4227503957854e8ae53c3",
+   "detected_at_step": 437448995,
+   "n_input": 5060
+  },
+  {
+   "frame": 14,
+   "sha256": "a8fc3be6de5d09e14a54f7a097cd031e97def3cd86582dfcc17d28257ecbf146",
+   "detected_at_step": 467209597,
+   "n_input": 5130
+  },
+  {
+   "frame": 15,
+   "sha256": "8dda48dfbc031f6fd9a1786cdb46b0717eec88bfe8df56e55cc166cbda7c7af9",
+   "detected_at_step": 483366313,
+   "n_input": 5200
+  },
+  {
+   "frame": 16,
+   "sha256": "8dda48dfbc031f6fd9a1786cdb46b0717eec88bfe8df56e55cc166cbda7c7af9",
+   "detected_at_step": 499523021,
+   "n_input": 5270
+  }
+ ],
+ "n_frames": 17,
+ "steps_total": 499523021,
+ "requests": 289,
+ "input_rows_total": 5270,
+ "halted": false,
+ "per_frame": [
+  {
+   "frame": 1,
+   "steps": 29760594
+  },
+  {
+   "frame": 2,
+   "steps": 36749504
+  },
+  {
+   "frame": 3,
+   "steps": 38174770
+  },
+  {
+   "frame": 4,
+   "steps": 38174778
+  },
+  {
+   "frame": 5,
+   "steps": 36749512
+  },
+  {
+   "frame": 6,
+   "steps": 29760602
+  },
+  {
+   "frame": 7,
+   "steps": 16156716
+  },
+  {
+   "frame": 8,
+   "steps": 16156708
+  },
+  {
+   "frame": 9,
+   "steps": 29760594
+  },
+  {
+   "frame": 10,
+   "steps": 36749504
+  },
+  {
+   "frame": 11,
+   "steps": 38174770
+  },
+  {
+   "frame": 12,
+   "steps": 38174778
+  },
+  {
+   "frame": 13,
+   "steps": 36749512
+  },
+  {
+   "frame": 14,
+   "steps": 29760602
+  },
+  {
+   "frame": 15,
+   "steps": 16156716
+  },
+  {
+   "frame": 16,
+   "steps": 16156708
+  }
+ ],
+ "steps_per_frame_mean": 30210398.0,
+ "steps_per_frame_min": 16156708,
+ "steps_per_frame_max": 38174778,
+ "stdout_bytes": 0,
+ "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "tool_hash_chain": "dddc91d77978679ec69dd370210ec2e60928453e26baad32df5f22cffa4d7e66",
+ "wall_s": 5.4
+}

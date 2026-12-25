@@ -80,23 +80,29 @@ over:   CLS
         LD V7, 5
         LD V7, K         ; key 5 restarts
         JP 0x200
-show5:  LD I, 0x340
-        BCD V5           ; hundreds, tens, ones at 0x340..0x342
-        LD I, 0x341
-        LD V1, [I]       ; V0 = tens, V1 = ones
+show5:  LD VA, V5        ; the score as two decimal digits, by repeated subtraction (FX65 would reload V0..Vx)
+        LD VB, 0         ; tens
+        LD VC, 10
+tloop:  LD V8, VA
+        SUB V8, VC       ; V8 = VA - 10 ; VF = 1 if VA >= 10
+        SE VF, 0
+        JP tdec
         LD V9, 26
         LD V7, 1
-        LD F, V0
+        LD F, VB
         DRW V9, V7, 5
         ADD V9, 5
-        LD F, V1
+        LD F, VA
         DRW V9, V7, 5
         RET
+tdec:   LD VA, V8
+        ADD VB, 1
+        JP tloop
 ball:   .byte 0xF0 0xF0 0xF0 0xF0
 paddle_spr: .byte 0xFF 0xF0
 """
 
-R = {f"V{i}": i for i in range(16)} | {"VF": 15}
+R = {f"V{i}": i for i in range(16)} | {"VF": 15, "VA": 10, "VB": 11, "VC": 12}
 
 
 def reg(tok):
@@ -228,7 +234,7 @@ def main():
     s = src.read_text()
     s = re.sub(r"/\*ROM_BEGIN\*/.*?/\*ROM_END\*/", lambda m: "\n".join(lines), s, flags=re.S)
     src.write_text(s)
-    listing = [f"{a:03X}: {rom[i]:02X}{rom[i+1]:02X}" for i, a in enumerate(range(0x200, 0x200 + len(rom), 2))]
+    listing = [f"{a:03X}: {rom[2 * i]:02X}{rom[2 * i + 1]:02X}" for i, a in enumerate(range(0x200, 0x200 + len(rom), 2))]
     print(f"rom {len(rom)} bytes, labels {dict((k, hex(v)) for k, v in labels.items())}")
     print(" ".join(listing))
 

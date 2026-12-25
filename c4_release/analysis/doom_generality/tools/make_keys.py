@@ -155,8 +155,7 @@ def chip8_keys(nframes):
     held = {4: False, 6: False, 5: False}
     for k in range(nframes):
         ev = []
-        want = {4: (k // 8) % 2 == 1, 6: (k // 8) % 2 == 0}
-        if k >= 2 else {4: False, 6: False}
+        want = {4: (k // 8) % 2 == 1, 6: (k // 8) % 2 == 0} if k >= 2 else {4: False, 6: False}
         want[5] = (k % 50) == 0
         for key in (4, 6, 5):
             if want[key] and not held[key]:
