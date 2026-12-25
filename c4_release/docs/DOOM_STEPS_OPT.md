@@ -743,5 +743,8 @@ Measured (frame reference unless said; NOTES §5–§7): scripted 26/26 == nativ
 combat_7 1,100/1,100 each, for both images (queue `w16sla-framegates-sl{2,3}` PROVEN); 6,001/6,001 frames equal
 to `e8d9b910`'s on two long key logs. Through the fp32 frame network (evaluator v14, one GPU, loaded machine, no
 speed figure): `sl2`, one machine life from its frame-0 seed, **frames 1–6000 exact, 6,000/6,000 equal,
-577,855,363,365 tokens**; live keys on `sl2`: the wave-15 gate and its control PROVEN (`w16sla-keys-cuda0-sl2`,
-`w16slb-keys-ctl-sl2`). Session length, the longer runs, what is queued and every speed: NOTES §6–§10.
+577,855,363,365 tokens**; one life of **21,000 frames** of a god-mode key log on each image, exact, 21,000/21,000
+equal to the reference VM's frames (1.81e12 and 1.70e12 tokens); live keys on `sl2`: the wave-15 gate and its
+control PROVEN (`w16sla-keys-cuda0-sl2`, `w16slb-keys-ctl-sl2`). On the reference VM `sl3` ran 70,000 frames of
+play in one life (63,000 = 30 minutes at 35 fps, with 754,312 of the 2,097,151 bytes left). What is queued, what
+was not run, the quiet-window commands and how this combines with a cursor reset at a seam: NOTES §8–§10.
