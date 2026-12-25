@@ -85,6 +85,13 @@ add(f"{T}-segments-accept", f"fast_segments' verdict on light-frame programs (co
     "index or a missing index fail; the rule it replaced rejects the duplicate report (tests/test_fast_segments_collect.py)",
     f"{PY} tests/test_fast_segments_collect.py", gpu=False, timeout=120, domain="6 cases", method="other")
 
+# ONLY=id1,id2 (job ids without the tag prefix) resubmits a subset -- e.g. jobs that timed out waiting for the bench lock on
+# a busy machine -- and WAIT_S adds lock-wait allowance to every timeout
+only = [x for x in os.environ.get("ONLY", "").split(",") if x]
+if only:
+    jobs = [j for j in jobs if j["id"][len(T) + 1:] in only]
+for j in jobs:
+    j["timeout_s"] += int(os.environ.get("WAIT_S", "0"))
 n0 = len(list(q.glob("*.json"))) if q.exists() else 0
 for j in jobs:
     tmp = q / f".{j['id']}.tmp"

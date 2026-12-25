@@ -285,12 +285,13 @@ def main():
             # (round 15) no result at all (a worker died, or a job that timed out before writing one): a failed segment
             (s["dir"] / "result.json").write_text(json.dumps(dict(
                 exact=False, first_bad={"where": "no_result" if not s.get("timeout") else "job_timeout"}, tokens=0, frames_verified=[],
-                frames_equal=0, stream_sha256=None, dev=s["dev"], wall_s=round(s["t1"] - s["t0"], 1))))
+                frames_equal=0, stream_sha256=None, dev=s["dev"],
+                wall_s=round(s.setdefault("t1", time.time()) - s.setdefault("t0", t_all), 1))))   # (a served job that failed sets neither)
         r = json.loads((s["dir"] / "result.json").read_text())
         res.append(dict(i=s["i"], dev=s["dev"], rc=s["rc"], exact=r["exact"] and not s.get("timeout", False), first_bad=r["first_bad"],
                         tokens=r["tokens"], stream_sha256=r["stream_sha256"], decode_wall_s=r["wall_s"],
                         gpu_s=r.get("gpu_s"), frames=[(f["k"], f.get("equal")) for f in r["frames_verified"]],
-                        seed=r.get("seed"), process_wall_s=round(s["t1"] - s["t0"], 1), run_t_abs=r.get("run_t_abs"),
+                        seed=r.get("seed"), process_wall_s=round(s.setdefault("t1", time.time()) - s.setdefault("t0", t_all), 1), run_t_abs=r.get("run_t_abs"),
                         timeout=s.get("timeout", False)))
         frame_lists.append([f for f in r["frames_verified"] if s["frames"][0] <= f["k"] <= s["frames"][1]])
     for s, t in zip(segs, segs[1:]):

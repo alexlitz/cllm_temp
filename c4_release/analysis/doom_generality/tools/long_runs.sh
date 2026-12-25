@@ -5,6 +5,9 @@
 # segments at frame boundaries with seam checks; one GPU = one seeded run from the frame-0 checkpoint (tools/run_one.sh).
 # brick: the image with the corrected digit font (`632c291e`, "brickB" in the run names; the first image read past its font
 # string for the digit 9, so its frames differed from the native build's from frame 488 on).
+# Doom e8d9b910: 2,700 frames, not 5,000+ -- the image enters frame 0 with 1,906,013 of the fp32 build's 2,097,151 reserved
+# input rows consumed (the WAD loads) and takes 70 per frame: the stream ends at frame ~2,730 ("input reservation exhausted";
+# the first attempt at 5,500 frames failed there, FRAMES_DOOM_FAITHFUL.md section 1).
 # Each step is skipped when its statistics file exists.  Every run holds the bench lock for its own duration (< 5 min)
 # and logs who else was on the box (nvidia-smi, load) in its .state file.  *[draft -- AI-written, pending review]*
 #   bash tools/long_runs.sh step ...      steps: warm chains two one stats      env: TAGX, MZCHUNK, BRICK, S, W
@@ -18,7 +21,7 @@ MZCHUNK=${MZCHUNK:-16800000}   # mzoom two GPUs (the first long run used 8400000
 printf -- "--compact\n--wordhex\n--keys\n$G/keys/brick_bot_12500.bin\n--want\n$S/brickB_ref12001.json\n" > $S/args_brick_long.txt
 printf -- "--compact\n--wordhex\n--keys\n$G/keys/chip8_12500.bin\n--want\n$S/chip8_ref12001.json\n" > $S/args_chip8_long.txt
 printf -- "--compact\n--wordhex\n--keys\n$G/keys/none.bin\n--want\n$S/mzoom_ref501.json\n" > $S/args_mzoom_long.txt
-printf -- "--compact\n--wordhex\n--keys\nwalk_7\n--want\n$S/e8d9_walk5500_ref.json\n" > $S/args_e8d9_long.txt
+printf -- "--compact\n--wordhex\n--keys\nwalk_7\n--want\n$S/e8d9_walk2700_ref.json\n" > $S/args_e8d9_long.txt
 chains() {  # (streamed: the native text of 12,001 frames is 1.5 GB; the reference chain covers frames 0..N-1 = N lines)
   (cd $G && KEYS=keys/brick_bot_12500.bin NREAD=12001 tools/native/brick 2>/dev/null) | $PY $G/tools/chain_compare.py --reference $S/brickB_ref12001.json --native - --out $L/brickB_native_chain.json
   (cd $G && KEYS=keys/chip8_12500.bin NREAD=12001 tools/native/chip8 2>/dev/null) | $PY $G/tools/chain_compare.py --reference $S/chip8_ref12001.json --native - --out $L/chip8_native_chain.json
@@ -51,11 +54,11 @@ restats() {
   stats brickB2_long$X "$W/brickB2_long${X}_frames_w0.jsonl $W/brickB2_long${X}_frames_w1.jsonl" 0,2000,4000,6000,8000,10000,12000 $S/brickB_ref12001.json $L/brickB_native_chain.json
   stats chip82_long$X "$W/chip82_long${X}_frames_w0.jsonl $W/chip82_long${X}_frames_w1.jsonl" 0,2000,4000,6000,8000,10000,12000 $S/chip8_ref12001.json $L/chip8_native_chain.json
   stats mzoom2_long$X "$W/mzoom2_long${X}_frames_w0.jsonl $W/mzoom2_long${X}_frames_w1.jsonl" 0,250,500 $S/mzoom_ref501.json $L/mzoom_native_chain.json
-  stats e8d92_long$X "$W/e8d92_long${X}_frames_w0.jsonl $W/e8d92_long${X}_frames_w1.jsonl" 0,1100,2200,3300,4400,5500 $S/e8d9_walk5500_ref.json /nonexistent
+  stats e8d92_2700$X "$W/e8d92_2700${X}_frames_w0.jsonl $W/e8d92_2700${X}_frames_w1.jsonl" 0,1350,2700 $S/e8d9_walk2700_ref.json /nonexistent
   stats brickB1_long$X "$W/brickB1_long$X.frames.jsonl" 0,12000 $S/brickB_ref12001.json $L/brickB_native_chain.json
   stats chip81_long$X "$W/chip81_long$X.frames.jsonl" 0,12000 $S/chip8_ref12001.json $L/chip8_native_chain.json
   stats mzoom1_long$X "$W/mzoom1_long$X.frames.jsonl" 0,500 $S/mzoom_ref501.json $L/mzoom_native_chain.json
-  stats e8d91_long$X "$W/e8d91_long$X.frames.jsonl" 0,5000 $S/e8d9_walk5500_ref.json /nonexistent
+  stats e8d91_2700$X "$W/e8d91_2700$X.frames.jsonl" 0,2700 $S/e8d9_walk2700_ref.json /nonexistent
 }
 for step in "$@"; do
   case $step in
@@ -73,13 +76,13 @@ for step in "$@"; do
       two chip82_long$X $S/refck_chip8_long $S/prefix_chip8_fp32.pkl $G/images/chip8.c4img $S/args_chip8_long.txt 0,2000,4000,6000,8000,10000,12000 16800000 $S/chip8_ref12001.json $L/chip8_native_chain.json
       waitfor $S/mzoom_ref501.json $S/refck_mzoom_long/frame500_read.pkl
       two mzoom2_long$X $S/refck_mzoom_long $S/prefix_mzoom_fp32.pkl $G/images/mzoom.c4img $S/args_mzoom_long.txt 0,250,500 $MZCHUNK $S/mzoom_ref501.json $L/mzoom_native_chain.json
-      waitfor $S/e8d9_walk5500_ref.json $S/refck_e_long/frame5500_read.pkl
-      two e8d92_long$X $S/refck_e_long /dev/shm/w14f/prefix_e_fp32.pkl $E8D9 $S/args_e8d9_long.txt 0,1100,2200,3300,4400,5500 16800000 $S/e8d9_walk5500_ref.json /nonexistent ;;
+      waitfor $S/e8d9_walk2700_ref.json $S/refck_e_2700/frame2700_read.pkl
+      two e8d92_2700$X $S/refck_e_2700 /dev/shm/w14f/prefix_e_fp32.pkl $E8D9 $S/args_e8d9_long.txt 0,1350,2700 16800000 $S/e8d9_walk2700_ref.json /nonexistent ;;
     one)
       one brickB1_long$X $S/refck_brickB_long $S/prefix_brickB_fp32.pkl $BRICK $S/args_brick_long.txt 12000 $S/brickB_ref12001.json $L/brickB_native_chain.json
       one chip81_long$X $S/refck_chip8_long $S/prefix_chip8_fp32.pkl $G/images/chip8.c4img $S/args_chip8_long.txt 12000 $S/chip8_ref12001.json $L/chip8_native_chain.json
       one mzoom1_long$X $S/refck_mzoom_long $S/prefix_mzoom_fp32.pkl $G/images/mzoom.c4img $S/args_mzoom_long.txt 500 $S/mzoom_ref501.json $L/mzoom_native_chain.json
-      one e8d91_long$X $S/refck_e_long /dev/shm/w14f/prefix_e_fp32.pkl $E8D9 $S/args_e8d9_long.txt 5000 $S/e8d9_walk5500_ref.json /nonexistent ;;
+      one e8d91_2700$X $S/refck_e_2700 /dev/shm/w14f/prefix_e_fp32.pkl $E8D9 $S/args_e8d9_long.txt 2700 $S/e8d9_walk2700_ref.json /nonexistent ;;
   esac
 done
 echo "long_runs: done $(date +%F_%T)"

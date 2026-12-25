@@ -76,6 +76,10 @@ def main():
                     help="replace the generated print section (16 printf calls of 1,000 arguments each: 112K instructions, more "
                          "than the 65,536 this build's prompt can index) by a loop of 16,000 printf(\"%%08x\", word) calls: the "
                          "same output text; the native comparison stays the UNCHANGED source's build")
+    ap.add_argument("--ref-cache", type=Path, default=None,
+                    help="the reference stream as a file (PATH.u16 + PATH.json), made if missing: the Python reference VM "
+                         "produces ~15K steps/s, so the stream is made BEFORE the GPU (and its lock) is taken")
+    ap.add_argument("--ref-only", action="store_true", help="make the reference stream file and stop (no GPU)")
     ap.add_argument("--want", default=None, help="a vm_ref.py json of the same program and keys (frame hashes; optional)")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
@@ -112,31 +116,54 @@ def main():
 
     lk = LK.compile_io(src, "neural", argv=None)
     inp = list(lk["input_tokens"]) + LK.stdin_tokens(stdin, eof=True)
-    spec, net = get_io_net(a.kind, "neural", True)
-    fp = spec.fingerprint()
     m = O.Machine(lk["code"], "neural", inp)
-    SG.wait_gpu(a.dev, a.need_gib)
-    Gr = SG.make_runner(net, a.dev, True, True)
-    print(json.dumps(dict(prog=a.prog, kind=a.kind, fingerprint=fp[:8], instructions=len(lk["code"]), input_rows=len(inp),
-                          frames=a.frames, stdin_bytes=len(stdin))), flush=True)
-
-    ref_buf, ref_steps, ref_nl, done = [], [0], [0], [False]
-    nl_steps = []
-
-    def ref_fill(n):
-        while len(ref_buf) < n and not done[0]:
+    code_sha = hashlib.sha256(repr((lk["code"], inp)).encode()).hexdigest()
+    # ---- the reference stream (local token ids, uint16), to the step that emits the N-th frame line's newline
+    rc = a.ref_cache
+    meta = json.loads(Path(str(rc) + ".json").read_text()) if rc is not None and Path(str(rc) + ".json").exists() else None
+    if meta is None or meta["code_sha"] != code_sha or meta["frames"] != a.frames:
+        t0 = time.perf_counter()
+        nl_steps, steps, parts, buf = [], 0, [], []
+        fh = open(str(rc) + ".u16", "wb") if rc is not None else None
+        while len(nl_steps) < a.frames:
             st = m.step()
-            ref_steps[0] += 1
-            ref_buf.extend(t - VB for t in O.frame_tokens(st))
+            steps += 1
+            buf.extend(t - VB for t in O.frame_tokens(st))
             assert not st["halt"], "the program halted"
             ev = st["event"]
             if ev:
                 assert ev[0] != "request", "an input request (all stdin is in the prompt)"
                 if ev[0] == "out" and ev[1] == 10:
-                    ref_nl[0] += 1
-                    nl_steps.append(ref_steps[0])
-                    if ref_nl[0] >= a.frames:
-                        done[0] = True
+                    nl_steps.append(steps)
+            if len(buf) >= 3_500_000 or len(nl_steps) == a.frames:
+                arr = np.asarray(buf, np.uint16)
+                (fh.write(arr.tobytes()) if fh is not None else parts.append(arr))
+                buf = []
+        ref_stdout = bytes(m.stdout)
+        meta = dict(code_sha=code_sha, frames=a.frames, steps=steps, tokens=steps * F, nl_steps=nl_steps,
+                    stdout_sha256=hashlib.sha256(ref_stdout).hexdigest(), reference_s=round(time.perf_counter() - t0, 1),
+                    stdout_equals_native=ref_stdout.split(b"\n")[:a.frames] == nat_lines)
+        if fh is not None:
+            fh.close()
+            Path(str(rc) + ".stdout").write_bytes(ref_stdout)
+            Path(str(rc) + ".json").write_text(json.dumps(meta))
+        else:
+            ref_all = np.concatenate(parts)
+        print(json.dumps(dict(reference="made", **{k: v for k, v in meta.items() if k != "nl_steps"})), flush=True)
+    if rc is not None:
+        ref_all = np.memmap(str(rc) + ".u16", dtype=np.uint16, mode="r")
+        ref_stdout = Path(str(rc) + ".stdout").read_bytes()
+    nl_steps, ref_steps = meta["nl_steps"], [meta["steps"]]
+    assert len(ref_all) == meta["tokens"]
+    if a.ref_only:
+        return 0
+    spec, net = get_io_net(a.kind, "neural", True)
+    fp = spec.fingerprint()
+    SG.wait_gpu(a.dev, a.need_gib)
+    Gr = SG.make_runner(net, a.dev, True, True)
+    print(json.dumps(dict(prog=a.prog, kind=a.kind, fingerprint=fp[:8], instructions=len(lk["code"]), input_rows=len(inp),
+                          frames=a.frames, stdin_bytes=len(stdin), reference_tokens=int(len(ref_all)))), flush=True)
+    pos = 0
 
     t_all = time.perf_counter()
     Gr.reset()
@@ -152,13 +179,10 @@ def main():
     decode_s = ref_s = 0.0
     frame_t, nl_seen = [], 0
     t_dec = time.perf_counter()
-    while bad is None:
+    while bad is None and pos < len(ref_all):
         tr = time.perf_counter()
-        ref_fill(a.chunk - 1)
-        d = np.asarray(ref_buf[:a.chunk - 1], np.int64)
+        d = np.asarray(ref_all[pos:pos + a.chunk - 1], np.int64)
         ref_s += time.perf_counter() - tr
-        if len(d) == 0:
-            break
         tg = time.perf_counter()
         preds = Gr.feed_chunk(np.concatenate([[last], d]), commit=False).cpu().numpy()
         mm = np.nonzero(preds[:len(d)] != d)[0]
@@ -169,17 +193,16 @@ def main():
             break
         # the chunk's rows are [last] + d: the last row's prediction is the token after d (examples/blog_examples_frames.py).
         # It is consumed (and becomes the first row of the next chunk) unless the reference stops here.
-        ref_fill(len(d) + 1)
-        if len(ref_buf) > len(d):
+        if pos + len(d) < len(ref_all):
             nxt = int(preds[len(d)])
-            if ref_buf[len(d)] != nxt:
-                bad = dict(index=n_emitted + len(d), got=nxt + VB, expected=ref_buf[len(d)] + VB)
+            if int(ref_all[pos + len(d)]) != nxt:
+                bad = dict(index=n_emitted + len(d), got=nxt + VB, expected=int(ref_all[pos + len(d)]) + VB)
                 break
             d = np.concatenate([d, [nxt]])
         Gr.commit_pending()
         torch.cuda.synchronize(Gr.dev)
         decode_s += time.perf_counter() - tg
-        del ref_buf[:len(d)]
+        pos += len(d)
         chunks.append(d)
         n_emitted += len(d)
         h.update((d + VB).astype("<u4").tobytes())
@@ -195,7 +218,7 @@ def main():
     sel = np.nonzero(g[:-1] == IO.T_THINK_END)[0]
     net_stdout = bytes(((g[sel + 1] - VB) & 0xFF).astype(np.uint8).tolist())
     net_lines = net_stdout.split(b"\n")[:a.frames]
-    ref_lines = bytes(m.stdout).split(b"\n")[:a.frames]
+    ref_lines = ref_stdout.split(b"\n")[:a.frames]
 
     def fsha(ln):   # the frame reference's hash of a word-hex line: sha256 of the 64,000 little-endian framebuffer bytes
         raw = bytes.fromhex(ln.decode())
@@ -215,7 +238,7 @@ def main():
                stdout_bytes=len(net_stdout), frames_equal_reference_vm=sum(1 for x, y in zip(net_lines, ref_lines) if x == y),
                frames_equal_native=len(eq_nat), frames_equal_frame_reference=None if eq_want is None else len(eq_want),
                frame_done_s=frame_t, frame_s=[round(x, 3) for x in dt],
-               wall_s=round(wall, 1), prefill_s=round(prefill_s, 1), decode_gpu_s=round(decode_s, 1), reference_s=round(ref_s, 1),
+               wall_s=round(wall, 1), prefill_s=round(prefill_s, 1), decode_gpu_s=round(decode_s, 1), reference_s=meta["reference_s"], reference_read_s=round(ref_s, 1),
                fps_all_frames=round(a.frames / frame_t[-1], 5) if exact else None,
                fps_after_first=round((a.frames - 1) / (frame_t[-1] - frame_t[0]), 5) if exact and a.frames > 1 else None,
                tok_per_s_decode=round(n_emitted / max(decode_s, 1e-9)), cache_rows=Gr.cache_rows(),
