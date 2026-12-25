@@ -1,0 +1,68 @@
+{
+ "kind": "fp32",
+ "bounds": [
+  0,
+  0
+ ],
+ "devs": [
+  "cuda:0",
+  "cuda:1"
+ ],
+ "evaluator": "v14",
+ "long_lived": false,
+ "served": true,
+ "accepted": true,
+ "segments": [
+  {
+   "i": 0,
+   "dev": "cuda:0",
+   "rc": 0,
+   "exact": true,
+   "first_bad": null,
+   "tokens": 0,
+   "stream_sha256": "9913f5d84abc3c65d75a30d95b040b52e7e6a275d3960de6d61f93e2218800b1",
+   "decode_wall_s": 0.1,
+   "gpu_s": 0.0,
+   "frames": [],
+   "seed": {
+    "memory_frames": 614634,
+    "seed_tokens": 21512260,
+    "prefill_s": 0.0,
+    "seed_s": 0.0,
+    "start_step": 110430170,
+    "cache": 2526706,
+    "by_role": {
+     "marker": 1,
+     "gather_byte": 24,
+     "gather_flag": 3,
+     "prog_byte": 7,
+     "prog_op": 1,
+     "instart": 1,
+     "fetch": 383915,
+     "emit": 2,
+     "memory": 2142752
+    },
+    "frames_before": 1,
+    "n_input": 1906013
+   },
+   "process_wall_s": 0.3,
+   "run_t_abs": [
+    1798142555.0848987,
+    1798142555.1475515
+   ]
+  }
+ ],
+ "seams": [],
+ "frames_equal": 0,
+ "frames": 0,
+ "tokens": 0,
+ "wall_all_s": 0.3,
+ "max_decode_wall_s": 0.1,
+ "verified_fps_decode": 0.0,
+ "verified_fps_wall": 0.0,
+ "decode_span_s": 0.063,
+ "verified_fps_decode_span": 0.0,
+ "wall_span_s": 0.301,
+ "verified_fps_wall_span": 0.0,
+ "total_s": 0.3
+}

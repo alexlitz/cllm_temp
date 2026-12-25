@@ -1,0 +1,13 @@
+rc=0
+{"event": "job_done", "ok": true, "segments": [0], "errors": [], "t": "2026-12-24 02:33:52"}
+{"event": "end", "kind": "fp32", "bounds": [0, 110], "devs": ["cuda:0"], "evaluator": "v14", "long_lived": false, "served": true, "accepted": true, "seams": [], "frames_equal": 110, "frames": 110, "tokens": 13903774045, "wall_all_s": 6.4, "max_decode_wall_s": 5.5, "verified_fps_decode": 20.0, "verified_fps_wall": 17.26664, "decode_span_s": 5.473, "verified_fps_decode_span": 20.1, "wall_span_s": 6.371, "verified_fps_wall_span": 17.267, "total_s": 6.4, "t": "2026-12-24 02:33:52"}
+rc=0
+{"event": "job_done", "ok": true, "segments": [0], "errors": [], "t": "2026-12-24 02:34:29"}
+{"event": "end", "kind": "fp32", "bounds": [0, 110], "devs": ["cuda:0"], "evaluator": "v14", "long_lived": false, "served": true, "accepted": true, "seams": [], "frames_equal": 110, "frames": 110, "tokens": 13903774045, "wall_all_s": 5.9, "max_decode_wall_s": 5.5, "verified_fps_decode": 20.0, "verified_fps_wall": 18.59671, "decode_span_s": 5.548, "verified_fps_decode_span": 19.828, "wall_span_s": 5.915, "verified_fps_wall_span": 18.597, "total_s": 5.9, "t": "2026-12-24 02:34:29"}
+rc=0
+{"event": "job_done", "ok": true, "segments": [0], "errors": [], "t": "2026-12-24 02:35:08"}
+{"event": "end", "kind": "fp32", "bounds": [0, 110], "devs": ["cuda:0"], "evaluator": "v14", "long_lived": false, "served": true, "accepted": true, "seams": [], "frames_equal": 110, "frames": 110, "tokens": 13903774045, "wall_all_s": 5.9, "max_decode_wall_s": 5.5, "verified_fps_decode": 20.0, "verified_fps_wall": 18.75667, "decode_span_s": 5.511, "verified_fps_decode_span": 19.962, "wall_span_s": 5.865, "verified_fps_wall_span": 18.757, "total_s": 5.9, "t": "2026-12-24 02:35:08"}
+rc=0
+{"event": "job_done", "ok": true, "segments": [0], "errors": [], "t": "2026-12-24 02:35:46"}
+{"event": "end", "kind": "fp32", "bounds": [0, 110], "devs": ["cuda:0"], "evaluator": "v14", "long_lived": false, "served": true, "accepted": true, "seams": [], "frames_equal": 110, "frames": 110, "tokens": 13903774045, "wall_all_s": 6.0, "max_decode_wall_s": 5.6, "verified_fps_decode": 19.64286, "verified_fps_wall": 18.42641, "decode_span_s": 5.618, "verified_fps_decode_span": 19.579, "wall_span_s": 5.97, "verified_fps_wall_span": 18.426, "total_s": 6.0, "t": "2026-12-24 02:35:46"}
+SERIES6 DONE

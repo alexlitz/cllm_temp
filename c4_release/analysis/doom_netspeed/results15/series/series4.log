@@ -1,0 +1,31 @@
+local:
+{"cpu": 5, "mode": "local", "ms_per_pass_median": 0.362, "min": 0.359, "max": 0.377, "gbps": 42.47, "put": 0, "n": 8}
+dram:
+{"cpu": 5, "mode": "dram", "ms_per_pass_median": 1.102, "min": 0.862, "max": 1.187, "gbps": 13.94, "put": 0, "n": 8}
+remote (writer on cpu 27, CCD D):
+{"cpu": 5, "mode": "remote", "ms_per_pass_median": 1.65, "min": 1.616, "max": 1.717, "gbps": 9.31, "put": 0, "n": 8}
+remote (writer on cpu 19, CCD C):
+{"cpu": 5, "mode": "remote", "ms_per_pass_median": 1.532, "min": 1.459, "max": 1.955, "gbps": 10.03, "put": 0, "n": 8}
+dram + 16 readers on CCDs B,D:
+{"cpu": 5, "mode": "dram", "ms_per_pass_median": 1.71, "min": 1.529, "max": 2.341, "gbps": 8.98, "put": 0, "n": 8}
+local + 16 readers:
+{"cpu": 5, "mode": "local", "ms_per_pass_median": 0.358, "min": 0.357, "max": 0.376, "gbps": 42.9, "put": 0, "n": 8}
+remote(cpu 19, CCD C) + 16 readers:
+{"cpu": 5, "mode": "remote", "ms_per_pass_median": 1.89, "min": 1.703, "max": 2.244, "gbps": 8.13, "put": 0, "n": 8}
+DEC BENCH DONE
+rc=0
+{"event": "job_done", "ok": true, "segments": [0], "errors": [], "t": "2026-12-24 01:59:14"}
+{"event": "end", "kind": "fp32", "bounds": [0, 110], "devs": ["cuda:0"], "evaluator": "v14", "long_lived": false, "served": true, "accepted": true, "seams": [], "frames_equal": 110, "frames": 110, "tokens": 13903774045, "wall_all_s": 6.0, "max_decode_wall_s": 5.6, "verified_fps_decode": 19.64286, "verified_fps_wall": 18.42206, "decode_span_s": 5.612, "verified_fps_decode_span": 19.601, "wall_span_s": 5.971, "verified_fps_wall_span": 18.422, "total_s": 6.0, "t": "2026-12-24 01:59:14"}
+rc=0
+{"event": "job_done", "ok": true, "segments": [0], "errors": [], "t": "2026-12-24 02:00:02"}
+{"event": "end", "kind": "fp32", "bounds": [0, 110], "devs": ["cuda:0"], "evaluator": "v14", "long_lived": false, "served": true, "accepted": true, "seams": [], "frames_equal": 110, "frames": 110, "tokens": 13903774045, "wall_all_s": 7.5, "max_decode_wall_s": 6.8, "verified_fps_decode": 16.17647, "verified_fps_wall": 14.71504, "decode_span_s": 6.766, "verified_fps_decode_span": 16.258, "wall_span_s": 7.475, "verified_fps_wall_span": 14.715, "total_s": 7.5, "t": "2026-12-24 02:00:02"}
+rc=0
+{"event": "job_done", "ok": true, "segments": [0], "errors": [], "t": "2026-12-24 02:00:45"}
+{"event": "end", "kind": "fp32", "bounds": [0, 110], "devs": ["cuda:0"], "evaluator": "v14", "long_lived": false, "served": true, "accepted": true, "seams": [], "frames_equal": 110, "frames": 110, "tokens": 13903774045, "wall_all_s": 6.1, "max_decode_wall_s": 5.7, "verified_fps_decode": 19.29825, "verified_fps_wall": 17.9829, "decode_span_s": 5.688, "verified_fps_decode_span": 19.338, "wall_span_s": 6.117, "verified_fps_wall_span": 17.983, "total_s": 6.1, "t": "2026-12-24 02:00:45"}
+rc=0
+{"event": "job_done", "ok": true, "segments": [0], "errors": [], "t": "2026-12-24 02:01:24"}
+{"event": "end", "kind": "fp32", "bounds": [0, 110], "devs": ["cuda:0"], "evaluator": "v14", "long_lived": false, "served": true, "accepted": true, "seams": [], "frames_equal": 110, "frames": 110, "tokens": 13903774045, "wall_all_s": 6.0, "max_decode_wall_s": 5.6, "verified_fps_decode": 19.64286, "verified_fps_wall": 18.43382, "decode_span_s": 5.553, "verified_fps_decode_span": 19.81, "wall_span_s": 5.967, "verified_fps_wall_span": 18.434, "total_s": 6.0, "t": "2026-12-24 02:01:24"}
+rc=0
+{"event": "job_done", "ok": true, "segments": [0], "errors": [], "t": "2026-12-24 02:02:10"}
+{"event": "end", "kind": "fp32", "bounds": [0, 110], "devs": ["cuda:0"], "evaluator": "v14", "long_lived": false, "served": true, "accepted": true, "seams": [], "frames_equal": 110, "frames": 110, "tokens": 13903774045, "wall_all_s": 6.9, "max_decode_wall_s": 6.4, "verified_fps_decode": 17.1875, "verified_fps_wall": 16.01479, "decode_span_s": 6.424, "verified_fps_decode_span": 17.122, "wall_span_s": 6.869, "verified_fps_wall_span": 16.015, "total_s": 6.9, "t": "2026-12-24 02:02:10"}
+SERIES4 DONE

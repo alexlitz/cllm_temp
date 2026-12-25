@@ -16,8 +16,11 @@
 D=$(cd "$(dirname "$0")/.." && pwd)
 R=$(cd "$D/../.." && pwd)
 cd "$R"
-PY=/home/alexlitz/.pyenv/versions/3.12.6/bin/python3
-LOCK=${LOCKQ:-/home/alexlitz/c4_runs/gpu_bench.lock}
+# (portable) the machine-specific pieces are environment overrides; the defaults are the box the published numbers were taken on:
+#   PY python with torch and CUDA | IMGDIR the folder holding r2_e_o2.c4img (e8d9b910) and r3_o3.c4img (ff751b71) | LOCKDIR the folder of
+#   the two bench lock files | STEP CPUs per core group, SIB the first SMT sibling of CPU 0 (SIB= : no siblings pinned)
+PY=${PY:-$([ -x /home/alexlitz/.pyenv/versions/3.12.6/bin/python3 ] && echo /home/alexlitz/.pyenv/versions/3.12.6/bin/python3 || command -v python3)}
+LOCK=${LOCKQ:-${LOCKDIR:-/home/alexlitz/c4_runs}/gpu_bench.lock}
 S=${S:-/dev/shm/w14f}; W=${W:-/home/alexlitz/c4_runs/wave14_netspeed_fp64_mixed}; O=${O:-$D/results13}
 KIND=${KIND:-fp64}; K=${KIND%-plan}
 EV=${EV:-v14}; CHUNK=${CHUNK:-16800000}; TAG=${TAG:-$EV}; DEV1=${DEV1:-cuda:1}
@@ -25,15 +28,20 @@ mkdir -p $O $W
 export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 export NS12_SEEDPROF=${NS12_SEEDPROF:-0} NS_DRAFT_PROC=1 NS_FAST_SEED=1 NS_HASH_THREADS=${NS_HASH_THREADS:-8} NS_LOOP=${NS_LOOP:-4} NS_FD_WORKERS=4 NS_DRAFT_NATIVE=1 NS_HOST_NATIVE=1
 export NS11_REC=${REC:-1} NS14_HASH_ASYNC=${HA:-1}
-E=(--img /home/alexlitz/c4_runs/steps_opt/r2_e_o2.c4img --expect "" --compact --wordhex)
-F=(--img /home/alexlitz/c4_runs/steps_opt/r3_o3.c4img --expect "" --compact --wordhex)
+IMGDIR=${IMGDIR:-$R/analysis/doom_steps_opt/images}      # (portable) the committed copies of the measured images (same bytes)
+E=(--img $IMGDIR/r2_e_o2.c4img --expect "" --compact --wordhex)
+F=(--img $IMGDIR/r3_o3.c4img --expect "" --compact --wordhex)
 WANT7=$R/analysis/doom_steps_opt/results/gate_faithful_walk7_1100.json
 # core sets (round 14): worker w on WC + 8w .. +7 and their SMT siblings (+32); hash w on HC + 8 (w % 2) .. (HP=0: the worker's own cores);
 # drafter w on DC + 8 (w % 2) .. (DC="": unpinned, inherits the worker's taskset; DP=0: as DC="").  Defaults = runs13q.sh.
 WC=${WC:-0}; HC=${HC:-16}; DC=${DC-48}
-cores() { echo "$((WC + 8 * $1))-$((WC + 8 * $1 + 7)),$((WC + 32 + 8 * $1))-$((WC + 39 + 8 * $1))"; }
-hcores() { [ "${HP:-1}" = 1 ] && echo "$((HC + 8 * ($1 % 2)))-$((HC + 8 * ($1 % 2) + 7))" || echo ""; }
-dcores() { if [ "${DP:-1}" = 1 ] && [ -n "$DC" ]; then echo "$((DC + 8 * ($1 % 2)))-$((DC + 8 * ($1 % 2) + 7))"; else echo ""; fi; }
+# (portable) STEP and SIB are variables: STEP=8 SIB=32 is the layout measured; HC= or DC= leaves that part unpinned
+STEP=${STEP:-8}; SIB=${SIB-32}
+rng() { echo "$(($1 + STEP * $2))-$(( $1 + STEP * $2 + STEP - 1))"; }
+sib() { if [ -n "$SIB" ] && [ "$SIB" != 0 ]; then echo ",$(rng $(($1 + SIB)) $2)"; fi; }
+cores() { echo "$(rng $WC $1)$(sib $WC $1)"; }
+hcores() { if [ "${HP:-1}" = 1 ] && [ -n "$HC" ]; then echo "$(rng $HC $(($1 % 2)))"; else echo ""; fi; }
+dcores() { if [ "${DP:-1}" = 1 ] && [ -n "$DC" ]; then echo "$(rng $DC $(($1 % 2)))"; else echo ""; fi; }
 one() {   # NAME REFCK PREFIX FRAMES ARGS...
   n=$1; rc=$2; px=$3; fr=$4; shift 4
   rm -rf $S/$n
@@ -59,7 +67,7 @@ two() {   # NAME REFCK PREFIX BOUNDS ARGS...
   rm -rf $S/seg_$n
   DL=$(IFS=,; echo "${devs[*]}"); SL=$(IFS=,; echo "${sds[*]}")
   # (two GPUs: cuda:1 is also the GPU of other agents' long correctness runs -- its lock is taken as well)
-  NS_PREFIX_MEMO=1 NS_NO_FINAL_CKPT=1 flock ${LOCK1:-/home/alexlitz/c4_runs/gpu1_long.lock} flock $LOCK bash $D/r13/paused.sh $PY -m c4_min.minparam_frames.fast_segments --kind $KIND --bounds $bd \
+  NS_PREFIX_MEMO=1 NS_NO_FINAL_CKPT=1 flock ${LOCK1:-${LOCKDIR:-/home/alexlitz/c4_runs}/gpu1_long.lock} flock $LOCK bash $D/r13/paused.sh $PY -m c4_min.minparam_frames.fast_segments --kind $KIND --bounds $bd \
       --devs $DL --ev $EV --chunk $CHUNK "$@" --refck $rc --prefix-cache $px --out $S/seg_$n --serve $SL > $W/seg_$n.out 2>&1
   cp $S/seg_$n/result.json $O/segments_$n.json
   for f in $S/seg_$n/seg*/result.json; do i=$(basename $(dirname $f)); cp $f $O/segments_${n}_$i.json; done

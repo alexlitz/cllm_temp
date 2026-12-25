@@ -4,10 +4,10 @@
 # usage: [S=/dev/shm/w14f] [W=~/c4_runs/wave14_netspeed_fp64_mixed] [DEV=cuda:1] setup13.sh [kind ...]   (kinds: fp64 mixed-plan fp32)
 set -e
 D=$(cd "$(dirname "$0")/.." && pwd); R=$(cd "$D/../.." && pwd); cd "$R"
-PY=/home/alexlitz/.pyenv/versions/3.12.6/bin/python3; LOCK=/home/alexlitz/c4_runs/gpu_bench.lock
+PY=${PY:-$([ -x /home/alexlitz/.pyenv/versions/3.12.6/bin/python3 ] && echo /home/alexlitz/.pyenv/versions/3.12.6/bin/python3 || command -v python3)}; LOCK=${LOCKQ:-${LOCKDIR:-/home/alexlitz/c4_runs}/gpu_bench.lock}
 S=${S:-/dev/shm/w14f}; W=${W:-/home/alexlitz/c4_runs/wave14_netspeed_fp64_mixed}; DEV=${DEV:-cuda:1}; mkdir -p $S $W
 WANT7=$R/analysis/doom_steps_opt/results/gate_faithful_walk7_1100.json
-EI=/home/alexlitz/c4_runs/steps_opt/r2_e_o2.c4img; FI=/home/alexlitz/c4_runs/steps_opt/r3_o3.c4img
+IMGDIR=${IMGDIR:-$R/analysis/doom_steps_opt/images}; EI=$IMGDIR/r2_e_o2.c4img; FI=$IMGDIR/r3_o3.c4img
 ref() {  # IMG DIR FRAMES CKF ARGS
   i=$1; d=$2; f=$3; c=$4; shift 4
   [ -f $S/$d/frame00_read.pkl ] && return 0

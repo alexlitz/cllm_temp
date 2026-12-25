@@ -7,9 +7,13 @@
 # env: WC/HC/DC/HP/DP (core sets, see runs14.sh; DC="" unpinned), DEVS (space separated; default "cuda:0" for one-worker
 #      targets, "cuda:0 cuda:1" for two), DEV1 (cuda:0), SAMPLER=1, PROF=1 -> NS12_LOOPPROF=1, CHASE="39 47 55 63" (chasers),
 #      NOCHASE=1, BURN="shell command" started (own process group) WAIT seconds (default 1) before the run and killed after.
-MY=/home/alexlitz/c4_runs/wave14_netspeed_two_workers
-WT=/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a697116ed71bc421f/c4_release
-PY=/home/alexlitz/.pyenv/versions/3.12.6/bin/python3
+# (portable) WT is the c4_release tree whose code runs (default: the one this script is in), MY the work folder (results/, runs.log,
+# compiled probes; its sampler and memprobe are taken from this script's folder), PY as in runs14.sh.  All three are environment
+# overrides.  On a machine of your own use try_here.sh (same folder), which sets them.
+MY=${MY:-/home/alexlitz/c4_runs/wave14_netspeed_two_workers}
+TOOLS=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+WT=${WT:-$(cd "$TOOLS/../../../.." && pwd)}
+PY=${PY:-$([ -x /home/alexlitz/.pyenv/versions/3.12.6/bin/python3 ] && echo /home/alexlitz/.pyenv/versions/3.12.6/bin/python3 || command -v python3)}
 TAG=$1; shift
 export S=/dev/shm/w14f W=$MY/w O=$MY/results KIND=${KIND:-fp32} EV=${EV:-v14} TAG=$TAG
 export LOCK1=/dev/shm/w14f/own.lock LOCKQ=/dev/shm/w14f/ab_bench.lock
@@ -35,6 +39,7 @@ if [ -n "$BURN" ]; then
 fi
 if [ "${NOCHASE:-0}" != 1 ]; then
   rm -f $MY/chase_${TAG}_*.jsonl
+  [ -x $MY/memprobe ] || { mkdir -p $MY; gcc -O2 -o $MY/memprobe $TOOLS/memprobe.c; }
   for c in ${CHASE:-39 47 55 63}; do
     $MY/memprobe chase $c 128 60 > $MY/chase_${TAG}_$c.jsonl 2>/dev/null &
     CHPIDS="$CHPIDS $!"
@@ -42,12 +47,12 @@ if [ "${NOCHASE:-0}" != 1 ]; then
 fi
 if [ "${SAMPLER:-1}" = 1 ]; then
   rm -f $MY/stop_$TAG
-  $PY $MY/sampler.py --out $MY/samples.jsonl --hz 10 --pin ${SPIN:-46} --stopfile $MY/stop_$TAG --match "gpu-serve|spawn_main" > $W/sampler_$TAG.out 2>&1 &
+  $PY $TOOLS/sampler.py --out $MY/samples.jsonl --hz 10 --pin ${SPIN:-46} --stopfile $MY/stop_$TAG --match "gpu-serve|spawn_main" > $W/sampler_$TAG.out 2>&1 &
   SPID=$!
   sleep 0.5
 fi
 T0=$(date +%s.%N)
-ls /dev/shm/psm_* 2>/dev/null | sort > /dev/shm/w14f/psm_before_$TAG.txt
+ls /dev/shm/psm_* 2>/dev/null | sort > $S/psm_before_$TAG.txt
 echo "   buddyinfo before: $(grep 'zone *Normal' /proc/buddyinfo | sed 's/  */ /g') | AnonHugePages $(grep AnonHugePages /proc/meminfo | awk '{print $2}') kB, MemAvailable $(grep MemAvailable /proc/meminfo | awk '{print $2}') kB" >> $LOG
 bash $RUNNER "$@" > $W/run_$TAG.out 2>&1
 RC=$?
