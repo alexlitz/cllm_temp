@@ -51,8 +51,10 @@ one() {   # NAME REFCK PREFIX FRAMES ARGS...
   rm -rf $S/$n
   NS14_DRAFT_CPUS=$(dcores 0) NS14_HASH_CPUS=$(hcores 0) flock $LOCK bash $D/r13/paused.sh taskset -c $(cores 0) $PY -m c4_min.minparam_frames.e1m1_faithful gpu --kind $KIND --dev $DEV1 \
       --ckpt $rc/frame00_read.pkl "$@" --frames $fr --ev $EV --pipe --need-gib ${NEED:-8} --chunk $CHUNK --prefix-cache $px \
-      --out $S/$n > $W/$n.out 2>&1
-  cp $S/$n/result.json $O/$n.json; cp $S/$n/log.jsonl $O/${n}_log.jsonl; rm -rf $S/$n
+      --out "$S/$n" > "$W/$n.out" 2>&1 || return 1
+  cp "$S/$n/result.json" "$O/$n.json" || return 1
+  cp "$S/$n/log.jsonl" "$O/${n}_log.jsonl" || return 1
+  rm -rf "$S/$n"
   tail -c 400 $W/$n.out; echo
 }
 two() {   # NAME REFCK PREFIX BOUNDS ARGS...   (persistent: the worker pair is started once per image and reused)
@@ -81,6 +83,7 @@ two() {   # NAME REFCK PREFIX BOUNDS ARGS...   (persistent: the worker pair is s
     while [ ! -f ${sds[$i]}/ready.json ]; do kill -0 $p 2>/dev/null || { echo "worker $i died"; tail -5 $W/serve_${K}_${TAG}_$i.out; return 1; }; sleep 0.5; done
   done
   sleep 0.2
+  if [ "$bd" = 0,0 ]; then return 0; fi
   rm -rf $S/seg_$n
   DL=$(IFS=,; echo "${devs[*]}"); SL=$(IFS=,; echo "${sds[*]}")
   # (two GPUs: cuda:1 is also the GPU of other agents' long correctness runs -- its lock is taken as well)
@@ -105,18 +108,25 @@ two() {   # NAME REFCK PREFIX BOUNDS ARGS...   (persistent: the worker pair is s
 }
 stop_workers() {   # the pair is stopped only on request: their exit unlinks the drafter blocks; a worker that does not exit
                   # within 20 s of the stop file is sent SIGTERM, after 15 more SIGKILL (a hung worker must not outlive the run)
+  local mine=""
   for sd in $S/serve_*; do
     [ -f $sd/pid ] || continue
-    p=$(cat $sd/pid); touch $sd/stop
+    p=$(cat $sd/pid)
+    # (integration) the psm_* blocks THIS worker and its children map, noted before the stop (see below)
+    for q in $p $(pgrep -P $p) $(for c in $(pgrep -P $p); do pgrep -P $c; done); do
+      mine="$mine $(grep -oh 'psm_[0-9A-Za-z_]*' /proc/$q/maps 2>/dev/null | sort -u | tr '\n' ' ')"
+    done
+    touch $sd/stop
     for t in $(seq 1 40); do kill -0 $p 2>/dev/null || break; sleep 0.5; done
     if kill -0 $p 2>/dev/null; then kill $p; for t in $(seq 1 30); do kill -0 $p 2>/dev/null || break; sleep 0.5; done; fi
     kill -0 $p 2>/dev/null && { kill -9 $p; sleep 1; }
     echo "worker $sd (pid $p) stopped $(date +%H:%M:%S)" >> $LOG; rm -f $sd/pid
   done
-  # a killed worker leaves its block: remove blocks no live process maps
-  for f in /dev/shm/psm_*; do
-    [ -f "$f" ] || continue
-    n=$(basename $f); grep -lqs "$n" /proc/[0-9]*/maps 2>/dev/null || rm -f "$f"
+  # a killed worker leaves its block (round 15).  Never sweep shared IPC outside this run (ROCm branch): only the blocks the
+  # stopped workers themselves mapped are removed, and only if no live process maps them any more.
+  for n in $(echo $mine | tr ' ' '\n' | sort -u); do
+    [ -f "/dev/shm/$n" ] || continue
+    grep -lqs "$n" /proc/[0-9]*/maps 2>/dev/null || { echo "   left by a stopped worker, removed: /dev/shm/$n" >> $LOG; rm -f "/dev/shm/$n"; }
   done
 }
 status_workers() {

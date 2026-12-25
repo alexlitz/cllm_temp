@@ -883,6 +883,10 @@ class PipelinedVerifier3(PipelinedVerifier2):
         rec11 = os.environ.get("NS11_REC") == "1" and hasattr(G, "feed_records") and getattr(G, "_v11on", False)
         v13 = getattr(G, "_v13", False)
         defer_all = v13 and os.environ.get("NS13_DEFER_ALL", "1") == "1" and self.defer_prtf
+        gate = None
+        if os.getenv("NS_GATE_FRAME") == "1":
+            from .frame_gate import FrameGate
+            gate = FrameGate(host.tool, frames, self.out_dir)
         f0_tool = len(getattr(host.tool, "frames", ())) - len(S["frames"])
         cstream = None
         if v13 and os.environ.get("NS13_COPYSTREAM", "1") == "1":
@@ -1192,7 +1196,8 @@ class PipelinedVerifier3(PipelinedVerifier2):
                     pc = int(tail[1]) | (int(tail[2]) << 8) | (int(tail[3]) << 16) | (int(tail[4]) << 24)
                     add = ev.get(S["n_em"] - 1)
                     last_fr = frames is not None and info.get("nfr", 1 << 60) >= f0_tool + frames
-                    if 0 <= pc < len(ops) and (ops[pc] == D.PRTF or (defer_all and not last_fr)) and add is not None \
+                    boundary = gate is not None and info["nfr"] > len(host.tool.frames)
+                    if not boundary and 0 <= pc < len(ops) and (ops[pc] == D.PRTF or (defer_all and not last_fr)) and add is not None \
                             and len(add) <= self.max_merge:
                         assert n_in + len(add) <= self.n_data + self.gap_len, "input reservation exhausted"
                         dreq = (S["n_em"] - 1, bytes(add), n_in)
@@ -1246,6 +1251,8 @@ class PipelinedVerifier3(PipelinedVerifier2):
                         if self.on_frame:
                             self.on_frame(fr)
                         S["frames"].append(fr)
+                        if gate is not None:
+                            gate.release(fr, info["nfr"], dp.inq)
                         self.log(dict(event="frame", **fr))
                 lp("after", tpl)
                 now = time.time()
@@ -1270,6 +1277,8 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 torch.cuda.synchronize(dev)
             TT.append(("pending", time.time()))
         finally:
+            if gate is not None:
+                host.tool.script = gate.replay
             hq.put(None)
             ht.join(timeout=60)
             if ft is not None:                         # the host thread is done: the feeder may stop

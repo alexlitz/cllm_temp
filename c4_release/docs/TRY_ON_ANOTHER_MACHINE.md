@@ -4,6 +4,9 @@
 checkout of this repository on a machine other than the one the published numbers come from. Everything it
 needs is in the repository; nothing is downloaded.
 
+For single-GPU ROCm runs from boot see [Causal verification on AMD](AMD_FRAME_VERIFICATION.md).
+The NVIDIA prerequisites and checkpoint commands below cover the original replay protocol.
+
 ## 1. What is being reproduced
 
 The float32 frame network (fingerprint `8b5d4fe1`, built in memory from this repository's code) checks every

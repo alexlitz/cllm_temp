@@ -56,8 +56,15 @@ def load_ext(stem, src):
     os.environ.setdefault("CC", os.environ.get("RV_HOSTCC", "gcc-15"))
     os.environ.setdefault("MAX_JOBS", "4")
     text = open(src, "rb").read()
-    key = repr((EXT_CUDA_FLAGS, EXT_C_FLAGS, torch.__version__, torch.version.cuda, sys.version_info[:2],
-                os.environ["TORCH_CUDA_ARCH_LIST"])).encode()
+    flags = EXT_CUDA_FLAGS
+    backend = (torch.version.cuda, sys.version_info[:2], os.environ["TORCH_CUDA_ARCH_LIST"])
+    if torch.version.hip:
+        from .rocm_build import hip_source
+        flags = ["-ffp-contract=off", "-fno-fast-math", "-O3"] + EXT_CUDA_FLAGS[4:]
+        text = hip_source(text)
+        arch = os.getenv("PYTORCH_ROCM_ARCH") or torch.cuda.get_device_properties(0).gcnArchName
+        backend = ("hip", torch.version.hip, sys.version_info[:2], arch)
+    key = repr((flags, EXT_C_FLAGS, torch.__version__, *backend)).encode()
     tag = hashlib.sha256(text + b"\0" + key).hexdigest()[:12]
     name = f"{stem}_{tag}"
     root = os.path.join(os.path.expanduser(os.environ.get("RV_EXT_DIR", "~/.cache/torch_extensions/rv_ca")), name)
@@ -75,8 +82,14 @@ def load_ext(stem, src):
             fh.write(text)
         os.replace(tmp, csrc)
     from torch.utils.cpp_extension import load
-    return load(name=name, sources=[csrc], build_directory=root,
-                extra_cuda_cflags=EXT_CUDA_FLAGS, extra_cflags=EXT_C_FLAGS)
+    from contextlib import nullcontext
+    context = nullcontext()
+    if torch.version.hip:
+        from .rocm_build import native_launches
+        context = native_launches()
+    with context:
+        return load(name=name, sources=[csrc], build_directory=root,
+                    extra_cuda_cflags=flags, extra_cflags=EXT_C_FLAGS)
 
 
 def ext():

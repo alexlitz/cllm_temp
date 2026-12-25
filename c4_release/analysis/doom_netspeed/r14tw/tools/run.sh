@@ -17,13 +17,13 @@ PY=${PY:-$([ -x /home/alexlitz/.pyenv/versions/3.12.6/bin/python3 ] && echo /hom
 TAG=$1; shift
 export S=${S:-/dev/shm/w14f} W=${W:-$MY/w} O=${O:-$MY/results} KIND=${KIND:-fp32} EV=${EV:-v14} TAG=$TAG
 export LOCK1=${LOCK1:-$S/own.lock} LOCKQ=${LOCKQ:-$S/ab_bench.lock}
-mkdir -p $S
+mkdir -p "$S"
 export DEV1=${DEV1:-cuda:0}
 case "$1" in walk1*|walk|walkf|w20*) DEVS=${DEVS:-cuda:0} ;; *) DEVS="${DEVS:-cuda:0 cuda:1}" ;; esac
 export DEVS
 export WC=${WC-0} HC=${HC-16} DC=${DC-48} HP=${HP-1} DP=${DP-1}
 [ "${PROF:-1}" = 1 ] && export NS12_LOOPPROF=1
-mkdir -p $W $O
+mkdir -p "$S" "$W" "$O"
 LOG=$MY/runs.log
 export LOG
 # (round 15) PERSIST=1: the served worker pair is started once per image and kept across runs (runs15.sh); `./run.sh x stop` stops it
@@ -59,18 +59,26 @@ bash $RUNNER "$@" > $W/run_$TAG.out 2>&1
 RC=$?
 T1=$(date +%s.%N)
 # (round 14) the drafter's shared-memory blocks must not outlive the run: any new psm_* file that no live process maps is
-# logged as a leak and removed (the workers unlink theirs at exit; 127 leaked blocks had filled /dev/shm)
+# logged as a leak and removed (the workers unlink theirs at exit; 127 leaked blocks had filled /dev/shm).
+# (ROCm branch / integration) PSM_CLEAN=0: only count the new names and delete nothing -- on a machine where other
+# sessions create psm_* blocks during the run (try_here.sh sets it); the count is then "new", not "leaked".
 LEAK=0
-for f in $(ls /dev/shm/psm_* 2>/dev/null | sort | comm -13 $S/psm_before_$TAG.txt -); do
-  if ! grep -lqs "$(basename $f)" /proc/[0-9]*/maps 2>/dev/null; then LEAK=$((LEAK + 1)); echo "   PSM LEAK (removed, unmapped): $f $(stat -c %s $f) bytes" >> $LOG; rm -f $f; fi
-done
-rm -f $S/psm_before_$TAG.txt
+if [ "${PSM_CLEAN:-1}" = 1 ]; then
+  for f in $(ls /dev/shm/psm_* 2>/dev/null | sort | comm -13 "$S/psm_before_$TAG.txt" -); do
+    if ! grep -lqs "$(basename $f)" /proc/[0-9]*/maps 2>/dev/null; then LEAK=$((LEAK + 1)); echo "   PSM LEAK (removed, unmapped): $f $(stat -c %s $f) bytes" >> $LOG; rm -f $f; fi
+  done
+  PSMWORD="psm leak count"
+else
+  LEAK=$(ls /dev/shm/psm_* 2>/dev/null | sort | comm -13 "$S/psm_before_$TAG.txt" - | wc -l)
+  PSMWORD="new psm count (nothing removed)"
+fi
+rm -f "$S/psm_before_$TAG.txt"
 echo "   buddyinfo after:  $(grep 'zone *Normal' /proc/buddyinfo | sed 's/  */ /g') | AnonHugePages $(grep AnonHugePages /proc/meminfo | awk '{print $2}') kB, MemAvailable $(grep MemAvailable /proc/meminfo | awk '{print $2}') kB" >> $LOG
-echo "   psm leak count: $LEAK  (psm_* files now: $(ls /dev/shm/psm_* 2>/dev/null | wc -l), /dev/shm used/free: $(df -h /dev/shm | tail -1 | awk '{print $3, $4}'))" >> $LOG
+echo "   $PSMWORD: $LEAK  (psm_* files now: $(ls /dev/shm/psm_* 2>/dev/null | wc -l), /dev/shm used/free: $(df -h /dev/shm | tail -1 | awk '{print $3, $4}'))" >> $LOG
 if [ -n "$BURNPID" ]; then kill -TERM -- -$BURNPID 2>/dev/null; sleep 0.2; kill -KILL -- -$BURNPID 2>/dev/null; fi
 if [ "${SAMPLER:-1}" = 1 ]; then touch $MY/stop_$TAG; sleep 0.3; kill $SPID 2>/dev/null; fi
 for p in $CHPIDS; do kill $p 2>/dev/null; done
-echo "   rc=$RC wall=$(echo "$T1 - $T0" | bc)  compute-apps after: $(nvidia-smi --query-compute-apps=pid,used_memory --format=csv,noheader 2>/dev/null | tr '\n' ';')  $(uptime)" >> $LOG
+echo "   rc=$RC wall=$(awk "BEGIN{print $T1 - $T0}")  compute-apps after: $(nvidia-smi --query-compute-apps=pid,used_memory --format=csv,noheader 2>/dev/null | tr '\n' ';')  $(uptime)" >> $LOG
 grep -E '"event": "(end|job_done)"' $W/run_$TAG.out | tail -2 | cut -c1-900 >> $LOG
 echo "rc=$RC"; grep -E '"event": "(end|job_done)"' $W/run_$TAG.out | tail -2 | cut -c1-900
 exit $RC
