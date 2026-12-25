@@ -104,3 +104,19 @@ frame per iteration as a 128,000-char hex line through printf requests (PRTF), t
   after 22 s of start-up (17.8M tok/s) — mirror build 3.9 s for 960 instructions.
 * Next (not done): clean two-GPU re-measurement; brick at 8.4M chunks on a quiet machine; Mandelbrot / Eliza on
   the neural-I/O builds; per-class cost micro programs; the c4opt optimizer on the new programs.
+* 20:40–20:56 (resumed after the coordinator's messages)
+  - (a) `fast_segments` fix: `collect_frames` (commit `780c31ee1`, only `c4_min/minparam_frames/fast_segments.py` +
+    `tests/test_fast_segments_collect.py`): a frame reported twice with one hash counts once; wrong hash / two hashes /
+    missing index fail.  Pipeline: brick two GPUs 0,50,100 `accepted: true` (`brick2_100_b`); control with a wrong wanted
+    hash for frame 99: `accepted: false`, rc 1 (`brick2_100_bad99`).
+  - (b) token-chunk piecewise safe retry in `gpu_frames13.py` (`V13Runner._feed`, commits `812b76aa1` + the switch fix):
+    the first test failed with the SAME OOM because the branch's switch compared an int with a string (the branch never
+    ran) — fixed; `tools/gate_tok_piece.sh` (mzoom at the default chunk, brick with every chunk forced to safe mode, control
+    `NS13_CTL=piece_nocommit_tok=1`) queued on the lock behind the long runs.  Gate submission:
+    `tools/freeze15g.sh COMMIT` + `tools/submit15g.py FROZEN COMMIT TAG` (netspeed gate 8 + retry 4 + controls 2 + srcid +
+    loopctl14 + tokpiece + segments-accept = 18 jobs) — NOT submitted yet (wait for the local gate to pass).
+  - Long runs (`tools/long_runs.sh two chains one stats`, running in the background; log `~/c4_runs/wave15_generality/long/`):
+    brick 12,000 frames on two GPUs DONE — accepted, 12,000/12,000 frames == reference, 5 seams equal, 118.95 fps by decode
+    span (100.9 s), 119.75 fps whole-stream (per-frame timestamps), windows 130.6 / 118.1 / 118.1, p50 13.0 / p95 25.8 /
+    p99 33.2 / max 76.4 ms, no gap > 100 ms inside a segment, inter-segment gaps 0.7–1.3 s; machine SHARED (load 11–25).
+    chip8 12,000 (two GPUs) next, then mzoom 500 (8.4M chunks), Doom e8d9b910 5,500 (walk_7 then idle), then the one-GPU runs.
