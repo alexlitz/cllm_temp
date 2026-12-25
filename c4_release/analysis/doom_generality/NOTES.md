@@ -71,3 +71,23 @@ frame per iteration as a 128,000-char hex line through printf requests (PRTF), t
   whole 16.8M-row chunk densely, which does not fit an A5000 (the piecewise retry of round 11 covers records chunks
   only).  brick's first chunk passed; mzoom's does not.  Retrying with `NS13_CROSSALL=0` (the frame-detecting READ
   ends the chunk, so the first chunk is 35 rows and every later chunk is a records chunk with the piecewise retry).
+* 17:10–17:20 `NS13_CROSSALL=0` did NOT avoid it (same OOM at fast_verify4.py:1147); the diagnostic wrapper
+  `tools/diag_feed.py` (20:10) shows the sequence: seed chunks (70 / 476,105 / 34 rows) pass, then
+  `feed_chunk rows=16800000 … _feed -> DENSE path (safe)`: the first chunk is 16.8M rows in token mode, its kernels
+  fail a run-time premise, the dense retry needs > 23 GB.  **`--chunk 8400000` runs: mzoom 1–16 16/16 exact,
+  frames == reference, stream `f867fdff…`, 2.22 fps, 14.9 ns/step, `cert_fail: 0`, 2,015 chunks** (loaded machine:
+  load 18 at the start).  brick at 8.4M chunks: 100/100 exact, same stream `230f9280…`, 90.8 fps, 16.95 ns/step
+  (loaded: load 11–18) against 107.6 / 14.31 at 16.8M chunks (quiet).
+* (interrupted by the usage limit ~17:30; resumed 20:05 — the coordinator committed the tree as `645175496`.)
+* 20:05–20:20 chip8 finished: `DRW`'s row count is the low nibble (was the low byte), the `8XY?` selector is the low
+  nibble (was the register y), the ROM's digit routine no longer clobbers V0/V1, the 5th pixel column is a byte
+  store (a word store spilled into the next cell).  Image `9c0a7fe7…` (114,368 instr).  Reference == native
+  gcc -m32 for all 40 frames; 1,198,138 steps/frame, 17 requests/frame.  Through the network (one GPU, 16.8M
+  chunks, shared machine: load 8): **40/40 exact**, frames 40/40 == reference, stream `aff09c87…`, **61.9 fps**,
+  13.48 ns/step, 100 chunks; mirror build 183 s (cached now).
+* Class mixes (`results/*/*_profile*.json`, every step's opcode from the reference's frame tokens): mean step-row
+  cells e8d9b910 243, faithful 242, chip8 240, mzoom 233, Mandelbrot 233, brick 223 — the heavy Doom images have the
+  MOST cells per step and the LOWEST ns/step (12.8): the class mix is not what decides the cost on these programs.
+* Rule (one GPU, 16.8M chunks, quiet): frame time ≈ 12.85 ns × steps + 0.056 ms × requests; errors −1.8 % (e8d9b910),
+  +0.6 % (faithful), +2.0 % (old image), +1.1 % (chip8); brick is the fit's second point.
+* Doc: `docs/GENERALITY_2026_12_24.md` (first version committed `8d77488a4`).
