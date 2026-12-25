@@ -1,0 +1,243 @@
+# The frame pipeline on programs other than the Doom images (wave 15, 2026-12-24)
+
+*[draft — AI-written, pending review]*
+
+Branch `wave15-generality` (off `minflop-canonical` `f4be85375`). Question put by the owner: "that we can run
+any similar programs with a similar level of performance". This wave measures, by running them, how the
+through-the-network pipeline of `FRAMES_DOOM_FAITHFUL.md` §3.23–§3.31 behaves on programs other than the Doom
+images it was tuned on, and what decides its speed. Programs, tools, result files: `analysis/doom_generality/`
+(`NOTES.md` is the working log). Nothing in the evaluator, the kernels, the drafter, the builds or any recorded
+token, stream hash or cache was changed: every run below uses the stock `e1m1_faithful gpu` / `fast_segments`
+drivers with the fp32 Doom build `8b5d4fe1` and evaluator v14.
+
+## 0. Short answer
+
+| program | image | VM steps / frame | requests / frame | verified fps, one GPU | ns per VM step | exact |
+|---|---|---|---|---|---|---|
+| Doom `e8d9b910`, walk_7 1–110 | 397,250 instr, word-hex | 3.57M | 17 | **21.58** | 12.84 | 110/110 == refvm, stream `f24ee2ee…` |
+| Doom faithful `b0737433`, walk_7 1–110 | 580,533 instr | 14.28M | 1 | **5.41** | 12.83 | 110/110 == refvm, stream `e0ef359a…` |
+| Doom OLD `34e412e3`, scripted 1–25 (first v14 run of this image) | 574,721 instr, 128,000 putchar per frame | 18.33M | 1.2 | **4.05** | 12.92 | 25/25 == `doom_interactive_level32_ref.json` |
+| **brick** (new: Breakout-like game, keyboard input) | 113,601 instr (112K = the frame print) | 0.650M | 17 | **107.6** | 14.31 | 100/100 tokens == the network's prediction; 99/99 frames with a reference hash == the frame reference; == native gcc -m32 |
+| **mzoom** (new: Mandelbrot zoom, 3 MUL + 2 DIV per iteration per cell) | 112,724 instr | 16.2–38.2M (30.2M mean over frames 1–16) | 1.1 | **2.22** (8.4M-row chunks; **fails at 16.8M-row chunks**, §6) | 14.9 | 16/16 == reference hashes; == native gcc -m32 |
+| **chip8** (new: CHIP-8 interpreter + a 168-byte ROM) | 114,368 instr | 1.20M | 17 | **61.9** | 13.48 | 40/40 frames == reference hashes; == native gcc -m32 |
+
+* Every program runs through the stock pipeline with Doom's I/O conventions and is exact: every drafted token equals
+  the network's own argmax (the device comparison in the kernels), the frames the host decodes from the network's
+  tokens equal the frame reference's hashes, and the reference equals the same source built natively (gcc -m32).
+* **The cost per VM step is flat: 12.8–12.9 ns on one GPU for every image with heavy frames** (3.6M to 18.3M steps
+  per frame), although the opcode mixes differ (mean step-row cells 223–243 of the evaluator's per-class costs);
+  the three new programs follow the same rule within 2% (brick 107.6, chip8 61.9, mzoom 2.22 fps).
+  What decides the frame rate is the number of VM steps per frame; the per-frame fixed cost (~1 ms at 17
+  requests per frame) shows only on light frames (brick: 14.3 ns/step).
+* To run a new program one compiles it to a C4IMG32 image with the c4 compiler, prints one 128,000-character
+  hex line per frame through printf requests and reads its input with `read(0, …)`; no harness change is needed
+  (§2.3). The first run of a new program pays a one-time cost: the drafter's mirror build (169–223 s of gcc for
+  these 113K-instruction images).
+* One failure found (§6): with the pipeline's default 16.8M-row chunks, mzoom's first chunk fails a run-time
+  premise in the kernels and its safe retry (dense, not piecewise for this path) runs out of GPU memory. With
+  8.4M-row chunks the same run is exact.
+
+## 1. Inventory
+
+| program / image | what it is | where | I/O shape |
+|---|---|---|---|
+| `34e412e3` | the old looping E1M1 image (c4vm32 ABI, 574,721 instr; full translation 894,438 frame instructions) | `analysis/browser_webgpu/web/doom_interactive_level32.c4img`; frames `…_ref.json` (c4vm32's) | 128,000 putchar per frame (plain hex), fd-0 read per tic; 19.1M steps per frame scripted |
+| `b0737433` | the faithful E1M1 image (580,533 instr; == native linuxdoom on the fidelity script) | `analysis/doom_fidelity/doom_fidelity.c4img` | one printf line per frame (plain hex, full translation) or planar / compact variants; fd-0 read |
+| `17efb14b` | lean faithful image (out + mem + loop) | `~/c4_runs/steps_opt/lean.c4img` | planar line; not run this wave |
+| `dd7124e4` | lean + hot-loop rewrites + c4opt (round 1) | `~/c4_runs/steps_opt/lean_hot2_o2.c4img` | not run this wave |
+| `e8d9b910`, `ff751b71` | fewer-steps images, rounds 2 and 3 (word-hex frame line) | `~/c4_runs/steps_opt/r2_e_o2.c4img`, `r3_o3.c4img` | 16 printf requests of 1,000 `%08x` words + putchar + fd-0 read; 3.61M / 3.24M steps per walk_7 frame |
+| `old/mandelbrot_c4.c` | fixed-point 10.10 Mandelbrot 60×30, printf output | repo root `old/` | ran on the neural-I/O builds through the reference evaluator (2.57–2.83M tok/s, `BLOG_EVIDENCE_2026_12_23.md`); this wave: as a tool-mode C4IMG32 image (696 instr, 1,985 printf requests, 2,877,991 steps, HALT) |
+| `old/eliza_simple.c` | keyword Eliza, getchar input | repo root `old/` | ran on the neural-I/O builds (3.6M tokens); not run this wave (its getchar requests get EOF from the Doom host rule, §7) |
+| `brick`, `mzoom`, `chip8` | new, written for this wave in the c4 subset | `analysis/doom_generality/src/` | Doom's conventions: 16 printf requests + putchar + fd-0 read per frame |
+
+Network builds: every run of this wave is on the fp32 **Doom variant** `8b5d4fe1`
+(`doom_run.build_net`: `io="tool", signed_divmod=True, unbounded=True, fetch24=True, ext_io=True`), the only build
+the v11–v14 kernels and their static proofs (`check_v11`, `check_front11`, `check_in14`, gates `w13ns14-*`) cover
+(fp64 `cc937c27` and mixed `1b63ba67` since round 13; the neural-I/O + signed builds `cdd71098` / `b0b4387d` that
+Mandelbrot and Eliza ran on have no kernels and no proofs — §7).
+
+Scratch of the pipeline (per image): the reference checkpoints `frameKK_read.pkl` (`e1m1_faithful ref --ckpt-dir`),
+the prefix cache of the program (CPU prefill, `--prefix-cache`, made if missing: 142 MB for `e8d9b910`, 272 MB
+for the faithful image, 285 MB for the old image, 36 MB for brick), the drafter's mirror (`gen_fastpass`, cached
+by program hash under `~/.cache/c4_frref/fastpass_*.so`), the seed (computed inside a run from the checkpoint).
+
+## 2. What the pipeline assumes about a program
+
+### 2.1 Generic parts (no Doom logic)
+`frref.c` / `FastRef` (the frame ISA: 4-byte slots, signed DIV/MOD, shift counts < 32, a guard against touching
+[min(0xC00000, cursor), 0xE00000) outside the result stubs), `fastdraft.c` + `gen_fastpass.py` (the mirror is
+generated per program), `doom_gpu.Verifier`, `fast_verify4.PipelinedVerifier3` (loop v4, records mode),
+`fast_segments.py` (two GPUs: segments at frame boundaries, seam checks), `doom_frames.prepare / translate /
+stubs / prompt_layout` (any c4vm32-ABI `(op, imm)` program with data and an argc table).
+
+### 2.2 Doom-specific parts
+1. **The host tool**, hard-wired in `e1m1_faithful.gpu`, `gpu-serve` and the drafter's child processes
+   (`EF.make_tool(keys, planar, EF.E.read_wad())`; `tool_args = (keys, planar)`): `E1M1Tool` holds `doom1.wad`
+   (sha-checked) as the only file, applies the fd-0 rule "batch 0 pending at start; each complete frame line owes
+   the next batch; the next read takes pending + owed; a missing batch is `ff 00`", and detects a frame by a stdout
+   line of ≥ 100,000 characters with a hex prefix — decoded as exactly 64,000 bytes (plain hex, planar, or
+   `%08x` words with `--wordhex`) and hashed.
+2. **Frames must be detected at a request**: the loop asserts that no frame is detected outside a request.
+3. **The build and its kernels** (above) and the per-image scratch.
+4. **Sizes tuned on Doom**: 16.8M-row chunks (480,000 steps), `max_cross = 64` crossed requests per chunk, a prefix
+   cache per program, `GAP_ROWS_FP32 = 2^21 − 1` reserved input rows, the cursor word at `0xBFFFFC`.
+
+### 2.3 How to run a new program (the exact commands)
+The program must: be written in the c4 subset of `src/compiler.py` (int / char / pointers, while / if / else,
+enums, `++`/`--`, `?:`; no arrays, no `for`, no `switch`, no compound assignment, no initialisers, no `unsigned`;
+`int *` strides 8 bytes, so buffers are `char *` and words are read with `*(int *)(p + k)`); print one frame per
+iteration as ONE line of 128,000 hex characters through printf requests (`printf(FMT, *(int *)(fb + 0), …)` with
+`FMT` = 1,000 × `%08x`, 16 calls: `tools/gen_print.py` writes the block); end the line with `putchar(10)`; then call
+`read(0, keys, 16)` (the frame-detecting request); touch no file; never read memory at ≥ 0xBFFFFC.
+
+```
+cd c4_release; PY=~/.pyenv/versions/3.12.6/bin/python3; G=analysis/doom_generality; S=/dev/shm/w15g
+$PY $G/tools/build_image.py --src $G/src/brick.c --out $G/images/brick.c4img --json $G/images/brick.c4img.json
+$PY $G/tools/make_keys.py brick --frames 400 --out $G/keys/brick_bot_400.bin        # key batches, Doom's key-file format
+# reference (native FastRef + the Doom host rule): per-frame steps / hashes, stdout, checkpoints; then the native check
+$PY $G/tools/vm_ref.py --img $G/images/brick.c4img --keys $G/keys/brick_bot_400.bin --frames 101 --compact --wordhex \
+    --out $S/brick_ref101.json --stdout $S/brick_ref.txt --ckpt-dir $S/refck_brick --ckpt-frames 0,50
+bash $G/tools/native/build.sh brick; (cd $G && KEYS=keys/brick_bot_400.bin NREAD=100 tools/native/brick > $S/native.txt)
+$PY $G/tools/profile_ops.py --img $G/images/brick.c4img --keys $G/keys/brick_bot_400.bin --frames 100 --compact --wordhex \
+    --out $G/results/brick/brick_profile100.json                                 # the opcode-class mix
+# through the network, one GPU (seeded at frame 0; args file: one shell-quoted argument per line)
+printf -- '--compact\n--wordhex\n--keys\n%s\n--want\n%s\n' $G/keys/brick_bot_400.bin $S/brick_ref101.json > $S/args_brick.txt
+TAG=a bash $G/tools/run_one.sh brick100_fp32_a $S/refck_brick $S/prefix_brick_fp32.pkl fp32 cuda:1 100 0 $G/images/brick.c4img $S/args_brick.txt
+# two GPUs: segments 0,50,100 on two persistent workers (checkpoints at frames 0 and 50)
+TAG=a bash $G/tools/run_two.sh brick2_100 $S/refck_brick $S/prefix_brick_fp32.pkl $G/images/brick.c4img $S/args_brick.txt 0,50,100
+bash $G/tools/collect.sh brick brick100_fp32_a brick2_100                                # results into $G/results/brick/
+```
+`run_one.sh` is `analysis/doom_netspeed/r13/runs13q.sh`'s `one` (core placement 0–7 / 16–23 / 48–55, the
+environment of rounds 11–14, the bench lock); `run_two.sh` is its `two`. A program that halts instead of
+looping on frames (Mandelbrot) runs with `boot` in place of the checkpoint frame: `run_one.sh NAME REFCK PREFIX
+fp32 cuda:1 1000000 boot IMG ARGS`.
+
+A first run of a new image in a fresh process pays, once: the prefix prefill on the CPU (9.8 s for a 1.0M-row
+prompt), **the drafter's mirror build (169 s for brick, 223 s for mzoom: 113K instructions of which 112K are the
+print calls; gcc -O2 on 29 chunks)**, the seed (0.8 s). The mirror is cached by program hash; a changed source
+builds a new one. (Build it before taking the bench lock: an unlocked first run, then the measured run.)
+
+## 3. Measurements (one RTX A5000, cuda:1, fp32 `8b5d4fe1`, v14, seeded at the frame-0 reference checkpoint)
+
+Machine state per run is in `results/*/<run>.state` (nvidia-smi and load before and after). "decode" = frames
+after the first / the time between the first and the last frame (`verified_fps_frames_after_first`), as §3.26.
+
+| run | frames | steps (frames 1–N) | steps / frame | requests | chunks | decode s | **fps** | ns / step | peak GPU |
+|---|---|---|---|---|---|---|---|---|---|
+| `e8d9b910` walk_7 1–110 (quiet: load 1–2, 50 GiB available) | 110/110 | 393,212,478 | 3.575M | 1,870 | 828 | 5.05 | **21.58** | 12.84 | 1.84 GiB |
+| faithful `b0737433` walk_7 1–110 (quiet) | 110/110 | 1,570,836,006 | 14.28M | 110 | 3,306 | 20.15 | **5.41** | 12.83 | 2.0 GiB |
+| old `34e412e3` scripted 1–25 (quiet) | 25/25 | 458,193,441 | 18.33M | 29 | 996 | 5.92 | **4.05** | 12.92 | 2.0 GiB |
+| brick 1–100, 16.8M-row chunks (quiet) | 100/100 | 64,304,075 | 0.644M | 1,700 | 136 | 0.92 | **107.6** | 14.31 | 1.78 GiB |
+| brick 1–100, 8.4M-row chunks (loaded: load 11–18, 38 GiB available) | 100/100 | 64,304,075 | 0.644M | 1,700 | 271 | 1.09 | 90.8 | 16.95 | 0.91 GiB |
+| mzoom 1–16, 8.4M-row chunks (loaded: load 18 at the start) | 16/16 | 453,605,774 | 30.24M | 272 | 2,015 | 6.76 | **2.22** | 14.9 | 0.91 GiB |
+| chip8 1–40, 16.8M-row chunks (shared: load 8, another agent's 302 MiB process on a GPU) | 40/40 | 46,733,233 | 1.198M | 680 | 100 | 0.63 | **61.9** | 13.48 | 1.77 GiB |
+
+Tokens per second through the network (decode): e8d9b910 2.32G tok/s (segment rate incl. start-up 2.32G),
+faithful 2.55G, old 2.17G, brick 2.27G tok/s over the whole run (`seg_tok_s`: 2.27G). The reference evaluator
+(`GpuFrameRunner2`, teacher-forced chunks of 350,000 rows) ran Mandelbrot at 2.57M tok/s on `cdd71098`
+(`BLOG_EVIDENCE_2026_12_23.md`): the fast pipeline is ~800× that per token on the Doom build (two different
+builds; the comparison is of the two evaluators' throughputs, *derived* from the two measured rates).
+
+**Opcode-class mix and the cost per step.** The evaluator's M kernel computes, per step row, only the cells of the
+step's opcode class (fp32 `8b5d4fe1`, `results13/gates/v11static_fp32.json`: IMM 198, LEA 203, LC 207, PSH 214,
+SI 220, ADDSUB 225, MUL 229, CMP 238, LI 251, CTRL_O 264, LEV 301, BIT 646, DIVMOD 582, GENERIC 1,313) and, per
+step, the 34 byte rows' 136 + 64 cells regardless; P 9 + 4–30 per row; T 3.
+
+| program | PSH | LI | LEA | IMM | ADDSUB | BIT | SI | CTRL_O | CMP | MUL | DIVMOD | mean step-row cells | ns / step (16.8M chunks) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `e8d9b910` walk_7 1–6 | 24.0% | 18.3% | 14.3% | 14.3% | 10.2% | 5.1% | 3.6% | 4.6% | 2.0% | 0.9% | 0.04% | 243 | 12.84 |
+| faithful walk_7 1–3 | 32.0% | 10.7% | 11.6% | 8.9% | 5.6% | 3.6% | 3.4% | 20.2% | 1.2% | 0.7% | 0.006% | 242 | 12.83 |
+| brick 1–100 | 22.1% | 19.9% | 15.3% | 16.6% | 9.5% | 0.1% | 6.4% | 6.6% | 3.3% | 0.2% | 0.001% | 223 | 14.31 |
+| mzoom 1–9 | 22.4% | 21.0% | 21.8% | 9.2% | 5.6% | 0% | 6.3% | 3.6% | 2.1% | 5.1% | 2.9% | 233 | (14.9 at 8.4M chunks) |
+| chip8 1–40 | 22.2% | 16.2% | 14.0% | 18.5% | 6.6% | 4.4% | 5.4% | 7.5% | 4.1% | 0.06% | 0.001% | 240 | 13.48 |
+| Mandelbrot (tool mode, whole run) | 22.2% | 21.0% | 23.3% | 7.7% | 5.1% | 0% | 6.5% | 3.9% | 2.2% | 5.0% | 3.0% | 233 | |
+
+(mixes from `results/*/…_profile.json`: the executed opcode of every step, read off the reference's frame
+tokens.) The mean step-row cell count spans 223–243 across these programs, and the heavy-frame images with the
+MOST cells per step (the Doom images) have the LOWEST cost per step. So the class mix, as it varies between real
+programs written for this compiler, is not what decides the cost: all of them are two-thirds PSH / LEA / LI /
+IMM, the four cheapest classes (198–251 cells), and the byte rows are the same for every step. The step-row part
+of the M kernel is a minority of the per-step cost (M is 7.1 ns of the 12.85 ns, §3.26; its step rows 243 of
+their 34 + 243 cells).
+
+**Per-frame cost.** frame time = 12.85 ns × steps + a fixed part that only shows on light frames: brick at
+643,040 steps per frame takes 9.29 ms, i.e. 0.95 ms more than 12.85 ns × steps; its 17 requests (16 printf + the
+read) and 1.36 chunks per frame are the candidates; the heavy images (1 or 17 requests per frame) show no fixed
+part within their ±0.1 ns/step noise (≤ 0.5–3 ms per frame would be visible: faithful at 1 request per frame
+12.83 against e8d9b910 at 17: 12.84).
+
+**Chunk size.** brick at 8.4M-row chunks: 16.95 ns/step against 14.31 at 16.8M (271 chunks against 136), but that
+run was taken on a loaded machine (load 11–18); mzoom at 8.4M chunks 14.9. The chunk size costs roughly
+2 ns/step when halved (*one loaded measurement each; re-measure on a quiet machine before quoting*).
+
+## 4. The rule
+
+For a new program run with Doom's I/O conventions through this pipeline on one RTX A5000 (fp32 `8b5d4fe1`, v14,
+16.8M-row chunks, quiet machine), from its steps per frame S and requests per frame R:
+
+  frame time ≈ 12.85 ns × S + 0.056 ms × R        fps ≈ 1000 / (that, in ms)
+
+Measured points against the rule (one GPU): e8d9b910 walk_7 21.2 predicted / 21.58 measured (−1.8%); faithful
+5.44 / 5.41 (+0.6%); old image 4.13 / 4.05 (+2.0%); brick 107.6 / 107.6 (the fit's point). So **within ±2% on
+these four** (three of them not used in the fit); the constants were fitted on e8d9b910 (per step) and brick
+(per request), so the error on programs with a different requests-per-frame ratio is not established: a program
+with many small frames (hundreds of requests per frame) would pay more than 0.056 ms × R if its chunks also
+multiply. Two GPUs: PENDING (§5).
+
+Where the speed is Doom's shape rather than general: the per-step constant (the kernels' cost on this class mix:
+a stream that were mostly BIT (646 cells) or DIVMOD (582) steps would cost more per step — not measured; none of
+these programs has more than 5% of either), the 16.8M-row chunk (a program whose frames are cut by large tool
+answers — WAD reads above `max_merge` — gets more chunks), the prefix cache (a 550,000-instruction program costs
+150–250 s of CPU prefill once; a small program 10 s), the reserved input rows (2^21 − 1: Doom's WAD loads consume
+1.9M of them by frame 25; the new programs consume 17 per frame), and the frame rule of the tool.
+
+## 5. Two GPUs
+
+PENDING
+
+## 6. Failures and findings on non-Doom programs
+
+1. **mzoom: CUDA out of memory on the pipeline's default chunk size.** With `--chunk 16800000` the run dies in its
+   first chunk: `torch.OutOfMemoryError` in the dense path (`gpu_frames4.py:273`, `torch.nonzero(fl != 0)`: 22.6 GiB
+   in use, +562 MiB asked). The diagnostic wrapper `tools/diag_feed.py` (logs every feed; no harness change) shows
+   the sequence (`results/mzoom/mzoom_diag_error.txt`): the seed chunks pass, then `feed_chunk rows=16800000 …
+   _feed -> DENSE path (safe)`: the run's first chunk is a token-mode chunk (no previous record:
+   `fast_verify4.run`'s `prc11[0] is None`), its kernels fail a run-time premise, and the safe retry evaluates the
+   whole 16.8M-row chunk densely, which does not fit (the piecewise retry of round 11, `gpu_frames13.py`, covers
+   records chunks only). With `--chunk 8400000` the first chunk (240,000 steps) passes its premises and the whole
+   run is exact (16/16 frames, `cert_fail: 0`, no fallback). brick's first chunk passes at 16.8M rows. Which
+   premise fails, and at which step of mzoom's first 480,000 steps, was not found (the kernels report one fail flag);
+   the same instructions run exact for 450M steps in records chunks afterwards. `NS13_CROSSALL=0` did not avoid it.
+2. **The first chunk is always token mode and its safe retry is not piecewise** — a latent limit for any program
+   whose first chunk fails a premise (Doom's images have not met it in ~40 recorded runs).
+3. **A new program's first run builds its mirror**: 169–223 s of gcc (4 jobs) for a 113K-instruction image, inside
+   the measured process (and inside the bench lock if the run holds it). The 16 print calls are 112K of the
+   instructions; the drafter then runs them on the stepper (`stepper_steps` 2.8M of 68M for brick).
+4. **In the c4 subset every frame print is 16 × 1,001-argument calls**; the host formats them natively
+   (`host_printf_native` 1,600 of 1,600 for brick, 0 Python fallbacks).
+5. The c4 compiler's code is 3–4× the steps of the hand-written estimate (brick: 650K steps per frame: the
+   clear loop alone ~24 steps per word store) — the optimizer `c4opt` (DOOM_STEPS_OPT.md) was not applied to the
+   new programs; the Mandelbrot's `printf("%c")` per pixel is one tool request per character in tool mode (1,985
+   requests for 2,454 characters).
+
+## 7. Not done, and why
+
+* Mandelbrot and Eliza **on the builds they ran on** (`cdd71098`, `b0b4387d`: neural I/O): the v11–v14 kernels
+  are generated per build and the static proofs and gates exist for the three Doom-variant builds only; the
+  neural protocol re-prefills the context at every request (the Doom pipeline delivers input rows at reserved
+  positions instead). Not attempted in the time of this wave. Mandelbrot as a tool-mode image (696 instructions,
+  reference == native) is built; its run through the pipeline is PENDING.
+* Eliza through the Doom pipeline: its `getchar` requests get EOF from the Doom host rule (`E1M1Tool` has no
+  stdin); a variant reading with `read(0, …)` from one batch would run, but that is not the committed source.
+* Two-GPU runs of the new programs, a quiet-machine re-measurement of the 8.4M-chunk runs, the per-class cost
+  (micro programs of one class), the lean / round-1 images: PENDING or not run.
+* No harness fix for finding 1 (it would need the netspeed gate with negative controls, `netspeed_gate12.py`).
+
+## 8. Rerun
+
+See §2.3 for a new program; the Doom baselines:
+```
+TAG=a bash $G/tools/run_one.sh e8d9_walk110_fp32_a /dev/shm/w14f/refck_e_walk7 /dev/shm/w14f/prefix_e_fp32.pkl fp32 cuda:1 110 0 ~/c4_runs/steps_opt/r2_e_o2.c4img $S/args_e_walk7.txt
+TAG=a bash $G/tools/run_one.sh faith_walk110_fp32_a /dev/shm/w14f/refck_faith_walk7 /dev/shm/w14f/prefix_faith_fp32.pkl fp32 cuda:1 110 0 analysis/doom_fidelity/doom_fidelity.c4img $S/args_faith_walk7.txt
+TAG=a bash $G/tools/run_one.sh old_script25_fp32_a $S/refck_old $S/prefix_old_fp32.pkl fp32 cuda:1 25 0 analysis/browser_webgpu/web/doom_interactive_level32.c4img $S/args_old_script.txt
+```

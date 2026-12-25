@@ -52,6 +52,8 @@ def main():
     ap.add_argument("--compact", action="store_true")
     ap.add_argument("--wordhex", action="store_true")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--ckpt", default=None, help="a reference checkpoint (frameKK_read.pkl): profile from there")
+    ap.add_argument("--skip", type=int, default=0, help="frames to run before counting (the seeded run's first frames)")
     a = ap.parse_args()
     t0 = time.time()
     prog = E.load_program(Path(a.img), expect_sha=None, compact=a.compact)
@@ -61,6 +63,9 @@ def main():
     tool.planar = "word" if a.wordhex else False
     from c4_min.minparam_frames.frref import FastRef
     fr = FastRef(prog, tool)
+    if a.ckpt:
+        import pickle
+        fr.load(pickle.load(open(a.ckpt, "rb"))["ref"])
     out = np.empty(F * (1 << 20) + 1, np.uint16)
     per_frame = []            # opcode histogram per frame index (frames detected so far)
     cls_of = np.zeros(256, np.int64)
@@ -71,7 +76,10 @@ def main():
     hist = np.zeros(256, np.int64)
     hist_all = np.zeros(256, np.int64)
     reqs = 0
-    while len(tool.frames) < a.frames:
+    skip = a.skip
+    hist_all = np.zeros(256, np.int64)
+    tot = 0
+    while len(tool.frames) < a.frames + skip:
         toks, evs, halted = fr.run(1 << 20, out)
         if halted or len(toks) == 0:
             break
@@ -85,9 +93,10 @@ def main():
         ops = np.where(ok, ops_np[np.clip(pc, 0, n_ops - 1)], -1)
         h = np.bincount(ops[ok], minlength=256)
         hist += h
-        hist_all += h
-        steps_total += n
-        reqs += len(evs)
+        if len(tool.frames) >= skip:
+            hist_all += h
+            steps_total += n
+            reqs += len(evs)
         # a frame is complete when the tool detected it (inside the request handling): close the frame's histogram
         while len(per_frame) < len(tool.frames):
             per_frame.append(dict(frame=len(per_frame), steps=int(hist.sum()), ops={NAMES.get(int(o), str(int(o))): int(c)
