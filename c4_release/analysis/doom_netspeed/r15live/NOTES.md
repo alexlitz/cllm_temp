@@ -1,0 +1,104 @@
+# Live keys in the network-verifying pipeline (wave 15) — notes
+
+*[draft — AI-written, pending review]*
+
+Branch `wave15-live-input` (from `e0d535f39`). Directive (owner, 2026-12-24): "make sure it works interactively realtime and
+that we can run any similar programs with a similar level of performance"; addition (2026-12-24): "And I want to measure for
+like ongoing fps" — every live or sustained measurement reports how the rate holds over a long session, always in the same
+fields (§7). My half is INTERACTIVE (live keys through the pipeline that has the network check every token); another agent has
+"similar programs" and the front-end.
+
+## 1. The model (docs/DOOM_MIRROR_DRAFT.md §5, §17.2, mirrored)
+
+* The host rule (`doom_e1m1.E1M1Tool`): batch b is delivered by the fd-0 READ that precedes frame line b (`pending =
+  script(0)` at construction; after frame line k the host owes `script(k + 1)`); a batch = `02 00 00 00` + (type, code) pairs +
+  `ff 00`. From the frame-0 checkpoint (`refck_e_walk7/frame00_read.pkl`) the pipeline's first verified frame line is frame 1
+  (`frames_before: 1`): frame 0 is the seed.
+* A trusted orchestrator IN THE WORKER (`c4_min/minparam_frames/live_play.py: LiveSession`) commits batch k = every key event
+  received and not yet committed once frames 0..k-1-lead are verified (`--lead D`; D = 1: batch k at the verification of frame
+  k-2). The committed log is `DIR/commits.bin` (the `keys_<name>.bin` record format); the verifier's host tool, the checkpoint
+  stepper and the DRAFTER's tool read it through `load_keys("live:DIR")` (`LiveBatches.script(k)` waits until the batch is
+  there). The drafter drafts with the committed batch; the network checks every token as before (a contradiction still fails
+  the run); the host recomputes every READ answer from its own memory — no new trust.
+* Latency of an event = arrival (the source's clock) -> the verification of frame k, the first frame computed after the READ of
+  its batch k. With lead D that is (D+1)..(D+2) frame times after arrival, plus the commit's own overheads.
+* Peers, ported event for event from `analysis/doom_realtime/peers/doom_peer.py`: `poisson:MEAN_MS:SEED` (= `random:` there: one
+  key held at a time — press, release, press .. of ->, <-, UP, FIRE at exponential intervals; "busy player" 250 ms, "slow
+  player" 1000 ms) and `bot:SEED` (the reactive Bot: it decides from each verified frame's palette indices exactly as the
+  ported peer decided from the frame it was sent). `file[:DIR]` polls the front-end's `DIR/keys.json` every 2 ms.
+* Interface (coordinator, 2026-12-24; unchanged): `DIR/keys.json` (read), `DIR/events.jsonl` (`key_commit` per commit: k, t,
+  event_t, keys, types; `key_event` per event), `DIR/info.json` {w, h, image, ev}, `DIR/frames/f<k>.raw` (320x200x3, PLAYPAL,
+  written atomically when frame k is verified; the newest 256 kept), `DIR/frames.tsv` (k, verified_t, event_t of the newest
+  event of batch k-1), `DIR/summary.json`, `--record-keys FILE` (a copy of the committed log; `--keys FILE` replays it).
+
+## 2. Three things a live session needs that the scripted pipeline did not (found by running it)
+
+1. **Lead 0 is a cycle.** The drafter scans the frame line inside its READ handler (`handle(READ)` -> `scan()` -> `owed +=
+   script(k+1)`) and the host reports frame k only when it answers that same READ. In lock-step the drafter waits for the
+   verification of the frame before it, which the host can only report through the READ the drafter is waiting in. The
+   minimum is lead 1 (`main` refuses 0 with this reason). Even with early frame detection lead 0 would be serial (the network
+   cannot start frame k before the drafter has batch k, which cannot be committed before frame k-1 is verified).
+2. **The drafter must not wait inside its request.** With lead 1 (and with a lazy rollback at any lead) the drafter reaches a
+   READ whose batch is not committed yet. Waiting inside `run_chunk` hung every session: the chunk being built (up to 16.8M
+   tokens) and the C-side open round were never published, so the network could not verify the frame whose verification
+   would commit the batch; and a `lazy_rollback` (the drafter's draft contradicted at a chunk end: 4 in one 20 s session)
+   needs the child loop to service a reset, which a blocked fast pass cannot. First session: 51 frames, then parked in
+   `dp.get()` (stack by `kill -USR1`).
+   Fix (`fastdraft.c fd_req_flush`, `fastdraft.py run_chunk` + the child loop, `doom_e1m1.py BatchPending`): at a READ whose
+   batch is not committed the tool raises before recording anything, the round in progress is closed and published as an
+   ordinary round, the chunk ends right before the request and is posted, and the child loop waits OUTSIDE the fast pass
+   (its parent's messages serviced), then answers the request. A request at the first step of a chunk was already published
+   this way, so nothing executed differs; the non-live path never raises (`script.available` exists only for a live session).
+3. **The session's clock starts with the run.** The orchestrator is constructed before the seed (the stepper needs batch 1 at
+   once: batches 0..frames_before+lead are committed at construction, idle). On a cold worker the start-up is 20+ s (the
+   drafter child's build; the first run after a C change also compiles the library, 21 s); with the sources started at
+   construction ~90 Poisson events piled into one batch ("latency" 20 s). `LiveSession.start(t_run)` starts the sources and the
+   clock right before `V.run`; the run ends by wall time (`V.deadline`, checked in `fast_verify4.run`'s loop condition).
+
+Also: the first draft read the WAD directory at a fixed offset (no palette -> no frame files); the commit trigger runs on the
+host thread (the pipeline's frame callback, `dreq_host`), so it stays minimal (the frame files are written by a thread).
+At the session's end the orchestrator appends 200,000 idle batches (`RELEASE`) so a drafter or host tool waiting at a READ
+is released and the drafter's ordinary stop is serviced.
+
+## 3. First sessions (2026-12-24, one GPU = cuda:0, LOADED machine — not measurements)
+
+Direct `e1m1_faithful gpu ... --keys live:DIR --lead D --seconds S --peer poisson:250:1`, from the frame-0 seed, 20 s each,
+back to back, each exact, each frame file written; `~/c4_runs/wave15_live_input/live.sh`, `cmp.sh`.
+
+| session | frames | fps (decode span) | gap p50 / max ms | hangs | drafter waits for a batch | latency p50 / p95 / max ms | commit->verified p50 / max ms |
+|---|---|---|---|---|---|---|---|
+| b2: lead 1 (before §2.3: sources started 23 s early) | 572 | 28.7 | 32 / 113 | 0 | 572, 13.1 s | 126 / 20889 / 23351 | 98 / 104 |
+| c1_l1: lead 1 | 463 | 23.4 | 43 / 131 | 0 | 463, 8.8 s | 108 / 152 / 283 | 93 / 180 |
+| c1_l2: lead 2 | 409 | 20.5 | 49 / 132 | 0 | 28, 0.1 s | 178 / 225 / 236 | 156 / 194 |
+| c1_l3: lead 3 | 322 | 19.5 | 40 / 3571 | 1 (start-up, t+3.8 s) | few | 202 / 284 / 3751 | — |
+| c1_base: non-live, walk_7 frames 1-800 | 800 | 25.8 | — | 0 | — | — | — |
+
+Load average 6 -> 14 during the sequence (other tenants: a gzip job, python jobs on cuda:1); the order of the fps column is the
+order of the runs. What they do show: the mechanism is exact through lazy rollbacks (6 / 2 / 8 draft tokens redone, 0
+contradictions in the accepted stream); with lead 1 the drafter waits at EVERY frame boundary (it is held exactly one frame
+ahead of the verification frontier) and with lead 2 almost never; latency grows with the lead as the model says (2.4 frames
+at lead 1, 3.6 at lead 2 at these frame times). The fps cost of a lead is a quiet-window question (§8).
+
+Non-live sanity after the drafter change: walk_7 frames 1-110 from the seed, 110/110 equal, stream `f24ee2ee706cf443` == the
+earlier records of the same job (`results/segments_walk1_fp32_*`).
+
+## 4. Files
+
+* `c4_min/minparam_frames/live_play.py` (new): `LiveBatches` (`script(k)`, `available(k)`), `Bot`, `LiveSession` (commits,
+  frame files, latency accounting, `summary.json`, release), `configure/config`.
+* `live_job.py` (new, §6): a session through a persistent worker.
+* `e1m1_faithful.py`: `load_keys("live:")`; `gpu(..., live=None)` builds the session, `live.start(t_run)`, `V.deadline`, the
+  frame callback commits, the common tail adds `res["live"]`; argparse `--lead/--session/--peer/--seconds/--record-keys`;
+  gpu-serve passes `job["live"]`; `NS15_REFERENCE=1` replays the committed log on the reference VM (about 1 fps: offline).
+* `fast_verify4.py`: the loop condition honours `self.deadline` (three lines).
+* `doom_e1m1.py`: `BatchPending`; `scan()` raises it before recording a frame line whose batch is not committed; a ring of the
+  last 64 decoded frames (`frame_bytes(k)`).
+* `fastdraft.c`: `fd_req_flush`. `fastdraft.py`: its binding; `run_chunk` ends before a waiting request; the child loop's wait
+  (messages serviced, pending chunks posted); `wait_batch_s/n` in the drafter's stats.
+
+## 5. Rules kept
+
+No push, no gh; every process stopped by PID (one stale session from before §2.3 ran 25 min unnoticed: found by the psm
+check, killed by PID); speed numbers only under `~/c4_runs/gpu_bench.lock` (the live runs take it, so they never run beside a
+queued job's measurement); the other agent's front-end mock replaced `/dev/shm/llmvm_live/t1` mid-run once — my sessions live
+in `/dev/shm/llmvm_live/w15/<name>` now.

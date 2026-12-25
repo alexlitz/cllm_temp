@@ -43,6 +43,9 @@ _GPU_PREFIX = {}            # (round 10, persistent workers) the runner's caches
 
 
 def load_keys(name):
+    if isinstance(name, str) and name.startswith("live:"):      # (wave 15) live keys: the session's committed log, batch by batch
+        from .live_play import LiveBatches
+        return LiveBatches(name[5:])
     p = Path(name)
     if not p.exists():
         p = FID / "results" / f"keys_{name}.bin"
@@ -149,8 +152,9 @@ def seam_state(words, tool_state, n_input, last_frame, step):
 def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=15.0, keys="script",
         img=FID_IMG, expect=FID_SHA, compact=False, planar=False, want=None, ckpt_every=1200.0,
         prefill_chunk=4096, max_tokens=None, evaluator=None, pipe=None, devs=None, stop_step=None,
-        prefix_cache=None, prebuilt=None):
-    """evaluator: GPU evaluator ('v2' default, 'v3' = gpu_frames3); pipe: draft and host processing off the
+        prefix_cache=None, prebuilt=None, live=None):
+    """live: (wave 15) the key orchestrator's configuration dict for `live:` keys (lead, seconds, sources, record_keys,
+    info) -- a served job's; the direct command's comes from live_play.config().  evaluator: GPU evaluator ('v2' default, 'v3' = gpu_frames3); pipe: draft and host processing off the
     critical path (fast_verify.PipelinedVerifier); devs: two devices -> the two-GPU row split
     (fast_verify2); stop_step: stop exactly after the frame of this reference step and write the host's
     state there (seam_out.json: the network-derived memory words, I/O state, input rows, last frame) --
@@ -184,9 +188,20 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
             _PROG_MEMO[mk] = (prog, fpr, lay, pin)
     mark("program")
     wad = E.read_wad()
+    live = None
+    if isinstance(keys, str) and keys.startswith("live:"):      # (wave 15) the trusted key orchestrator of a live session
+        from . import live_play
+        cfg = live if isinstance(live, dict) else live_play.config()
+        live = live_play.LiveSession(keys[5:], lead=cfg.get("lead", 1), seconds=cfg.get("seconds", 60.0),
+                                    sources=cfg.get("sources", ()), info=cfg.get("info"), record_keys=cfg.get("record_keys"),
+                                    frames_before=0 if ckpt in (None, "", "boot") else 1,   # the stepper stops after frame 0
+                                    log=lambda m: print(json.dumps(m), flush=True))
+        live.set_palette(wad)
     fr = FastRef(prog, make_tool(keys, planar, wad))
     host = Host(prog, make_tool(keys, planar, wad))
     host.tool.slot = prog.get("slot", 8)          # compact translation: arguments 4 bytes apart
+    if live is not None:
+        live.tool = host.tool                      # (wave 15) the session's frame files take frame k's bytes from here
     boot = ckpt in (None, "", "boot")          # boot: from the program start, no seed (as doom_gpu.title)
     ck = out_dir / "ckpt.pkl"
     logf = lambda m: print(json.dumps(m), flush=True)
@@ -397,8 +412,16 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
 
     def on_frame(r):
         r["equal"] = want.get(r["k"]) == r["sha256"] if want else None
+        if live is not None:
+            # (wave 15) a verified frame: commit the due key batches (by the lead rule), queue the frame's files
+            live.verified(r["k"])
     V.on_frame = on_frame
-    if stop_step is not None:
+    if live is not None:
+        V.deadline = t_run + live.seconds            # the session ends by time: run() breaks its loop at the deadline
+        live.start(t_run)                            # the key sources and the session's clock start with the run
+    if live is not None:                             # (wave 15) a live session ends like any run (the common tail below)
+        res = V.run(chunk, max_tokens=max_tokens, frames=frames, ckpt_every=ckpt_every)
+    elif stop_step is not None:
         assert pipe, "stop_step needs the pipelined verifier"
         # (round 14) the drafter's shutdown is left to this function: it runs after the seam state is computed, not beside it
         res = V.run(chunk, max_tokens=max_tokens, frames=None, ckpt_every=ckpt_every,
@@ -440,6 +463,16 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
                total_s=round(time.time() - t_all, 1))
     if len(frs) >= 2:
         res["verified_fps_frames_after_first"] = round((len(frs) - 1) / max(sum(gaps), 1e-9), 6)
+    if live is not None and not live.closed:
+        fr_frames = None
+        if os.environ.get("NS15_REFERENCE") == "1":     # the committed log replayed on the reference VM (about 1 fps)
+            try:
+                rr = reference(len(host.tool.frames), keys=str(live.commits_path), img=img, expect=expect,
+                               compact=compact, planar=planar, want=None, ckpt_dir=None, log=lambda m: None)
+                fr_frames = [x.get("sha256") for x in rr["frames"]] if isinstance(rr, dict) and "frames" in rr else None
+            except Exception as e:                      # noqa: BLE001
+                logf(dict(event="live_reference_failed", error=repr(e)[:300]))
+        res["live"] = live.close(list(host.tool.frames), V.S.get("bad"), V.S.get("lazy_redone", 0), fr_frames, t_run)
     (out_dir / "result.json").write_text(json.dumps(res, indent=1))
     V.log(res)
     return res
@@ -468,6 +501,11 @@ def main():
     ap.add_argument("--kind", default="fp64")
     ap.add_argument("--chunk", type=int, default=2_100_000)
     ap.add_argument("--dev", default="cuda:1")
+    ap.add_argument("--lead", type=int, default=0, help="live keys (wave 15): batch k is committed once frames 0..k-1-lead are verified (0 = lock-step)")
+    ap.add_argument("--session", default="/dev/shm/llmvm_live/session", help="live keys: the session directory (--keys live:DIR)")
+    ap.add_argument("--peer", action="append", default=[], help="live keys: a key source, repeatable: poisson:MEAN_MS:SEED | file[:DIR]")
+    ap.add_argument("--seconds", type=float, default=60.0, help="live keys: the session's length")
+    ap.add_argument("--record-keys", default=None, help="live keys: a copy of the committed key log (replayable with --keys FILE)")
     ap.add_argument("--need-gib", type=float, default=15.0)
     ap.add_argument("--max-tokens", type=int, default=None)
     ap.add_argument("--no-stop", action="store_true")
@@ -477,6 +515,13 @@ def main():
     ap.add_argument("--stop-step", type=int, default=None, help="segment end: stop after this reference step (seam_out.json)")
     ap.add_argument("--prefix-cache", default=None, help="CPU prefill of the program prefix (pickle; made if missing)")
     a = ap.parse_args()
+    if isinstance(a.keys, str) and a.keys.startswith("live:"):
+        assert a.lead >= 1, "live keys: --lead 0 is a cycle with this drafter (it waits for batch k+1 inside the READ whose \
+answer the host needs to report frame k); the minimum is 1"
+        # (wave 15) live keys: the trusted key orchestrator's configuration for this process (load_keys / gpu read it)
+        from . import live_play
+        live_play.configure(a.keys[5:], a.lead, a.seconds, a.peer, a.record_keys,
+                           dict(w=320, h=200, image=os.path.basename(a.img), ev=a.ev, dev=a.dev))
     if a.wordhex:
         a.planar = "word"
     expect = a.expect or None
@@ -628,7 +673,7 @@ def main():
                     r = gpu(a.kind, seg["ckpt"], seg["out"], seg.get("frames"), job["chunk"], a.dev, 0.0, job["keys"],
                             job["img"], job.get("expect") or None, job["compact"], job["planar"], want, evaluator=a.ev,
                             pipe=True, stop_step=seg.get("stop_step"), prefix_cache=job.get("prefix_cache"),
-                            prebuilt=(spec, net, G))
+                            prebuilt=(spec, net, G), live=job.get("live"))      # (wave 15) live keys: the orchestrator's config
                     res.append(dict(out=seg["out"], exact=r["exact"], call_s=round(time.time() - t1, 1),
                                     t0=t1, t1=time.time()))
                     ok = ok and r["exact"]

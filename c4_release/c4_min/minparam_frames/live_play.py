@@ -1,0 +1,478 @@
+"""Live keys through the network-verifying pipeline (round 15 / wave 15, opt-in: `--keys live:DIR`).
+*[draft — AI-written, pending review]*
+
+The ported side's model (DOOM_MIRROR_DRAFT.md §5, §17) mirrored on the verifying pipeline:
+  * Doom reads one input batch per tic.  The host rule (`doom_e1m1.E1M1Tool`): batch b is delivered by the fd-0 READ that
+    precedes frame line b (`pending = script(0)` at construction; after frame line k, `owed += script(k + 1)`); a batch is the
+    READ's result word `02 00 00 00` + the key events since the last commit as (type, code) pairs + the end marker `ff 00`
+    (the deployed page's rule, `analysis/doom_realtime/web/pipeline.js` `_commitBatch`).  From the frame-0 checkpoint the
+    pipeline's first frame line is frame 0.
+  * A trusted orchestrator in the WORKER process (`LiveSession`) COMMITS batch k = every key event received and not yet
+    committed, once frames 0..k-1-lead are verified (`--lead D`, the page's `_tryCommitHeld` rule; D = 0 lock-step, in which
+    the drafter cannot cross a frame boundary before the network has verified the previous frame).  The committed log is the
+    trace file `DIR/commits.bin` (the `keys_<name>.bin` format: k u32, n u32, bytes) -- the verifier's host tool, the
+    checkpoint stepper and the DRAFTER's tool all read it through `load_keys` (`live:DIR`), each `script(k)` waiting until
+    batch k is in the file.  So the drafter drafts with the committed batch and the network checks every token exactly as
+    before: a drafted token the network's own prediction contradicts still fails the run; the host still recomputes every
+    READ answer from its own memory (a difference fails the run) -- no new trust.
+  * Latency of an event = its arrival (the key source's clock: the Poisson peer's wake-up, the front-end's capture time in
+    `keys.json`) to the wall time at which frame k, the first frame computed after the READ of its batch k, is VERIFIED
+    (the pipeline's frame callback).  With lead D an event is committed at the next verification v_j with j >= k-1-D and
+    its frame k is verified about (D+1)..(D+2) frame times after arrival.
+  * Key sources (threads in the worker, all producing the same records; the first two are ports of
+    `analysis/doom_realtime/peers/doom_peer.py`): `poisson:MEAN_MS:SEED` = the ported `random` peer (one key held at a
+    time: press, release, press, .. of one of ->, <-, UP, FIRE at exponential intervals: the "busy player" 250 ms / "slow
+    player" 1000 ms), `bot:SEED` = the ported reactive Bot (it decides from each verified frame's palette indices, as the
+    ported peer decided from the frame it was sent), `file[:DIR]` (the front-end's `DIR/keys.json`, polled every 2 ms).
+  * Interface (coordinator, 2026-12-24): `DIR/keys.json` (read), `DIR/events.jsonl` (`key_commit` per commit, `key_event`
+    per event), `DIR/info.json`, `DIR/frames/f<k>.raw` (w x h x 3 bytes, the PLAYPAL colours of the verified frame line's
+    64,000 palette indices, written atomically when frame k is verified), `DIR/frames.tsv` (k, verified_t, event_t of the
+    newest key event committed for batch k-1, the batch read just before frame k was computed; 0 if none), `DIR/summary.json`
+    at exit (frames, verified fps by decode span and with start-up, frames equal to a reference where one exists = the
+    committed log replayed on the reference VM, NS15_REFERENCE=1, latency percentiles per key source, rejected drafts,
+    hangs, the committed key log's path), `--record-keys FILE` = a copy of the committed log (replayable with `--keys FILE`).
+  * A session ends by wall time (`--seconds`).  The orchestrator then appends idle batches far ahead (`RELEASE`): a drafter
+    or host tool waiting at a READ is released and the drafter's ordinary stop is serviced.
+"""
+from __future__ import annotations
+
+import json
+import os
+import queue
+import random
+import struct
+import threading
+import time
+from pathlib import Path
+
+# the deployed page's keyboard rules (analysis/doom_realtime/web/canonical.html KEYMAP; keydown -> type 0, keyup -> type 1)
+KEYMAP = {
+    "right": 0xae, "left": 0xac, "up": 0xad, "down": 0xaf, "esc": 27, "enter": 13, "tab": 9, "backspace": 127,
+    "ctrl": 0x80 + 0x1d, "space": 32, "alt": 0x80 + 0x38, "shift": 0x80 + 0x36, ",": 44, ".": 46,
+}
+for c, i in zip("123456789", range(49, 58)):
+    KEYMAP[c] = i
+for c, i in zip("abcdefghijklmnopqrstuvwxyz", range(97, 123)):
+    KEYMAP.setdefault(c, i)                     # the page maps only y and n; other letters pass as their ASCII code
+PREFIX = b"\x02\x00\x00\x00"                   # the READ's result word, then the key bytes
+END = b"\xff\x00"
+POISSON_KEYS = ["right", "left", "up", "ctrl"]  # the ported peer's set: ->, <-, UP, FIRE (RIGHT, LEFT, UP, FIRE)
+CODE_NAME = {v: k for k, v in KEYMAP.items() if k in ("right", "left", "up", "down", "ctrl", ",", ".", "space", "alt", "shift")}
+RELEASE = 200000                               # idle batches appended past the session's end (see the module docstring)
+HANG_S = 1.0                                   # a gap between consecutive verified frames longer than this is a hang
+KEEP_RAW = 256                                 # raw frame files kept in DIR/frames (the newest ones)
+
+
+def key_code(name):
+    code = KEYMAP.get(str(name).lower())
+    if code is None:
+        raise KeyError(f"unknown key name {name!r}")
+    return code
+
+
+def _write_atomic(path, data):
+    tmp = f"{path}.tmp.{os.getpid()}"
+    with open(tmp, "wb") as f:
+        f.write(data)
+    os.replace(tmp, path)
+
+
+def _pct(v):
+    """percentiles of a list of floats (ms): n, p50, p95, max, mean; None if empty"""
+    if not v:
+        return None
+    v = sorted(v)
+    return dict(n=len(v), p50=round(v[len(v) // 2], 1), p95=round(v[min(len(v) - 1, int(0.95 * len(v)))], 1),
+                max=round(v[-1], 1), mean=round(sum(v) / len(v), 1))
+
+
+def _record(k, b):
+    return struct.pack("<II", k, len(b)) + b
+
+
+class Bot:
+    """The ported reactive policy (doom_peer.Bot) on what it SEES (palette-index frame -> luminance):
+    - turn toward the brighter half of the view, or toward the columns that changed most since the previous frame
+      (motion), with hysteresis;
+    - hold forward;
+    - fire when the centre region changed a lot (something moved in the crosshair);
+    - when the view did not change while moving forward (blocked), strafe for a few frames and turn away.
+    Any latency / ordering bug changes what it sees, so changes what it does."""
+
+    def __init__(self, w, h, pal, seed):
+        self.w, self.h = w, h
+        self.lum = [0.299 * r + 0.587 * g + 0.114 * b for r, g, b in pal]
+        self.prev = None
+        self.rng = random.Random(seed)
+        self.held = set()
+        self.blocked = 0
+        self.turn = None
+        self.vh = int(h * 0.84)  # above the status bar
+
+    def decide(self, px):
+        import numpy as np
+        a = np.frombuffer(px, dtype=np.uint8).reshape(self.h, self.w)[: self.vh]
+        L = np.asarray(self.lum, dtype=np.float32)[a]
+        want = {KEYMAP["up"]}
+        cols = L.mean(axis=0)
+        third = self.w // 3
+        left, right = cols[:third].mean(), cols[-third:].mean()
+        if self.prev is not None:
+            d = np.abs(L - self.prev)
+            dc = d.mean(axis=0)
+            c = d[self.vh // 3: 2 * self.vh // 3, third: 2 * third].mean()
+            if c > 6.0:
+                want.add(KEYMAP["ctrl"])
+            moved = d.mean()
+            if moved < 0.4:
+                self.blocked += 1
+            else:
+                self.blocked = 0
+            ml, mr = dc[:third].mean(), dc[-third:].mean()
+            if max(ml, mr) > 3.0 and abs(ml - mr) > 1.0:
+                self.turn = KEYMAP["left"] if ml > mr else KEYMAP["right"]
+            elif abs(left - right) > 4.0:
+                self.turn = KEYMAP["left"] if left > right else KEYMAP["right"]
+            else:
+                self.turn = None
+        self.prev = L
+        if self.blocked >= 3:
+            want.add(KEYMAP[","] if self.rng.random() < 0.5 else KEYMAP["."])
+            want.add(KEYMAP["right"] if self.rng.random() < 0.5 else KEYMAP["left"])
+            if self.blocked > 12:
+                self.blocked = 0
+        elif self.turn is not None:
+            want.add(self.turn)
+        ev = []
+        for k in sorted(self.held - want):
+            ev.append((1, k))
+        for k in sorted(want - self.held):
+            ev.append((0, k))
+        self.held = want
+        return ev
+
+
+class LiveBatches:
+    """`script(k)` for one committed log: batch k from `DIR/commits.bin`, waiting (1 ms polls) until it is there.  The
+    three readers of a session (checkpoint stepper, host tool, drafter tool) each hold one."""
+
+    def __init__(self, directory):
+        self.path = Path(directory) / "commits.bin"
+        self.d = {}
+        self.off = 0
+        self.waits = 0                                # calls that had to wait (the reader reached a READ before the commit)
+        self.wait_s = 0.0
+
+    def _poll(self):
+        try:
+            with open(self.path, "rb") as f:
+                f.seek(self.off)
+                b = f.read()
+        except FileNotFoundError:
+            return
+        i = 0
+        while i + 8 <= len(b):
+            k, n = struct.unpack_from("<II", b, i)
+            if i + 8 + n > len(b):
+                break                                   # a partial record (the writer's append not complete): next poll
+            self.d[k] = bytes(b[i + 8:i + 8 + n])
+            i += 8 + n
+        self.off += i
+
+    def available(self, k):
+        """(the drafter) is batch k committed?  Never waits."""
+        if k not in self.d:
+            self._poll()
+        return k in self.d
+
+    def __call__(self, k):
+        if k not in self.d:
+            t0 = time.perf_counter()
+            while True:
+                self._poll()
+                if k in self.d:
+                    break
+                time.sleep(0.001)
+            self.waits += 1
+            self.wait_s += time.perf_counter() - t0
+        return self.d[k]
+
+
+class LiveSession:
+    """the trusted orchestrator (worker process): key events in, committed batches out, the session's records"""
+
+    def __init__(self, directory, lead=1, seconds=60.0, sources=(), info=None, record_keys=None, frames_before=1,
+                 log=print):
+        self.dir = Path(directory)
+        (self.dir / "frames").mkdir(parents=True, exist_ok=True)
+        for name in ("events.jsonl", "frames.tsv", "summary.json"):      # a session starts with clean records of its own
+            q = self.dir / name
+            if q.exists():
+                q.unlink()
+        for q in (self.dir / "frames").glob("f*.raw*"):
+            q.unlink()
+        self.lead = int(lead)
+        self.seconds = float(seconds)
+        self.logf = log
+        self.record_keys = record_keys
+        self.lock = threading.Lock()
+        self.log_lock = threading.Lock()
+        self.pending = []                                # key events not yet committed: (type, code, name, t, source, seq)
+        self.n_events = 0
+        self.next_k = 0                                 # the next batch to commit
+        self.batch_events = {}                          # k -> [(type, code, name, t, source, seq)]
+        self.committed = {}                             # k -> bytes
+        self.verified_t = {}                            # frame -> verification time (the pipeline's frame callback)
+        self.commit_t = {}
+        self.tool = None                                # the verifier's host tool (frame bytes by k); set by gpu()
+        self.closed = False                              # close() ran (summary.json written)
+        self.events_f = open(self.dir / "events.jsonl", "a")
+        self.frames_tsv = open(self.dir / "frames.tsv", "a")
+        self.commits_path = self.dir / "commits.bin"
+        if self.commits_path.exists():
+            self.commits_path.unlink()
+        self.t0 = time.time()
+        self.sources = []
+        self.stop = threading.Event()
+        self.palette = None
+        self.wq = queue.SimpleQueue()
+        self.botq = queue.SimpleQueue()                # verified frames (k, palette indices) for the reactive bot
+        self.n_written = 0
+        self.wth = threading.Thread(target=self._writer, daemon=True)
+        self.wth.start()
+        if info:
+            _write_atomic(self.dir / "info.json", json.dumps(info).encode())
+        self.info = info or {}
+        # frames_before = the frames verified before the run (1 from the frame-0 checkpoint: frame 0 is the seed, a verified
+        # state of the run that made the checkpoint, and the first READ, batch 1, comes at once; 0 from boot).  Batch k needs
+        # frames 0..k-1-lead verified, so k <= frames_before + lead is due now.  With lead 0 the drafter would wait at a READ
+        # for the verification of the frame before it, which the host can only report when it answers that same READ (the
+        # drafter scans the frame line inside its READ handler): a cycle -- lead >= 1 is the minimum (main refuses 0).
+        self.frames_before = int(frames_before)
+        self._commit_upto(self.frames_before + self.lead)
+        self.specs = list(sources)
+        self.has_bot = any(s.startswith("bot:") for s in self.specs)
+        self.started = False
+
+    def start(self, t_run=None):
+        """gpu() calls this right before the run: the session's clock and its key sources start here (a cold worker's
+        start-up lies between the session's construction and this -- events must not pile up across it)"""
+        assert not self.started
+        self.started = True
+        self.t0 = time.time() if t_run is None else t_run
+        for spec in self.specs:
+            self.start_source(spec)
+
+    # ---- key events (any thread)
+    def event(self, name, typ, t, source, seq=None):
+        code = key_code(name)
+        with self.lock:
+            self.n_events += 1
+            n = self.n_events
+            self.pending.append((int(typ), code, str(name).lower(), float(t), source, seq if seq is not None else n))
+        self._log(dict(event="key_event", type=int(typ), key=str(name).lower(), code=code, t=float(t), source=source,
+                       seq=seq))
+
+    def _log(self, m):
+        m.setdefault("t_log", time.time())
+        line = json.dumps(m) + "\n"
+        with self.log_lock:
+            self.events_f.write(line)
+            self.events_f.flush()
+
+    # ---- commits (the verifier's frame callback; the constructor; close())
+    def _commit_upto(self, kmax):
+        """commit every batch k <= kmax not yet committed: each = the events received so far + the end marker"""
+        while True:
+            with self.lock:
+                k = self.next_k
+                if k > kmax:
+                    return
+                ev = self.pending
+                self.pending = []
+                self.next_k += 1
+                self.batch_events[k] = ev
+                b = PREFIX + b"".join(bytes((e[0] & 0xff, e[1] & 0xff)) for e in ev) + END
+                self.committed[k] = b
+                tc = time.time()
+                self.commit_t[k] = tc
+            with open(self.commits_path, "ab") as f:
+                f.write(_record(k, b))                 # one append per record; readers skip partial records
+            self._log(dict(event="key_commit", k=k, t=tc, event_t=max((e[3] for e in ev), default=0.0),
+                           keys=[e[2] for e in ev], types=[e[0] for e in ev], sources=sorted({e[4] for e in ev})))
+
+    def verified(self, k):
+        """the pipeline's frame callback (main or host thread): frame k is verified -> commit by the lead rule; the
+        frame's files are written by the writer thread (this stays short: it delays the next frame's tokens)"""
+        tv = time.time()
+        self.verified_t[k] = tv
+        self._commit_upto(k + 1 + self.lead)
+        ev_prev = self.batch_events.get(k - 1, ())
+        newest = max((e[3] for e in ev_prev), default=0.0)
+        fb = self.tool.frame_bytes(k) if self.tool is not None else None
+        self.wq.put((k, tv, newest, fb))
+
+    def _writer(self):
+        import numpy as np
+        while True:
+            it = self.wq.get()
+            if it is None:
+                return
+            k, tv, newest, fb = it
+            self.frames_tsv.write(f"{k}\t{tv:.6f}\t{newest:.6f}\n")
+            self.frames_tsv.flush()
+            if fb is not None and self.palette is not None and self.has_bot:
+                self.botq.put(fb)                      # the reactive bot sees the verified frame (palette indices)
+            if fb is not None and self.palette is not None:
+                rgb = self.palette[np.frombuffer(fb, np.uint8)]
+                _write_atomic(self.dir / "frames" / f"f{k}.raw", rgb.tobytes())
+                old_ = self.dir / "frames" / f"f{k - KEEP_RAW}.raw"     # a long session does not fill /dev/shm: the
+                try:                                                      # front-end shows frames as they come
+                    old_.unlink()
+                except FileNotFoundError:
+                    pass
+            self.n_written += 1
+
+    def set_palette(self, wad):
+        """PLAYPAL (the first 256 colours of lump 0) as a uint8[256, 3] lookup"""
+        import numpy as np
+        n, off = struct.unpack_from("<II", wad, 4)       # header: identification, numlumps, infotableofs
+        for i in range(n):
+            pos, ln, name = struct.unpack_from("<ii8s", wad, off + 16 * i)
+            if name.rstrip(b"\0") == b"PLAYPAL":
+                self.palette = np.frombuffer(wad[pos:pos + 768], np.uint8).reshape(256, 3).copy()
+                return
+
+    # ---- key sources
+    def start_source(self, spec):
+        th = threading.Thread(target=self._source, args=(spec,), daemon=True)
+        th.start()
+        self.sources.append(th)
+
+    def _source(self, spec):
+        kind, _, arg = spec.partition(":")
+        if kind == "poisson":                          # doom_peer.py `random:MEAN_MS:SEED`, event for event
+            mean_ms, _, seed = arg.partition(":")
+            rng = random.Random(int(seed or 1))
+            mean = float(mean_ms) / 1000.0
+            held_rand = None
+            while not self.stop.is_set():
+                time.sleep(rng.expovariate(1 / mean))
+                if self.stop.is_set():
+                    break
+                if held_rand is None:
+                    held_rand = rng.choice(POISSON_KEYS)
+                    self.event(held_rand, 0, time.time(), spec)
+                else:
+                    self.event(held_rand, 1, time.time(), spec)
+                    held_rand = None
+        elif kind == "bot":                            # doom_peer.py `bot[:SEED]`: one decision per verified frame
+            bot = Bot(320, 200, [tuple(int(x) for x in c) for c in self.palette.tolist()], int(arg or 1))
+            while True:
+                it = self.botq.get()
+                if it is None or self.stop.is_set():
+                    break
+                t = time.time()                        # the frame reached the peer: it decides now
+                for ty, kc in bot.decide(it):
+                    self.event(CODE_NAME[kc], ty, t, spec)
+        elif kind == "file":
+            path = Path(arg if "/" in arg else self.dir / arg)
+            last = None
+            held = set()
+            while not self.stop.is_set():
+                try:
+                    j = json.loads(path.read_text())
+                except Exception:                       # noqa: BLE001
+                    j = None
+                if isinstance(j, dict) and j.get("seq") != last and isinstance(j.get("keys"), list):
+                    last = j.get("seq")
+                    t = float(j.get("t", time.time()))
+                    now = set(str(x).lower() for x in j["keys"])
+                    for nme in sorted(held - now):
+                        self.event(nme, 1, t, spec, seq=last)
+                    for nme in sorted(now - held):
+                        self.event(nme, 0, t, spec, seq=last)
+                    held = now
+                time.sleep(0.002)
+        else:
+            self._log(dict(event="key_source_unknown", spec=spec))
+
+    # ---- the end
+    def close(self, host_frames, bad, rejected_drafts, ref_frames=None, t_run=None):
+        """the session is over: stop the sources, release every reader, account, write summary.json.
+        host_frames: the verifier's list of frame hashes (index = frame); ref_frames: the reference VM's, or None"""
+        t_end = time.time()
+        if not self.started:                         # the run never started (a failed seed): nothing to account
+            self.start(t_run or time.time())
+        self.stop.set()
+        time.sleep(0.02)
+        self.wq.put(None)
+        self.wth.join(timeout=30)
+        self.botq.put(None)
+        n_uncommitted = len(self.pending)
+        real_end = self.next_k
+        real_bytes = sum(8 + len(b) for b in self.committed.values())
+        lat, wait, c2v = {}, {}, {}
+        for k, ev in self.batch_events.items():
+            tv = self.verified_t.get(k)                # frame k: the first frame computed after the READ of batch k
+            if k < self.frames_before:                 # read before the run (frame k is seed): no latency to measure
+                continue
+            tc = self.commit_t.get(k)
+            for _, _, _, t, src, _ in ev:
+                if tv is not None:
+                    lat.setdefault(src, []).append((tv - t) * 1000.0)
+                    c2v.setdefault(src, []).append((tv - tc) * 1000.0)
+                wait.setdefault(src, []).append((tc - t) * 1000.0)
+        with open(self.commits_path, "ab") as f:      # release: idle batches far past the session's end (not part of
+            f.write(b"".join(_record(k, PREFIX + END) for k in range(real_end, real_end + RELEASE)))   # the session)
+        if self.record_keys:
+            Path(self.record_keys).parent.mkdir(parents=True, exist_ok=True)
+            with open(self.commits_path, "rb") as f:
+                real = f.read(real_bytes)
+            with open(self.record_keys, "wb") as f:
+                f.write(real)
+        vt = sorted(self.verified_t.values())           # the frames the pipeline verified in this run (1..N)
+        gaps = [b - a for a, b in zip(vt, vt[1:])]
+        n = len(vt)
+        span = (vt[-1] - vt[0]) if len(vt) >= 2 else 0.0
+        eq = None
+        if ref_frames is not None:
+            m = min(len(ref_frames), n)
+            eq = sum(1 for i in range(m) if ref_frames[i] == host_frames[i])
+        p50gap = sorted(gaps)[len(gaps) // 2] * 1000.0 if gaps else None
+        summary = dict(
+            frames=n, seconds=round(t_end - (t_run or self.t0), 3), lead=self.lead,
+            fps_decode_span=round((n - 1) / span, 3) if span > 0 else None,
+            fps_with_startup=round(n / max(vt[-1] - t_run, 1e-9), 3) if (vt and t_run) else None,
+            frame_gap_ms=dict(p50=round(p50gap, 2) if p50gap is not None else None,
+                              max=round(max(gaps) * 1000.0, 1) if gaps else None),
+            hangs=sum(1 for g in gaps if g > HANG_S),
+            exact=(bad is None), first_bad=bad, rejected_draft_tokens=rejected_drafts,
+            key_events=self.n_events, events_uncommitted=n_uncommitted, batches_committed=real_end,
+            frames_equal_reference=eq,
+            frames_compared=(min(len(ref_frames), n) if ref_frames is not None else 0),
+            latency_ms={s: _pct(v) for s, v in lat.items()},
+            commit_wait_ms={s: _pct(v) for s, v in wait.items()},
+            commit_to_verified_ms={s: _pct(v) for s, v in c2v.items()},
+            frames_written=self.n_written, key_log=str(self.commits_path), record_keys=self.record_keys,
+            info=self.info, t_start=self.t0, t_run=t_run, t_end=t_end)
+        self._log(dict(event="session_end", frames=n, fps_decode_span=summary["fps_decode_span"],
+                       hangs=summary["hangs"], exact=summary["exact"]))
+        _write_atomic(self.dir / "summary.json", json.dumps(summary, indent=1).encode())
+        self.events_f.close()
+        self.frames_tsv.close()
+        self.closed = True
+        return summary
+
+
+_CONFIG = {}
+
+
+def configure(session, lead, seconds, sources, record_keys, info):
+    """the worker process: set before gpu(); load_keys('live:...') and gpu() read it"""
+    _CONFIG.update(session=session, lead=int(lead), seconds=float(seconds), sources=list(sources), record_keys=record_keys,
+                   info=info)
+
+
+def config():
+    return _CONFIG

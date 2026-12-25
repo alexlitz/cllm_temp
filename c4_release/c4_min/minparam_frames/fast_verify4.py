@@ -1027,8 +1027,9 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 return True
             return False
 
+        deadline = getattr(self, "deadline", None)   # (wave 15) live keys: the session ends by wall time
         try:
-            while S["bad"] is None and not S["halted"] and not herr:
+            while S["bad"] is None and not S["halted"] and not herr and not (deadline is not None and time.time() > deadline):
                 if max_tokens is not None and S["n_em"] >= max_tokens:
                     break
                 if frames is not None and len(S["frames"]) >= frames:
