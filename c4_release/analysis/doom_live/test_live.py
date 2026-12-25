@@ -273,6 +273,28 @@ def test_latency_reactive():
     report(f, *check_pair(d, f, m))
 
 
+def test_latency_gpu_driver_dialect_live():
+    """The front-end against a mock that writes the GPU driver's dialect (frames from k = 1, batch
+    k's event_t on row k + 1, key_event records, key_commit listing events): every frame shown, the
+    row offset found, every event's latency equal to the mock's record plus the display lag; and
+    session_report agrees from the files alone."""
+    import session_report
+    for bot in ("busy", "reactive:5"):
+        d = fresh("dialect_live_" + bot.split(":")[0])
+        f, m = run_pair(d, bot=bot, mock_args=["--dialect", "gpu"])
+        fl, ml, n = check_pair(d, f, m)
+        assert f["frames"]["first_k"] == 1 and f["frames"]["last_k"] == FRAMES and f["frames"]["frame_row_of_batch_offset"] == 1, f["frames"]
+        R = session_report.report(d)
+        la = R["latency_ms"]
+        assert la["frame_row_of_batch_offset"] == 1 and la["events_from"] == "events.jsonl key_event" and la["errors"] == 0
+        if bot == "busy":  # one key per write: the driver-side events are the front-end's, one for one
+            assert la["displayed"]["all"]["n"] == f["latency_ms"]["n"]
+            for q in ("p50", "p95", "max"):
+                assert abs(la["displayed"]["all"][q] - f["latency_ms"][q]) < 1e-3, (q, la["displayed"]["all"], f["latency_ms"])
+        report(f, fl, ml, n)
+        shutil.rmtree(d, ignore_errors=True)
+
+
 def test_latency_terminal_keyboard_over_pty():
     """The terminal keyboard as the key source over a pty: arrows, f (ctrl / fire), r (shift),
     u (alt), space, digits, letters, , .; every event's latency against the mock; the hold

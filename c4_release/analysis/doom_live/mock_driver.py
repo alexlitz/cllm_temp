@@ -38,6 +38,11 @@ form as `predicted_steady_state`, the measured cadence / latency / commit-to-ver
 sustained-play statistics of the verified frames under `measured.sustained`, the same function the
 front-end applies to the displayed frames).
 
+--dialect gpu writes the files the way the GPU driver's live mode (live_play.py, wave15-live-input)
+writes them: frames numbered from 1, the event_t of batch k on frames.tsv row k + 1, key_event
+records, key_commit listing the batch's events.  In the mock the frame that shows batch k IS that
+row (by construction), so a front-end that follows frames.tsv recovers the mock's latencies.
+
 Degrading mode (the owner's sustained-play question): --fps-fall PCT_PER_MIN lowers the frame rate
 linearly towards --fps-floor; --gaps "t_s:gap_ms,..." injects long gaps (stalls of the pipeline)
 before the frame due t_s seconds after frame 0; --gap-every S --gap-ms MIN:MAX adds random ones.
@@ -61,7 +66,7 @@ import numpy as np  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import liveproto as lp  # noqa: E402
-from keymap import batch_bytes  # noqa: E402
+from keymap import NAME_TO_CODE, batch_bytes  # noqa: E402
 from sustained import frame_series  # noqa: E402
 
 
@@ -149,6 +154,7 @@ class Mock:
         self.watch_lag = []
         self.missed = 0
         self.committed_held = set()
+        self.dialect_held = set()
         self.commits = {}  # k -> dict
         self.events = []  # per key event
         self.V_unix, self.V_mono = {}, {}
@@ -193,15 +199,31 @@ class Mock:
         self.commits[k] = {"t": tcu, "event_t": event_t, "keys": sorted(held), "n_events": len(snaps), "batch": b.hex()}
         for s in snaps:
             self.events.append({"t": s["t"], "seq": s["seq"], "k": k, "commit_t": tcu})
-        lp.append_jsonl(self.d, lp.EVENTS, {"event": "key_commit", "k": k, "t": tcu, "event_t": event_t, "keys": sorted(held)})
+        if self.a.dialect == "gpu":
+            # the GPU driver's records (live_play.py): one key_event per event with its source, and
+            # a key_commit listing the batch's events (names, types 0 = down / 1 = up, times)
+            ev, prev = [], self.dialect_held
+            for sn in snaps:
+                ev += [(n, 1, sn["t"]) for n in sorted(prev - sn["keys"])] + [(n, 0, sn["t"]) for n in sorted(sn["keys"] - prev)]
+                prev = sn["keys"]
+            self.dialect_held = set(prev)
+            for (n, ty, t) in ev:
+                lp.append_jsonl(self.d, lp.EVENTS, {"event": "key_event", "type": ty, "key": n, "code": NAME_TO_CODE.get(n), "t": t, "source": "file", "seq": None, "t_log": tcu})
+            lp.append_jsonl(self.d, lp.EVENTS, {"event": "key_commit", "k": k, "t": tcu, "event_t": event_t, "keys": [e[0] for e in ev], "types": [e[1] for e in ev],
+                                                "sources": ["file"] if ev else [], "times": [e[2] for e in ev], "srcs": ["file"] * len(ev), "t_log": tcu})
+        else:
+            lp.append_jsonl(self.d, lp.EVENTS, {"event": "key_commit", "k": k, "t": tcu, "event_t": event_t, "keys": sorted(held)})
         return tc
 
     def write_frame(self, k, verified_unix):
         # frame k is computed after the READ of batch k: it shows batch k's keys
         self.scene.step(set(self.commits[k]["keys"]))
-        lp.write_raw_atomic(self.d, k, self.scene.frame(k), keep=self.a.keep_raw)
         c = self.commits[k]
-        lp.append_tsv(self.d, k, verified_unix, c["event_t"])
+        # --dialect gpu: the files number the frames from 1 and the row after batch k's number
+        # carries its event_t (the GPU driver: "row k = the event_t of batch k - 1")
+        kf = k + 1 if self.a.dialect == "gpu" else k
+        lp.write_raw_atomic(self.d, kf, self.scene.frame(k), keep=self.a.keep_raw)
+        lp.append_tsv(self.d, kf, verified_unix, c["event_t"])
 
     def period(self, t_since_frame0):
         """The throughput period at time t (s since frame 0): constant, or falling with --degrade."""
@@ -309,6 +331,9 @@ def main():
     ap.add_argument("--w", type=int, default=320)
     ap.add_argument("--h", type=int, default=200)
     ap.add_argument("--keep-raw", type=int, default=lp.KEEP_RAW, help="raw frame files kept in DIR/frames (the newest; 0 = all)")
+    ap.add_argument("--dialect", default="interface", choices=["interface", "gpu"],
+                    help="gpu: write the files as the GPU driver's live mode does (frames from k = 1, batch k's event_t on row k + 1, "
+                         "key_event records, key_commit with the batch's events)")
     ap.add_argument("--poll-s", type=float, default=0.0002, help="keys.json poll period of the watcher")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--fps-fall", type=float, default=0.0, help="degrade: the fps falls by this %% per minute (linearly) to --fps-floor")
