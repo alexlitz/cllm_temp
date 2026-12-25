@@ -1,0 +1,13 @@
+== brick2_100 (two GPUs) 2026-12-24_20:19:54 kind=fp32 ev=v14 chunk=16800000 bounds=0,50,100 img=analysis/doom_generality/images/brick.c4img
+0, 2630 MiB, 97 %
+1, 773 MiB, 0 %
+2124483, 29 MiB
+124787, 2566 MiB
+1949221, 73 MiB
+load: 9.08 7.37 4.35  free: 37 GiB available
+== done 2026-12-24_20:21:31 rc=1
+0, 56 MiB, 26 %
+1, 771 MiB, 0 %
+2124483, 29 MiB
+1949221, 73 MiB
+load: 16.43 10.20 5.64

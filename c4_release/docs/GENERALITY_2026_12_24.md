@@ -193,7 +193,26 @@ answers — WAD reads above `max_merge` — gets more chunks), the prefix cache 
 
 ## 5. Two GPUs
 
-PENDING
+`tools/run_two.sh` (= `runs13q.sh`'s `two`: two persistent served workers, segments at frame boundaries with
+seam checks). *[one measurement so far, taken on a shared machine: another agent's process was computing on cuda:0
+(97 % utilisation, 2.6 GiB) during the run; load 9–16]*
+
+| run | segments | exact | seam | decode span | **fps, two GPUs (decode span)** | with warm-worker start-up | one GPU |
+|---|---|---|---|---|---|---|---|
+| brick, bounds 0,50,100 (`results/brick/brick2_100*.json`) | 50 + 50 frames, 0.70 s each | both; frames 1–100 == reference | equal (step 33,184,717) | 0.712 s | **141.9** (144.3 by the rounded field) | 40.3 (2.51 s span) | 107.6 |
+
+So on light frames two GPUs gave 1.32× one GPU here, not the 1.8–1.9× of the heavy images: each worker's
+segment is only 0.7 s, and the two workers' host threads (record decode, hash) slow each other (§3.31) while
+the per-frame request work is a larger share of the frame. A clean re-measurement is owed.
+
+**Finding (harness, light frames): `fast_segments` did not accept the run** (`accepted: false`, exit 1) although
+every segment is exact and the seam is equal: in the LAST segment the second-to-last frame (99) is reported twice
+— once by the deferred-request path of the host thread (`deferred: true`) and once more by the drained path of the
+final chunk (`fast_verify4.run`: `nf = len(frames)` is taken before `resolve_all(); drain()`, and the drained
+lazy chunks' deferred READ had already appended that frame), so the frame list has a duplicate and
+`ks == range(...)` fails. The Doom images never meet it because one of their frames spans 7–30 chunks (the
+previous frame's READ is never still queued when the last chunk arrives); a frame of brick's size spans 1.36
+chunks. The one-GPU driver does not make this check. Not fixed (a harness change would need the gate).
 
 ## 6. Failures and findings on non-Doom programs
 
