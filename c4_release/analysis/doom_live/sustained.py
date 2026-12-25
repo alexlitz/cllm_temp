@@ -30,7 +30,9 @@ STALL_THRESHOLDS_S = (0.100, 0.250, 1.0)
 
 
 def _buckets(times, t0, size, end):
-    """fps per bucket of `size` seconds from t0: frames in [t0 + i*size, t0 + (i+1)*size)."""
+    """fps per bucket of `size` seconds from t0: frames in [t0 + i*size, t0 + (i+1)*size).  A full
+    bucket is frames / size; the final partial bucket is the rate over its own frames' extent
+    ((count - 1) / (last - first)), since frames / sliver is biased at the edges."""
     out = []
     i = 0
     j = 0
@@ -39,13 +41,16 @@ def _buckets(times, t0, size, end):
         lo, hi = t0 + i * size, t0 + (i + 1) * size
         while j < n and times[j] < lo:
             j += 1
-        c = 0
-        k = j
+        c, k = 0, j
         while k < n and times[k] < hi:
             c += 1
             k += 1
-        span = min(hi, end) - lo
-        out.append(c / span if span > 0.05 else None)
+        if hi <= end:
+            out.append(c / size)
+        elif c >= 2 and times[k - 1] > times[j]:
+            out.append((c - 1) / (times[k - 1] - times[j]))
+        else:
+            out.append(None)
         i += 1
     return out
 

@@ -48,7 +48,10 @@ Stop: the driver's summary.json appears and every frame in frames.tsv is shown; 
 info.json appeared; --max-frames N; the window is closed; Ctrl+C, Ctrl+D or SIGTERM.
 """
 import argparse
+import collections
+import ctypes
 import json
+from array import array
 import os
 import random
 import select
@@ -410,8 +413,13 @@ class FrontEnd:
         self.d = lp.ensure_dir(a.dir)
         self.keys = KeyState(self.d)
         self.shown = []  # (k, verified_t, event_t, display_t)
-        self.show_ms = []
-        self.loop_ms = []
+        # per-frame costs in a compact array; per-iteration loop times in a bounded ring (the
+        # last 20,000 iterations, ~12 s) plus the global maximum -- one float per iteration kept
+        # for 30 minutes was 100 MB of RSS in the first 30-minute session
+        self.show_ms = array("f")
+        self.loop_ms = collections.deque(maxlen=20000)
+        self.loop_max = 0.0
+        self.last_summary_check = 0.0
         self.raw_errors = 0
         self.order_errors = 0
         self.last_k = -1
@@ -483,13 +491,21 @@ class FrontEnd:
                     self.stop(f"--seconds {a.seconds}")
                 if a.max_frames and len(self.shown) >= a.max_frames:
                     self.stop(f"--max-frames {a.max_frames}")
-                if self.stop_reason is None and lp.read_json_if_present(self.d, lp.SUMMARY) is not None:
+                if self.stop_reason is None and now - self.last_summary_check >= 0.1:  # the driver's end, at 10 Hz
+                    self.last_summary_check = now
+                    driver_done = lp.read_json_if_present(self.d, lp.SUMMARY) is not None
+                else:
+                    driver_done = False
+                if self.stop_reason is None and driver_done:
                     # the driver is done: show what it wrote last, then stop
                     for (k, vt, et) in flog.poll():
                         self.show_frame(k, vt, et)
                     self.stop("driver finished (summary.json)")
                     break
-                self.loop_ms.append((time.perf_counter() - t_loop) * 1e3)
+                x = (time.perf_counter() - t_loop) * 1e3
+                self.loop_ms.append(x)
+                if x > self.loop_max:
+                    self.loop_max = x
                 if not a.quiet and now - last_status >= 1.0 and self.shown:
                     last_status = now
                     n = len(self.shown)
@@ -673,7 +689,8 @@ class FrontEnd:
             "reconciliation_with_driver": recon,
             "display_lag_ms": lp.stats_ms(lags),
             "display_show_ms": lp.stats_ms([x / 1e3 for x in self.show_ms]),      # the blit / flip / file write
-            "loop_ms": lp.stats_ms([x / 1e3 for x in self.loop_ms]),              # one main-loop iteration
+            "loop_ms": dict(lp.stats_ms([x / 1e3 for x in self.loop_ms]), max_all=self.loop_max,  # one main-loop iteration (ring of the last 20,000)
+                            note="p50 / p95 over the last 20,000 iterations; max_all over the whole session"),
             "bot_decide_ms": lp.stats_ms([x / 1e3 for x in self.reactive.decide_ms]) if self.reactive else None,
             "keys": {"events": len(events), "writes": len(self.keys.writes), "repeats_ignored": self.keys.repeats_ignored,
                      "write_us": lp.stats_us([w[3] - w[0] for w in self.keys.writes]),  # event time -> keys.json in place
@@ -729,7 +746,7 @@ def human(s):
     dl, sh = s["display_lag_ms"], s["display_show_ms"]
     L.append(f"  front-end cost: frame file -> on screen p50 {f(dl['p50'])} / p95 {f(dl['p95'])} / max {f(dl['max'])} ms (show itself p50 {f(sh['p50'])} ms); "
              f"key event -> keys.json in place p50 {f(ke['write_us']['p50'], 0)} / max {f(ke['write_us']['max'], 0)} us; "
-             f"main-loop iteration p50 {f(s['loop_ms']['p50'], 3)} / max {f(s['loop_ms']['max'])} ms")
+             f"main-loop iteration p50 {f(s['loop_ms']['p50'], 3)} / max {f(s['loop_ms'].get('max_all') or s['loop_ms']['max'])} ms")
     names = ", ".join(f"{n} {d['down']}/{d['up']}" for n, d in sorted(ke["by_name"].items()))
     L.append(f"  input: {ke['events']} key events (down/up per key: {names}); latency (event -> first frame after its commit shown) "
              f"p50 {f(la['p50'])} / p95 {f(la['p95'])} / max {f(la['max'])} ms over {la['n']} resolved; unresolved {la['unresolved']}, errors {la['errors']}")
@@ -782,7 +799,22 @@ def resummarize(d):
     return s
 
 
+def tune_malloc():
+    """glibc raises its mmap threshold dynamically after each freed mmapped chunk, so the per-frame
+    SDL / numpy surfaces (256 KB and more) later come from the heap and fragment it (RSS grew
+    ~3 KB/frame in the first 30-minute session).  A fixed threshold keeps them mmapped."""
+    try:
+        libc = ctypes.CDLL("libc.so.6")
+        M_TRIM_THRESHOLD, M_MMAP_THRESHOLD = -1, -3
+        libc.mallopt(M_MMAP_THRESHOLD, 65536)
+        libc.mallopt(M_TRIM_THRESHOLD, 131072)
+        return True
+    except OSError:
+        return False
+
+
 def main():
+    tune_malloc()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dir", default="/dev/shm/llmvm_live/default")
     ap.add_argument("--bot", default=None, help="busy | slow | poisson:MEAN_MS:SEED | reactive[:SEED]  (default busy)")
