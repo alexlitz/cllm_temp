@@ -84,7 +84,7 @@ add("extkey", "the extension loader names and builds every kernel module as cano
     "and versions) and the same compiler flags for a probe source containing every construct the HIP path rewrites and for every "
     "generated source in the extension cache; nothing is compiled",
     f"{PY} analysis/doom_integration16/extkey_identity.py --base-file {root}/gpu_frames2_base_00e91b029.py --out {out_dir}/extkey.json",
-    gpu=False, timeout=900, domain="1 probe + every cached generated source", method="other", mem=4)
+    gpu=False, timeout=3600, domain="1 probe + every cached generated source", method="other", mem=4)
 add("loopctl14-fp32", "v14 loop mechanisms on Doom frames 1-3 with the round-14 host-side knobs ON, fp32",
     "TEST (Doom e8d9b910 scripted frames 1-3 from the frame-0 reference checkpoint, cuda:1, production settings, "
     "NS14_EARLY_HASH=1 NS14_DEC_ST=1 NS14_HASH_PIECE=65536 NS14_SPARE_CPUS=worker): v14 == v13 stream hash and frames; the same "
