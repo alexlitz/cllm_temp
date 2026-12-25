@@ -1,0 +1,265 @@
+{
+ "what": "live session report: sustained fps, frame times, stalls, input latency, resource drift (session_report.py)",
+ "dir": "/dev/shm/llmvm_live/w15/m1_e_p1000_l3",
+ "info": {
+  "w": 320,
+  "h": 200,
+  "image": "r2_e_o2.c4img",
+  "ev": "v14",
+  "dev": "cuda:0"
+ },
+ "files": {
+  "keys.json": false,
+  "info.json": true,
+  "frames.tsv": true,
+  "events.jsonl": true,
+  "summary.json": true,
+  "front_frames.tsv": false,
+  "front_keys.jsonl": false,
+  "summary_front.json": false,
+  "front_resource.tsv": false,
+  "driver_resource.tsv": false
+ },
+ "raw_frames_on_disk": {
+  "n": 0,
+  "kb": 0
+ },
+ "frames": {
+  "rows": 1750,
+  "first_k": 1,
+  "last_k": 1750,
+  "out_of_order": 0,
+  "missing_k": 0
+ },
+ "verified": {
+  "frames": 1750,
+  "exclude_first_s": 1.0,
+  "window_s": 30.0,
+  "session_s": 59.88867688179016,
+  "fps_whole_session": 29.204185015678707,
+  "fps_excluding_first_s": 29.379474086322745,
+  "frames_after_first_s": 1730,
+  "per_second": [
+   20.0,
+   21.0,
+   21.0,
+   21.0,
+   21.0,
+   29.0,
+   24.0,
+   25.0,
+   34.0,
+   29.0,
+   26.0,
+   35.0,
+   26.0,
+   21.0,
+   22.0,
+   25.0,
+   34.0,
+   35.0,
+   34.0,
+   35.0,
+   36.0,
+   34.0,
+   33.0,
+   34.0,
+   34.0,
+   34.0,
+   33.0,
+   34.0,
+   32.0,
+   33.0,
+   35.0,
+   35.0,
+   35.0,
+   35.0,
+   34.0,
+   33.0,
+   35.0,
+   35.0,
+   36.0,
+   33.0,
+   34.0,
+   34.0,
+   35.0,
+   35.0,
+   35.0,
+   36.0,
+   26.0,
+   20.0,
+   20.0,
+   20.0,
+   20.0,
+   20.0,
+   21.0,
+   34.0,
+   34.0,
+   21.0,
+   19.0,
+   20.0,
+   24.0,
+   22.918410307619382
+  ],
+  "windows_30s": {
+   "series": [
+    29.166666666666668,
+    29.258043973020282
+   ],
+   "first": 29.166666666666668,
+   "last": 29.258043973020282,
+   "worst": 29.166666666666668,
+   "worst_index": 0
+  },
+  "frame_time_ms": {
+   "mean": 34.241667742590145,
+   "min": 23.01502227783203,
+   "p50": 31.501054763793945,
+   "p95": 50.39811134338379,
+   "p99": 55.34482002258301,
+   "max": 127.61282920837402
+  },
+  "fps_1pct_low": 13.90440264962329,
+  "frames_in_1pct": 18,
+  "stalls": {
+   "over_100ms": 3,
+   "over_250ms": 0,
+   "over_1s": 0,
+   "largest_ms": 127.61282920837402,
+   "largest_after_frame_index": 7
+  }
+ },
+ "displayed": null,
+ "display": null,
+ "latency_ms": {
+  "events": 58,
+  "events_from": "events.jsonl key_event",
+  "definition": "key event time -> verification of the first frame showing it (frames.tsv: the row carrying its batch's event_t)",
+  "frame_row_of_batch_offset": 1,
+  "offset_votes": {
+   "1": 55
+  },
+  "verified": {
+   "all": {
+    "n": 57,
+    "min": 135.47015190124512,
+    "p50": 232.710599899292,
+    "p95": 282.895565032959,
+    "p99": 301.20372772216797,
+    "max": 317.09957122802734,
+    "mean": 214.28385533784567
+   },
+   "poisson:1000:1": {
+    "n": 57,
+    "min": 135.47015190124512,
+    "p50": 232.710599899292,
+    "p95": 282.895565032959,
+    "p99": 301.20372772216797,
+    "max": 317.09957122802734,
+    "mean": 214.28385533784567
+   }
+  },
+  "displayed": null,
+  "to_frame_k_verified": {
+   "all": {
+    "n": 57,
+    "min": 104.72512245178223,
+    "p50": 189.4688606262207,
+    "p95": 228.1515598297119,
+    "p99": 246.4926242828369,
+    "max": 268.7866687774658,
+    "mean": 173.9462007556045
+   },
+   "poisson:1000:1": {
+    "n": 57,
+    "min": 104.72512245178223,
+    "p50": 189.4688606262207,
+    "p95": 228.1515598297119,
+    "p99": 246.4926242828369,
+    "max": 268.7866687774658,
+    "mean": 173.9462007556045
+   }
+  },
+  "commit_wait": {
+   "all": {
+    "n": 58,
+    "min": 0.15044212341308594,
+    "p50": 15.37775993347168,
+    "p95": 40.57788848876953,
+    "p99": 46.19145393371582,
+    "max": 80.74736595153809,
+    "mean": 18.76355450728844
+   },
+   "poisson:1000:1": {
+    "n": 58,
+    "min": 0.15044212341308594,
+    "p50": 15.37775993347168,
+    "p95": 40.57788848876953,
+    "p99": 46.19145393371582,
+    "max": 80.74736595153809,
+    "mean": 18.76355450728844
+   }
+  },
+  "errors": 0,
+  "unresolved": {
+   "frame not verified (the session ended)": 1
+  },
+  "committed_by": {
+   "first event_t >= t": 58
+  }
+ },
+ "commits": {
+  "n": 1755,
+  "with_events": 56
+ },
+ "resources": {
+  "front_end": null,
+  "driver": null,
+  "driver_out": null
+ },
+ "cross_check": {
+  "fps": {
+   "driver_fps_decode_span": 29.204,
+   "report_fps_whole_session": 29.204185015678707,
+   "difference": 0.00018501567870643498
+  },
+  "frame_gap_max_ms": {
+   "driver": 127.6,
+   "report": 127.61282920837402
+  },
+  "frames": {
+   "driver": 1750,
+   "report": 1750
+  },
+  "latency_ms": {
+   "poisson:1000:1": {
+    "driver_n": 57,
+    "report_n": 57,
+    "driver_p50_p95_max": [
+     189.5,
+     233.0,
+     268.8
+    ],
+    "report_to_frame_k_p50_p95_max": [
+     189.5,
+     228.2,
+     268.8
+    ],
+    "report_by_frames_tsv_p50_p95_max": [
+     232.7,
+     282.9,
+     317.1
+    ]
+   }
+  }
+ },
+ "interface_differences": [
+  "no keys.json: no front-end wrote keys in this session (the keys came from a source inside the driver)",
+  "frames.tsv starts at k = 1, not 0 (frame 0 is the seed of the GPU driver's start checkpoint)",
+  "frames.tsv row k carries the event_t of batch k - 1 (votes {'1': 55}); the interface reads row k's event_t as the newest event frame k shows. By frames.tsv an event of batch k is shown by frame k + 1; the driver's summary.json counts its latency to the verification of frame k. The two differ by 1 frame(s): p50 232.7 ms by frames.tsv, 189.5 ms to frame k",
+  "key_commit \"keys\" lists the key names of the batch's EVENTS (with \"types\" 0 = down / 1 = up, \"times\", \"srcs\"), not the held set; a reader that wants the held set must replay the events",
+  "events.jsonl also holds key_event records (one per event, with its source) and session_end; readers must skip unknown events",
+  "frames/ holds 0 raw frames of 1750 rows (a bounded window, or cleaned after the session)",
+  "summary.json has no measured.sustained (the front-end's reconciliation line is computed from frames.tsv instead)"
+ ]
+}

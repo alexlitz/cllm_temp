@@ -611,6 +611,212 @@ def test_mock_protocol_files():
     shutil.rmtree(d, ignore_errors=True)
 
 
+# ------------------------------------------------------------------ the RAM disk stays bounded
+def test_raw_frames_bounded_window():
+    """A session keeps only the newest --keep-raw raw frames in DIR/frames (default 256 = 49 MB; the
+    first sessions kept all: 1.66 GB per 5 minutes, 9.9 GB for 30, and filled the shared RAM disk).
+    600 frames at 100 fps with a window of 32: never more than 33 files on disk during the run, 32
+    at the end, and the front-end still shows every frame with no raw error."""
+    d = fresh("window")
+    fp, mp = start_pair(d, bot="busy", mock_args=["--frames", "600", "--fps", "100", "--latency-ms", "15", "--keep-raw", "32"])
+    most = 0
+    while mp.poll() is None:
+        most = max(most, len(os.listdir(os.path.join(d, "frames"))))
+        time.sleep(0.02)
+    f, m = finish_pair(d, fp, mp)
+    left = sorted(os.listdir(os.path.join(d, "frames")))
+    assert most <= 34 and len(left) == 32, (most, len(left))   # + the temp file and the frame being written
+    assert sorted(int(n[1:-4]) for n in left) == list(range(568, 600)), left
+    assert f["frames"]["displayed"] == 600 and f["frames"]["raw_errors"] == 0 and f["frames"]["order_errors"] == 0, f["frames"]
+    kb = sum(os.path.getsize(os.path.join(d, "frames", n)) for n in left) // 1024
+    assert lp.KEEP_RAW == 256
+    print(f"  600 frames at 100 fps, window 32: at most {most} files during the run, {len(left)} ({kb} kB) at the end; 600 displayed, 0 raw errors")
+    shutil.rmtree(d, ignore_errors=True)
+
+
+def test_key_names_for_the_driver():
+    """The names written in keys.json are the GPU driver's (live_play.py KEYMAP): comma / period go
+    out as "," and "."; "0", which its key map lacks (a KeyError in its key thread), is not sent
+    unless --all-keys.  Every name the front-end can write has a code here."""
+    import live_front
+    d = fresh("names")
+    ks = live_front.KeyState(d)
+    ks.initial()
+    for n in ("comma", "period", "0", "up"):
+        ks.key_event(n, True)
+    assert lp.read_keys(d)["keys"] == [",", ".", "up"] and ks.not_sent == 1, lp.read_keys(d)
+    ks.key_event("comma", False)
+    assert lp.read_keys(d)["keys"] == [".", "up"]
+    ks.all_keys = True
+    ks.key_event("0", True)
+    assert "0" in lp.read_keys(d)["keys"]
+    driver_keymap = set("right left up down esc enter tab backspace ctrl space alt shift , .".split()) | set("123456789") | set("abcdefghijklmnopqrstuvwxyz")
+    import keymap
+    ours = {keymap.WIRE_NAME.get(n, n) for n in list(live_front.TermKeys.BIND.values()) + ["esc", "up", "down", "left", "right"] + list("123456789abcdefghijklmnopqrstuvwxyz")}
+    assert ours <= driver_keymap, ours - driver_keymap
+    assert all(n in NAME_TO_CODE for n in ours)
+    shutil.rmtree(d, ignore_errors=True)
+
+
+# ------------------------------------------------------------------ the report of any session directory
+def test_session_report_mock_session():
+    """session_report.py on a mock + front-end session, from the files alone: the verified series
+    equals the mock's own, every event's latency equals the mock's record of it (to 10 us), the
+    displayed latency equals the front-end's, resources are sampled."""
+    import session_report
+    d = fresh("report")
+    f, m = run_pair(d, bot="busy", mock_args=["--frames", "150"])
+    R = session_report.report(d)
+    assert R["frames"] == {"rows": 150, "first_k": 0, "last_k": 149, "out_of_order": 0, "missing_k": 0}, R["frames"]
+    ms = m["measured"]["sustained"]
+    for q in ("fps_whole_session", "fps_excluding_first_s", "fps_1pct_low"):
+        assert abs(R["verified"][q] - ms[q]) < 1e-9, q
+    assert R["verified"]["per_second"] == ms["per_second"] and R["verified"]["stalls"] == ms["stalls"]
+    assert abs(R["displayed"]["fps_whole_session"] - f["sustained"]["fps_whole_session"]) < 1e-9
+    S = session_report.load(d)
+    ev, origin, off, votes = session_report.latencies(S)
+    assert origin == "front_keys.jsonl" and off == 0, (origin, off, votes)
+    mock_ev = {e["seq"]: e for e in lp.read_jsonl(os.path.join(d, "mock_events.jsonl"))}
+    n = 0
+    for e in ev:
+        me = mock_ev.get(e["seq"])
+        if me is not None and "latency" in me and "verified" in e:
+            assert abs(e["verified"] - me["latency"]) < 1e-5 and e["k"] == me["k"], (e, me)
+            n += 1
+    assert n >= 10, n
+    la = R["latency_ms"]
+    assert la["errors"] == 0 and la["verified"]["all"]["n"] == n
+    for q in ("p50", "p95", "max"):
+        assert abs(la["displayed"]["all"][q] - f["latency_ms"][q]) < 1e-6, (q, la["displayed"]["all"], f["latency_ms"])
+        assert la["displayed"]["all"][q] >= la["verified"]["all"][q]
+    assert R["resources"]["front_end"]["rss_kb"]["start"] > 10000 and R["resources"]["driver"]["rss_kb"]["start"] > 10000
+    assert R["raw_frames_on_disk"]["n"] == 150 and R["interface_differences"] == [], R["interface_differences"]
+    assert "sustained" not in session_report.human(R).split("\n")[0] and session_report.table_row("x", R).count("|") == 11
+    print("  " + session_report.human(R).replace("\n", "\n  "))
+    shutil.rmtree(d, ignore_errors=True)
+
+
+def _gpu_driver_dir(d, n=200, lead=1, period=0.04):
+    """A session directory in the GPU driver's dialect (c4_min/minparam_frames/live_play.py on
+    wave15-live-input, as read from its real sessions): frames from k = 1; key_event records with a
+    source; key_commit with the batch's event names / types / times; frames.tsv row k carrying the
+    event_t of batch k - 1; summary.json with latency to the verification of frame k."""
+    import random
+    rng = random.Random(3)
+    b = 2000.0
+    vt = {k: b + k * period for k in range(1, n + 1)}
+    evs = []
+    t = b + 0.5 * period
+    while t < b + (n - 6) * period:
+        evs.append(t)
+        t += rng.expovariate(1 / 0.25)
+    batch, commit_t, lines = {}, {}, []
+    pend = list(evs)
+    for k in range(0, n + 1):
+        tc = b - 1.0 if k <= 1 + lead else vt[k - 1 - lead]  # batch k at the verification of frame k-1-lead
+        commit_t[k] = tc
+        batch[k] = [x for x in pend if x <= tc]
+        pend = [x for x in pend if x > tc]
+    for x in evs:
+        lines.append((x, {"event": "key_event", "type": 0, "key": "right", "code": 174, "t": x, "source": "poisson:250:1", "seq": None, "t_log": x}))
+    for k in range(0, n + 1):
+        lines.append((commit_t[k] + 1e-7, {"event": "key_commit", "k": k, "t": commit_t[k], "event_t": max(batch[k], default=0.0), "keys": ["right"] * len(batch[k]),
+                                         "types": [0] * len(batch[k]), "sources": ["poisson:250:1"] if batch[k] else [], "times": batch[k],
+                                         "srcs": ["poisson:250:1"] * len(batch[k]), "t_log": commit_t[k]}))
+    os.makedirs(os.path.join(d, "frames"), exist_ok=True)
+    with open(os.path.join(d, lp.EVENTS), "w") as fh:
+        for _, o in sorted(lines, key=lambda p: p[0]):
+            fh.write(json.dumps(o) + "\n")
+        fh.write(json.dumps({"event": "session_end", "frames": n}) + "\n")
+    with open(os.path.join(d, lp.FRAMES_TSV), "w") as fh:
+        for k in range(1, n + 1):
+            fh.write(f"{k}\t{vt[k]:.6f}\t{max(batch[k - 1], default=0.0):.6f}\n")
+    lat = [(vt[k] - x) * 1e3 for k in batch for x in batch[k] if k in vt]
+    json.dump({"w": 320, "h": 200, "image": "synthetic", "ev": "v14", "dev": "none"}, open(os.path.join(d, lp.INFO), "w"))
+    json.dump({"frames": n, "fps_decode_span": 1 / period, "frame_gap_ms": {"p50": period * 1e3, "max": period * 1e3},
+               "latency_ms": {"poisson:250:1": {"n": len(lat), "p50": lp.pct(lat, 0.5), "p95": lp.pct(lat, 0.95), "max": max(lat)}}},
+              open(os.path.join(d, lp.SUMMARY), "w"))
+    return vt, batch, lat
+
+
+def test_session_report_gpu_driver_dialect():
+    """The same report on the GPU driver's dialect: it finds that batch k's event_t stands on row
+    k + 1, reproduces the driver's own latency (to frame k) exactly, gives the frames.tsv reading
+    one frame later, and lists the differences from the interface.  The front-end's own accounting
+    (FrontEnd.account) resolves the same frames."""
+    import live_front
+    import session_report
+    d = fresh("dialect")
+    period = 0.04
+    vt, batch, lat = _gpu_driver_dir(d, period=period)
+    R = session_report.report(d)
+    la = R["latency_ms"]
+    assert la["frame_row_of_batch_offset"] == 1 and la["events_from"] == "events.jsonl key_event", la
+    assert la["errors"] == 0 and la["committed_by"] == {"exact time": len(lat)}, la["committed_by"]
+    mine = la["to_frame_k_verified"]["poisson:250:1"]
+    assert mine["n"] == len(lat) and abs(mine["p50"] - lp.pct(lat, 0.5)) < 1e-3 and abs(mine["max"] - max(lat)) < 1e-3
+    by_tsv = la["verified"]["poisson:250:1"]
+    assert abs(by_tsv["p50"] - mine["p50"] - period * 1e3) < 1e-3, (by_tsv, mine)   # one frame later
+    assert abs(R["verified"]["fps_whole_session"] - 25.0) < 1e-6 and R["frames"]["first_k"] == 1
+    diffs = " | ".join(R["interface_differences"])
+    for want in ("starts at k = 1", "batch k - 1", "EVENTS", "key_event records", "no keys.json"):
+        assert want in diffs, (want, diffs)
+    assert R["cross_check"]["latency_ms"]["poisson:250:1"]["driver_n"] == len(lat)
+    # the front-end's accounting on the same files (as if it had displayed every row 1 ms later)
+    fe = live_front.FrontEnd(type("A", (), {"dir": d})())
+    fe.shown = live_front.ShownLog((int(p[0]), float(p[1]), float(p[2]), float(p[1]) + 0.001) for p in session_report.read_tsv(os.path.join(d, lp.FRAMES_TSV), 3))
+    fe.keys.events = [(x, i + 1, "right", True) for i, x in enumerate(sorted(x for k in batch for x in batch[k]))]
+    ev, mism = fe.account()
+    assert mism == 0 and fe.batch_offset == 1
+    got = sorted(e["latency"] * 1e3 for e in ev if "latency" in e)
+    want = sorted((vt[k + 1] + 0.001 - x) * 1e3 for k in batch for x in batch[k] if k + 1 in vt)
+    assert len(got) == len(want) and max(abs(a - b) for a, b in zip(got, want)) < 1e-3
+    assert all("error" not in e for e in ev)
+    print(f"  dialect: offset 1 found; {len(lat)} events; to frame k p50 {mine['p50']:.1f} ms == the driver's; by frames.tsv {by_tsv['p50']:.1f} ms (+1 frame); {len(R['interface_differences'])} differences listed")
+    shutil.rmtree(d, ignore_errors=True)
+
+
+def test_session_report_real_gpu_session_if_present():
+    """On a real session directory of the GPU driver's live mode, when one is on this machine
+    (LIVE_REAL_SESSION=DIR, default the first of /dev/shm/llmvm_live/w15/*/summary.json): the
+    report's fps and latency (to frame k) equal the driver's summary.json."""
+    import glob
+    import session_report
+    cands = [os.environ["LIVE_REAL_SESSION"]] if os.environ.get("LIVE_REAL_SESSION") else sorted(os.path.dirname(p) for p in glob.glob("/dev/shm/llmvm_live/w15/*/summary.json"))
+    cands = [c for c in cands if os.path.getsize(os.path.join(c, lp.FRAMES_TSV)) > 1000]
+    if not cands:
+        print("  no real session directory here: skipped")
+        return
+    n = 0
+    for d in cands:
+        R = session_report.report(d)
+        s = json.load(open(os.path.join(d, lp.SUMMARY)))
+        if s.get("fps_decode_span"):
+            assert abs(R["verified"]["fps_whole_session"] - s["fps_decode_span"]) < 2e-3, (d, R["verified"]["fps_whole_session"], s["fps_decode_span"])
+        for src, st in (s.get("latency_ms") or {}).items():
+            mine = R["latency_ms"]["to_frame_k_verified"][src]
+            assert mine["n"] == st["n"] and abs(mine["max"] - st["max"]) < 0.06, (d, mine, st)
+            for q in ("min", "mean"):  # (the first sessions' summaries have no min / mean)
+                assert q not in st or abs(mine[q] - st[q]) < 0.06, (d, q, mine, st)
+        assert R["latency_ms"]["errors"] == 0
+        n += 1
+    print(f"  {n} real session directories: fps and latency (n, min, mean, max per source) equal the driver's summary.json")
+
+
+def test_drift_unit():
+    flat = [(100.0 + i, 37576) for i in range(1800)]
+    grow = [(100.0 + i, 35000 + (2000 if i >= 3 else 0) + 3 * i) for i in range(1800)]  # a start-up step, then 3 kB/s
+    a, b = lp.drift(flat), lp.drift(grow)
+    assert a["slope_per_min"] == 0.0 and a["start"] == a["end"] == 37576
+    assert abs(b["slope_per_min"] - 180.0) < 1e-6 and b["after_settle"] == 37030 and b["end"] == 35000 + 2000 + 3 * 1799
+    assert lp.drift([]) is None and lp.drift(flat[:5])["slope_per_min"] is None
+
+
+def teardown_module(module=None):
+    """Nothing of the tests stays on the shared RAM disk (pytest calls this; so does __main__)."""
+    shutil.rmtree(ROOT, ignore_errors=True)
+
+
 if __name__ == "__main__":
     os.makedirs(ROOT, exist_ok=True)
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
@@ -629,6 +835,5 @@ if __name__ == "__main__":
             traceback.print_exc()
             print(f"  FAILED: {ex}")
     print(f"{'?' if only else len(tests) - failed} passed, {failed} failed in {time.time() - t0:.1f} s")
-    if not only:
-        shutil.rmtree(ROOT, ignore_errors=True)
+    teardown_module()
     sys.exit(1 if failed else 0)
