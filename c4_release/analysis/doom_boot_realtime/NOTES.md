@@ -50,3 +50,30 @@ rows through frame 110.
 - `fast_segments --bounds boot,b0,b1,…`: a first segment with no seed, from step 0 to the seed step of the
   frame-b0 segment; its `seam_out` is compared with that segment's `seam_in`. `boot,b0` alone is one unseeded
   run through frame b0. Works through `--serve` (a served worker gets `ckpt: "boot"`).
+
+## 3. First runs: one process per run, one GPU (2026-12-24 21:54–22:15, LOADED machine)
+
+`tools/boot1.sh` / `tools/batch.sh` (the shared bench lock held; cuda:0; load average 46–76, other agents'
+workers resident on both GPUs: rates here are not the machine's). fp32 `8b5d4fe1`, evaluator v14, loop v4,
+image `e8d9b910`, walk_7 keys. Every run: `exact`, no merge fallback, no seed (0 memory frames, 0 seed tokens).
+
+| run | tokens from step 0, each compared | frames == reference | frame 0 verified after | run wall (GPU / host) | stream hash |
+|---|---|---|---|---|---|
+| `boot_fast_f3` (new path, default merge 4,096) | 4,135,666,500 (118,161,900 steps) | 0–2: 3/3 | 8.15 s | 8.4 s (3.7 / 6.7) | `da36ab8a…` |
+| `boot_old_f3` (`NS16_BOOT_FAST=0`: the old CPU-prefill path) | the same | 3/3 | 14.37 s (+ 80 s prefill) | 14.5 s (6.6 / 8.1) | `da36ab8a…` |
+| `boot_mm64k_f3` (`NS16_MAX_MERGE=65536`) | the same | 3/3 | **4.64 s** | 5.0 s (4.0 / 3.2) | `da36ab8a…` |
+| `boot_f111_a` (default merge) | 17,768,829,995 (507,680,857 steps) | 0–110: 111/111 | 7.39 s | 17.3 s; frames 1→110 11.2 fps | `64802c45…` |
+| `boot_mm64k_f111_a` | the same | 111/111 | **4.34 s** | 15.0 s; frames 1→110 10.5 fps | `64802c45…` |
+
+- Frame 0 is detected at token 3,865,055,915 (step 110,430,169), the reference's step.
+- The new path gives the old path's stream (`da36ab8a…`): the prefix from the cache plus the 36 seed tokens fed
+  on the GPU is the same start as the CPU prefill of prefix + seed.
+- Where the default boot's time goes: 129 of the level load's 1,746 tool answers are WAD reads above 4,096
+  bytes (959,093 of 1,866,821 input rows). Each ends its chunk, drains the pipeline and is fed through the
+  dense input path: 3.1 s of request feeds + 1.1 s of waits out of 8.4 s. With `NS16_MAX_MERGE=65536` (driver
+  only: the verifier's existing `max_merge` threshold, set per run, unseeded runs only) they ride inside the
+  chunks through v14's input-row kernel like the small ones; same stream hash, no fallback, 4.3–4.6 s to frame 0.
+- A fresh process spends 30–40 s before its run on building the runner (kernel modules loaded); a served
+  worker pays that once.
+- The 10–11 fps over frames 1–110 is the loaded machine (the published one-GPU 21.46 fps is a quiet-machine
+  figure); the seeded baseline under the same load is in §4.
