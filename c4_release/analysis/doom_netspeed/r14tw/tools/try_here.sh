@@ -34,7 +34,7 @@ export MY=$H PY S W=$H/work O=$H/results KIND=${KIND:-fp32} EV=${EV:-v14}
 export LOCK1=$H/locks/own.lock LOCKQ=$H/locks/bench.lock IMGDIR=${IMGDIR:-$WT/analysis/doom_steps_opt/images}
 export WC=${WC-0} HC=${HC-16} DC=${DC-48} STEP=${STEP:-8} SIB=${SIB-32}
 export DEV1=${DEV1:-cuda:0} DEVS=${DEVS-"cuda:0 cuda:1"}
-export NOCHASE=${NOCHASE:-1} SAMPLER=${SAMPLER:-0}
+export NOCHASE=${NOCHASE:-1} SAMPLER=${SAMPLER:-0} PSM_CLEAN=${PSM_CLEAN:-0}
 IMG_E=$IMGDIR/r2_e_o2.c4img; IMG_F=$IMGDIR/r3_o3.c4img
 WANT=$WT/analysis/doom_steps_opt/results/gate_faithful_walk7_1100.json
 cmd=${1:-help}; t=${2:-t}
@@ -139,9 +139,9 @@ one() {   # one GPU, a fresh worker per run
   local what=walk whatf=walkf
   [ "${FR:-110}" = 110 ] || { what=w20; whatf=w20f; }
   say "one GPU ($DEV1): e8d9b910, walk_7 frames 1-${FR:-110} (recorded on a quiet machine: 21.46 fps)"
-  run ${t}_e $what || say "run ${t}_e failed"
+  run ${t}_e $what || { say "run ${t}_e failed"; return 1; }
   say "one GPU ($DEV1): ff751b71, walk_7 frames 1-${FR:-110} (recorded: 23.75 fps)"
-  run ${t}_f $whatf || say "run ${t}_f failed"
+  run ${t}_f $whatf || { say "run ${t}_f failed"; return 1; }
   report
 }
 pair() {  # two GPUs, the persistent pair
@@ -152,10 +152,12 @@ pair() {  # two GPUs, the persistent pair
          else say "pair for ff751b71 (recorded: 38.98-43.52 fps by decode, 35.85-40.48 with start-up)"
               run x startf || { say "the pair did not start"; return 1; }
     fi
-    for i in 1 2 3; do run ${t}${img}_$i walk2$img || { say "run ${t}${img}_$i failed: the pair is stopped"; return 1; }; done
+    local task=walk2
+    if [ "$img" = f ]; then task=walk2f; fi
+    for i in 1 2 3; do run ${t}${img}_$i "$task" || { say "run ${t}${img}_$i failed: the pair is stopped"; return 1; }; done
     if [ "${LONG:-0}" = 1 ]; then
       say "the long run: frames 1-1099 (recorded: 52.06 / 58.15 fps with start-up)"
-      WB=0,550,1099 run ${t}${img}_L walk2$img || { say "the long run failed: the pair is stopped"; return 1; }
+      WB=0,550,1099 run ${t}${img}_L "$task" || { say "the long run failed: the pair is stopped"; return 1; }
     fi
     run x stop
   done

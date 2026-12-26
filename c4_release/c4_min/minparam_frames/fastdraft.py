@@ -63,6 +63,7 @@ def lib():
         L.fd_run.argtypes = [P, I64]
         L.fd_run.restype = ct.c_int
         L.fd_req_done.argtypes = [P, ct.c_uint32, ct.c_uint32]
+        L.fd_req_flush.argtypes = [P]                 # (wave 15) live keys: the round before a waiting request
         L.fd_set_dest.argtypes = [P, P, I64, I32]
         L.fd_rounds.argtypes = [P]
         L.fd_rounds.restype = I64
@@ -269,7 +270,15 @@ class FastDraft:
                 fr.drain()
                 from .frref import ERRS
                 raise AssertionError(f"fast draft: {ERRS.get(fr.s.err)} at pc {fr.s.err_pc} (step {fr.s.steps})")
-            op, add = self.request()
+            try:
+                op, add = self.request()
+            except Exception as bp:            # (wave 15) live keys: the READ's batch is not committed yet.  The chunk
+                from .doom_e1m1 import BatchPending
+                if not isinstance(bp, BatchPending):
+                    raise
+                self.L.fd_req_flush(self.ctx)  # ends BEFORE the request (the steps so far are published; the fast pass
+                fr.drain()                     # waits at the request and the worker process services its messages meanwhile);
+                return F * got - 1, events, dreqs, False, (r0, self.L.fd_rounds(self.ctx)), bp.k
             if tamper_read is not None and op == D.READ and len(add) > 4:
                 self.n_read = getattr(self, "n_read", 0) + 1
                 if self.n_read == tamper_read:      # (round 11, negative control) a wrong draft answer to a READ
@@ -279,6 +288,8 @@ class FastDraft:
             # (round 11, crossall) any small tool answer rides inside the chunk, except the request at which the draft
             # tool reaches frame count fstop (the run's last frame: the chunk ends there, the loop stops exactly there)
             xo = op == D.PRTF or (crossall and (fstop is None or len(getattr(fr.tool, "frames", ())) < fstop))
+            if fstop is not None and os.getenv("NS_GATE_FRAME") == "1" and len(fr.tool.frames) >= fstop:
+                xo = False
             if s_ < ck - 1 and cross and xo and len(add) <= max_merge and len(dreqs) < max_cross:
                 dreqs.append((s_, add))
                 if got + 1 >= cap:
@@ -288,7 +299,7 @@ class FastDraft:
             t = s_
             break
         fr.drain()
-        return t, events, dreqs, halted, (r0, self.L.fd_rounds(self.ctx))
+        return t, events, dreqs, halted, (r0, self.L.fd_rounds(self.ctx)), None
 
     def poll(self, r0, r1):
         return bool(self.L.fd_poll(self.ctx, r0, r1))
@@ -366,6 +377,7 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
     _pin_draft()
     set_thp()                                          # (round 14) NS14_THP: a spawned child does not inherit the prctl
     from multiprocessing import resource_tracker, shared_memory
+    shm = None
     try:
         from .frref import FastRef
         shm = shared_memory.SharedMemory(name=shm_name)
@@ -382,6 +394,10 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
             from . import e1m1_faithful as EF
             tool = EF.make_tool(keys, planar, EF.E.read_wad())
             fr = FastRef(prog, tool)
+        if os.environ.get("NS15_LIVE_CTL_BATCH") and hasattr(fr.tool.script, "available"):
+            # (wave 15, negative control of the live-keys path) the drafter's copy of one committed batch is altered
+            fr.tool.script.tamper = int(os.environ["NS15_LIVE_CTL_BATCH"])
+            logs.append(f"CONTROL: drafter batch {fr.tool.script.tamper} tampered")
         t_ = time.perf_counter()
         fr.load(st["ref"])
         logs.append(f"load {(time.perf_counter() - t_) * 1e3:.0f}ms")
@@ -404,6 +420,14 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
           chunk, stop_at, cross = cfg["chunk"], cfg["stop_at"], cfg["cross"]
           max_merge, max_cross, td = cfg["max_merge"], cfg["max_cross"], cfg["tamper"]
           fstop = None if cfg.get("fstop_rel") is None else len(getattr(fr.tool, "frames", ())) + cfg["fstop_rel"]
+          gated = os.getenv("NS_GATE_FRAME") == "1"
+          if gated:
+              # (integration) the two ways a drafter waits for input are exclusive: the live-keys script (wave 15, waits
+              # at the READ for a committed batch) is not replaced silently by the frame gate
+              assert not hasattr(fr.tool.script, "available"), "NS_GATE_FRAME=1 and a live key script: pick one"
+              # Only batch zero is present initially. The verified host releases later batches.
+              fr.tool.script = lambda k: b""
+          ack = [len(fr.tool.frames)] if gated else [0]
           pend = []                                  # chunks whose rounds are being expanded, in order
           outst = {}                                 # slot -> (n, t, prev, nrec, ev) for state()
           ended = False
@@ -466,7 +490,12 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
                       m = inq.get() if block else inq.get_nowait()
                   except queue.Empty:
                       return True
-                  if m[0] == "free":
+                  if m[0] == "frame_ack":
+                      assert m[1] == ack[0]+1
+                      fr.tool.pending.extend(m[2])
+                      ack[0] = m[1]
+                      block = False
+                  elif m[0] == "free":
                       free.append(m[1])
                       outst.pop(m[1], None)
                       block = False
@@ -475,6 +504,8 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
                   elif m[0] == "stats":
                       s = fd.stats()
                       s["post_wait_s"] = round(t_wait[0], 4)
+                      s["wait_batch_s"] = round(getattr(fd, "wait_batch_s", 0.0), 4)   # (wave 15) waits for committed input
+                      s["wait_batch_n"] = getattr(fd, "wait_batch_n", 0)
                       outq.put(("stats", s))
                   elif m[0] == "stop":
                       return m
@@ -511,19 +542,52 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
                   dest = base + k * cap * 2 + 2
               else:
                   dest = base + recoff + k * rcap * REC
-              t, ev, dreqs, halted, rr = fd.run_chunk(dest, mode, ck, n, cross, max_merge, max_cross,
-                                                      cfg.get("crossall", False), fstop, cfg.get("tamper_read"))
+              if gated:
+                  fstop = ack[0]+1
+              t, ev, dreqs, halted, rr, pend_k = fd.run_chunk(dest, mode, ck, n, cross, max_merge, max_cross,
+                                                              cfg.get("crossall", False), fstop, cfg.get("tamper_read"))
+              if pend_k is not None and t < 0:        # (wave 15) nothing before the waiting request: the slot is free again
+                  free.append(k)
               # nfr: the draft tool's frame count after this chunk's requests (round 11: the loop keeps the request that
               # completes its last frame on the host's drain path, so a run stops exactly where it did)
-              pend.append((k, n, t, ev, dreqs, halted, rr, prev, len(getattr(fr.tool, "frames", ()))))
+              if t >= 0:
+                  pend.append((k, n, t, ev, dreqs, halted, rr, prev, len(getattr(fr.tool, "frames", ()))))
+              # (ROCm branch, NS_GATE_FRAME=1) frame-gated drafting: the chunk ended at the request that completes frame
+              # fstop; everything is posted and the drafter waits for the verified host's frame_ack (which carries the next
+              # batch).  Never together with the live-keys script (asserted above), so pend_k is None and t >= 0 here.
+              if gated and len(fr.tool.frames) >= fstop:
+                  assert len(fr.tool.frames) == fstop
+                  while pend:
+                      post(pend.pop(0))
+                  while ack[0] < fstop:
+                      msg = service(True)
+                      if isinstance(msg, tuple):
+                          return msg
               # post every chunk that is complete (in order) without blocking; block only beyond NS_FD_AHEAD chunks
               while pend and (fd.poll(*pend[0][6]) or len(pend) > ahead):
                   post(pend.pop(0))
               if halted:
                   ended = True
                   continue
-              prev = C.L_TOOL if ev.get(n + t) is not None else C.L_END
-              n += t + 1
+              if t >= 0:                             # (wave 15) a chunk ended before a waiting request carries no request
+                  prev = C.L_TOOL if ev.get(n + t) is not None else C.L_END
+                  n += t + 1
+              if pend_k is None:
+                  continue
+              # (wave 15, live keys) the chunk is posted (above) and now the fast pass waits for the commit OUTSIDE the
+              # tool: the parent's messages are serviced here (a free slot, a stop, the reset of a rollback); the trusted
+              # orchestrator releases the wait with idle batches when the session ends
+              script = fr.tool.script
+              t0_ = time.perf_counter()
+              while not script.available(pend_k):
+                  m_ = service(False)
+                  if isinstance(m_, tuple):
+                      return m_
+                  while pend and (fd.poll(*pend[0][6]) or len(pend) > ahead):   # the chunk before the request goes out
+                      post(pend.pop(0))                                          # as soon as its rounds are expanded
+                  time.sleep(0.0005)
+              fd.wait_batch_s = getattr(fd, "wait_batch_s", 0.0) + time.perf_counter() - t0_
+              fd.wait_batch_n = getattr(fd, "wait_batch_n", 0) + 1
           while True:
               m = inq.get()
               if m[0] == "stop":
@@ -563,6 +627,10 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
             fd.close()
         except Exception:                          # noqa: BLE001
             pass
+        # Drop the exported array views before closing the child's mapping.
+        tok = recs = None
+        if shm is not None:
+            shm.close()
 
 
 _PROG_PICKLES = {}

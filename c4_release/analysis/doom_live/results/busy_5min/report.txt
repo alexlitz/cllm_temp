@@ -1,0 +1,19 @@
+live session /home/alexlitz/c4_runs/wave15-live-front/sessions/busy_5min  (mock, )
+  verified frames: 9002 frames over 300.0 s: 29.999 fps whole session, 29.999 fps excluding the first second
+    per second: min 29.0 / median 30.0 / max 31.0 fps over 301 s; 30 s windows (11): first 30.00, last 29.99, worst 29.99
+    frame time ms: p50 33.3 / p95 33.4 / p99 33.5 / max 49.0; 1 % low 29.35 fps; gaps > 100 ms 0, > 250 ms 0, > 1 s 0 (largest 49.0 ms)
+  displayed frames: 9002 frames over 300.0 s: 29.999 fps whole session, 29.999 fps excluding the first second
+    per second: min 29.0 / median 30.0 / max 31.0 fps over 301 s; 30 s windows (11): first 30.03, last 29.67, worst 29.67
+    frame time ms: p50 33.4 / p95 33.9 / p99 34.4 / max 49.2; 1 % low 28.46 fps; gaps > 100 ms 0, > 250 ms 0, > 1 s 0 (largest 49.2 ms)
+    display: verified -> on screen p50 1.13 / p95 2.40 / max 7.33 ms; not displayed 0, never seen 0, later than 250 ms 0
+  input latency (1233 key events from front_keys.jsonl; errors 0, unresolved 0):
+    event -> frame verified    all              n  1233  p50 84.1 / p95 98.5 / p99 99.9 / max 100.5 ms
+    event -> frame verified    front-end        n  1233  p50 84.1 / p95 98.5 / p99 99.9 / max 100.5 ms
+    event -> frame on screen   all              n  1233  p50 85.4 / p95 99.8 / p99 101.3 / max 103.1 ms
+    event -> frame on screen   front-end        n  1233  p50 85.4 / p95 99.8 / p99 101.3 / max 103.1 ms
+    event -> commit            all              n  1233  p50 17.3 / p95 31.7 / p99 33.2 / max 33.7 ms
+    event -> commit            front-end        n  1233  p50 17.3 / p95 31.7 / p99 33.2 / max 33.7 ms
+  resources:
+    front-end: RSS 37.7 MB at start, 37.7 MB after 10 s, 38.2 MB at the end (min 37.7, max 38.2), slope 82.8 kB/min over 300.1 s; RAM disk used (whole file system) 7.14 -> 7.74 GB
+    driver   : RSS 41.6 MB at start, 41.6 MB after 10 s, 44.1 MB at the end (min 41.6, max 44.1), slope 585.4 kB/min over 299.5 s; RAM disk used (whole file system) 7.14 -> 8.04 GB
+  vs the driver's summary.json: fps 29.999 here, 29.999 there

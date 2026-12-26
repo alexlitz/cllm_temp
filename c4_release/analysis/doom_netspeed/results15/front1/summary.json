@@ -1,0 +1,156 @@
+{
+ "role": "solo",
+ "frames": 407,
+ "seconds": 45.037,
+ "lead": 1,
+ "fps_decode_span": 9.086,
+ "fps_with_startup": 9.052,
+ "frame_gap_ms": {
+  "p50": 94.92,
+  "max": 976.4
+ },
+ "hangs": 0,
+ "exact": true,
+ "first_bad": null,
+ "rejected_draft_tokens": 4,
+ "key_events": 184,
+ "events_uncommitted": 0,
+ "batches_committed": 410,
+ "frames_equal_reference": null,
+ "frames_compared": 0,
+ "latency_ms": {
+  "file": {
+   "n": 182,
+   "p50": 374.3,
+   "p95": 980.9,
+   "p99": 2030.1,
+   "max": 2114.0,
+   "min": 216.3,
+   "mean": 467.4
+  }
+ },
+ "commit_wait_ms": {
+  "file": {
+   "n": 184,
+   "p50": 55.0,
+   "p95": 202.1,
+   "p99": 477.5,
+   "max": 581.2,
+   "min": 2.7,
+   "mean": 75.3
+  }
+ },
+ "commit_to_verified_ms": {
+  "file": {
+   "n": 182,
+   "p50": 309.0,
+   "p95": 770.0,
+   "p99": 1761.6,
+   "max": 1837.4,
+   "min": 184.5,
+   "mean": 391.6
+  }
+ },
+ "latency_definition": "key event arrival -> verification of frame k + 1 for an event of batch k (the first frame that can show it)",
+ "measured": {
+  "sustained": {
+   "frames": 407,
+   "exclude_first_s": 1.0,
+   "window_s": 30.0,
+   "session_s": 44.68473243713379,
+   "fps_whole_session": 9.085877387118625,
+   "fps_excluding_first_s": 9.091428705054813,
+   "frames_after_first_s": 398,
+   "per_second": [
+    9.0,
+    9.0,
+    10.0,
+    10.0,
+    10.0,
+    9.0,
+    6.0,
+    4.0,
+    5.0,
+    4.0,
+    5.0,
+    10.0,
+    11.0,
+    11.0,
+    10.0,
+    7.0,
+    1.0,
+    3.0,
+    5.0,
+    6.0,
+    7.0,
+    7.0,
+    8.0,
+    8.0,
+    6.0,
+    9.0,
+    10.0,
+    11.0,
+    10.0,
+    14.0,
+    13.0,
+    9.0,
+    12.0,
+    11.0,
+    11.0,
+    10.0,
+    13.0,
+    12.0,
+    13.0,
+    13.0,
+    12.0,
+    12.0,
+    12.0,
+    11.0,
+    11.235083922190496
+   ],
+   "windows_30s": {
+    "series": [
+     7.833333333333333,
+     11.697597018649537
+    ],
+    "first": 7.833333333333333,
+    "last": 11.697597018649537,
+    "worst": 7.833333333333333,
+    "worst_index": 0
+   },
+   "frame_time_ms": {
+    "mean": 110.06091733284184,
+    "min": 50.623178482055664,
+    "p50": 94.77496147155762,
+    "p95": 193.8340663909912,
+    "p99": 308.3066940307617,
+    "max": 976.3705730438232
+   },
+   "fps_1pct_low": 1.86430977622259,
+   "frames_in_1pct": 5,
+   "stalls": {
+    "over_100ms": 167,
+    "over_250ms": 13,
+    "over_1s": 0,
+    "largest_ms": 976.3705730438232,
+    "largest_after_frame_index": 131
+   }
+  }
+ },
+ "input_full": null,
+ "frames_written": 407,
+ "key_log": "/dev/shm/llmvm_live/w15/front1/commits.bin",
+ "record_keys": null,
+ "info": {
+  "w": 320,
+  "h": 200,
+  "image": "r2_e_o2.c4img",
+  "ev": "v14",
+  "dev": "cuda:0",
+  "first_frame": 1,
+  "frames_tsv": "k, verified_t, event_t of the newest key event of batch k-1 (the batch whose keys frame k is the first to show)"
+ },
+ "t_start": 1798170390.0654204,
+ "t_run": 1798170390.0654204,
+ "t_end": 1798170435.1020274
+}

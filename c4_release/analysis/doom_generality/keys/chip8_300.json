@@ -1,0 +1,7 @@
+{
+ "what": "chip8",
+ "frames": 300,
+ "out": "keys/chip8_300.bin",
+ "batches": 300,
+ "taps_5": 6
+}

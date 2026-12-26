@@ -1,0 +1,396 @@
+{
+ "image_sha256": "dee5efbfb70050e41b191a36828fd25c21c9859f2471ca11ff2696b9c839396b",
+ "keys": "walk_7",
+ "frames": 30,
+ "compact": true,
+ "reserved": 2097151,
+ "data_rows": 35192,
+ "rows_at_frame0": 1901953,
+ "free_at_frame0": 195198,
+ "rows_at_end": 1902247,
+ "by_source": [
+  {
+   "phase": "load",
+   "op": "CLOS",
+   "what": "",
+   "calls": 1,
+   "bytes": 4
+  },
+  {
+   "phase": "load",
+   "op": "LSEEK",
+   "what": "",
+   "calls": 834,
+   "bytes": 3336
+  },
+  {
+   "phase": "load",
+   "op": "OPEN",
+   "what": "",
+   "calls": 8,
+   "bytes": 32
+  },
+  {
+   "phase": "load",
+   "op": "PRTF",
+   "what": "",
+   "calls": 51,
+   "bytes": 204
+  },
+  {
+   "phase": "load",
+   "op": "READ",
+   "what": "fd0",
+   "calls": 1,
+   "bytes": 6
+  },
+  {
+   "phase": "load",
+   "op": "READ",
+   "what": "wad",
+   "calls": 835,
+   "bytes": 1863175
+  },
+  {
+   "phase": "play",
+   "op": "PRTF",
+   "what": "",
+   "calls": 29,
+   "bytes": 116
+  },
+  {
+   "phase": "play",
+   "op": "READ",
+   "what": "fd0",
+   "calls": 30,
+   "bytes": 182
+  }
+ ],
+ "load_wad_bytes": 1863175,
+ "load_top_lumps": [
+  {
+   "lump": "WALL24_1",
+   "bytes": 36964,
+   "reads": 1
+  },
+  {
+   "lump": "SKY1",
+   "bytes": 35084,
+   "reads": 1
+  },
+  {
+   "lump": "W17_1",
+   "bytes": 28084,
+   "reads": 1
+  },
+  {
+   "lump": "<directory>",
+   "bytes": 20228,
+   "reads": 1
+  },
+  {
+   "lump": "SIDEDEFS",
+   "bytes": 19444,
+   "reads": 1
+  },
+  {
+   "lump": "DOOR2_4",
+   "bytes": 17548,
+   "reads": 1
+  },
+  {
+   "lump": "DOOR9_1",
+   "bytes": 17548,
+   "reads": 1
+  },
+  {
+   "lump": "WALL62_1",
+   "bytes": 17548,
+   "reads": 1
+  },
+  {
+   "lump": "TP2_1",
+   "bytes": 17548,
+   "reads": 1
+  },
+  {
+   "lump": "TP2_2",
+   "bytes": 17548,
+   "reads": 1
+  },
+  {
+   "lump": "PLAT2_1",
+   "bytes": 17548,
+   "reads": 1
+  },
+  {
+   "lump": "W94_1",
+   "bytes": 17548,
+   "reads": 1
+  },
+  {
+   "lump": "D_E1M1",
+   "bytes": 17287,
+   "reads": 1
+  },
+  {
+   "lump": "W113_1",
+   "bytes": 14316,
+   "reads": 1
+  },
+  {
+   "lump": "STBAR",
+   "bytes": 13132,
+   "reads": 1
+  },
+  {
+   "lump": "PLAYPAL",
+   "bytes": 10756,
+   "reads": 1
+  },
+  {
+   "lump": "SHTGD0",
+   "bytes": 10672,
+   "reads": 1
+  },
+  {
+   "lump": "TOMW2_1",
+   "bytes": 10380,
+   "reads": 1
+  },
+  {
+   "lump": "TOMW2_2",
+   "bytes": 10380,
+   "reads": 1
+  },
+  {
+   "lump": "SHTGC0",
+   "bytes": 10372,
+   "reads": 1
+  },
+  {
+   "lump": "DOOR2_1",
+   "bytes": 10092,
+   "reads": 1
+  },
+  {
+   "lump": "WALL00_1",
+   "bytes": 10060,
+   "reads": 1
+  },
+  {
+   "lump": "TEXTURE1",
+   "bytes": 9238,
+   "reads": 1
+  },
+  {
+   "lump": "SHTGB0",
+   "bytes": 8864,
+   "reads": 1
+  },
+  {
+   "lump": "SEGS",
+   "bytes": 8788,
+   "reads": 1
+  },
+  {
+   "lump": "WALL62_2",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "AG128_2",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "WALL57_1",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "AG128_1",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "WLA128_1",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "WALL57_2",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "WALL57_3",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "WALL57_4",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "SW19_3",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "SW19_4",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "SW19_1",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "SW19_2",
+   "bytes": 8780,
+   "reads": 1
+  },
+  {
+   "lump": "COLORMAP",
+   "bytes": 8708,
+   "reads": 1
+  },
+  {
+   "lump": "CHGGB0",
+   "bytes": 8208,
+   "reads": 1
+  },
+  {
+   "lump": "CHGGA0",
+   "bytes": 8184,
+   "reads": 1
+  }
+ ],
+ "load_distinct_lumps": 835,
+ "load_by_category": {
+  "sprites": {
+   "reads": 483,
+   "bytes": 827508
+  },
+  "patches": {
+   "reads": 163,
+   "bytes": 755192
+  },
+  "flats": {
+   "reads": 22,
+   "bytes": 90200
+  },
+  "map E1M1": {
+   "reads": 10,
+   "bytes": 55754
+  },
+  "other small": {
+   "reads": 150,
+   "bytes": 55156
+  },
+  "WAD directory": {
+   "reads": 1,
+   "bytes": 20228
+  },
+  "music/sound": {
+   "reads": 1,
+   "bytes": 17287
+  },
+  "other (STBAR)": {
+   "reads": 1,
+   "bytes": 13132
+  },
+  "other (PLAYPAL)": {
+   "reads": 1,
+   "bytes": 10756
+  },
+  "other (TEXTURE1)": {
+   "reads": 1,
+   "bytes": 9238
+  },
+  "other (COLORMAP)": {
+   "reads": 1,
+   "bytes": 8708
+  },
+  "WAD header": {
+   "reads": 1,
+   "bytes": 16
+  }
+ },
+ "load_reread_bytes": 0,
+ "load_reread_top": [],
+ "late_wad_reads": [],
+ "per_frame_rows": [
+  10,
+  10,
+  10,
+  10,
+  10,
+  10,
+  10,
+  10,
+  10,
+  12,
+  10,
+  10,
+  10,
+  10,
+  10,
+  10,
+  10,
+  10,
+  10,
+  10,
+  10,
+  10,
+  10,
+  10,
+  10,
+  10,
+  12,
+  10,
+  10
+ ],
+ "steps_per_frame_mean": 3604120,
+ "frame_sha256": {
+  "0": "e956fd0063db59a16fc17788e214fd8eca78f970e0de01220d2ec75b368fed66",
+  "1": "e956fd0063db59a16fc17788e214fd8eca78f970e0de01220d2ec75b368fed66",
+  "2": "994cc60ba13dbb4dd853a1341e661ded1baaac1ff228d7647950e0bdf1be5151",
+  "3": "994cc60ba13dbb4dd853a1341e661ded1baaac1ff228d7647950e0bdf1be5151",
+  "4": "de481432ba9f3def9f3687311b7370b514471144c2b73c09fe0f68c5311d055b",
+  "5": "de481432ba9f3def9f3687311b7370b514471144c2b73c09fe0f68c5311d055b",
+  "6": "de481432ba9f3def9f3687311b7370b514471144c2b73c09fe0f68c5311d055b",
+  "7": "de481432ba9f3def9f3687311b7370b514471144c2b73c09fe0f68c5311d055b",
+  "8": "dda4a148d9276cffac0b75e3f3cdf07eb0f89c21335b963588a67552c239d201",
+  "9": "35b0e847ee2b91ec5789b93a6dff07527f81684626bd5d09813ef4e777286735",
+  "10": "5f385050a58d7f547cb53c4120019f80aacff0b7f9457f3a3cb1a86de6e18401",
+  "11": "e1b07d1fc224ba3c41b7bf611ebeea2462c67ca0f76fab4565484e34ace60494",
+  "12": "e2333764c9d031ffc73e009e40971cc375faffba53951d0960737ee452099ba8",
+  "13": "b416c50ae01ebce89f8e6bca046af74a857bf9f9de4f6cb294bd9a6a05fd86d5",
+  "14": "c057b3ab9536ea838454594aa9562553706634cf445d038331efd37f63e7911b",
+  "15": "1712ab6e6203072e5367d0c6917ddacbd78c6cb3269bfadb767d656cf30dfeca",
+  "16": "536fac50ad7266e2b9f8541ba5140f4aa39f92573af71d78ea4bca6d7cff2933",
+  "17": "5406656cd21251941f07721821abdb80faf20feec3b06b5ac22553c99481bf16",
+  "18": "6f35b9eacbc30a05ffc06bd664759b54c08afebb2976657df094192de5d42e0e",
+  "19": "97357bd06624834ac8854a6ea8e638d91677af0bffeb9d1e830e7a4d709fadb1",
+  "20": "d330699fd82c5936b5770bc56595cf692c28fe15201d15f5dffd684f2d32c0d5",
+  "21": "62656e14ccb72f97873110c926451763963500f6c886b8ca16b8a0ce44ff3d00",
+  "22": "f54277354086f190781e6d460cb881ae8d4e72d39fd15e1db2a4fec6e65053f9",
+  "23": "4531497ae6ee70aa1d675164612a81df45d6ab2abbdb061e3efb48ece53385b1",
+  "24": "5596ca851341d5ea91cd8af4decd40d259377f4f5a3d0538999e6456e41bae6f",
+  "25": "4d689c520484455d9db416302bdcbe7ca35f502ae58e714d62ecc9f882fc2f27",
+  "26": "d36fd9f9f416204f6059641b785593146aff36428af52b0c5e35b9025e219402",
+  "27": "284b629d8a0d3d6b6e6f9b0eb7851b1d1480eb5c11f172132fd20bc4f9655e91",
+  "28": "dfe192df99fa002ac017405359dabfda23f0dca1473c2666ae00da0b66898aab",
+  "29": "267c0aa2689d1890089664d82d0e9ab907f59f5fd4c0dfd39eff6b39a92ffd33"
+ },
+ "per_frame_mean": 10.138,
+ "per_frame_mean_without_lump_reads": 10.138,
+ "per_frame_hist": {
+  "10": 27,
+  "12": 2
+ }
+}

@@ -1,0 +1,13 @@
+== chip8_40_fp32_a 2026-12-24_20:13:46 kind=fp32 dev=cuda:1 ev=v14 chunk=16800000 frames=40 ckpt=/dev/shm/w15g/refck_chip8/frame00_read.pkl img=analysis/doom_generality/images/chip8.c4img
+0, 366 MiB, 0 %
+1, 773 MiB, 0 %
+2124483, 29 MiB
+90592, 302 MiB
+1949221, 73 MiB
+load: 8.24 4.78 2.27  free: 44 GiB available
+== done 2026-12-24_20:18:33 rc=0
+0, 56 MiB, 0 %
+1, 770 MiB, 0 %
+2124483, 29 MiB
+1949221, 73 MiB
+load: 6.05 6.69 3.89

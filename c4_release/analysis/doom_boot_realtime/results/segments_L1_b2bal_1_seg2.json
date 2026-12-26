@@ -1,0 +1,2430 @@
+{
+ "event": "end",
+ "label": "e1m1-faithful-fp32",
+ "tokens": 4726344525,
+ "steps": 135038415,
+ "wall_s": 4.2,
+ "seg_tok_s": 1126755030,
+ "chunks": 282,
+ "requests": 680,
+ "input_rows": 2804,
+ "n_input_total": 1913723,
+ "cache_rows": 2543845,
+ "stdout_bytes": 0,
+ "frames": 40,
+ "bad": null,
+ "gpu_s": 3.5,
+ "ref_s": 0.1,
+ "host_s": 3.7,
+ "ckpt_s": 0.0,
+ "gpu_peak_gib": 4.28,
+ "hchain": "d519d5f0b715a6a9",
+ "prof": null,
+ "wait_s": 0.01,
+ "req_feed_s": 0.0,
+ "loop": "v4",
+ "draft": "fast/records",
+ "hostdec": "records",
+ "merge_input": true,
+ "defer_prtf": true,
+ "cross": true,
+ "merge_fallbacks": 0,
+ "host_stats": {
+  "expand_s": 0.001,
+  "dec_s": 2.323,
+  "hash_s": 1.3,
+  "check_s": 0.043,
+  "upload_bytes": 4321229280,
+  "hflush_s": 0.043,
+  "v11_rec_chunks": 235,
+  "v14_mlazy_chunks": 46,
+  "dreq_s": 0.19,
+  "host_printf_native": 640,
+  "host_printf_python": 0,
+  "host_printf_checked": 0
+ },
+ "first_chunks": [
+  {
+   "at_s": 0.223,
+   "gpu_s": 0.016,
+   "rec": false,
+   "wait_s": 0.012
+  },
+  {
+   "at_s": 0.24,
+   "gpu_s": 0.067,
+   "rec": true,
+   "wait_s": 0.0
+  },
+  {
+   "at_s": 0.307,
+   "gpu_s": 0.005,
+   "rec": true,
+   "wait_s": 0.0
+  },
+  {
+   "at_s": 0.312,
+   "gpu_s": 0.018,
+   "rec": true,
+   "wait_s": 0.0
+  }
+ ],
+ "loop_prof": {
+  "get": 0.107,
+  "upload": 0.267,
+  "feed_tok": 0.011,
+  "n_tok": 1,
+  "slot_wait": 0.052,
+  "mm": 0.092,
+  "commit": 0.444,
+  "after": 0.334,
+  "feed_rec": 2.002,
+  "n_rec": 235,
+  "feed_mlazy": 0.659,
+  "n_mlazy": 46
+ },
+ "draft_stats": {
+  "fast_s": 0.5103,
+  "fast_steps": 139656693,
+  "mir_steps": 138784277,
+  "stepper_steps": 872416,
+  "fast_wait_s": 0.0,
+  "log_entries": 41012616,
+  "rounds": 9135,
+  "worker_mem_mb": 0.1,
+  "workers_busy_s": [
+   1.426,
+   1.418,
+   1.426,
+   1.429
+  ],
+  "workers_wait_s": [
+   5.055,
+   5.161,
+   5.165,
+   5.147
+  ],
+  "workers_apply_s": [
+   0.114,
+   0.133,
+   0.119,
+   0.13
+  ],
+  "workers_steps": [
+   35066797,
+   34743454,
+   35073425,
+   34773714
+  ],
+  "req_s": 0.1187,
+  "requests": 697,
+  "printf_native": 2564,
+  "printf_python": 0,
+  "printf_checked": 0,
+  "post_wait_s": 1.4242
+ },
+ "xcheck": null,
+ "ev_stats": {
+  "cert_fail": 0,
+  "lanes_A": 283,
+  "lanes_B": 978,
+  "fused_ffn": 12,
+  "fused_runs": 6,
+  "fused_step_ffn": 109,
+  "fused_step_runs": 7,
+  "fused_heads": 39,
+  "generated": true,
+  "lsm_caches": 2,
+  "gen6_runs": 4,
+  "gen7_unembed": true,
+  "store_first_ns": 89,
+  "store_first_rows": 100,
+  "zero_fill_lanes": 34,
+  "v8_classes": 34,
+  "v8_bounds": 5,
+  "v8_ny": 3,
+  "opc_classes": 6,
+  "v10": true,
+  "v10_classes": 13,
+  "v11": true,
+  "v12": true,
+  "v14": true,
+  "v8_dense_rows": 22,
+  "v8_rows": 328,
+  "v10_step_rows": 10,
+  "v12_chunks": 1605,
+  "store_builds": 10,
+  "store_lsm_syncs": 0,
+  "store_grows": 4,
+  "store_commits": 1604,
+  "store_unrepresentable": 0,
+  "v11_chunks": 1605,
+  "v11_steps": 756447097,
+  "v11_rows": 26475648147,
+  "v14_in_feeds": 359,
+  "v14_in_rows": 3744144,
+  "device_tokens": 14,
+  "store_materialize": 7,
+  "v12_merged_chunks": 359,
+  "v13_lazy_chunks": 1580,
+  "v14_merged_lazy": 357,
+  "v13_rollbacks": 1,
+  "safe_retries": 1,
+  "v13_safe_pieces": 8,
+  "v13_safe_pieces_safe": 0,
+  "far_skips": 16,
+  "store_side_commits": 1
+ },
+ "final_ckpt_s": 0.0,
+ "tail_marks": {
+  "loop": 4.181,
+  "drain": 4.181,
+  "pending": 4.194,
+  "stats": 4.194,
+  "close": 4.195
+ },
+ "phase_s": {
+  "pre_seed": 0.44,
+  "seed": 0.06,
+  "run": 4.2
+ },
+ "run_t_abs": [
+  1798169682.8055077,
+  1798169687.0013726
+ ],
+ "phase_marks": {
+  "build_net": 0.0,
+  "program": 0.0,
+  "ref_ckpt": 0.128,
+  "prefix": 0.202,
+  "seed_tokens": 0.443,
+  "verifier": 0.446,
+  "prefix_copies": 0.458,
+  "prefix_n": 41,
+  "prefix_bytes": 93829204,
+  "prefix_dev": "cuda:1",
+  "prefix_t": [
+   [
+    0.1,
+    8,
+    "cuda:1",
+    "torch.float32",
+    [
+     1,
+     2
+    ],
+    "Cache",
+    0.1,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      9
+     ],
+     [
+      1
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    8,
+    "cuda:1",
+    "torch.float32",
+    [
+     1,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1
+     ]
+    ]
+   ],
+   [
+    0.0,
+    8,
+    "cuda:1",
+    "torch.float32",
+    [
+     1,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1
+     ]
+    ]
+   ],
+   [
+    0.1,
+    8,
+    "cuda:1",
+    "torch.float32",
+    [
+     1,
+     2
+    ],
+    "Cache",
+    0.1,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1
+     ]
+    ]
+   ],
+   [
+    0.1,
+    8,
+    "cuda:1",
+    "torch.float32",
+    [
+     1,
+     2
+    ],
+    "Cache",
+    0.1,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      44
+     ],
+     [
+      1
+     ]
+    ]
+   ],
+   [
+    0.1,
+    8,
+    "cuda:1",
+    "torch.float32",
+    [
+     1,
+     2
+    ],
+    "Cache",
+    0.1,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1
+     ]
+    ]
+   ],
+   [
+    0.0,
+    8,
+    "cuda:1",
+    "torch.float32",
+    [
+     1,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1
+     ]
+    ]
+   ],
+   [
+    0.0,
+    8,
+    "cuda:1",
+    "torch.float32",
+    [
+     1,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1
+     ]
+    ]
+   ],
+   [
+    0.0,
+    8,
+    "cuda:1",
+    "torch.float32",
+    [
+     1,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1
+     ]
+    ]
+   ],
+   [
+    0.0,
+    8,
+    "cuda:1",
+    "torch.float32",
+    [
+     1,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1
+     ]
+    ]
+   ],
+   [
+    8.7,
+    12285280,
+    "cuda:1",
+    "torch.float32",
+    [
+     383915,
+     8
+    ],
+    "LSMCache",
+    0.1,
+    8.7,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      383915
+     ],
+     [
+      383915,
+      8
+     ],
+     [
+      383915,
+      48
+     ],
+     [
+      383915
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.9,
+    1126080,
+    "cuda:1",
+    "torch.float32",
+    [
+     28152,
+     10
+    ],
+    "HTCache",
+    0.1,
+    0.8,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      28152
+     ],
+     [
+      28152,
+      10
+     ],
+     [
+      28152,
+      1
+     ],
+     [
+      28152
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      32
+     ],
+     [
+      0
+     ]
+    ]
+   ],
+   [
+    0.0,
+    0,
+    "cuda:1",
+    "torch.float32",
+    [
+     0,
+     2
+    ],
+    "Cache",
+    0.0,
+    0.0,
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    [
+     "cuda:1",
+     "cuda:1",
+     "cuda:1",
+     "cuda:1"
+    ],
+    true,
+    [
+     [
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ]
+   ]
+  ],
+  "load_cpu_runner": 0.459,
+  "seed_feed": 0.495,
+  "seed_stats": {
+   "v8_dense_rows": 2,
+   "v8_rows": 70,
+   "v10_step_rows": 2,
+   "v12_chunks": 3,
+   "store_builds": 1,
+   "store_commits": 3,
+   "v11_chunks": 3,
+   "v11_steps": 621602,
+   "v11_rows": 21755999,
+   "device_tokens": 3,
+   "store_materialize": 1
+  },
+  "seed_chunk_t": [],
+  "run_start": 0.506
+ },
+ "kind": "fp32",
+ "fingerprint": "8b5d4fe1c21ba359",
+ "translation_sha256": "bcb7fd910a080a39918f6cea16a3a1ca8a0c09803f48a1004e98add7583b695d",
+ "image_sha256": "e8d9b91031a804f05d5d4f26960c5a48d8131605a047148ec6fb737be3e66b11",
+ "compact": true,
+ "planar": "word",
+ "keys": "walk_7",
+ "exact": true,
+ "first_bad": null,
+ "start_step": 372642442,
+ "frames_verified": [
+  {
+   "k": 71,
+   "sha256": "8398bda188cbabd2d4a31f79b20f6062525886a9b7d4e489b0586f615b178b5f",
+   "wall_s": 0.44,
+   "seg_wall_s": 0.44,
+   "tokens": 131840520,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 72,
+   "sha256": "409d8f429fb9c5d45b1f6615cf64e6184d8a9a97af18a8d29ce2eeb63368bfbe",
+   "wall_s": 0.56,
+   "seg_wall_s": 0.56,
+   "tokens": 263494280,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 73,
+   "sha256": "1f202e2e9cb14f57dfdc8b70c0043ecbc0c555192090053c77cac266df8a8fcb",
+   "wall_s": 0.7,
+   "seg_wall_s": 0.7,
+   "tokens": 391851565,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 74,
+   "sha256": "93102379c45aeac3d0a3afddccdd16b01f6a810999bcf03155012bfc8fe3d52a",
+   "wall_s": 0.82,
+   "seg_wall_s": 0.82,
+   "tokens": 519984395,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 75,
+   "sha256": "00db66bda5a98f0350a25f92f13376917092f6e0efcff22309867cb2ec9f14d6",
+   "wall_s": 0.92,
+   "seg_wall_s": 0.92,
+   "tokens": 647894170,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 76,
+   "sha256": "d6bffb59537628ee0f214e0982eeb73d97a0178e83bac21d958b9850eb7e3d23",
+   "wall_s": 1.05,
+   "seg_wall_s": 1.05,
+   "tokens": 775304530,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 77,
+   "sha256": "9ae06d636678fc8a6f7eb05e5e982c371be5ff7d172412b3900e8797b1a85e4b",
+   "wall_s": 1.18,
+   "seg_wall_s": 1.18,
+   "tokens": 905091705,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 78,
+   "sha256": "92510d5db7d47433fc88dfb9f249c3a425647b03d53e7de8c82e86c181d167fd",
+   "wall_s": 1.31,
+   "seg_wall_s": 1.31,
+   "tokens": 1031501135,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 79,
+   "sha256": "f26146fe8567e0130af2418d1f73138d57b20f0b14def728de10923e0bd96e9e",
+   "wall_s": 1.41,
+   "seg_wall_s": 1.41,
+   "tokens": 1157641695,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 80,
+   "sha256": "f53170a4090ccfd96701c650b1705b70ff74edc0dcfa2b504dcf6dfa89342189",
+   "wall_s": 1.53,
+   "seg_wall_s": 1.53,
+   "tokens": 1284997945,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 81,
+   "sha256": "ac6ab40376133b149b3cd61269367881ae6eb78a6426d0979ba202294c19ea18",
+   "wall_s": 1.62,
+   "seg_wall_s": 1.62,
+   "tokens": 1411521930,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 82,
+   "sha256": "8661c31907c4a565eb46a1830b42d0dbd64600230c3d44dd3a3e02c89bd7613d",
+   "wall_s": 1.73,
+   "seg_wall_s": 1.73,
+   "tokens": 1537496135,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 83,
+   "sha256": "0462bde9e898a5456017625b3e2e1d005c3b5657106499909dadbaf7353b13e9",
+   "wall_s": 1.82,
+   "seg_wall_s": 1.82,
+   "tokens": 1658730465,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 84,
+   "sha256": "a8d81f52ccf6fd1a7b7e6164da06cd2d7109b0e9ff48e5c9d73e953f2124d685",
+   "wall_s": 1.93,
+   "seg_wall_s": 1.93,
+   "tokens": 1779261610,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 85,
+   "sha256": "d33e22c702bbf3c9d01d2b8294556380a835c5599a88ad6ffde25367e9dbe5d0",
+   "wall_s": 2.03,
+   "seg_wall_s": 2.03,
+   "tokens": 1900613470,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 86,
+   "sha256": "a91230b75b67f2d3936ebb5000ec66be0d64e753f428457ad5517d506a68f254",
+   "wall_s": 2.12,
+   "seg_wall_s": 2.12,
+   "tokens": 2020174275,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 87,
+   "sha256": "23a89622ac71aa48045c0a6f12dd154ded75cc2ef079db32780af2b522f86388",
+   "wall_s": 2.21,
+   "seg_wall_s": 2.21,
+   "tokens": 2143326920,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 88,
+   "sha256": "1c45886953c7e7e749f1ffdd9b8f2f69b11b14af3e112bd65dcdc1eaadd77d39",
+   "wall_s": 2.31,
+   "seg_wall_s": 2.31,
+   "tokens": 2259897850,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 89,
+   "sha256": "4e2d8429766fcc3b3745a5850859f9a974834bbba7c04e65c07a5c2a1c90d5f4",
+   "wall_s": 2.4,
+   "seg_wall_s": 2.4,
+   "tokens": 2376480820,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 90,
+   "sha256": "a4e7c1e749b4f2a02e0ea74f6f2a89744a96d14e4eddae11ba0c87188d85241b",
+   "wall_s": 2.48,
+   "seg_wall_s": 2.48,
+   "tokens": 2493970955,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 91,
+   "sha256": "2a6e160ebae8b0c624d0e25f15fe3f655af6cbcd67f302ab31ba8650246ad834",
+   "wall_s": 2.57,
+   "seg_wall_s": 2.57,
+   "tokens": 2610595540,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 92,
+   "sha256": "8cebf47c8fa876126cb80ed8bc5a6359183e508eade3f655c2039618dfa9f4c0",
+   "wall_s": 2.68,
+   "seg_wall_s": 2.68,
+   "tokens": 2727593750,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 93,
+   "sha256": "9e671488d14f36878a0ef97f469eb16fd46d0385d104e11f0506d299d7e6ade8",
+   "wall_s": 2.77,
+   "seg_wall_s": 2.77,
+   "tokens": 2844299080,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 94,
+   "sha256": "d0499ad4eb69e950f4e0f1cf320deeb755022482a1208f94be9ce9abd5df17d2",
+   "wall_s": 2.87,
+   "seg_wall_s": 2.87,
+   "tokens": 2960678875,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 95,
+   "sha256": "82f253a4b44822cba844deb60aa17b8aaba8ab10edb85099e2bc70a766b38a73",
+   "wall_s": 2.95,
+   "seg_wall_s": 2.95,
+   "tokens": 3075781030,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 96,
+   "sha256": "dea8821715936dc8fc9267f5555c4de0332c0e98a78dc8ea67ba5a0451e356af",
+   "wall_s": 3.01,
+   "seg_wall_s": 3.01,
+   "tokens": 3189541215,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 97,
+   "sha256": "153fa48bc8e3d5a60dd0cb7968f07517e224bf1e629fdb334d2802dd75666a09",
+   "wall_s": 3.08,
+   "seg_wall_s": 3.08,
+   "tokens": 3305476580,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 98,
+   "sha256": "759d5009189546e294a4fa878dd6bc45e63f9d228f827e89606fc3bf805f6a4d",
+   "wall_s": 3.15,
+   "seg_wall_s": 3.15,
+   "tokens": 3418804830,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 99,
+   "sha256": "807af7a6b8be273851c8d56fe73c1051f9058741e50b7af235610d906452a380",
+   "wall_s": 3.22,
+   "seg_wall_s": 3.22,
+   "tokens": 3531942820,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 100,
+   "sha256": "e0d85ba2c42f18f80cbb04a08e2dbf9d79db00660cfce00faa03197e10b7829f",
+   "wall_s": 3.3,
+   "seg_wall_s": 3.3,
+   "tokens": 3645790435,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 101,
+   "sha256": "90f566f64037254ff04f43fa9ce38ab7a29373f6f273c09873bbdbd7758e899a",
+   "wall_s": 3.37,
+   "seg_wall_s": 3.37,
+   "tokens": 3755444350,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 102,
+   "sha256": "c1611db84f87d710ac22c39c5f0c839d9f66ff34d60fe0199b022fc8de1d63c5",
+   "wall_s": 3.45,
+   "seg_wall_s": 3.45,
+   "tokens": 3864210385,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 103,
+   "sha256": "1712edcbf7d577a6b1d38811c9bba1e6fb9d8dc8f02e4b3dc56f5227f289c380",
+   "wall_s": 3.53,
+   "seg_wall_s": 3.53,
+   "tokens": 3969614250,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 104,
+   "sha256": "37c107e36d6fa094b582026884605e504d132f568db7d1b1006af936a2214691",
+   "wall_s": 3.61,
+   "seg_wall_s": 3.61,
+   "tokens": 4074884590,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 105,
+   "sha256": "758fe7844590485a9b4e1fe0dae73e1ac20b8299c72df3c9b2e5888e1d6f57d3",
+   "wall_s": 3.69,
+   "seg_wall_s": 3.69,
+   "tokens": 4181323685,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 106,
+   "sha256": "2caa8b9800d50a3cc9e280adbf38208d9814e4764924f5ac9d4bbb00d208a450",
+   "wall_s": 3.8,
+   "seg_wall_s": 3.8,
+   "tokens": 4287712240,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 107,
+   "sha256": "4b9a5705dadde5c7bf57e5b2dd1a19e5ddfafb9d61a9f25aa1758b8d9a01b0f7",
+   "wall_s": 3.91,
+   "seg_wall_s": 3.91,
+   "tokens": 4397639400,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 108,
+   "sha256": "42ce5cedb250b83d11fe81999285f15b41d4e82d60ce01dbd0521cf07900f3e5",
+   "wall_s": 4.0,
+   "seg_wall_s": 4.0,
+   "tokens": 4506136075,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 109,
+   "sha256": "eb5549a24ab1012d48ab63af1f9c74b7b2cd85c0d1ae538c9825b2c24b75a7ab",
+   "wall_s": 4.1,
+   "seg_wall_s": 4.1,
+   "tokens": 4614937705,
+   "deferred": true,
+   "equal": true
+  },
+  {
+   "k": 110,
+   "sha256": "b10a910afc96fbe5e9bd861a0f621f5de5cea6280d6b291f4a1030a6601c0d3e",
+   "wall_s": 4.18,
+   "seg_wall_s": 4.18,
+   "tokens": 4726344525,
+   "equal": true
+  }
+ ],
+ "frames_equal": 40,
+ "seed": {
+  "memory_frames": 621600,
+  "seed_tokens": 21756070,
+  "prefill_s": 0.1,
+  "seed_s": 0.0,
+  "start_step": 372642442,
+  "cache": 2540309,
+  "by_role": {
+   "marker": 1,
+   "gather_byte": 24,
+   "gather_flag": 3,
+   "prog_byte": 7,
+   "prog_op": 1,
+   "instart": 1,
+   "fetch": 383915,
+   "emit": 2,
+   "memory": 2156355
+  },
+  "frames_before": 71,
+  "n_input": 1910919
+ },
+ "stream_sha256": "496b9c48029596437c31ebfcc7748640b99d91be45aabe9b1c68f5322c1960c3",
+ "dev": "cuda:1",
+ "chunk": 16800000,
+ "evaluator": "v14",
+ "pipelined": true,
+ "tokens_per_frame": [
+  131653760,
+  128357285,
+  128132830,
+  127909775,
+  127410360,
+  129787175,
+  126409430,
+  126140560,
+  127356250,
+  126523985,
+  125974205,
+  121234330,
+  120531145,
+  121351860,
+  119560805,
+  123152645,
+  116570930,
+  116582970,
+  117490135,
+  116624585,
+  116998210,
+  116705330,
+  116379795,
+  115102155,
+  113760185,
+  115935365,
+  113328250,
+  113137990,
+  113847615,
+  109653915,
+  108766035,
+  105403865,
+  105270340,
+  106439095,
+  106388555,
+  109927160,
+  108496675,
+  108801630,
+  111406820
+ ],
+ "seconds_per_frame": [
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1
+ ],
+ "total_s": 4.7,
+ "verified_fps_frames_after_first": 10.427807
+}

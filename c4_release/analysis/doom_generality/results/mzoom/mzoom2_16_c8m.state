@@ -1,0 +1,13 @@
+== mzoom2_16_c8m (two GPUs) 2026-12-24_20:27:27 kind=fp32 ev=v14 chunk=8400000 bounds=0,8,16 img=analysis/doom_generality/images/mzoom.c4img
+0, 366 MiB, 0 %
+1, 772 MiB, 1 %
+2124483, 29 MiB
+185161, 302 MiB
+1949221, 73 MiB
+load: 15.89 12.07 7.69  free: 35 GiB available
+== done 2026-12-24_20:28:53 rc=0
+0, 56 MiB, 0 %
+1, 770 MiB, 0 %
+2124483, 29 MiB
+1949221, 73 MiB
+load: 18.72 13.52 8.56

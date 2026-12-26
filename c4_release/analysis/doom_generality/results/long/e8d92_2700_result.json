@@ -1,0 +1,103 @@
+{
+ "kind": "fp32",
+ "bounds": [
+  0,
+  1350,
+  2700
+ ],
+ "devs": [
+  "cuda:1",
+  "cuda:0"
+ ],
+ "evaluator": "v14",
+ "long_lived": false,
+ "served": true,
+ "accepted": false,
+ "segments": [
+  {
+   "i": 0,
+   "dev": "cuda:1",
+   "rc": 0,
+   "exact": true,
+   "first_bad": null,
+   "tokens": 122169398435,
+   "stream_sha256": "ea7697e9b59ac040fb73baaf4cb971cd446055cddc1761a6a0c527f55fa301ff",
+   "decode_wall_s": 127.0,
+   "gpu_s": 114.1,
+   "seed": {
+    "memory_frames": 614634,
+    "seed_tokens": 21512260,
+    "prefill_s": 0.1,
+    "seed_s": 3.8,
+    "start_step": 110430170,
+    "cache": 2526706,
+    "by_role": {
+     "marker": 1,
+     "gather_byte": 24,
+     "gather_flag": 3,
+     "prog_byte": 7,
+     "prog_op": 1,
+     "instart": 1,
+     "fetch": 383915,
+     "emit": 2,
+     "memory": 2142752
+    },
+    "frames_before": 1,
+    "n_input": 1906013
+   },
+   "process_wall_s": 138.5,
+   "run_t_abs": [
+    1798170448.993243,
+    1798170576.5806549
+   ],
+   "timeout": false,
+   "frames_n": 1350
+  },
+  {
+   "i": 1,
+   "dev": "cuda:0",
+   "rc": 1,
+   "exact": false,
+   "first_bad": {
+    "where": "no_result"
+   },
+   "tokens": 0,
+   "stream_sha256": null,
+   "decode_wall_s": 155.5,
+   "gpu_s": null,
+   "frames": [],
+   "seed": null,
+   "process_wall_s": 155.5,
+   "run_t_abs": null,
+   "timeout": false
+  }
+ ],
+ "seams": [
+  {
+   "between": [
+    0,
+    1
+   ],
+   "step": 3600984411,
+   "equal": true,
+   "differing": [],
+   "seam_out": true
+  }
+ ],
+ "frame_reports": {
+  "complete": false,
+  "all_equal": true,
+  "duplicate_reports": 0,
+  "hash_conflicts": [],
+  "reported": 1350,
+  "distinct": 1350
+ },
+ "frames_equal": 1350,
+ "frames": 1350,
+ "tokens": 122169398435,
+ "wall_all_s": 155.5,
+ "max_decode_wall_s": 155.5,
+ "verified_fps_decode": 8.68167,
+ "verified_fps_wall": 8.67904,
+ "total_s": 155.6
+}

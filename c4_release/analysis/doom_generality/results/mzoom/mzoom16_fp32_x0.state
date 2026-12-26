@@ -1,0 +1,13 @@
+== mzoom16_fp32_x0 2026-12-24_17:09:25 kind=fp32 dev=cuda:1 ev=v14 chunk=16800000 frames=16 ckpt=/dev/shm/w15g/refck_mzoom/frame00_read.pkl img=analysis/doom_generality/images/mzoom.c4img
+0, 2592 MiB, 0 %
+1, 811 MiB, 1 %
+2124483, 29 MiB
+3122541, 2528 MiB
+1949221, 109 MiB
+load: 1.33 2.81 2.70  free: 46 GiB available
+== done 2026-12-24_17:10:11 rc=1
+0, 56 MiB, 0 %
+1, 808 MiB, 0 %
+2124483, 29 MiB
+1949221, 109 MiB
+load: 1.97 2.76 2.69

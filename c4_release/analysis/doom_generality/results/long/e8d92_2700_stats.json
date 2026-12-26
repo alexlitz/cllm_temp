@@ -1,0 +1,165 @@
+{
+ "timing": [
+  "/home/alexlitz/c4_runs/wave15_generality/e8d92_2700_frames_w0.jsonl",
+  "/home/alexlitz/c4_runs/wave15_generality/e8d92_2700_frames_w1.jsonl"
+ ],
+ "bounds": [
+  0,
+  1350,
+  2700
+ ],
+ "frames_distinct": 2612,
+ "frames_reported": 2612,
+ "duplicate_reports": 0,
+ "hash_conflicts": [],
+ "complete": false,
+ "frames_equal_reference": 2612,
+ "frames_flagged_equal": 0,
+ "frames_not_equal": [],
+ "frames_deferred_reported": 2612,
+ "native_chain_equal": null,
+ "wall_span_s": 144.369,
+ "fps_whole": 18.093,
+ "frames_after_first_second": 2595,
+ "fps_excluding_first_second": 18.1,
+ "windows_30s": {
+  "window_s": 30.0,
+  "n_full_windows": 4,
+  "first": 21.8,
+  "last": 15.83,
+  "worst": 15.83,
+  "best": 21.8,
+  "per_window": [
+   21.8,
+   19.67,
+   17.77,
+   15.83
+  ]
+ },
+ "workers": [
+  {
+   "file": "e8d92_2700_frames_w0.jsonl",
+   "pid": 3115049,
+   "frames": 1350,
+   "span_s": 126.696,
+   "fps": 10.65,
+   "frame_ms": {
+    "p50": 86.638,
+    "p95": 152.317,
+    "p99": 222.501,
+    "max": 1035.586,
+    "mean": 93.9188
+   },
+   "low_1pct_fps": 2.76,
+   "inter_segment_gaps": []
+  },
+  {
+   "file": "e8d92_2700_frames_w1.jsonl",
+   "pid": 3115092,
+   "frames": 1262,
+   "span_s": 144.369,
+   "fps": 8.73,
+   "frame_ms": {
+    "p50": 106.081,
+    "p95": 202.472,
+    "p99": 313.037,
+    "max": 808.464,
+    "mean": 114.4878
+   },
+   "low_1pct_fps": 2.44,
+   "inter_segment_gaps": []
+  }
+ ],
+ "segments": {
+  "0": {
+   "frames": 1350,
+   "t0": 1798170449.3051782,
+   "t1": 1798170576.001603,
+   "file": "e8d92_2700_frames_w0.jsonl",
+   "seconds": 126.696,
+   "fps": 10.65
+  },
+  "1": {
+   "frames": 1262,
+   "t0": 1798170449.2724686,
+   "t1": 1798170593.6415954,
+   "file": "e8d92_2700_frames_w1.jsonl",
+   "seconds": 144.369,
+   "fps": 8.73
+  }
+ },
+ "gaps_over_ms": {
+  "100": 1141,
+  "250": 41,
+  "1000": 1
+ },
+ "largest_gaps": [
+  {
+   "ms": 1035.6,
+   "k": 1080,
+   "segment": 0,
+   "file": "e8d92_2700_frames_w0.jsonl"
+  },
+  {
+   "ms": 808.5,
+   "k": 2289,
+   "segment": 1,
+   "file": "e8d92_2700_frames_w1.jsonl"
+  },
+  {
+   "ms": 622.7,
+   "k": 1033,
+   "segment": 0,
+   "file": "e8d92_2700_frames_w0.jsonl"
+  },
+  {
+   "ms": 529.5,
+   "k": 2109,
+   "segment": 1,
+   "file": "e8d92_2700_frames_w1.jsonl"
+  },
+  {
+   "ms": 414.4,
+   "k": 2099,
+   "segment": 1,
+   "file": "e8d92_2700_frames_w1.jsonl"
+  },
+  {
+   "ms": 395.0,
+   "k": 2098,
+   "segment": 1,
+   "file": "e8d92_2700_frames_w1.jsonl"
+  },
+  {
+   "ms": 394.0,
+   "k": 1031,
+   "segment": 0,
+   "file": "e8d92_2700_frames_w0.jsonl"
+  },
+  {
+   "ms": 393.0,
+   "k": 2103,
+   "segment": 1,
+   "file": "e8d92_2700_frames_w1.jsonl"
+  },
+  {
+   "ms": 389.4,
+   "k": 2291,
+   "segment": 1,
+   "file": "e8d92_2700_frames_w1.jsonl"
+  },
+  {
+   "ms": 372.3,
+   "k": 2038,
+   "segment": 1,
+   "file": "e8d92_2700_frames_w1.jsonl"
+  }
+ ],
+ "all_workers_frame_ms": {
+  "p50": 93.624,
+  "p95": 184.011,
+  "p99": 292.498,
+  "max": 1035.586
+ },
+ "low_1pct_fps_worst_worker": 2.44
+}

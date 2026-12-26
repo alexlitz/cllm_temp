@@ -1,0 +1,14 @@
+live front-end: key source busy, display none, session 84.6 s, stop: driver finished (summary.json)
+  frames: 407 displayed of 407 verified rows; skipped 0 (at join 0, raw errors 0); shown late (> 250 ms after verification) 0; out of order 0
+  sustained: 407 frames over 44.7 s: 9.086 fps whole session, 9.091 fps excluding the first 1.0 s
+  per-second fps: 45 s; 30 s windows: first 7.83, last 11.69, worst 7.83 (window 0, 2 windows)
+  display-frame time ms: mean 110.06, p50 94.64, p95 193.09, p99 330.09, max 980.37; 1 % low 1.85 fps (worst 5 frames)
+  stalls between consecutive frames: > 100 ms 163, > 250 ms 13, > 1 s 0; largest gap 980.4 ms
+  vs the driver: verified 9.086 fps, displayed 9.086 fps, difference 0.000 fps = the front-end's cost
+  front-end cost: frame file -> on screen p50 3.89 / p95 8.84 / max 36.44 ms (show itself p50 0.00 ms); key event -> keys.json in place p50 195 / max 3427 us; main-loop iteration p50 0.009 / max 35.37 ms
+  input: 186 key events (down/up per key: ctrl 24/24, left 23/23, right 22/22, up 24/24); latency (event -> first frame after its commit shown) p50 384.60 / p95 1039.88 / max 2122.25 ms over 184 resolved; unresolved 2, errors 0
+    ctrl    latency p50 377.7 / p95 1207.3 / max 2122.2 ms (n 48)
+    left    latency p50 357.4 / p95 893.1 / max 2051.6 ms (n 46)
+    right   latency p50 354.6 / p95 597.6 / max 827.4 ms (n 42)
+    up      latency p50 418.8 / p95 1099.5 / max 1447.6 ms (n 48)
+  front-end RSS: 41 MB at start, 40.5 MB when the loop ended, 42 MB after this accounting, peak 42 MB; sampled once a second: 40.5 MB at 10.0 s -> 40.5 MB, slope 0.0 kB/min; load average ['44.03', '55.88', '61.77'] -> ['52.01', '52.21', '58.83']

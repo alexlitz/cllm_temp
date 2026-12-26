@@ -1,0 +1,15 @@
+== brickB1_long 2026-12-24_23:58:05 kind=fp32 dev=cuda:1 ev=v14 chunk=16800000 frames=12000 ckpt=/dev/shm/w15g/refck_brickB_long/frame00_read.pkl img=/dev/shm/w15g/brick_new.c4img
+0, 708 MiB, 0 %
+1, 1020 MiB, 0 %
+2124483, 29 MiB
+2421432, 644 MiB
+1949221, 73 MiB
+2146836, 262 MiB
+load: 72.80 82.16 114.66  free: 7 GiB available
+== done 2026-12-25_00:09:51 rc=0
+0, 532 MiB, 0 %
+1, 753 MiB, 0 %
+2124483, 29 MiB
+2716268, 468 MiB
+1949221, 73 MiB
+load: 38.72 56.14 83.77

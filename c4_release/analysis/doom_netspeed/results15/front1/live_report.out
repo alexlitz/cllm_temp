@@ -1,0 +1,9 @@
+session        front1  image r2_e_o2.c4img  one GPU  fresh worker  from frame-0 seed  lead 1  sources ['file']
+length         45.0 s, 407 verified frames
+sustained fps  9.052 over the session; 9.098 excluding the first second
+per 30 s       first 7.67  last 11.8  worst 7.67  [7.67, 11.8]
+frame time ms  p50 94.9  p95 193.8  p99 308.3  max 976.4   1% low 1.69 fps
+stalls         >100 ms 167  >250 ms 13  >1 s 0  largest 976.4 ms
+exactness      tokens 46060500150  contradicted in accepted stream 0  discarded by rollback 4 in 2 rollbacks  rejected segments 0  hangs 0  timeouts 0
+latency ms     file: n 182  p50 374.3  p95 980.9  max 2114.0
+machine start  load 44.03/55.88/61.77  mem available 33.9 GB  other GPU apps 6  processes seen during: not recorded

@@ -37,13 +37,17 @@ REC = ["21c76e45", "a9101f3f"]          # the recorded segment stream hashes of 
 rec_ok = all(Path(p).exists() for p in (f"{S}/prefix_e_fp32.pkl", f"{S}/refck_e_walk7/frame00_read.pkl",
                                          f"{S}/refck_e_walk7/frame55_read.pkl"))
 if not rec_ok:
-    print(f"INCONCLUSIVE: seeds missing under {S} (prefix_e_fp32.pkl, refck_e_walk7/frame00_read.pkl, frame55_read.pkl)")
-    raise SystemExit(0)
+    print(f"PROOF_RESULT: INCONCLUSIVE seeds missing under {S} (prefix_e_fp32.pkl, refck_e_walk7/frame00_read.pkl, frame55_read.pkl)")
+    raise SystemExit(1)                  # (wave 16 integration: a result line and a non-zero status, as the other gates)
 work = Path(S) / f"live_gate_{os.getpid()}"
 work.mkdir(parents=True, exist_ok=True)
 jd = work / "jobs"
 jd.mkdir()
-psm0 = set(glob.glob("/dev/shm/psm_*"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from psm_own import OwnBlocks                    # noqa: E402
+# (wave 16 integration) only the blocks this gate's own processes map are its blocks: another session's psm_* file made
+# during the run was counted as a leak here (and removed if nothing mapped it)
+own = OwnBlocks()
 env = dict(os.environ, NS15_LIVE_DRAFT="1", **({"NS15_LIVE_CTL": "1"} if a.control else {}),
            NS_DRAFT_PROC="1", NS_FAST_SEED="1", NS_HASH_THREADS="8", NS_LOOP="4", NS_FD_WORKERS="4", NS_DRAFT_NATIVE="1",
            NS_HOST_NATIVE="1", NS11_REC="1", NS14_HASH_ASYNC="1", NS_FD_SPARE_NEXT="1", NS_PREFIX_MEMO="1", NS_NO_FINAL_CKPT="1",
@@ -74,7 +78,10 @@ try:
         time.sleep(0.5)
     if p.poll() is not None:
         say(dict(event="worker_died", rc=p.returncode, tail=open(work / "serve.out").read()[-1500:]))
-        raise SystemExit(0)
+        # (wave 16 integration) a worker that died before it was ready tested nothing: INCONCLUSIVE and a non-zero status
+        # (it was `PROOF_RESULT: None` with status 0 -- the five w15liveb-live-* queue records, whose frozen copy had no image)
+        verdict = "INCONCLUSIVE"
+        raise SystemExit(1)
     say(dict(event="ready", s=round(time.time() - t0, 1)))
     results = []
     bounds = "0,550,1099" if a.long else "0,55,110"
@@ -142,11 +149,10 @@ finally:
     except subprocess.TimeoutExpired:
         p.terminate()
     time.sleep(1.0)
-    leaked = sorted(set(glob.glob("/dev/shm/psm_*")) - psm0)
-    unmapped = [f for f in leaked if not subprocess.run(["grep", "-lqs", os.path.basename(f)] + glob.glob("/proc/[0-9]*/maps")).returncode == 0]
-    say(dict(event="worker_stopped", rc=p.returncode, leaked_blocks=len(leaked)))
-    for f in unmapped:
-        os.unlink(f)
+    own.stop()
+    leaked = own.left()                              # this gate's blocks that outlived its worker
+    removed = own.remove_unmapped()
+    say(dict(event="worker_stopped", rc=p.returncode, own_blocks_seen=len(own.names), leaked_blocks=len(leaked), removed=len(removed)))
     if verdict == "PROVEN" and leaked:
         verdict = "REFUTED"
     if out:

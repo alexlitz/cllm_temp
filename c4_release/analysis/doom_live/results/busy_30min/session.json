@@ -1,0 +1,24 @@
+{
+ "name": "busy_30min",
+ "seconds_requested": 1800.0,
+ "bot": "busy",
+ "keyboard_pty": false,
+ "display": "none",
+ "xvfb": false,
+ "fps": 30.0,
+ "latency_ms": 60.0,
+ "lead": "1",
+ "gap_every": 0.0,
+ "gap_ms": "150:600",
+ "front_exit": 0,
+ "mock_exit": 0,
+ "wall_s": 1804.9844794273376,
+ "python": "/home/alexlitz/.pyenv/versions/3.12.6/bin/python3",
+ "date": "2026-12-24 21:49:23",
+ "loadavg_end": [
+  "48.69",
+  "45.97",
+  "34.46"
+ ],
+ "archive": "/home/alexlitz/c4_runs/wave15-live-front/sessions/busy_30min"
+}

@@ -1,0 +1,165 @@
+{
+ "timing": [
+  "/home/alexlitz/c4_runs/wave15_generality/brick2_long_frames_w0.jsonl",
+  "/home/alexlitz/c4_runs/wave15_generality/brick2_long_frames_w1.jsonl"
+ ],
+ "bounds": [
+  0,
+  2000,
+  4000,
+  6000,
+  8000,
+  10000,
+  12000
+ ],
+ "frames_distinct": 12000,
+ "frames_reported": 12001,
+ "duplicate_reports": 1,
+ "hash_conflicts": [],
+ "complete": true,
+ "frames_equal_reference": 12000,
+ "frames_flagged_equal": 0,
+ "frames_not_equal": [],
+ "frames_deferred_reported": 11999,
+ "native_chain_equal": null,
+ "wall_span_s": 100.208,
+ "fps_whole": 119.751,
+ "frames_after_first_second": 11876,
+ "fps_excluding_first_second": 119.709,
+ "windows_30s": {
+  "window_s": 30.0,
+  "n_full_windows": 3,
+  "first": 130.63,
+  "last": 118.1,
+  "worst": 118.1,
+  "best": 130.63,
+  "per_window": [
+   130.63,
+   122.87,
+   118.1
+  ]
+ },
+ "workers": [
+  {
+   "file": "brick2_long_frames_w0.jsonl",
+   "pid": 383711,
+   "frames": 6000,
+   "span_s": 100.206,
+   "fps": 59.87,
+   "frame_ms": {
+    "p50": 14.971,
+    "p95": 29.179,
+    "p99": 36.214,
+    "max": 53.653,
+    "mean": 16.3261
+   },
+   "low_1pct_fps": 24.83,
+   "inter_segment_gaps": [
+    {
+     "ms": 1266.4,
+     "from_k": 2000,
+     "to_k": 4001,
+     "segment": 2
+    },
+    {
+     "ms": 1031.7,
+     "from_k": 6000,
+     "to_k": 8001,
+     "segment": 4
+    }
+   ]
+  },
+  {
+   "file": "brick2_long_frames_w1.jsonl",
+   "pid": 383718,
+   "frames": 6001,
+   "span_s": 76.088,
+   "fps": 78.86,
+   "frame_ms": {
+    "p50": 11.589,
+    "p95": 20.004,
+    "p99": 25.294,
+    "max": 76.393,
+    "mean": 12.3945
+   },
+   "low_1pct_fps": 34.3,
+   "inter_segment_gaps": [
+    {
+     "ms": 1037.7,
+     "from_k": 4000,
+     "to_k": 6001,
+     "segment": 3
+    },
+    {
+     "ms": 714.2,
+     "from_k": 8000,
+     "to_k": 10001,
+     "segment": 5
+    }
+   ]
+  }
+ ],
+ "segments": {
+  "0": {
+   "frames": 2000,
+   "t0": 1798163430.5521965,
+   "t1": 1798163469.8352318,
+   "file": "brick2_long_frames_w0.jsonl",
+   "seconds": 39.283,
+   "fps": 50.89
+  },
+  "1": {
+   "frames": 2000,
+   "t0": 1798163430.5506256,
+   "t1": 1798163452.7967563,
+   "file": "brick2_long_frames_w1.jsonl",
+   "seconds": 22.246,
+   "fps": 89.86
+  },
+  "2": {
+   "frames": 2000,
+   "t0": 1798163471.1016684,
+   "t1": 1798163505.7389276,
+   "file": "brick2_long_frames_w0.jsonl",
+   "seconds": 34.637,
+   "fps": 57.71
+  },
+  "3": {
+   "frames": 2000,
+   "t0": 1798163453.8344548,
+   "t1": 1798163484.2304091,
+   "file": "brick2_long_frames_w1.jsonl",
+   "seconds": 30.396,
+   "fps": 65.77
+  },
+  "4": {
+   "frames": 2000,
+   "t0": 1798163506.7706466,
+   "t1": 1798163530.7582564,
+   "file": "brick2_long_frames_w0.jsonl",
+   "seconds": 23.988,
+   "fps": 83.33
+  },
+  "5": {
+   "frames": 2000,
+   "t0": 1798163484.9446266,
+   "t1": 1798163506.638515,
+   "file": "brick2_long_frames_w1.jsonl",
+   "seconds": 21.694,
+   "fps": 92.15
+  }
+ },
+ "gaps_over_ms": {
+  "100": 0,
+  "250": 0,
+  "1000": 0
+ },
+ "largest_gaps": [],
+ "all_workers_frame_ms": {
+  "p50": 12.999,
+  "p95": 25.829,
+  "p99": 33.189,
+  "max": 76.393
+ },
+ "low_1pct_fps_worst_worker": 24.83
+}

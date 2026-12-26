@@ -1,0 +1,7 @@
+{"event": "seed_step", "S0": 110430170, "boot_tokens": 3865055950, "max_merge": "65536", "t": "23:14:57"}
+{"event": "control", "name": "draft-early", "token": 35000001, "exact": false, "first_bad": {"index": 35000001, "step": 1000000, "offset": 1, "got": -1, "expected": 32, "where": "device"}, "caught": true, "t": "23:16:37"}
+{"event": "control", "name": "draft-late", "token": 3864880951, "exact": false, "first_bad": {"index": 3864880951, "step": 110425170, "offset": 1, "got": -1, "expected": 122, "where": "device"}, "caught": true, "t": "23:18:03"}
+{"event": "control", "name": "read", "read_n": 200, "exact": false, "first_bad": {"index": 1374877184, "step": 39282205, "offset": 9, "got": -1, "expected": 0, "where": "device"}, "tokens": 1360800000, "caught": true, "t": "23:19:20"}
+{"event": "control", "name": "read-big", "read_n": 2, "answer_bytes": 20228, "exact": false, "first_bad": {"index": 53954329, "step": 1541552, "offset": 9, "got": -1, "expected": 0, "where": "device"}, "tokens": 50400000, "caught": true, "t": "23:20:15"}
+{"event": "control", "name": "seam", "accepted": false, "seams": [{"between": [0, 1], "step": 110430170, "equal": false, "differing": ["words_sha256"], "seam_out": true}], "boot_exact": true, "caught": true, "t": "23:22:20"}
+{"event": "cleanup", "new_blocks": 0, "unmapped_removed": 0, "t": "23:22:22"}

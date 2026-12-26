@@ -47,8 +47,10 @@ one() {   # NAME REFCK PREFIX FRAMES ARGS...
   rm -rf $S/$n
   NS14_DRAFT_CPUS=$(dcores 0) NS14_HASH_CPUS=$(hcores 0) flock $LOCK bash $D/r13/paused.sh taskset -c $(cores 0) $PY -m c4_min.minparam_frames.e1m1_faithful gpu --kind $KIND --dev $DEV1 \
       --ckpt $rc/frame00_read.pkl "$@" --frames $fr --ev $EV --pipe --need-gib ${NEED:-8} --chunk $CHUNK --prefix-cache $px \
-      --out $S/$n > $W/$n.out 2>&1
-  cp $S/$n/result.json $O/$n.json; cp $S/$n/log.jsonl $O/${n}_log.jsonl; rm -rf $S/$n
+      --out "$S/$n" > "$W/$n.out" 2>&1 || return 1
+  cp "$S/$n/result.json" "$O/$n.json" || return 1
+  cp "$S/$n/log.jsonl" "$O/${n}_log.jsonl" || return 1
+  rm -rf "$S/$n"
   tail -c 400 $W/$n.out; echo
 }
 two() {   # NAME REFCK PREFIX BOUNDS ARGS...

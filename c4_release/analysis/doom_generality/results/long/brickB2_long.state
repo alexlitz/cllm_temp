@@ -1,0 +1,12 @@
+== brickB2_long (two GPUs) 2026-12-24_21:24:18 kind=fp32 ev=v14 chunk=16800000 bounds=0,2000,4000,6000,8000,10000,12000 img=/dev/shm/w15g/brick_new.c4img
+0, 56 MiB, 0 %
+1, 770 MiB, 0 %
+2124483, 29 MiB
+1949221, 73 MiB
+load: 10.09 10.55 12.70  free: 46 GiB available
+== done 2026-12-24_21:27:57 rc=0
+0, 56 MiB, 0 %
+1, 770 MiB, 0 %
+2124483, 29 MiB
+1949221, 73 MiB
+load: 30.04 17.67 14.84

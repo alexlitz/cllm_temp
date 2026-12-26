@@ -43,6 +43,9 @@ _GPU_PREFIX = {}            # (round 10, persistent workers) the runner's caches
 
 
 def load_keys(name):
+    if isinstance(name, str) and name.startswith("live:"):      # (wave 15) live keys: the session's committed log, batch by batch
+        from .live_play import LiveBatches
+        return LiveBatches(name[5:])
     p = Path(name)
     if not p.exists():
         p = FID / "results" / f"keys_{name}.bin"
@@ -149,8 +152,9 @@ def seam_state(words, tool_state, n_input, last_frame, step):
 def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=15.0, keys="script",
         img=FID_IMG, expect=FID_SHA, compact=False, planar=False, want=None, ckpt_every=1200.0,
         prefill_chunk=4096, max_tokens=None, evaluator=None, pipe=None, devs=None, stop_step=None,
-        prefix_cache=None, prebuilt=None):
-    """evaluator: GPU evaluator ('v2' default, 'v3' = gpu_frames3); pipe: draft and host processing off the
+        prefix_cache=None, prebuilt=None, live=None):
+    """live: (wave 15) the key orchestrator's configuration dict for `live:` keys (lead, seconds, sources, record_keys,
+    info) -- a served job's; the direct command's comes from live_play.config().  evaluator: GPU evaluator ('v2' default, 'v3' = gpu_frames3); pipe: draft and host processing off the
     critical path (fast_verify.PipelinedVerifier); devs: two devices -> the two-GPU row split
     (fast_verify2); stop_step: stop exactly after the frame of this reference step and write the host's
     state there (seam_out.json: the network-derived memory words, I/O state, input rows, last frame) --
@@ -184,14 +188,59 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
             _PROG_MEMO[mk] = (prog, fpr, lay, pin)
     mark("program")
     wad = E.read_wad()
+    live_cfg, live = live, None                # (a served job's configuration arrives in `live`; the direct command's is live_play.config())
+    if isinstance(keys, str) and keys.startswith("live:"):      # (wave 15) the trusted key orchestrator of a live session
+        from . import live_play
+        cfg = live_cfg if isinstance(live_cfg, dict) else live_play.config()
+        live = live_play.LiveSession(keys[5:], lead=cfg.get("lead", 1), seconds=cfg.get("seconds", 60.0),
+                                    sources=cfg.get("sources", ()), info=cfg.get("info"), record_keys=cfg.get("record_keys"),
+                                    frames_before=0 if ckpt in (None, "", "boot") else 1,   # the stepper stops after frame 0
+                                    role=cfg.get("role", "solo"),          # two GPUs: leader (commits) | follower (display)
+                                    min_frames=cfg.get("min_frames", 0), max_seconds=cfg.get("max_seconds"),
+                                    log=lambda m: print(json.dumps(m), flush=True))
+        live.set_palette(wad)
     fr = FastRef(prog, make_tool(keys, planar, wad))
     host = Host(prog, make_tool(keys, planar, wad))
     host.tool.slot = prog.get("slot", 8)          # compact translation: arguments 4 bytes apart
+    if live is not None:
+        live.tool = host.tool                      # (wave 15) the session's frame files take frame k's bytes from here
     boot = ckpt in (None, "", "boot")          # boot: from the program start, no seed (as doom_gpu.title)
     ck = out_dir / "ckpt.pkl"
     logf = lambda m: print(json.dumps(m), flush=True)
     seed_info = None
-    if boot:
+    # (wave 16) boot through the persistent machinery: with a prefix cache the unseeded start loads the program prefix as the
+    # seeded runs do (the CPU prefill's pickle, or a served worker's device copy) and feeds the prompt's 36 fixed seed tokens
+    # (SEED + the initial frame of prompt_layout: constants of the layout, no VM state) on the GPU.  Nothing else is supplied:
+    # no memory frames, no reference checkpoint.  NS16_BOOT_FAST=0: the old path (CPU prefill of prefix + seed in this call).
+    boot_fast = boot and bool(prefix_cache) and os.environ.get("NS16_BOOT_FAST", "1") == "1"
+    if boot_fast:
+        S0 = 0
+        if not ck.exists():
+            t0 = time.time()
+            R = EvictBatchRunner(net)
+            pc_key = (fpr, prog["translation_sha256"])
+            if Path(prefix_cache).exists():
+                pk = (str(prefix_cache), os.path.getmtime(prefix_cache))
+                pst = _PREFIX_MEMO.get(pk) if os.environ.get("NS_PREFIX_MEMO") == "1" else None
+                if pst is None:
+                    pst = pickle.load(open(prefix_cache, "rb"))
+                    if os.environ.get("NS_PREFIX_MEMO") == "1":
+                        _PREFIX_MEMO.clear()
+                        _PREFIX_MEMO[pk] = pst
+                assert pst["key"] == pc_key, "prefix cache of another build / image"
+                R.load(pst["runner"])
+            else:
+                head = lay["head"]
+                for i in range(0, len(head), prefill_chunk):
+                    R.feed_many(head[i:i + prefill_chunk])
+                    R.commit()
+                tmp = Path(prefix_cache).with_suffix(".tmp")
+                with open(tmp, "wb") as fh:
+                    pickle.dump(dict(key=pc_key, runner=R.state()), fh, protocol=pickle.HIGHEST_PROTOCOL)
+                os.replace(tmp, prefix_cache)
+            seed_info = dict(boot=True, boot_fast=True, memory_frames=0, seed_tokens=0, prefill_s=round(time.time() - t0, 1))
+            mark("prefix")
+    elif boot:
         S0 = 0
         if not ck.exists():
             t0 = time.time()
@@ -299,11 +348,51 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
             Verifier.tamper_draft = int(os.environ["NS_TAMPER_DRAFT"])
     V = Verifier(G, stream, host, pin, out_dir, f"e1m1-faithful-{kind}", fpr, prog, lay["gap_len"], len(prog["data"]))
     V.tool_args = (keys, planar)                   # (round 5: the drafter process rebuilds the tool from these)
+    if boot and os.environ.get("NS16_MAX_MERGE"):
+        # (wave 16, opt-in, unseeded runs only) the size up to which a tool answer rides inside a chunk (the drafter's bytes fed
+        # as input rows through the input-row kernel, the host's own answer compared with them afterwards) instead of ending
+        # the chunk: the level load's WAD reads are up to 20,228 bytes, 129 of them above the default 4,096
+        V.max_merge = int(os.environ["NS16_MAX_MERGE"])
     if ck.exists():
         V.load(ck)
         if hasattr(G, "sync_to_worker"):
             G.sync_to_worker()
         V.log(dict(event="resume", tokens=V.S["n_em"], frames=len(V.S["frames"])))
+    elif boot_fast:
+        mark("verifier")
+        stop_tok = None if stop_step is None else F * stop_step
+        if (pipe and os.environ.get("NS_LOOP") == "4" and hasattr(V, "prestart_draft")
+                and os.environ.get("NS12_DRAFT_EARLY", "1") == "1" and getattr(G, "_v12on", False)
+                and os.environ.get("NS15_LIVE_DRAFT") != "1"):
+            V.prestart_draft(chunk, int(lay["seed"][-1]), stop_tok, frames=None if stop_step is not None else frames)
+        gk = (pc_key, str(prefix_cache), id(G))
+        snap = _GPU_PREFIX.get(gk) if os.environ.get("NS_PREFIX_MEMO") == "1" else None
+        if snap is not None:              # a persistent worker: the prefix caches from its device copy (as the seeded path)
+            from .doom_gpu import unique_caches
+            for c, (p_, K_, V_, h_) in zip(unique_caches(G), snap[0], strict=True):
+                c.pos, c.K, c.V, c.hk = p_.clone(), K_.clone(), V_.clone(), h_.clone()
+                c._grp = None
+            G.next_pos, G.n = snap[1], snap[2]
+        else:
+            G.load_cpu_runner(R)
+            if os.environ.get("NS_PREFIX_MEMO") == "1":
+                from .doom_gpu import unique_caches
+                _GPU_PREFIX.clear()
+                _GPU_PREFIX[gk] = ([(c.pos.clone(), c.K.clone(), c.V.clone(), c.hk.clone()) for c in unique_caches(G)],
+                                   G.next_pos, G.n)
+        del R
+        torch.cuda.synchronize(G.dev)
+        mark("load_cpu_runner")
+        t0 = time.time()
+        G.next_pos = lay["seed_pos"]
+        G.feed_chunk(np.asarray(lay["seed"][:-1], np.int64))
+        torch.cuda.synchronize(G.dev)
+        mark("seed_feed")
+        V.S["last"] = lay["seed"][-1]
+        seed_info.update(seed_s=round(time.time() - t0, 3), start_step=0, cache=G.cache_rows(), by_role=cache_by_role(G),
+                         frames_before=0, n_input=host.n_input)
+        V.S["seed"] = seed_info
+        V.log(dict(event="prefill_done", **seed_info))
     elif boot:
         G.load_cpu_runner(R)
         del R
@@ -397,8 +486,31 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
 
     def on_frame(r):
         r["equal"] = want.get(r["k"]) == r["sha256"] if want else None
+        r["t_abs"] = round(time.time(), 6)             # (wave 15) the verification's wall time, unrounded (frame-time statistics)
+        if live is not None:
+            # (wave 15) a verified frame: commit the due key batches (by the lead rule), queue the frame's files
+            live.verified(r["k"])
+            # the machine's input region (0xC00000 + i, i < 2^21 - 1: every tool answer is appended, nothing is evicted) is
+            # nearly full: the session ends here, as at its time limit (an input past the region is refused by the loop)
+            left = V.n_data + V.gap_len - host.n_input
+            if left < live_play.INPUT_MARGIN and not live.input_full:
+                live.input_full = dict(k=r["k"], input_rows=int(host.n_input), left=int(left))
+                logf(dict(event="live_input_region_full", **live.input_full))
+                V.deadline = time.time()
     V.on_frame = on_frame
-    if stop_step is not None:
+    if live is not None:
+        live.deadline_sink = lambda t: setattr(V, "deadline", t)   # (two GPUs) the follower ends with the leader
+        if live.role == "leader" and not live.wait_for_follower():
+            logf(dict(event="live_follower_timeout", what="the follower did not reach its first commit-gated READ"))
+        t_run = time.time()                          # (live) the run's clock starts here, sources included
+        # the session ends by time: run() breaks its loop at the deadline.  (wave 16 integration) a follower has none until
+        # the leader's clock has started (live_play's poller thread sets it); with min_frames the deadline is max_seconds
+        # until the frame count is reached
+        V.deadline = live.first_deadline(t_run)
+        live.start(t_run)                            # the key sources and the session's clock start with the run
+    if live is not None:                             # (wave 15) a live session ends like any run (the common tail below)
+        res = V.run(chunk, max_tokens=max_tokens, frames=frames, ckpt_every=ckpt_every)
+    elif stop_step is not None:
         assert pipe, "stop_step needs the pipelined verifier"
         # (round 14) the drafter's shutdown is left to this function: it runs after the seam state is computed, not beside it
         res = V.run(chunk, max_tokens=max_tokens, frames=None, ckpt_every=ckpt_every,
@@ -440,6 +552,20 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
                total_s=round(time.time() - t_all, 1))
     if len(frs) >= 2:
         res["verified_fps_frames_after_first"] = round((len(frs) - 1) / max(sum(gaps), 1e-9), 6)
+    if live is not None and not live.closed:
+        fr_frames = None
+        if os.environ.get("NS15_REFERENCE") == "1":     # the committed log replayed on the reference VM (about 1 fps)
+            try:
+                rr = reference(len(host.tool.frames), keys=str(live.commits_path), img=img, expect=expect,
+                               compact=compact, planar=planar, want=None, ckpt_dir=None, log=lambda m: None)
+                fr_frames = [x.get("sha256") for x in rr["frames"]] if isinstance(rr, dict) and "frames" in rr else None
+            except Exception as e:                      # noqa: BLE001
+                logf(dict(event="live_reference_failed", error=repr(e)[:300]))
+        res["live"] = live.close(list(host.tool.frames), V.S.get("bad"), V.S.get("lazy_redone", 0), fr_frames, t_run)
+        res["live"]["ended_by"] = "input region full" if live.input_full else "time"
+        if res["live"].get("min_frames") and res["live"].get("min_frames_met") is False and not live.input_full and V.S.get("bad") is None:
+            res["live"]["ended_by"] = "max_seconds before min_frames"
+        res["live"]["input_rows"] = dict(end=int(host.n_input), reserved=int(V.n_data + V.gap_len), full_at=live.input_full or None)
     (out_dir / "result.json").write_text(json.dumps(res, indent=1))
     V.log(res)
     return res
@@ -468,6 +594,17 @@ def main():
     ap.add_argument("--kind", default="fp64")
     ap.add_argument("--chunk", type=int, default=2_100_000)
     ap.add_argument("--dev", default="cuda:1")
+    ap.add_argument("--lead", type=int, default=0, help="live keys (wave 15): batch k is committed once frames 0..k-1-lead are verified (0 = lock-step)")
+    ap.add_argument("--session", default="/dev/shm/llmvm_live/session", help="live keys: the session directory (--keys live:DIR)")
+    ap.add_argument("--peer", action="append", default=[], help="live keys: a key source, repeatable: poisson:MEAN_MS:SEED | file[:DIR]")
+    ap.add_argument("--seconds", type=float, default=60.0, help="live keys: the session's length")
+    ap.add_argument("--min-frames", type=int, default=0, help="live keys: the session does not end at --seconds before this many "
+                    "frames are verified (0 = off); it ends at --max-seconds in any case")
+    ap.add_argument("--max-seconds", type=float, default=None, help="live keys, with --min-frames: the cap (default --seconds + 600)")
+    ap.add_argument("--record-keys", default=None, help="live keys: a copy of the committed key log (replayable with --keys FILE)")
+    ap.add_argument("--role", default="solo", choices=["solo", "leader", "follower"],
+                    help="live keys, two GPUs: leader = commits the key batches (its --lead is the session's); follower = the "
+                         "displayed session, waits for the leader's commits at every READ (--lead 0)")
     ap.add_argument("--need-gib", type=float, default=15.0)
     ap.add_argument("--max-tokens", type=int, default=None)
     ap.add_argument("--no-stop", action="store_true")
@@ -477,6 +614,15 @@ def main():
     ap.add_argument("--stop-step", type=int, default=None, help="segment end: stop after this reference step (seam_out.json)")
     ap.add_argument("--prefix-cache", default=None, help="CPU prefill of the program prefix (pickle; made if missing)")
     a = ap.parse_args()
+    if isinstance(a.keys, str) and a.keys.startswith("live:"):
+        assert a.lead >= 1 or a.role == "follower", \
+            "live keys: --lead 0 is a cycle with this drafter (it waits for batch k+1 inside the READ whose answer the host \
+needs to report frame k); the minimum is 1 (a follower takes the leader's commits and may sit at 0)"
+        # (wave 15) live keys: the trusted key orchestrator's configuration for this process (load_keys / gpu read it)
+        from . import live_play
+        live_play.configure(a.keys[5:], a.lead, a.seconds, a.peer, a.record_keys,
+                           dict(w=320, h=200, image=os.path.basename(a.img), ev=a.ev, dev=a.dev), role=a.role,
+                           min_frames=a.min_frames, max_seconds=a.max_seconds)
     if a.wordhex:
         a.planar = "word"
     expect = a.expect or None
@@ -628,7 +774,7 @@ def main():
                     r = gpu(a.kind, seg["ckpt"], seg["out"], seg.get("frames"), job["chunk"], a.dev, 0.0, job["keys"],
                             job["img"], job.get("expect") or None, job["compact"], job["planar"], want, evaluator=a.ev,
                             pipe=True, stop_step=seg.get("stop_step"), prefix_cache=job.get("prefix_cache"),
-                            prebuilt=(spec, net, G))
+                            prebuilt=(spec, net, G), live=job.get("live"))      # (wave 15) live keys: the orchestrator's config
                     res.append(dict(out=seg["out"], exact=r["exact"], call_s=round(time.time() - t1, 1),
                                     t0=t1, t1=time.time()))
                     ok = ok and r["exact"]

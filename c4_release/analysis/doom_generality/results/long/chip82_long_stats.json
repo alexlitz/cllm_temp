@@ -1,0 +1,230 @@
+{
+ "timing": [
+  "/home/alexlitz/c4_runs/wave15_generality/chip82_long_frames_w0.jsonl",
+  "/home/alexlitz/c4_runs/wave15_generality/chip82_long_frames_w1.jsonl"
+ ],
+ "bounds": [
+  0,
+  2000,
+  4000,
+  6000,
+  8000,
+  10000,
+  12000
+ ],
+ "frames_distinct": 12000,
+ "frames_reported": 12000,
+ "duplicate_reports": 0,
+ "hash_conflicts": [],
+ "complete": true,
+ "frames_equal_reference": 12000,
+ "frames_flagged_equal": 0,
+ "frames_not_equal": [],
+ "frames_deferred_reported": 11999,
+ "native_chain_equal": true,
+ "wall_span_s": 236.084,
+ "fps_whole": 50.829,
+ "frames_after_first_second": 11948,
+ "fps_excluding_first_second": 50.824,
+ "windows_30s": {
+  "window_s": 30.0,
+  "n_full_windows": 7,
+  "first": 60.43,
+  "last": 33.17,
+  "worst": 33.17,
+  "best": 64.27,
+  "per_window": [
+   60.43,
+   64.27,
+   59.03,
+   56.63,
+   46.07,
+   36.0,
+   33.17
+  ]
+ },
+ "workers": [
+  {
+   "file": "chip82_long_frames_w0.jsonl",
+   "pid": 615916,
+   "frames": 6000,
+   "span_s": 235.735,
+   "fps": 25.45,
+   "frame_ms": {
+    "p50": 31.32,
+    "p95": 78.915,
+    "p99": 95.423,
+    "max": 122.713,
+    "mean": 38.7305
+   },
+   "low_1pct_fps": 9.78,
+   "inter_segment_gaps": [
+    {
+     "ms": 1968.0,
+     "from_k": 2000,
+     "to_k": 4001,
+     "segment": 2
+    },
+    {
+     "ms": 1499.7,
+     "from_k": 6000,
+     "to_k": 8001,
+     "segment": 4
+    }
+   ]
+  },
+  {
+   "file": "chip82_long_frames_w1.jsonl",
+   "pid": 615923,
+   "frames": 6000,
+   "span_s": 137.19,
+   "fps": 43.73,
+   "frame_ms": {
+    "p50": 21.273,
+    "p95": 34.451,
+    "p99": 41.557,
+    "max": 66.188,
+    "mean": 22.3737
+   },
+   "low_1pct_fps": 21.18,
+   "inter_segment_gaps": [
+    {
+     "ms": 1462.7,
+     "from_k": 4000,
+     "to_k": 6001,
+     "segment": 3
+    },
+    {
+     "ms": 1552.4,
+     "from_k": 8000,
+     "to_k": 10001,
+     "segment": 5
+    }
+   ]
+  }
+ ],
+ "segments": {
+  "0": {
+   "frames": 2000,
+   "t0": 1798164689.7995718,
+   "t1": 1798164811.9518447,
+   "file": "chip82_long_frames_w0.jsonl",
+   "seconds": 122.152,
+   "fps": 16.36
+  },
+  "1": {
+   "frames": 2000,
+   "t0": 1798164689.450365,
+   "t1": 1798164734.014173,
+   "file": "chip82_long_frames_w1.jsonl",
+   "seconds": 44.564,
+   "fps": 44.86
+  },
+  "2": {
+   "frames": 2000,
+   "t0": 1798164813.9198163,
+   "t1": 1798164877.5779486,
+   "file": "chip82_long_frames_w0.jsonl",
+   "seconds": 63.658,
+   "fps": 31.4
+  },
+  "3": {
+   "frames": 2000,
+   "t0": 1798164735.476849,
+   "t1": 1798164779.2261648,
+   "file": "chip82_long_frames_w1.jsonl",
+   "seconds": 43.749,
+   "fps": 45.69
+  },
+  "4": {
+   "frames": 2000,
+   "t0": 1798164879.0776856,
+   "t1": 1798164925.5342665,
+   "file": "chip82_long_frames_w0.jsonl",
+   "seconds": 46.457,
+   "fps": 43.03
+  },
+  "5": {
+   "frames": 2000,
+   "t0": 1798164780.7785146,
+   "t1": 1798164826.6402009,
+   "file": "chip82_long_frames_w1.jsonl",
+   "seconds": 45.862,
+   "fps": 43.59
+  }
+ },
+ "gaps_over_ms": {
+  "100": 33,
+  "250": 0,
+  "1000": 0
+ },
+ "largest_gaps": [
+  {
+   "ms": 122.7,
+   "k": 1749,
+   "segment": 0,
+   "file": "chip82_long_frames_w0.jsonl"
+  },
+  {
+   "ms": 117.3,
+   "k": 1951,
+   "segment": 0,
+   "file": "chip82_long_frames_w0.jsonl"
+  },
+  {
+   "ms": 113.8,
+   "k": 161,
+   "segment": 0,
+   "file": "chip82_long_frames_w0.jsonl"
+  },
+  {
+   "ms": 113.7,
+   "k": 1636,
+   "segment": 0,
+   "file": "chip82_long_frames_w0.jsonl"
+  },
+  {
+   "ms": 112.9,
+   "k": 512,
+   "segment": 0,
+   "file": "chip82_long_frames_w0.jsonl"
+  },
+  {
+   "ms": 111.8,
+   "k": 127,
+   "segment": 0,
+   "file": "chip82_long_frames_w0.jsonl"
+  },
+  {
+   "ms": 109.6,
+   "k": 1747,
+   "segment": 0,
+   "file": "chip82_long_frames_w0.jsonl"
+  },
+  {
+   "ms": 107.7,
+   "k": 1673,
+   "segment": 0,
+   "file": "chip82_long_frames_w0.jsonl"
+  },
+  {
+   "ms": 107.4,
+   "k": 1819,
+   "segment": 0,
+   "file": "chip82_long_frames_w0.jsonl"
+  },
+  {
+   "ms": 107.2,
+   "k": 513,
+   "segment": 0,
+   "file": "chip82_long_frames_w0.jsonl"
+  }
+ ],
+ "all_workers_frame_ms": {
+  "p50": 24.331,
+  "p95": 70.907,
+  "p99": 88.548,
+  "max": 122.713
+ },
+ "low_1pct_fps_worst_worker": 9.78
+}

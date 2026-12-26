@@ -1,0 +1,16 @@
+== chip8_40_fp64 2026-12-24_23:05:17 kind=fp64 dev=cuda:1 ev=v14 chunk=16800000 frames=40 ckpt=/dev/shm/w15g/refck_chip8_long/frame00_read.pkl img=/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-ad59b3fd7f07456dd/c4_release/analysis/doom_generality/images/chip8.c4img
+0, 326 MiB, 0 %
+1, 1020 MiB, 1 %
+2124483, 29 MiB
+9464, 262 MiB
+1949221, 73 MiB
+9429, 262 MiB
+load: 39.57 43.74 48.94  free: 26 GiB available
+== done 2026-12-24_23:23:51 rc=0
+0, 326 MiB, 0 %
+1, 1020 MiB, 0 %
+2124483, 29 MiB
+9464, 262 MiB
+1949221, 73 MiB
+9429, 262 MiB
+load: 82.08 84.58 71.60

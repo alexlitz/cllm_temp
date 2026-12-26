@@ -1,0 +1,76 @@
+# Causal verification on AMD
+
+Run from `c4_release` on a Linux x86-64 machine with one free gfx942 GPU. The measured setup used a MI325X, ROCm 7.2, Python 3.12, ROCm PyTorch 2.12, NumPy 2.3, GCC/G++, hipcc, ninja, 24 logical CPUs, 64 GiB of RAM and 8 GiB of shared memory. The build uses the HIPify interface in this PyTorch version. The first build can take several minutes. Select a device allocated to you.
+
+```bash
+export HIP_VISIBLE_DEVICES=0
+python -m unittest analysis.doom_netspeed.test_verify_one
+python -m analysis.doom_netspeed.verify_one --out timed-f
+python -m analysis.doom_netspeed.verify_one --image e --hz 0 --out unpaced-e
+```
+
+Use a fresh output directory every time. The default run starts at boot and verifies 1,100 frames of walk_7 at 35 Hz. There is no future checkpoint, timeline split or persistent pair. The native drafter proposes tokens within each frame. Its next frame waits for an acknowledgement from the host after GPU verification. Hash folding can finish asynchronously. The tool reads previously pending keyboard data before queuing the newly released batch. A batch can therefore affect output later than the next frame.
+
+## Input selected during verification
+
+```bash
+python -m analysis.doom_netspeed.respond python -m analysis.doom_netspeed.verify_one --stdin --frames 180 --out sampled
+```
+
+The separate responder selects new event batches only after the corresponding request arrives. To use another producer, invoke the verifier directly with `--stdin`. Request lines on stderr contain a JSON object with a one-based `request` number. Answer each with a newline-terminated hex string of event pairs (00 for press or 01 for release, then the one-byte code). Send a blank line for an empty batch. The host adds the terminator. The initial batch is empty. An N-frame run asks for N−1 responses. The last response can still be pending when the run ends.
+
+The verifier writes the received batches in the existing binary format to `input.bin`. After GPU execution it checks every frame against a separate CPU execution of those batches. This is a headless test. It measures the transport and compute path through verified frame availability. It excludes monitor scanout and hardware keyboard latency.
+
+## Nonblocking input from another machine
+
+Replace `--stdin` with `--sample` when a network round trip is longer than the frame budget. The responder must send one line per prompt in order. At each boundary the verifier polls the pipe, preserves any incomplete line, merges complete replies in order and supplies an empty batch if none arrived. The recording contains exactly the batches used. The responder can be outside the GPU machine if its command forwards standard input and stderr without buffering.
+
+Check `replies_sampled`, `in_flight` and `request_to_sample_p99_ms`. Late replies can span several frames, and replies still in transit at shutdown are excluded. Frame throughput alone does not measure input responsiveness.
+
+## Interpreting a run
+
+Use `verified.json` after a successful exit. A raw `result.json` alone does not indicate that the CPU replay or comparisons passed. Full default runs check the reference frame hashes, network fingerprint and complete token digest against the earlier continuous AMD runs. The stream boundaries differ from the segmented runs in the original report.
+
+* `first_ready_s` includes runtime setup and boot from the start of the command's main function. A cold extension build may dominate it.
+* `service_p99_ms` measures the previous batch release to current frame readiness. Timing uses the monotonic clock.
+* `missed` counts frames ready after their scheduled time, anchored at frame zero. `worst_late_ms` includes any accumulated delay. FPS after the first frame includes pacing waits. Set `--hz 0` for throughput.
+* In stdin mode `input_wait_p99_ms` measures request through receipt of a batch. A remote producer's latency may exceed a full frame budget. Inspect `frames_verified` for per-frame times.
+
+## Serial probe
+
+For a short no-drafter probe use `python -m analysis.doom_netspeed.serial_latency gpu` with the original verifier's single-worker arguments, a prepared frame-zero checkpoint, and no `--pipe`. The seed can be ingested in large chunks. Each timed prediction consumes only the previous token. The probe checks the sample after timing and stops at a tool or halt boundary. The reported feed, commit and readback times are host elapsed times. They can include asynchronous device work from earlier calls. This is a microbenchmark, not a complete serial frame run.
+
+## Timing independent inputs
+
+```bash
+python -m analysis.doom_netspeed.push_probe python -m analysis.doom_netspeed.verify_one --push --effects --frames 360 --out pushed
+```
+
+The producer starts when it receives the first frame notification. It sends a randomized event line every 150 ms, independently of frame requests. Keep stdin open until the process completes. Each nonblocking poll consumes complete lines in order. Several lines can form one batch. The two cumulative acknowledgements on stderr have different meanings.
+
+* `sampled` indicates how many lines the verifier has accepted through frame k.
+* `verified_after` is sent on reaching frame k+2. It measures progress through the input pipeline. It does not establish that the frame changed.
+
+The probe reports elapsed time from each send to each acknowledgement on the producer's clock. This includes both network directions when using a remote launcher. Check missing counts before interpreting percentiles. An event near shutdown may never reach the second acknowledgement.
+
+With `--effects`, after the independent CPU check, the process repeats the reference with one nonempty batch omitted at a time, retaining every other input. It reports the first different frame hash within six frames of sampling. The time is from sampling to that frame's readiness in the original run, measured entirely on the verification host. `effect.json` separates batches with no change in the window from those with insufficient frames left. To use a different window on an existing run, run `python -m analysis.doom_netspeed.input_effect pushed --window 10`. The extra CPU work is outside the measured frame interval.
+
+## 50,000 frame test
+
+The fixed fp32 input table has 2,097,151 rows. Image f reaches the last row at frame 2,554 (zero based). This experiment checks one continuous CPU execution against three GPU segments. It preserves the original trace and uses the loader's empty batch after the last recorded input. The simulation keeps running. No further inputs are generated.
+
+The first reference command below runs without any resets. The other produces seeds in a separate pass. Each seed drops consumed input bytes, moves the outstanding read to the start of the input area and resets the stub's read cursor. The original state is restored before the reference proceeds. The GPU starts at boot for the first segment. The next two segments use those seeds, including one CPU step to initialize the verifier. Each segment has its own token stream digest. There is no published digest for the whole 50,000 frames.
+
+Run with a fresh output directory. The two CPU passes can run concurrently with GPU verification if spare CPU cores are available. Finish the seed pass through each boundary before starting its corresponding GPU segment. Use only locally generated checkpoints and prefix caches.
+
+```bash
+D=analysis.doom_netspeed
+python -m "$D.long_reference" long50 --frames 50000 --seeds
+python -m "$D.long_reference" long50 --frames 26000 --seeds 2000 26000
+python -m "$D.long_segment" long50 0 2000
+python -m "$D.long_segment" long50 2000 26000
+python -m "$D.long_segment" long50 26000 50000
+python -m "$D.long_report" long50 part-0-2000 part-2000-26000 part-26000-50000
+```
+
+Use verified-50000.json for the final result. The report requires every GPU segment to pass token verification and compares each frame's index, hash and step offset to the uninterrupted CPU run. It checks the first 1,100 frame hashes against the supplied record. Within-segment timing excludes the two transitions. The first-ready to last-release figure includes the transitions and excludes initial boot. The paced target is 35 Hz. Timing and scheduling depend on the CPU load from concurrent reference generation.

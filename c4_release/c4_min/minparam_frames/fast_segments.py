@@ -49,6 +49,40 @@ def seed_step(ckpt, img, expect, compact, keys, planar):
     return fr.steps
 
 
+def collect_frames(frame_lists, bounds, first=None):
+    """The frames of all segments by frame index, and the frame part of the verdict.
+    (wave 15, 2026-12-24) A segment's frames_verified may name one frame twice with the same hash: the LAST segment's
+    final chunk ends at the request that completes the run's last frame, and the loop (fast_verify4.run) reports the
+    frames its drained path detects from a count taken BEFORE its resolve_all(); drain() -- a frame that a deferred
+    request of a still-queued lazy chunk had already reported is listed again.  The frame was verified once either
+    way (the same sha256 from the host tool's own list), so it counts once here.  Two reports of one frame index with
+    DIFFERENT hashes, or any report with equal == False, are failures: the verdict needs every frame index of
+    [b0 + 1, b_n] exactly once as a distinct index, all equal to the wanted hash.
+    -> (frames sorted by k, dict(complete, all_equal, duplicate_reports, hash_conflicts))"""
+    by_k, dup, conflict = {}, 0, []
+    for lst in frame_lists:
+        for fr in lst:
+            k = int(fr["k"])
+            eq = fr.get("equal")
+            if k in by_k:
+                if by_k[k]["sha256"] != fr["sha256"]:
+                    conflict.append(k)
+                else:
+                    dup += 1
+                if eq is False:
+                    by_k[k]["equal"] = False        # a report that says "not equal" is never hidden by another
+                continue
+            by_k[k] = dict(k=k, sha256=fr["sha256"], equal=eq)
+    frames = [by_k[k] for k in sorted(by_k)]
+    # first: the first wanted frame index (0 for a run with a boot segment); default b0 + 1
+    want = list(range(bounds[0] + 1 if first is None else first, bounds[-1] + 1))
+    verdict = dict(complete=sorted(by_k) == want and not conflict,
+                   all_equal=all(f["equal"] for f in frames),
+                   duplicate_reports=dup, hash_conflicts=sorted(set(conflict)),
+                   reported=sum(len(x) for x in frame_lists), distinct=len(frames))
+    return frames, verdict
+
+
 def _abs_times(res, segs, nframes):
     """(round 12) the same two rates from unrounded clocks: decode = the longest per-device span of its segments' runs
     (each worker's own [run start, run end], absolute), wall = first segment start to last segment end as above
@@ -61,8 +95,8 @@ def _abs_times(res, segs, nframes):
             sp[r["dev"]] = (min(lo, t0_), max(hi, t1_))
         dec = max(hi - lo for lo, hi in sp.values())
         wall = max(s["t1"] for s in segs) - min(s["t0"] for s in segs)
-        return dict(decode_span_s=round(dec, 3), verified_fps_decode_span=round(nframes / dec, 3), wall_span_s=round(wall, 3),
-                    verified_fps_wall_span=round(nframes / wall, 3))
+        return dict(decode_span_s=round(dec, 3), verified_fps_decode_span=round(nframes / max(dec, 1e-9), 3), wall_span_s=round(wall, 3),
+                    verified_fps_wall_span=round(nframes / max(wall, 1e-9), 3))
     except Exception:                    # noqa: BLE001
         return {}
 
@@ -98,7 +132,11 @@ def main():
     from . import e1m1_faithful as EF
     img = a.img or str(EF.FID_IMG)
     expect = EF.FID_SHA if a.expect is None else (a.expect or None)
-    bounds = [int(x) for x in a.bounds.split(",")]
+    # (wave 16) "boot,b0,b1,...": a first segment with NO seed -- from step 0 of the image to the reference step at which the
+    # segment of frame b0 is seeded (it verifies the boot's every token and frames 0..b0); its seam_out is compared with that
+    # segment's seam_in as at every other seam.  "boot,b0" alone: one unseeded run through frame b0.
+    boot = a.bounds.split(",")[0] == "boot"
+    bounds = [int(x) for x in a.bounds.split(",")[1 if boot else 0:]]
     devs = a.devs.split(",")
     a.out.mkdir(parents=True, exist_ok=True)
     refck = Path(a.refck) if a.refck else a.out / "refck"
@@ -137,19 +175,32 @@ def main():
                         "--prefix-cache", str(pc)] + common, cwd=ROOT, check=True)
         say(dict(event="prefix_cache", path=str(pc), s=round(time.time() - t0, 1)))
     # 3. segments, concurrently (one per device; more segments than devices run in turn)
-    stops = [seed_step(refck / f"frame{b:02d}_read.pkl", img, expect, a.compact, a.keys, a.planar)
-             for b in bounds[1:-1]]
+    # one entry per segment: its seed (a reference checkpoint, or "boot"), where it stops (the next segment's seed step) or
+    # how many frames it runs (the last segment), and the frames it contributes
+    plan = []
+    if boot and len(bounds) == 1:
+        plan.append(dict(ckpt="boot", stop_step=None, nframes=bounds[0] + 1, frames=(0, bounds[0])))
+    else:
+        if boot:
+            plan.append(dict(ckpt="boot", stop_step=seed_step(refck / f"frame{bounds[0]:02d}_read.pkl", img, expect, a.compact,
+                                                              a.keys, a.planar), nframes=None, frames=(0, bounds[0])))
+        for j in range(len(bounds) - 1):
+            last = j == len(bounds) - 2
+            plan.append(dict(ckpt=str(refck / f"frame{bounds[j]:02d}_read.pkl"),
+                             stop_step=None if last else seed_step(refck / f"frame{bounds[j + 1]:02d}_read.pkl", img, expect,
+                                                                   a.compact, a.keys, a.planar),
+                             nframes=bounds[-1] - bounds[j] if last else None, frames=(bounds[j] + 1, bounds[j + 1])))
     segs = []
-    for i in range(len(bounds) - 1):
+    for i, pl in enumerate(plan):
         d = a.out / f"seg{i}"
-        cmd = [PY, "-m", "c4_min.minparam_frames.e1m1_faithful", "gpu", "--ckpt",
-               str(refck / f"frame{bounds[i]:02d}_read.pkl"), "--out", str(d), "--ev", a.ev, "--pipe",
-               "--chunk", str(a.chunk), "--need-gib", "0", "--prefix-cache", str(pc), "--want", a.want] + common
-        if i < len(bounds) - 2:
-            cmd += ["--stop-step", str(stops[i])]
+        cmd = [PY, "-m", "c4_min.minparam_frames.e1m1_faithful", "gpu", "--ckpt", pl["ckpt"], "--out", str(d), "--ev", a.ev,
+               "--pipe", "--chunk", str(a.chunk), "--need-gib", "0", "--prefix-cache", str(pc), "--want", a.want] + common
+        if pl["stop_step"] is not None:
+            cmd += ["--stop-step", str(pl["stop_step"])]
         else:
-            cmd += ["--frames", str(bounds[-1] - bounds[i])]
-        segs.append(dict(i=i, dir=d, cmd=cmd, frames=(bounds[i] + 1, bounds[i + 1])))
+            cmd += ["--frames", str(pl["nframes"])]
+        segs.append(dict(i=i, dir=d, cmd=cmd, frames=pl["frames"], ckpt=pl["ckpt"], stop_step=pl["stop_step"],
+                         nframes=pl["nframes"]))
     t_all = time.time()
     if a.serve:
         sdirs = [Path(x) for x in a.serve.split(",")]
@@ -165,9 +216,8 @@ def main():
                        planar=a.planar, want=a.want, prefix_cache=str(pc),
                        env=({"NS_TAMPER_SEED": "1"} if a.tamper_seam is not None
                             and any(x["i"] == a.tamper_seam for x in mine) else {}),
-                       segments=[dict(ckpt=str(refck / f"frame{bounds[x['i']]:02d}_read.pkl"), out=str(x["dir"]),
-                                      frames=None if x["i"] < len(bounds) - 2 else bounds[-1] - bounds[x["i"]],
-                                      stop_step=stops[x["i"]] if x["i"] < len(bounds) - 2 else None) for x in mine])
+                       segments=[dict(ckpt=x["ckpt"], out=str(x["dir"]), frames=x["nframes"], stop_step=x["stop_step"])
+                                 for x in mine])
             name = f"{int(time.time() * 1000)}_{os.getpid()}_{d}"
             tmp = sd / f".{name}.tmp"
             tmp.write_text(json.dumps(job))
@@ -200,9 +250,7 @@ def main():
             mine = [x for x in segs if x["i"] % len(devs) == d]
             if not mine:
                 continue
-            jobs = [dict(ckpt=str(refck / f"frame{bounds[x['i']]:02d}_read.pkl"), out=str(x["dir"]),
-                         frames=None if x["i"] < len(bounds) - 2 else bounds[-1] - bounds[x["i"]],
-                         stop_step=stops[x["i"]] if x["i"] < len(bounds) - 2 else None) for x in mine]
+            jobs = [dict(ckpt=x["ckpt"], out=str(x["dir"]), frames=x["nframes"], stop_step=x["stop_step"]) for x in mine]
             jf = a.out / f"worker{d}_jobs.json"
             jf.write_text(json.dumps(jobs))
             cmd = [PY, "-m", "c4_min.minparam_frames.e1m1_faithful", "gpu-seq", "--jobs", str(jf), "--out", str(a.out / "x"),
@@ -246,29 +294,31 @@ def main():
                 say(dict(event="segment_end", i=i, rc=s["rc"], wall_s=round(s["t1"] - s["t0"], 1)))
         time.sleep(2)
     # 4. seams and the verdict
-    res, seams, frames = [], [], []
+    res, seams, frame_lists = [], [], []
     for s in segs:
         if not (s["dir"] / "result.json").exists():
             # (round 15) no result at all (a worker died, or a job that timed out before writing one): a failed segment
             (s["dir"] / "result.json").write_text(json.dumps(dict(
                 exact=False, first_bad={"where": "no_result" if not s.get("timeout") else "job_timeout"}, tokens=0, frames_verified=[],
-                frames_equal=0, stream_sha256=None, dev=s["dev"], wall_s=round(s["t1"] - s["t0"], 1))))
+                frames_equal=0, stream_sha256=None, dev=s["dev"],
+                wall_s=round(s.setdefault("t1", time.time()) - s.setdefault("t0", t_all), 1))))   # (a served job that failed sets neither)
         r = json.loads((s["dir"] / "result.json").read_text())
         res.append(dict(i=s["i"], dev=s["dev"], rc=s["rc"], exact=r["exact"] and not s.get("timeout", False), first_bad=r["first_bad"],
                         tokens=r["tokens"], stream_sha256=r["stream_sha256"], decode_wall_s=r["wall_s"],
                         gpu_s=r.get("gpu_s"), frames=[(f["k"], f.get("equal")) for f in r["frames_verified"]],
-                       seed=r.get("seed"), process_wall_s=round(s["t1"] - s["t0"], 1), run_t_abs=r.get("run_t_abs"),
-                       timeout=s.get("timeout", False)))
-        frames += [f for f in r["frames_verified"] if s["frames"][0] <= f["k"] <= s["frames"][1]]
+                        seed=r.get("seed"), process_wall_s=round(s.setdefault("t1", time.time()) - s.setdefault("t0", t_all), 1), run_t_abs=r.get("run_t_abs"),
+                        timeout=s.get("timeout", False)))
+        frame_lists.append([f for f in r["frames_verified"] if s["frames"][0] <= f["k"] <= s["frames"][1]])
     for s, t in zip(segs, segs[1:]):
         so = json.loads((s["dir"] / "seam_out.json").read_text()) if (s["dir"] / "seam_out.json").exists() else None
         si = json.loads((t["dir"] / "seam_in.json").read_text()) if (t["dir"] / "seam_in.json").exists() else dict(step=None)
         diff = None if so is None else sorted(k for k in si if so.get(k) != si[k])
         seams.append(dict(between=(s["i"], t["i"]), step=si["step"], equal=(so is not None and not diff),
                           differing=diff, seam_out=so is not None))
-    ks = sorted(f["k"] for f in frames)
-    ok = (all(r["exact"] for r in res) and all(x["equal"] for x in seams)
-          and ks == list(range(bounds[0] + 1, bounds[-1] + 1)) and all(f.get("equal") for f in frames))
+    # (wave 16) a boot segment contributes frames 0..b0 as well: every frame index of [0, b_n] exactly once
+    frames, verdict = collect_frames(frame_lists, bounds, first=0 if boot else None)
+    ok = (all(r["exact"] for r in res) and all(x["equal"] for x in seams) and verdict["complete"]
+          and verdict["all_equal"])
     wall = max(s["t1"] for s in segs) - min(s["t0"] for s in segs)
     # decode wall per device: its segments run in turn in long-lived mode, concurrently otherwise
     per_dev = {}
@@ -284,13 +334,13 @@ def main():
             lo, hi = sp.get(r["dev"], (t0_, t1_))
             sp[r["dev"]] = (min(lo, t0_), max(hi, t1_))
         dec = max(hi - lo for lo, hi in sp.values())
-    out = dict(kind=a.kind, bounds=bounds, devs=devs, evaluator=a.ev, long_lived=a.long_lived, served=bool(a.serve),
+    out = dict(kind=a.kind, bounds=bounds, boot=boot, devs=devs, evaluator=a.ev, long_lived=a.long_lived, served=bool(a.serve),
                accepted=ok,
-               segments=res, seams=seams,
+               segments=res, seams=seams, frame_reports=verdict,
                frames_equal=sum(1 for f in frames if f.get("equal")), frames=len(frames),
                tokens=sum(r["tokens"] for r in res),
                wall_all_s=round(wall, 1), max_decode_wall_s=round(dec, 1),
-               verified_fps_decode=round(len(frames) / dec, 5), verified_fps_wall=round(len(frames) / wall, 5),
+               verified_fps_decode=round(len(frames) / max(dec, 1e-9), 5), verified_fps_wall=round(len(frames) / max(wall, 1e-9), 5),   # (a run of no segment: `start`)
                **_abs_times(res, segs, len(frames)),
                total_s=round(time.time() - t_all, 1))
     (a.out / "result.json").write_text(json.dumps(out, indent=1))

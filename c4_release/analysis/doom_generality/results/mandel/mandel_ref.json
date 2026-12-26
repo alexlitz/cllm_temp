@@ -1,0 +1,19 @@
+{
+ "image": "analysis/doom_generality/images/mandel.c4img",
+ "image_sha256": "43db81bbf2580bdf586404a39889c9c1ff2798241c06163c05e986ee18bb6082",
+ "keys": "analysis/doom_generality/keys/none.bin",
+ "frames": [],
+ "n_frames": 0,
+ "steps_total": 2877991,
+ "requests": 1985,
+ "input_rows_total": 8084,
+ "halted": true,
+ "per_frame": [],
+ "steps_per_frame_mean": null,
+ "steps_per_frame_min": null,
+ "steps_per_frame_max": null,
+ "stdout_bytes": 2054,
+ "stdout_sha256": "7d2cdcf08560f8d5caf73c446a93f6347d898741fe3e5cf97c21c19042ab64fc",
+ "tool_hash_chain": "",
+ "wall_s": 0.1
+}
