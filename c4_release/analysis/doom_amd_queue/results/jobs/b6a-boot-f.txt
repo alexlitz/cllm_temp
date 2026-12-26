@@ -1,0 +1,13 @@
+# batch 6: boot timing, time from the start of the command to verified frame 0 (first_ready_s), 110 frames at 35 Hz.
+# fast = the boot fast path (program prefix from a cache, large level-load reads inside chunks); old = the default path.
+boot-f-fast-prep|1800|NS16_MAX_MERGE=65536 $V --image f --frames 110 --prefix-cache /tmp/cllm-w16/prefix-f.pkl --out $OUT
+boot-f-fast-1|900|NS16_MAX_MERGE=65536 $V --image f --frames 110 --prefix-cache /tmp/cllm-w16/prefix-f.pkl --out $OUT
+boot-f-fast-2|900|NS16_MAX_MERGE=65536 $V --image f --frames 110 --prefix-cache /tmp/cllm-w16/prefix-f.pkl --out $OUT
+boot-f-fast-3|900|NS16_MAX_MERGE=65536 $V --image f --frames 110 --prefix-cache /tmp/cllm-w16/prefix-f.pkl --out $OUT
+boot-f-fast-4|900|NS16_MAX_MERGE=65536 $V --image f --frames 110 --prefix-cache /tmp/cllm-w16/prefix-f.pkl --out $OUT
+boot-f-fast-5|900|NS16_MAX_MERGE=65536 $V --image f --frames 110 --prefix-cache /tmp/cllm-w16/prefix-f.pkl --out $OUT
+boot-f-old-1|900|$V --image f --frames 110 --out $OUT
+boot-f-old-2|900|$V --image f --frames 110 --out $OUT
+boot-f-old-3|900|$V --image f --frames 110 --out $OUT
+boot-f-old-4|900|$V --image f --frames 110 --out $OUT
+boot-f-old-5|900|$V --image f --frames 110 --out $OUT

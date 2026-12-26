@@ -2,11 +2,14 @@
 import argparse
 import contextlib
 import gc
+import hashlib
 import json
 import math
 import os
 from pathlib import Path
+import subprocess
 import time
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "analysis/doom_steps_opt"
@@ -51,9 +54,18 @@ def image_file(name):
     return OTHER[name]
 
 
-def load_want(path):
-    """Frame list of a CPU replay: {k: sha256} and {k: step at which the frame was detected} (may be empty)."""
+def load_want(path, image_sha256=None, keys=None):
+    """Frame list of a CPU replay: {k: sha256} and {k: step at which the frame was detected} (may be empty).
+
+    With image_sha256 / keys (a key log file): a list that names its image or its key log (session_reference
+    writes both) must name these ones -- a list made for another image or another log is refused.
+    """
     j = json.loads(Path(path).read_text())
+    if isinstance(j, dict):
+        if image_sha256 and j.get("image_sha256") not in (None, image_sha256):
+            raise RuntimeError(f"{path} is a frame list of another image")
+        if keys and j.get("keys_sha256") not in (None, hashlib.sha256(Path(keys).read_bytes()).hexdigest()):
+            raise RuntimeError(f"{path} is a frame list of another key log")
     rows = j["frames"] if isinstance(j, dict) else j
     index = lambda x: int(x.get("k", x.get("frame")))
     return ({index(x): x["sha256"] for x in rows},
@@ -142,8 +154,24 @@ def configure(a):
     os.environ["PYTORCH_ROCM_ARCH"] = arch
     os.environ.setdefault("RV_HOSTCXX", "g++")
     os.environ.setdefault("RV_HOSTCC", "gcc")
-    return dict(device=torch.cuda.get_device_name(0), arch=arch, torch=torch.__version__,
+    props = torch.cuda.get_device_properties(0)
+    return dict(device=torch.cuda.get_device_name(0) or card_name(), arch=arch, gcn_arch=props.gcnArchName,
+                device_memory_gib=round(props.total_memory/2**30, 1), torch=torch.__version__,
                 hip=torch.version.hip, available_cpus=len(cores))
+
+
+def card_name():
+    """PyTorch for ROCm returns no device name in this image: the card's identifiers as rocm-smi reports them."""
+    try:
+        text = subprocess.run(["rocm-smi", "--showproductname"], capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.SubprocessError):
+        return "unnamed"
+    found = {}
+    for line in text.splitlines():
+        for key in ("Card Series", "Card Model", "Card SKU"):
+            if key + ":" in line and line.split(":")[-1].strip() not in ("", "N/A"):
+                found.setdefault(key, line.split(":")[-1].strip())
+    return ", ".join(f"{k} {v}" for k, v in found.items()) or "unnamed"
 
 
 def summarize(r, want, a):
@@ -172,10 +200,12 @@ def summarize(r, want, a):
                   unique_hashes=len({f["sha256"] for f in frames}), image_sha256=r["image_sha256"],
                   fingerprint=r["fingerprint"], input_rows=r.get("n_input_total"),
                   gpu_peak_gib=r.get("gpu_peak_gib"))
-    steps = getattr(a, "steps", None)
-    if steps:
-        # As long_report: a frame is detected at the same step as in the uninterrupted CPU replay.
-        result["step_offsets_equal"] = sum(f["tokens"] == 35*steps.get(f["k"], -1) for f in frames)
+    # As long_report: a frame is detected at the same step as in the uninterrupted CPU replay. Required of every frame.
+    steps = getattr(a, "steps", None) or {}
+    result["step_offsets_equal"] = sum(f["tokens"] == 35*steps.get(f["k"], -1) for f in frames)
+    if result["step_offsets_equal"] != len(frames):
+        first = next(f["k"] for f in frames if f["tokens"] != 35*steps.get(f["k"], -1))
+        raise RuntimeError(f"step offset of frame {first} differs from the CPU replay (or no step list)")
     if a.hz:
         late = [f["ready_ns"] - f["deadline_ns"] for f in frames[1:]]
         result.update(missed=sum(x > 0 for x in late), worst_late_ms=round(max(0,max(late))/1e6,3),
@@ -228,15 +258,13 @@ def main():
         p.error("this image has no default key log: give --keys or a live input mode")
     if a.keys and (a.stdin or a.sample or a.push):
         p.error("--keys replays a log: not with a live input mode")
-    walk = a.image in IMAGES or a.image == "faithful"
-    live = a.stdin or a.sample or a.push
-    if a.want and not (a.keys or (walk and not live)):
-        p.error("--want goes with a replayed key log")
-    if a.image == "faithful" and (a.keys or a.want or live or a.prefix_cache):
-        p.error("the faithful image runs walk_7 against the committed frame list only")
-    # e and f: the walk_7 reference has 1,100 frames and the input table ends near frame 2,554 (a longer frame list
-    # of the same walk_7 log, empty batches after its last, goes in --want).
-    limit = (2500 if a.want and a.image in IMAGES else 1100) if walk else 70000
+    if a.want and not a.keys:
+        p.error("--want goes with --keys")
+    if a.image == "faithful" and (a.stdin or a.sample or a.push or a.prefix_cache):
+        p.error("the faithful image: a replayed key log, from the old boot path")
+    # e, f and the faithful image: the committed walk_7 list has 1,100 frames and the input table ends near frame
+    # 2,554 (e and f past 1,100: --keys with the walk_7 log file and --want with a longer list of that log).
+    limit = (2500 if a.want and a.image in IMAGES else 1100) if a.image in IMAGES or a.image == "faithful" else 70000
     if not 2 <= a.frames <= limit or not math.isfinite(a.hz) or a.hz < 0:
         p.error(f"choose 2 to {limit} frames and a finite nonnegative rate")
     if a.push:
@@ -262,34 +290,50 @@ def main():
         keys = a.keys.resolve(strict=True)
         want = None
         if a.want:
-            want, a.steps = load_want(a.want)
+            want, a.steps = load_want(a.want, sha, keys)
             if any(k not in want for k in range(a.frames)):
                 p.error("--want does not cover the requested frames")
     else:
         keys = "walk_7"
         want = {x.get("k", x.get("frame")): x["sha256"] for x in json.loads(WALK.read_text())["frames"]}
-        if a.want:
-            want, a.steps = load_want(a.want)
-            if any(k not in want for k in range(a.frames)):
-                p.error("--want does not cover the requested frames")
     args = dict(img=image, expect=sha, compact=a.image != "faithful",
                 planar=False if a.image == "faithful" else "word", keys=str(keys), frames=a.frames)
     if a.gc == "off":
         gc.disable()
     watch, cpu0 = GcWatch(), cgroup_cpu()
+    from c4_min.minparam_frames import doom_gpu
+    ckpt = dict(saved=0, loaded=0)
+
+    def counted(name):
+        inner = getattr(doom_gpu.Verifier, name)
+
+        def call(self, *x, **kw):
+            ckpt["saved" if name == "save" else "loaded"] += 1
+            return inner(self, *x, **kw)
+        return call
     with contextlib.ExitStack() as stack:
         if a.push:
             log = stack.enter_context((a.out/"verifier.log").open("w"))
             stack.enter_context(contextlib.redirect_stdout(log))
+        for name in ("save", "load"):         # every checkpoint the verifier writes or reads goes through these two
+            stack.enter_context(patch.object(doom_gpu.Verifier, name, counted(name)))
         stack.callback(fastdraft.unlink_slot_pool)
         stack.callback(gc.collect)
         # No host checkpoint at any point of the run (the loop's default writes one every 1,200 s).
         r = ef.gpu(KINDS[a.kind][0], "boot", a.out, dev="cuda:0", chunk=a.chunk, ckpt_every=float("inf"),
                    evaluator="v14", pipe=True, want=want, prefix_cache=a.prefix_cache, **args)
-    if want is None:
+    ckpt_files = sorted(x.name for x in a.out.glob("ckpt*"))
+    if ckpt["saved"] or ckpt["loaded"] or ckpt_files:
+        raise RuntimeError(f"a checkpoint was written or read in this run: {ckpt} {ckpt_files}")
+    if want is None or not a.steps:
+        # No list, or one without this image's step offsets (the committed walk_7 list is the faithful image's):
+        # the CPU replay of the same batches gives both.
         ref = ef.reference(log=lambda _: None, **args)
         (a.out / "cpu.json").write_text(json.dumps(ref))
-        want = {x["frame"]: x["sha256"] for x in ref["frames"]}
+        replay = {x["frame"]: x["sha256"] for x in ref["frames"]}
+        if want is not None and any(want[k] != replay.get(k) for k in range(a.frames)):
+            raise RuntimeError("the CPU replay differs from the committed frame list")
+        want = replay
         a.steps = {x["frame"]: x["detected_at_step"] for x in ref["frames"]}
     cpu1 = cgroup_cpu()
     report = summarize(r, want, a)
@@ -301,7 +345,10 @@ def main():
                               frame_wait=r.get("wait_s"), host_thread=r.get("host_s"), decode=hs.get("dec_s"),
                               hash=hs.get("hash_s")),
                   loop_prof=r.get("loop_prof"))
-    report.update(env, image=a.image, keys=str(keys), boot=True, checkpoints=0,
+    digest = lambda f: hashlib.sha256(Path(f).read_bytes()).hexdigest() if f and Path(f).is_file() else None
+    report.update(env, image=a.image, keys=str(keys), keys_sha256=digest(keys),
+                  want=str(a.want) if a.want else None, want_sha256=digest(a.want), boot=True,
+                  checkpoints=ckpt["saved"] + ckpt["loaded"], checkpoint_files=ckpt_files,
                   boot_fast=bool(r["seed"].get("boot_fast")), first_ready_s=round((r["frames_verified"][0]["ready_ns"]-start)/1e9, 3))
     text = json.dumps(report, indent=2)
     (a.out / "verified.json").write_text(text+"\n")

@@ -1,0 +1,11 @@
+# batch 1: what the pod is, host-only unit tests, the drafter's compiled fast pass for the Doom images, the three
+# regression runs of the ROCm port on the combined tree, and a 120-frame smoke run of each long-session image
+# (CPU replay after the run, no reference list needed).
+env|300|bash $Q/env.sh
+unit|300|python -m unittest -v analysis.doom_netspeed.test_verify_one analysis.doom_netspeed.test_long_report
+fastpass-doom|5400|python $Q/fastpass.py f e sl3 sl2
+reg-f-35hz|2400|$V --out $OUT
+reg-e-unpaced|1800|$V --image e --hz 0 --out $OUT
+reg-f-unpaced|1800|$V --image f --hz 0 --out $OUT
+sl3-smoke-120|1800|$V --image sl3 --keys $K --frames 120 --out $OUT
+sl2-smoke-120|1800|$V --image sl2 --keys $K --frames 120 --out $OUT

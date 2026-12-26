@@ -1,0 +1,33 @@
+{
+  "frames_equal": 400,
+  "intervals": 399,
+  "target_hz": 0.0,
+  "fps_after_first": 103.039,
+  "service_p99_ms": 11.17,
+  "stream_sha256": "5c15dd84648efdce6940ba1ecde454491fc8b8d6d87a51322a45d0af3fa2e4e5",
+  "tokens": 8991153815,
+  "service_ms": {
+    "p50": 9.637,
+    "p90": 10.332,
+    "p99": 11.17,
+    "p999": 11.7,
+    "max": 11.7
+  },
+  "unique_hashes": 400,
+  "image_sha256": "632c291e36e87c635bc14d7f0c971f6314270e1c138dbe42166dbbeab6947acf",
+  "fingerprint": "8b5d4fe1c21ba359",
+  "input_rows": 32570,
+  "gpu_peak_gib": 3.03,
+  "step_offsets_equal": 400,
+  "device": "",
+  "arch": "gfx942",
+  "torch": "2.12.0+git6bbd260",
+  "hip": "7.2.53211",
+  "available_cpus": 160,
+  "image": "brick",
+  "keys": "/tmp/cllm-w16/c4_release/analysis/doom_generality/keys/brick_bot_400.bin",
+  "boot": true,
+  "checkpoints": 0,
+  "boot_fast": false,
+  "first_ready_s": 17.642
+}

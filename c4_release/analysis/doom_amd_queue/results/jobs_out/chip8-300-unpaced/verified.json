@@ -1,0 +1,33 @@
+{
+  "frames_equal": 300,
+  "intervals": 299,
+  "target_hz": 0.0,
+  "fps_after_first": 76.506,
+  "service_p99_ms": 14.353,
+  "stream_sha256": "9017e188ef7b12b3ee9a2d734f24e4b0b4e91431952ba4851509be1686d9399c",
+  "tokens": 12647685785,
+  "service_ms": {
+    "p50": 13.017,
+    "p90": 13.559,
+    "p99": 14.353,
+    "p999": 14.556,
+    "max": 14.556
+  },
+  "unique_hashes": 33,
+  "image_sha256": "9c0a7fe78aabba306a73e9a3b6379ef5a14d9b0d1e8b4b1566803db94b4bf69d",
+  "fingerprint": "8b5d4fe1c21ba359",
+  "input_rows": 25318,
+  "gpu_peak_gib": 3.02,
+  "step_offsets_equal": 300,
+  "device": "",
+  "arch": "gfx942",
+  "torch": "2.12.0+git6bbd260",
+  "hip": "7.2.53211",
+  "available_cpus": 160,
+  "image": "chip8",
+  "keys": "/tmp/cllm-w16/c4_release/analysis/doom_generality/keys/chip8_300.bin",
+  "boot": true,
+  "checkpoints": 0,
+  "boot_fast": false,
+  "first_ready_s": 17.687
+}

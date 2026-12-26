@@ -1,0 +1,12 @@
+# batch 5: other programs through the same verifier, from boot, one context. Keys: the committed logs of
+# analysis/doom_generality/keys (brick: a bot steering the paddle; chip8: its log; mzoom takes no keys).
+# The frames are compared with a CPU replay of the same log made after the GPU run (cpu.json).
+fastpass-other|3600|python $Q/fastpass.py brick chip8 mzoom
+brick-400-35hz|1800|$V --image brick --keys $G/brick_bot_400.bin --frames 400 --out $OUT
+brick-400-unpaced|1800|$V --image brick --keys $G/brick_bot_400.bin --frames 400 --hz 0 --out $OUT
+chip8-300-35hz|1800|$V --image chip8 --keys $G/chip8_300.bin --frames 300 --out $OUT
+chip8-300-unpaced|1800|$V --image chip8 --keys $G/chip8_300.bin --frames 300 --hz 0 --out $OUT
+mzoom-24-unpaced|2400|$V --image mzoom --keys $G/none.bin --frames 24 --hz 0 --out $OUT
+mzoom-24-unpaced-c8m|2400|$V --image mzoom --keys $G/none.bin --frames 24 --hz 0 --chunk 8400000 --out $OUT
+brick-12000-35hz|2400|$V --image brick --keys $G/brick_bot_12500.bin --frames 12000 --out $OUT
+chip8-12000-35hz|2400|$V --image chip8 --keys $G/chip8_12500.bin --frames 12000 --out $OUT

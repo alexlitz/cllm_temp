@@ -85,9 +85,9 @@ class FrameTests(unittest.TestCase):
                              record(1, bytes.fromhex("00ad01adff00")) + record(2, b"\xff\x00"))
 
     def test_deadline_accounting(self):
-        a = SimpleNamespace(frames=2, image="f", hz=35, stdin=False)
+        a = SimpleNamespace(frames=2, image="f", hz=35, stdin=False, steps={0: 1, 1: 2})
         fr = [dict(k=i, sha256=str(i), ready_ns=i*30_000_000, deadline_ns=i*28_571_429,
-                   release_ns=i*30_000_000) for i in range(2)]
+                   release_ns=i*30_000_000, tokens=35*(i+1)) for i in range(2)]
         r = dict(frames_verified=fr, exact=True, seed=dict(boot=True), image_sha256=IMAGES["f"][1],
                  fingerprint="8b5d4fe1c21ba359", stream_sha256="test", tokens=350)
         self.assertEqual(summarize(r, ["0", "1"], a)["missed"], 1)
@@ -101,6 +101,17 @@ class FrameTests(unittest.TestCase):
             want.write_text(json.dumps(dict(frames=[dict(frame=i, sha256=str(i), detected_at_step=10*(i+1))
                                                     for i in range(3)])))
             hashes, steps = load_want(want)
+            keys = Path(d)/"keys.bin"
+            keys.write_bytes(b"k")
+            named = Path(d)/"named.json"
+            named.write_text(json.dumps(dict(image_sha256=OTHER["sl3"][1], keys_sha256=hashlib.sha256(b"k").hexdigest(),
+                                             frames=[dict(frame=0, sha256="0")])))
+            self.assertEqual(load_want(named, OTHER["sl3"][1], keys)[0], {0: "0"})
+            with self.assertRaises(RuntimeError):
+                load_want(named, OTHER["sl2"][1], keys)
+            keys.write_bytes(b"other")
+            with self.assertRaises(RuntimeError):
+                load_want(named, OTHER["sl3"][1], keys)
         a = SimpleNamespace(frames=3, image="sl3", hz=35, stdin=False, keys=Path("keys.bin"), steps=steps)
         fr = [dict(k=i, sha256=str(i), ready_ns=i*20_000_000+1, deadline_ns=i*28_571_429,
                    release_ns=i*28_571_429, tokens=350*(i+1)) for i in range(3)]
@@ -110,16 +121,23 @@ class FrameTests(unittest.TestCase):
         self.assertEqual((v["frames_equal"], v["missed"], v["step_offsets_equal"]), (3, 0, 3))
         self.assertEqual(v["service_ms"]["max"], 20.0)
         fr[2]["tokens"] += 35
-        self.assertEqual(summarize(r, hashes, a)["step_offsets_equal"], 2)
+        with self.assertRaises(RuntimeError):          # a frame at another step than the CPU replay's: not verified
+            summarize(r, hashes, a)
+        fr[2]["tokens"] -= 35
+        a.steps = None
+        with self.assertRaises(RuntimeError):          # no step list: not verified
+            summarize(r, hashes, a)
+        a.steps = steps
         r["image_sha256"] = IMAGES["f"][1]
         with self.assertRaises(RuntimeError):
             summarize(r, hashes, a)
 
     def test_kind_stream_and_layout(self):
-        fr = [dict(k=i, sha256=str(i), ready_ns=i*20_000_000+1, release_ns=i*20_000_000+2) for i in range(2)]
+        fr = [dict(k=i, sha256=str(i), ready_ns=i*20_000_000+1, release_ns=i*20_000_000+2, tokens=35*(i+1))
+              for i in range(2)]
         r = dict(frames_verified=fr, exact=True, seed=dict(boot=True), image_sha256=IMAGES["f"][1],
                  fingerprint=KINDS["fp64"][1], stream_sha256="abc", tokens=70)
-        a = SimpleNamespace(frames=2, image="f", hz=0, stdin=False, kind="fp64", stream="abc")
+        a = SimpleNamespace(frames=2, image="f", hz=0, stdin=False, kind="fp64", stream="abc", steps={0: 1, 1: 2})
         self.assertEqual(summarize(r, ["0", "1"], a)["frames_equal"], 2)
         a.stream = "abd"
         with self.assertRaises(RuntimeError):
