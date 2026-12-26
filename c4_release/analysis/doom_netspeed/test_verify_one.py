@@ -101,6 +101,17 @@ class FrameTests(unittest.TestCase):
             want.write_text(json.dumps(dict(frames=[dict(frame=i, sha256=str(i), detected_at_step=10*(i+1))
                                                     for i in range(3)])))
             hashes, steps = load_want(want)
+            keys = Path(d)/"keys.bin"
+            keys.write_bytes(b"k")
+            named = Path(d)/"named.json"
+            named.write_text(json.dumps(dict(image_sha256=OTHER["sl3"][1], keys_sha256=hashlib.sha256(b"k").hexdigest(),
+                                             frames=[dict(frame=0, sha256="0")])))
+            self.assertEqual(load_want(named, OTHER["sl3"][1], keys)[0], {0: "0"})
+            with self.assertRaises(RuntimeError):
+                load_want(named, OTHER["sl2"][1], keys)
+            keys.write_bytes(b"other")
+            with self.assertRaises(RuntimeError):
+                load_want(named, OTHER["sl3"][1], keys)
         a = SimpleNamespace(frames=3, image="sl3", hz=35, stdin=False, keys=Path("keys.bin"), steps=steps)
         fr = [dict(k=i, sha256=str(i), ready_ns=i*20_000_000+1, deadline_ns=i*28_571_429,
                    release_ns=i*28_571_429, tokens=350*(i+1)) for i in range(3)]

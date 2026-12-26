@@ -77,7 +77,7 @@ Use verified-50000.json for the final result. The report requires every GPU segm
 
 ## Other images, replayed key logs, long single sessions
 
-*[draft — AI-written, pending review]* `verify_one` also takes the long-session images `sl2` / `sl3` (`analysis/doom_session_length`) and the programs `brick`, `chip8`, `mzoom` (`analysis/doom_generality`). These have no default key log and no published stream digest: give `--keys FILE` and, to compare during the run, `--want` with the frame list of a CPU replay of the same log. Without `--want` the replay runs after the GPU run, as in the live input modes. Up to 70,000 frames; `e` and `f` keep their 1,100-frame limit.
+*[draft — AI-written, pending review]* `verify_one` also takes the long-session images `sl2` / `sl3` (`analysis/doom_session_length`) and the programs `brick`, `chip8`, `mzoom` (`analysis/doom_generality`). These have no default key log and no published stream digest: give `--keys FILE` and, to compare during the run, `--want` with the frame list of a CPU replay of the same log. Without `--want` the replay runs after the GPU run, as in the live input modes. A `--want` list that names its image or its key log (`session_reference` writes both hashes) is refused when they are not the run's; `verified.json` records the hashes of the key log and of the list. The list itself is trusted to be a CPU replay: make it with `session_reference`, and keep it with the result. Up to 70,000 frames; `e` and `f` keep their 1,100-frame limit.
 
 ```bash
 D=analysis.doom_netspeed; K=analysis/doom_session_length/keys_god_70000.bin

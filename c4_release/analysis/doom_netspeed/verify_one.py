@@ -2,6 +2,7 @@
 import argparse
 import contextlib
 import gc
+import hashlib
 import json
 import math
 import os
@@ -38,9 +39,18 @@ def image_file(name):
     return OTHER[name]
 
 
-def load_want(path):
-    """Frame list of a CPU replay: {k: sha256} and {k: step at which the frame was detected} (may be empty)."""
+def load_want(path, image_sha256=None, keys=None):
+    """Frame list of a CPU replay: {k: sha256} and {k: step at which the frame was detected} (may be empty).
+
+    With image_sha256 / keys (a key log file): a list that names its image or its key log (session_reference
+    writes both) must name these ones -- a list made for another image or another log is refused.
+    """
     j = json.loads(Path(path).read_text())
+    if isinstance(j, dict):
+        if image_sha256 and j.get("image_sha256") not in (None, image_sha256):
+            raise RuntimeError(f"{path} is a frame list of another image")
+        if keys and j.get("keys_sha256") not in (None, hashlib.sha256(Path(keys).read_bytes()).hexdigest()):
+            raise RuntimeError(f"{path} is a frame list of another key log")
     rows = j["frames"] if isinstance(j, dict) else j
     index = lambda x: int(x.get("k", x.get("frame")))
     return ({index(x): x["sha256"] for x in rows},
@@ -185,7 +195,7 @@ def main():
         keys = a.keys.resolve(strict=True)
         want = None
         if a.want:
-            want, a.steps = load_want(a.want)
+            want, a.steps = load_want(a.want, sha, keys)
             if any(k not in want for k in range(a.frames)):
                 p.error("--want does not cover the requested frames")
     else:
@@ -208,7 +218,9 @@ def main():
         want = {x["frame"]: x["sha256"] for x in ref["frames"]}
         a.steps = {x["frame"]: x["detected_at_step"] for x in ref["frames"]}
     report = summarize(r, want, a)
-    report.update(env, image=a.image, keys=str(keys), boot=True, checkpoints=0,
+    digest = lambda f: hashlib.sha256(Path(f).read_bytes()).hexdigest() if f and Path(f).is_file() else None
+    report.update(env, image=a.image, keys=str(keys), keys_sha256=digest(keys),
+                  want=str(a.want) if a.want else None, want_sha256=digest(a.want), boot=True, checkpoints=0,
                   boot_fast=bool(r["seed"].get("boot_fast")), first_ready_s=round((r["frames_verified"][0]["ready_ns"]-start)/1e9, 3))
     text = json.dumps(report, indent=2)
     (a.out / "verified.json").write_text(text+"\n")
