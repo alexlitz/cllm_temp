@@ -15,10 +15,42 @@ IMAGES = {
     "e": ("r2_e_o2", "e8d9b91031a804f05d5d4f26960c5a48d8131605a047148ec6fb737be3e66b11"),
     "f": ("r3_o3", "ff751b717bd90db454b7d61e06184d57eba5fa257a313f65666d4b3fbf05025e"),
 }
+# Images with their own key logs and references (--keys, --want). No published stream digest.
+SL = ROOT / "analysis/doom_session_length"
+GEN = ROOT / "analysis/doom_generality/images"
+OTHER = {
+    "sl2": (SL / "images/sl2.c4img", "8d49d0c2d810a97bed9f58492f03ea1bb0ea54c625cd238d64ac108d45e83380"),
+    "sl3": (SL / "images/sl3.c4img", "38c5c817bf2a74dd54e6237b6abb20a34b52f9a3c06b8b1aef19c6207bd6ee50"),
+    "brick": (GEN / "brick.c4img", "632c291e36e87c635bc14d7f0c971f6314270e1c138dbe42166dbbeab6947acf"),
+    "chip8": (GEN / "chip8.c4img", "9c0a7fe78aabba306a73e9a3b6379ef5a14d9b0d1e8b4b1566803db94b4bf69d"),
+    "mzoom": (GEN / "mzoom.c4img", "04aa8b6a9d9e3deeeeb9b251078734344ca0f74853bb9deb08f897c4fe759dee"),
+}
 STREAMS = {
     "e": "02a89a59783bd3d31093e3e90d0c381ad4ca084fabc97d37be0bcacc1c90e4d3",
     "f": "b3bd90c6b7d0672ee800c5ae24715c12d6d03ff3bde203d9f644f040af27a875",
 }
+
+
+def image_file(name):
+    """Path and expected sha256 of a named image."""
+    if name in IMAGES:
+        return DATA / "images" / (IMAGES[name][0] + ".c4img"), IMAGES[name][1]
+    return OTHER[name]
+
+
+def load_want(path):
+    """Frame list of a CPU replay: {k: sha256} and {k: step at which the frame was detected} (may be empty)."""
+    j = json.loads(Path(path).read_text())
+    rows = j["frames"] if isinstance(j, dict) else j
+    index = lambda x: int(x.get("k", x.get("frame")))
+    return ({index(x): x["sha256"] for x in rows},
+            {index(x): x["detected_at_step"] for x in rows if "detected_at_step" in x})
+
+
+def percentiles(values):
+    values = sorted(values)
+    pick = lambda q: round(values[math.ceil(len(values)*q)-1]/1e6, 3)
+    return dict(p50=pick(.5), p90=pick(.9), p99=pick(.99), p999=pick(.999), max=round(values[-1]/1e6, 3))
 
 
 def configure(a):
@@ -52,13 +84,14 @@ def configure(a):
 def summarize(r, want, a):
     frames = r["frames_verified"]
     if not (r["exact"] and r["seed"]["boot"] and len(frames) == a.frames
-            and r["image_sha256"] == IMAGES[a.image][1]
+            and r["image_sha256"] == image_file(a.image)[1]
             and r["fingerprint"] == "8b5d4fe1c21ba359"):
         raise RuntimeError("run failed verification or frame count")
     for i, frame in enumerate(frames):
         if frame["k"] != i or frame["sha256"] != want[i]:
             raise RuntimeError(f"first frame mismatch at {i}")
-    if not a.stdin and a.frames == 1100 and r["stream_sha256"] != STREAMS[a.image]:
+    if (not a.stdin and a.frames == 1100 and not getattr(a, "keys", None)
+            and r["stream_sha256"] != STREAMS[a.image]):
         raise RuntimeError("boot stream changed")
     dt = [b["ready_ns"] - x["release_ns"] for x, b in zip(frames, frames[1:])]
     if min(dt) <= 0:
@@ -68,10 +101,18 @@ def summarize(r, want, a):
     elapsed = frames[-1]["release_ns"] - frames[0]["release_ns"]
     result = dict(frames_equal=len(frames), intervals=len(dt), target_hz=a.hz,
                   fps_after_first=round(1e9*len(dt)/elapsed, 3), service_p99_ms=p99(dt),
-                  stream_sha256=r["stream_sha256"], tokens=r["tokens"])
+                  stream_sha256=r["stream_sha256"], tokens=r["tokens"], service_ms=percentiles(dt),
+                  unique_hashes=len({f["sha256"] for f in frames}), image_sha256=r["image_sha256"],
+                  fingerprint=r["fingerprint"], input_rows=r.get("n_input_total"),
+                  gpu_peak_gib=r.get("gpu_peak_gib"))
+    steps = getattr(a, "steps", None)
+    if steps:
+        # As long_report: a frame is detected at the same step as in the uninterrupted CPU replay.
+        result["step_offsets_equal"] = sum(f["tokens"] == 35*steps.get(f["k"], -1) for f in frames)
     if a.hz:
         late = [f["ready_ns"] - f["deadline_ns"] for f in frames[1:]]
-        result.update(missed=sum(x > 0 for x in late), worst_late_ms=round(max(0,max(late))/1e6,3))
+        result.update(missed=sum(x > 0 for x in late), worst_late_ms=round(max(0,max(late))/1e6,3),
+                      late_ms=percentiles([max(0, x) for x in late]))
     if a.stdin:
         waits = [f["received_ns"]-f["request_ns"] for f in frames[:-1]]
         if a.push:
@@ -97,7 +138,11 @@ def summarize(r, want, a):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--image", choices=IMAGES, default="f")
+    p.add_argument("--image", choices=[*IMAGES, *OTHER], default="f")
+    p.add_argument("--keys", type=Path, help="replayed key log (u32 batch, u32 length, bytes); default walk_7")
+    p.add_argument("--want", type=Path, help="frame list of a CPU replay of --keys; default: replay after the run")
+    p.add_argument("--chunk", type=int, default=16_800_000)
+    p.add_argument("--prefix-cache", type=Path, help="program-prefix cache (made if missing): the boot fast path")
     p.add_argument("--frames", type=int, default=1100)
     p.add_argument("--hz", type=float, default=35, help="0 for unpaced")
     p.add_argument("--effects", action="store_true", help="replay each nonempty sampled batch with its events omitted")
@@ -107,8 +152,16 @@ def main():
     mode.add_argument("--sample", action="store_true", help="sample available stdin events without waiting")
     p.add_argument("--out", required=True, type=Path, help="new directory")
     a = p.parse_args()
-    if not 2 <= a.frames <= 1100 or not math.isfinite(a.hz) or a.hz < 0:
-        p.error("choose 2 to 1100 frames and a finite nonnegative rate")
+    if a.image in OTHER and not a.keys and not (a.stdin or a.sample or a.push):
+        p.error("this image has no default key log: give --keys or a live input mode")
+    if a.keys and (a.stdin or a.sample or a.push):
+        p.error("--keys replays a log: not with a live input mode")
+    if a.want and not a.keys:
+        p.error("--want goes with --keys")
+    # e and f: the walk_7 reference has 1,100 frames and the input table ends near frame 2,554.
+    limit = 1100 if a.image in IMAGES else 70000
+    if not 2 <= a.frames <= limit or not math.isfinite(a.hz) or a.hz < 0:
+        p.error(f"choose 2 to {limit} frames and a finite nonnegative rate")
     if a.push:
         if not a.hz:
             p.error("--push requires a paced run")
@@ -122,15 +175,23 @@ def main():
     from c4_min.minparam_frames import e1m1_faithful as ef, fastdraft
     from c4_min.minparam_frames.frame_gate import record
     a.out.mkdir(parents=True, exist_ok=False)
-    image, sha = IMAGES[a.image]
+    image, sha = image_file(a.image)
+    a.steps = None
     if a.stdin:
         keys = a.out.resolve() / "input.bin"
         keys.write_bytes(record(0, b"\xff\x00"))
         want = None
+    elif a.keys:
+        keys = a.keys.resolve(strict=True)
+        want = None
+        if a.want:
+            want, a.steps = load_want(a.want)
+            if any(k not in want for k in range(a.frames)):
+                p.error("--want does not cover the requested frames")
     else:
         keys = "walk_7"
         want = {x.get("k", x.get("frame")): x["sha256"] for x in json.loads(WALK.read_text())["frames"]}
-    args = dict(img=DATA / "images" / (image+".c4img"), expect=sha, compact=True,
+    args = dict(img=image, expect=sha, compact=True,
                 planar="word", keys=str(keys), frames=a.frames)
     with contextlib.ExitStack() as stack:
         if a.push:
@@ -138,14 +199,17 @@ def main():
             stack.enter_context(contextlib.redirect_stdout(log))
         stack.callback(fastdraft.unlink_slot_pool)
         stack.callback(gc.collect)
-        r = ef.gpu("fp32", "boot", a.out, dev="cuda:0", chunk=16_800_000,
-                   evaluator="v14", pipe=True, want=want, **args)
-    if a.stdin:
+        # No host checkpoint at any point of the run (the loop's default writes one every 1,200 s).
+        r = ef.gpu("fp32", "boot", a.out, dev="cuda:0", chunk=a.chunk, ckpt_every=float("inf"),
+                   evaluator="v14", pipe=True, want=want, prefix_cache=a.prefix_cache, **args)
+    if want is None:
         ref = ef.reference(log=lambda _: None, **args)
         (a.out / "cpu.json").write_text(json.dumps(ref))
         want = {x["frame"]: x["sha256"] for x in ref["frames"]}
+        a.steps = {x["frame"]: x["detected_at_step"] for x in ref["frames"]}
     report = summarize(r, want, a)
-    report.update(env, first_ready_s=round((r["frames_verified"][0]["ready_ns"]-start)/1e9, 3))
+    report.update(env, image=a.image, keys=str(keys), boot=True, checkpoints=0,
+                  boot_fast=bool(r["seed"].get("boot_fast")), first_ready_s=round((r["frames_verified"][0]["ready_ns"]-start)/1e9, 3))
     text = json.dumps(report, indent=2)
     (a.out / "verified.json").write_text(text+"\n")
     print(text, flush=True)

@@ -1,4 +1,5 @@
 """Host-only tests. No GPU, network, weights or trace files required."""
+import hashlib
 import io
 import json
 import os
@@ -10,7 +11,7 @@ from unittest.mock import Mock, patch
 
 from c4_min.minparam_frames.frame_gate import EventSampler, FrameGate, read_batch, record
 from c4_min.minparam_frames.rocm_build import hip_source
-from .verify_one import IMAGES, summarize
+from .verify_one import IMAGES, OTHER, image_file, load_want, summarize
 
 
 class FrameTests(unittest.TestCase):
@@ -92,6 +93,27 @@ class FrameTests(unittest.TestCase):
         self.assertEqual(summarize(r, ["0", "1"], a)["missed"], 1)
         with self.assertRaises(RuntimeError):
             summarize(r, ["0", "different"], a)
+
+    def test_other_image_with_replayed_keys(self):
+        self.assertEqual(hashlib.sha256(image_file("sl3")[0].read_bytes()).hexdigest(), OTHER["sl3"][1])
+        with tempfile.TemporaryDirectory() as d:
+            want = Path(d)/"want.json"
+            want.write_text(json.dumps(dict(frames=[dict(frame=i, sha256=str(i), detected_at_step=10*(i+1))
+                                                    for i in range(3)])))
+            hashes, steps = load_want(want)
+        a = SimpleNamespace(frames=3, image="sl3", hz=35, stdin=False, keys=Path("keys.bin"), steps=steps)
+        fr = [dict(k=i, sha256=str(i), ready_ns=i*20_000_000+1, deadline_ns=i*28_571_429,
+                   release_ns=i*28_571_429, tokens=350*(i+1)) for i in range(3)]
+        r = dict(frames_verified=fr, exact=True, seed=dict(boot=True), image_sha256=OTHER["sl3"][1],
+                 fingerprint="8b5d4fe1c21ba359", stream_sha256="unpublished", tokens=1050)
+        v = summarize(r, hashes, a)
+        self.assertEqual((v["frames_equal"], v["missed"], v["step_offsets_equal"]), (3, 0, 3))
+        self.assertEqual(v["service_ms"]["max"], 20.0)
+        fr[2]["tokens"] += 35
+        self.assertEqual(summarize(r, hashes, a)["step_offsets_equal"], 2)
+        r["image_sha256"] = IMAGES["f"][1]
+        with self.assertRaises(RuntimeError):
+            summarize(r, hashes, a)
 
     def test_wave64(self):
         self.assertEqual(hip_source(b"__shfl_xor_sync(0xffffffffu, k, i)"), b"__shfl_xor(k, i, 32)")

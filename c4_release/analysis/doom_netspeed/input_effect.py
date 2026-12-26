@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 from c4_min.minparam_frames import e1m1_faithful as ef
-from .verify_one import DATA, IMAGES
+from .verify_one import IMAGES, OTHER, image_file
 
 
 def advance(ref, buf):
@@ -34,8 +34,8 @@ def measure(run, window=6):
     fr = r["frames_verified"]
     if not r["exact"] or not r["seed"]["boot"] or v["frames_equal"] != len(fr):
         raise RuntimeError("requires verified boot run")
-    name, sha = next(x for x in IMAGES.values() if x[1] == r["image_sha256"])
-    prog = ef.load_program(DATA/"images"/(name+".c4img"), sha, True)
+    image, sha = next(x for x in map(image_file, [*IMAGES, *OTHER]) if x[1] == r["image_sha256"])
+    prog = ef.load_program(image, sha, True)
     keys = run/"input.bin"
     baseline, alternate = [ef.FastRef(prog, ef.make_tool(keys, "word")) for _ in range(2)]
     buf = np.empty(35*(1 << 20)+1, np.uint16)

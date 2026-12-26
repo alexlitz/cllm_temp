@@ -74,3 +74,16 @@ python -m "$D.long_report" long50 part-0-2000 part-2000-26000 part-26000-50000
 ```
 
 Use verified-50000.json for the final result. The report requires every GPU segment to pass token verification and compares each frame's index, hash and step offset to the uninterrupted CPU run. It checks the first 1,100 frame hashes against the supplied record. Within-segment timing excludes the two transitions. The first-ready to last-release figure includes the transitions and excludes initial boot. The paced target is 35 Hz. Timing and scheduling depend on the CPU load from concurrent reference generation.
+
+## Other images, replayed key logs, long single sessions
+
+*[draft — AI-written, pending review]* `verify_one` also takes the long-session images `sl2` / `sl3` (`analysis/doom_session_length`) and the programs `brick`, `chip8`, `mzoom` (`analysis/doom_generality`). These have no default key log and no published stream digest: give `--keys FILE` and, to compare during the run, `--want` with the frame list of a CPU replay of the same log. Without `--want` the replay runs after the GPU run, as in the live input modes. Up to 70,000 frames; `e` and `f` keep their 1,100-frame limit.
+
+```bash
+D=analysis.doom_netspeed; K=analysis/doom_session_length/keys_god_70000.bin
+python -m "$D.session_reference" --image sl3 --keys "$K" --frames 63000 --out ref-sl3.json
+python -m "$D.verify_one" --image sl3 --keys "$K" --want ref-sl3.json --frames 63000 --out sl3-63000
+python -m "$D.verify_one" --image sl3 --keys "$K" --want ref-sl3.json --frames 63000 --hz 0 --out sl3-63000-unpaced
+```
+
+Every run starts at boot and is one context: no seed, and no checkpoint is written or loaded at any point (`checkpoints: 0`). `step_offsets_equal` counts the frames detected at the same step as in the replay. `service_ms` and `late_ms` give percentiles next to the p99 figures. `--prefix-cache FILE` takes the boot fast path (the program prefix from a cache made on first use); `NS16_MAX_MERGE=65536` in the environment lets the level load's large reads ride inside chunks (`analysis/doom_boot_realtime/NOTES.md`). `--chunk` sets the chunk size in tokens.
