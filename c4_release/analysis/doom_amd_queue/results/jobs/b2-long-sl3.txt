@@ -1,0 +1,9 @@
+# batch 2: the long single sessions on sl3. One context from boot, no seed and no checkpoint; the god key log
+# replayed; every frame compared during the run with the CPU replay of the same log (refs/, made on the workstation
+# from the same tree by session_reference.py). Paced at 35 Hz, then unpaced.
+sl3-6000-35hz|2400|$V --image sl3 --keys $K --want $REFS/ref-sl3-god-63000.json --frames 6000 --out $OUT
+sl3-6000-unpaced|2400|$V --image sl3 --keys $K --want $REFS/ref-sl3-god-63000.json --frames 6000 --hz 0 --out $OUT
+sl3-21000-35hz|3000|$V --image sl3 --keys $K --want $REFS/ref-sl3-god-63000.json --frames 21000 --out $OUT
+sl3-21000-unpaced|3000|$V --image sl3 --keys $K --want $REFS/ref-sl3-god-63000.json --frames 21000 --hz 0 --out $OUT
+sl3-63000-35hz|5400|$V --image sl3 --keys $K --want $REFS/ref-sl3-god-63000.json --frames 63000 --out $OUT
+sl3-63000-unpaced|5400|$V --image sl3 --keys $K --want $REFS/ref-sl3-god-63000.json --frames 63000 --hz 0 --out $OUT

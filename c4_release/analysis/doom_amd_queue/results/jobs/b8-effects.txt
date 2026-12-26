@@ -1,0 +1,2 @@
+# batch 8 (CPU only): for the push session, replay with one nonempty input batch omitted at a time and find the first changed frame within six
+push-effects|3300|python -m analysis.doom_netspeed.input_effect /tmp/cllm-w16/runs/live-push-sl3-22050/out && cp /tmp/cllm-w16/runs/live-push-sl3-22050/out/effect.json $JOB/effect.json

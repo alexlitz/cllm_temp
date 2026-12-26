@@ -1,0 +1,2 @@
+# batch 7: a second sample of the main result (the same command as sl3-63000-35hz), to see run-to-run variation of the missed deadlines
+sl3-63000-35hz-r2|5400|$V --image sl3 --keys $K --want $REFS/ref-sl3-god-63000.json --frames 63000 --out $OUT

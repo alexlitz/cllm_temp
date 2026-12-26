@@ -1,0 +1,7 @@
+# batch 6b: boot timing on sl3 with the boot fast path
+boot-sl3-fast-prep|1800|NS16_MAX_MERGE=65536 $V --image sl3 --keys $K --want $REFS/ref-sl3-god-63000.json --frames 110 --prefix-cache /tmp/cllm-w16/prefix-sl3.pkl --out $OUT
+boot-sl3-fast-1|900|NS16_MAX_MERGE=65536 $V --image sl3 --keys $K --want $REFS/ref-sl3-god-63000.json --frames 110 --prefix-cache /tmp/cllm-w16/prefix-sl3.pkl --out $OUT
+boot-sl3-fast-2|900|NS16_MAX_MERGE=65536 $V --image sl3 --keys $K --want $REFS/ref-sl3-god-63000.json --frames 110 --prefix-cache /tmp/cllm-w16/prefix-sl3.pkl --out $OUT
+boot-sl3-fast-3|900|NS16_MAX_MERGE=65536 $V --image sl3 --keys $K --want $REFS/ref-sl3-god-63000.json --frames 110 --prefix-cache /tmp/cllm-w16/prefix-sl3.pkl --out $OUT
+boot-sl3-fast-4|900|NS16_MAX_MERGE=65536 $V --image sl3 --keys $K --want $REFS/ref-sl3-god-63000.json --frames 110 --prefix-cache /tmp/cllm-w16/prefix-sl3.pkl --out $OUT
+boot-sl3-fast-5|900|NS16_MAX_MERGE=65536 $V --image sl3 --keys $K --want $REFS/ref-sl3-god-63000.json --frames 110 --prefix-cache /tmp/cllm-w16/prefix-sl3.pkl --out $OUT

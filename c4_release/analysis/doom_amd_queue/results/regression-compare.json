@@ -1,0 +1,119 @@
+[
+ {
+  "job": "reg-f-35hz",
+  "image": "f",
+  "exact": true,
+  "boot": true,
+  "fingerprint": "8b5d4fe1c21ba359",
+  "frames": 1100,
+  "tokens": 93908775065,
+  "stream": "b3bd90c6b7d0672e",
+  "fps_after_first": 35.0,
+  "missed": 6,
+  "worst_late_ms": 12.625,
+  "service_ms": {
+   "p50": 17.715,
+   "p90": 22.608,
+   "p99": 24.874,
+   "p999": 37.133,
+   "max": 41.137
+  },
+  "first_ready_s": 789.597,
+  "vs_check": {
+   "frames_compared": 1100,
+   "hashes_equal": 1100,
+   "token_offsets_equal": 1100,
+   "tokens_equal": true,
+   "stream_equal": true,
+   "fingerprint_equal": true,
+   "image_equal": true
+  },
+  "vs_continuous": {
+   "frames_compared": 1100,
+   "hashes_equal": 1100,
+   "token_offsets_equal": 1100,
+   "tokens_equal": true,
+   "stream_equal": true,
+   "fingerprint_equal": true,
+   "image_equal": true
+  }
+ },
+ {
+  "job": "reg-e-unpaced",
+  "image": "e",
+  "exact": true,
+  "boot": true,
+  "fingerprint": "8b5d4fe1c21ba359",
+  "frames": 1100,
+  "tokens": 101387196470,
+  "stream": "02a89a59783bd3d3",
+  "fps_after_first": 50.361,
+  "missed": null,
+  "worst_late_ms": null,
+  "service_ms": {
+   "p50": 18.875,
+   "p90": 25.104,
+   "p99": 29.54,
+   "p999": 32.544,
+   "max": 32.926
+  },
+  "first_ready_s": 211.999,
+  "vs_check": {
+   "frames_compared": 1100,
+   "hashes_equal": 1100,
+   "token_offsets_equal": 1100,
+   "tokens_equal": true,
+   "stream_equal": true,
+   "fingerprint_equal": true,
+   "image_equal": true
+  },
+  "vs_continuous": {
+   "frames_compared": 1100,
+   "hashes_equal": 1100,
+   "token_offsets_equal": 1100,
+   "tokens_equal": true,
+   "stream_equal": true,
+   "fingerprint_equal": true,
+   "image_equal": true
+  }
+ },
+ {
+  "job": "reg-f-unpaced",
+  "image": "f",
+  "exact": true,
+  "boot": true,
+  "fingerprint": "8b5d4fe1c21ba359",
+  "frames": 1100,
+  "tokens": 93908775065,
+  "stream": "b3bd90c6b7d0672e",
+  "fps_after_first": 54.272,
+  "missed": null,
+  "worst_late_ms": null,
+  "service_ms": {
+   "p50": 17.508,
+   "p90": 22.628,
+   "p99": 24.937,
+   "p999": 38.305,
+   "max": 40.215
+  },
+  "first_ready_s": 36.347,
+  "vs_check": {
+   "frames_compared": 1100,
+   "hashes_equal": 1100,
+   "token_offsets_equal": 1100,
+   "tokens_equal": true,
+   "stream_equal": true,
+   "fingerprint_equal": true,
+   "image_equal": true
+  },
+  "vs_continuous": {
+   "frames_compared": 1100,
+   "hashes_equal": 1100,
+   "token_offsets_equal": 1100,
+   "tokens_equal": true,
+   "stream_equal": true,
+   "fingerprint_equal": true,
+   "image_equal": true
+  }
+ }
+]

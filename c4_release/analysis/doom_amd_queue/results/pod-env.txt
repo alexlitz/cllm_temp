@@ -1,0 +1,26 @@
+CPU(s):                                  160
+Model name:                              AMD EPYC 9575F 64-Core Processor
+Thread(s) per core:                      1
+Socket(s):                               2
+usable cpus 160; cgroup cpu.max 2400000 100000; memory.max 68719476736
+python 3.12.13 numpy 2.3.5 torch 2.12.0+git6bbd260 hip 7.2.53211
+device  gfx942:sramecc+:xnack- 255.7 GiB; devices visible 1
+============================ ROCm System Management Interface ============================
+============================== Version of System Component ===============================
+Driver version: 6.14.14
+==========================================================================================
+====================================== Product Info ======================================
+GPU[0]		: get_name, Error when calling libdrm
+GPU[0]		: Card Series: 		N/A
+GPU[0]		: Card Model: 		0x74b9
+GPU[0]		: Card Vendor: 		Advanced Micro Devices, Inc. [AMD/ATI]
+GPU[0]		: Card SKU: 		M3250101
+GPU[0]		: Subsystem ID: 	0x74a5
+GPU[0]		: Device Rev: 		0x00
+GPU[0]		: GFX Version: 		gfx942
+==========================================================================================
+================================== End of ROCm SMI Log ===================================
+7.2.3
+gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+HIP version: 7.2.53211-c2d9476115
+AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.3 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)

@@ -1,0 +1,32 @@
+{
+  "frames_equal": 1100,
+  "intervals": 1099,
+  "target_hz": 0.0,
+  "fps_after_first": 50.361,
+  "service_p99_ms": 29.54,
+  "stream_sha256": "02a89a59783bd3d31093e3e90d0c381ad4ca084fabc97d37be0bcacc1c90e4d3",
+  "tokens": 101387196470,
+  "service_ms": {
+    "p50": 18.875,
+    "p90": 25.104,
+    "p99": 29.54,
+    "p999": 32.544,
+    "max": 32.926
+  },
+  "unique_hashes": 828,
+  "image_sha256": "e8d9b91031a804f05d5d4f26960c5a48d8131605a047148ec6fb737be3e66b11",
+  "fingerprint": "8b5d4fe1c21ba359",
+  "input_rows": 1991213,
+  "gpu_peak_gib": 4.78,
+  "device": "",
+  "arch": "gfx942",
+  "torch": "2.12.0+git6bbd260",
+  "hip": "7.2.53211",
+  "available_cpus": 160,
+  "image": "e",
+  "keys": "walk_7",
+  "boot": true,
+  "checkpoints": 0,
+  "boot_fast": false,
+  "first_ready_s": 211.999
+}

@@ -1,0 +1,133 @@
+2026-12-25T23:55:13Z start env
+2026-12-25T23:55:15Z done env rc=0 seconds=2
+2026-12-25T23:55:15Z start unit
+2026-12-25T23:55:15Z done unit rc=0 seconds=0
+2026-12-25T23:55:15Z start fastpass-doom
+2026-12-25T23:55:15Z done fastpass-doom rc=1 seconds=0
+2026-12-25T23:55:15Z start reg-f-35hz
+2026-12-26T00:08:57Z done reg-f-35hz rc=0 seconds=822
+2026-12-26T00:08:57Z start reg-e-unpaced
+2026-12-26T00:12:52Z done reg-e-unpaced rc=0 seconds=235
+2026-12-26T00:12:52Z start reg-f-unpaced
+2026-12-26T00:13:50Z done reg-f-unpaced rc=0 seconds=58
+2026-12-26T00:13:50Z start sl3-smoke-120
+2026-12-26T00:18:31Z done sl3-smoke-120 rc=0 seconds=281
+2026-12-26T00:18:31Z start sl2-smoke-120
+2026-12-26T00:22:53Z done sl2-smoke-120 rc=0 seconds=262
+2026-12-26T00:22:53Z finished b1-regression.txt
+2026-12-26T00:22:54Z finished b1-regression.txt
+2026-12-26T00:22:54Z start fastpass-other
+2026-12-26T00:23:25Z done fastpass-other rc=0 seconds=31
+2026-12-26T00:23:25Z start brick-400-35hz
+2026-12-26T00:24:01Z done brick-400-35hz rc=0 seconds=36
+2026-12-26T00:24:01Z start brick-400-unpaced
+2026-12-26T00:24:31Z done brick-400-unpaced rc=0 seconds=30
+2026-12-26T00:24:31Z start chip8-300-35hz
+2026-12-26T00:25:04Z done chip8-300-35hz rc=0 seconds=33
+2026-12-26T00:25:04Z start chip8-300-unpaced
+2026-12-26T00:25:33Z done chip8-300-unpaced rc=0 seconds=29
+2026-12-26T00:25:33Z start mzoom-24-unpaced
+2026-12-26T00:25:59Z done mzoom-24-unpaced rc=0 seconds=26
+2026-12-26T00:25:59Z start mzoom-24-unpaced-c8m
+2026-12-26T00:26:28Z done mzoom-24-unpaced-c8m rc=0 seconds=29
+2026-12-26T00:26:28Z start brick-12000-35hz
+2026-12-26T00:35:48Z done brick-12000-35hz rc=0 seconds=560
+2026-12-26T00:35:48Z start chip8-12000-35hz
+2026-12-26T00:45:44Z done chip8-12000-35hz rc=0 seconds=596
+2026-12-26T00:45:44Z finished b5-other-programs.txt
+2026-12-26T00:45:44Z finished b1-regression.txt
+2026-12-26T00:45:44Z finished b5-other-programs.txt
+2026-12-26T00:45:44Z start boot-f-fast-prep
+2026-12-26T00:46:24Z done boot-f-fast-prep rc=0 seconds=40
+2026-12-26T00:46:24Z start boot-f-fast-1
+2026-12-26T00:46:42Z done boot-f-fast-1 rc=0 seconds=18
+2026-12-26T00:46:42Z start boot-f-fast-2
+2026-12-26T00:47:00Z done boot-f-fast-2 rc=0 seconds=18
+2026-12-26T00:47:00Z start boot-f-fast-3
+2026-12-26T00:47:17Z done boot-f-fast-3 rc=0 seconds=17
+2026-12-26T00:47:17Z start boot-f-fast-4
+2026-12-26T00:47:35Z done boot-f-fast-4 rc=0 seconds=18
+2026-12-26T00:47:35Z start boot-f-fast-5
+2026-12-26T00:47:53Z done boot-f-fast-5 rc=0 seconds=18
+2026-12-26T00:47:53Z start boot-f-old-1
+2026-12-26T00:48:34Z done boot-f-old-1 rc=0 seconds=41
+2026-12-26T00:48:34Z start boot-f-old-2
+2026-12-26T00:49:15Z done boot-f-old-2 rc=0 seconds=41
+2026-12-26T00:49:15Z start boot-f-old-3
+2026-12-26T00:49:56Z done boot-f-old-3 rc=0 seconds=41
+2026-12-26T00:49:56Z start boot-f-old-4
+2026-12-26T00:50:36Z done boot-f-old-4 rc=0 seconds=40
+2026-12-26T00:50:36Z start boot-f-old-5
+2026-12-26T00:51:17Z done boot-f-old-5 rc=0 seconds=41
+2026-12-26T00:51:17Z finished b6a-boot-f.txt
+2026-12-26T00:54:30Z finished b1-regression.txt
+2026-12-26T00:54:30Z start sl3-6000-35hz
+2026-12-26T00:58:04Z done sl3-6000-35hz rc=0 seconds=214
+2026-12-26T00:58:04Z start sl3-6000-unpaced
+2026-12-26T01:00:44Z done sl3-6000-unpaced rc=0 seconds=160
+2026-12-26T01:00:44Z start sl3-21000-35hz
+2026-12-26T01:11:26Z done sl3-21000-35hz rc=0 seconds=642
+2026-12-26T01:11:26Z start sl3-21000-unpaced
+2026-12-26T01:18:33Z done sl3-21000-unpaced rc=0 seconds=427
+2026-12-26T01:18:33Z start sl3-63000-35hz
+2026-12-26T01:49:15Z done sl3-63000-35hz rc=0 seconds=1842
+2026-12-26T01:49:15Z start sl3-63000-unpaced
+2026-12-26T02:09:12Z done sl3-63000-unpaced rc=0 seconds=1197
+2026-12-26T02:09:12Z finished b2-long-sl3.txt
+2026-12-26T02:09:12Z finished b5-other-programs.txt
+2026-12-26T02:09:12Z finished b6a-boot-f.txt
+2026-12-26T02:09:12Z finished b1-regression.txt
+2026-12-26T02:09:12Z finished b2-long-sl3.txt
+2026-12-26T02:09:12Z start sl2-6000-35hz
+2026-12-26T02:12:43Z done sl2-6000-35hz rc=0 seconds=211
+2026-12-26T02:12:43Z start sl2-6000-unpaced
+2026-12-26T02:15:26Z done sl2-6000-unpaced rc=0 seconds=163
+2026-12-26T02:15:26Z start sl2-21000-35hz
+2026-12-26T02:26:05Z done sl2-21000-35hz rc=0 seconds=639
+2026-12-26T02:26:05Z start sl2-21000-unpaced
+2026-12-26T02:33:28Z done sl2-21000-unpaced rc=0 seconds=443
+2026-12-26T02:33:28Z start sl2-63000-35hz
+2026-12-26T03:04:07Z done sl2-63000-35hz rc=0 seconds=1839
+2026-12-26T03:04:07Z start sl2-63000-unpaced
+2026-12-26T03:25:14Z done sl2-63000-unpaced rc=0 seconds=1267
+2026-12-26T03:25:14Z finished b3-long-sl2.txt
+2026-12-26T03:25:14Z finished b5-other-programs.txt
+2026-12-26T03:25:14Z finished b6a-boot-f.txt
+2026-12-26T03:25:14Z start boot-sl3-fast-prep
+2026-12-26T03:25:59Z done boot-sl3-fast-prep rc=0 seconds=45
+2026-12-26T03:25:59Z start boot-sl3-fast-1
+2026-12-26T03:26:17Z done boot-sl3-fast-1 rc=0 seconds=18
+2026-12-26T03:26:17Z start boot-sl3-fast-2
+2026-12-26T03:26:35Z done boot-sl3-fast-2 rc=0 seconds=18
+2026-12-26T03:26:35Z start boot-sl3-fast-3
+2026-12-26T03:26:53Z done boot-sl3-fast-3 rc=0 seconds=18
+2026-12-26T03:26:53Z start boot-sl3-fast-4
+2026-12-26T03:27:12Z done boot-sl3-fast-4 rc=0 seconds=19
+2026-12-26T03:27:12Z start boot-sl3-fast-5
+2026-12-26T03:27:30Z done boot-sl3-fast-5 rc=0 seconds=18
+2026-12-26T03:27:30Z finished b6b-boot-sl3.txt
+2026-12-26T03:27:30Z finished b1-regression.txt
+2026-12-26T03:27:30Z finished b2-long-sl3.txt
+2026-12-26T03:27:30Z finished b3-long-sl2.txt
+2026-12-26T03:27:30Z finished b5-other-programs.txt
+2026-12-26T03:27:30Z finished b6a-boot-f.txt
+2026-12-26T03:27:30Z finished b6b-boot-sl3.txt
+2026-12-26T03:54:08Z finished b1-regression.txt
+2026-12-26T03:54:08Z finished b2-long-sl3.txt
+2026-12-26T03:54:08Z finished b3-long-sl2.txt
+2026-12-26T03:54:08Z finished b5-other-programs.txt
+2026-12-26T03:54:08Z finished b6a-boot-f.txt
+2026-12-26T03:54:08Z finished b6b-boot-sl3.txt
+2026-12-26T03:54:08Z start sl3-63000-35hz-r2
+2026-12-26T04:45:10Z done sl3-63000-35hz-r2 rc=0 seconds=3062
+2026-12-26T04:45:10Z finished b7-repeat.txt
+2026-12-26T04:45:10Z finished b1-regression.txt
+2026-12-26T04:45:10Z finished b2-long-sl3.txt
+2026-12-26T04:45:10Z finished b3-long-sl2.txt
+2026-12-26T04:45:10Z finished b5-other-programs.txt
+2026-12-26T04:45:10Z finished b6a-boot-f.txt
+2026-12-26T04:45:10Z finished b6b-boot-sl3.txt
+2026-12-26T04:45:10Z finished b7-repeat.txt
+2026-12-26T04:45:10Z start push-effects
+2026-12-26T04:58:10Z done push-effects rc=0 seconds=780
+2026-12-26T04:58:10Z finished b8-effects.txt
