@@ -135,7 +135,7 @@ rows per frame on average after frame 25. *Derived*: the remaining ~180K rows la
 new area of the map) costs ~4K rows each and is what would end it first. The limit is the fp32
 build's 2^21 input-row index; consumed input rows are not evicted.
 
-*(2026-12-25, `wave16-session-length`; draft.)* The fewer-steps images `e8d9b910` / `ff751b71` spend 70 rows
+*(2026-12-25, `wave16-session-length`, merged `718c25528`, status in §3.34; draft.)* The fewer-steps images `e8d9b910` / `ff751b71` spend 70 rows
 per frame (16 printf result words) and end one machine life near frame 2,500 (r15live §11). The images `sl2`
 `8d49d0c2…` / `sl3` `38c5c817…` (same frames; one frame-line printf, the level's lumps read at first use) start
 frame 0 with 415,389 rows used and spend 10–12 per frame: DOOM_STEPS_OPT.md §10,
@@ -4008,7 +4008,7 @@ these figures: live input, the unseeded boot, the faithful image (7.75 / 7.59 on
 
 ### 3.33 From a cold boot: the unseeded boot through evaluator v14 and the persistent workers (wave 16, 2026-12-24)
 
-*[draft — AI-written, pending review]* Branch `wave16-boot-realtime` (from `3821c7064`). Working notes
+*[draft — AI-written, pending review]* Branch `wave16-boot-realtime` (from `3821c7064`), merged into `minflop-canonical` 2026-12-25 (`718c25528`, status in §3.34). Working notes
 `analysis/doom_boot_realtime/NOTES.md`; tools `analysis/doom_boot_realtime/{boot_gate.py, submit16.py, evalid.py}` and
 `tools/{setup16.sh, runs16.sh, session16.sh, boot1.sh, summ16.py, timeline16.py, compare16.py}`; results
 `analysis/doom_boot_realtime/results/`. **Every rate in this section was taken on a loaded machine** (load average 34–76,
@@ -4139,6 +4139,24 @@ for n in Q1_b2_3 Q1_b2bal_3 Q1_b2long_1 Q1f_b2_3 Q1f_b2long_1; do python3 $T/tim
 
 (`session16.sh` takes the two shared bench locks itself, starts the worker or the pair, runs and stops it; `ls /dev/shm/psm_*`
 is unchanged afterwards. Its log is `~/c4_runs/wave16_boot_realtime/w/runs16.log`.)
+
+### 3.34 Status after the wave 16 integration (2026-12-25)
+
+*[draft — AI-written, pending review]* Branch `wave16-integration` (`8180114a7`) = `minflop-canonical` `00e91b029` + `wave15-generality` +
+`wave16-session-length` (with `wave15-live-input`) + `wave15-live-front` + `wave16-boot-realtime` +
+`experiment/rocm-frame-verification`, merged into `minflop-canonical` as `718c25528`. Gates of the merged commit: 43 / 43 PROVEN (`w16intd-*`, `analysis/doom_integration16/submit16i.py`, frozen copy `~/c4_runs/wave16_integration_runs/frozen_8180114a7`).
+For this document that covers: §3.33's boot gate on both GPUs and its five controls; the session-length paragraph of
+§3.3 (frame gates of `sl2` / `sl3`, one life of 6,000 frames each); the persistent drafter's gates of §3.32 (two jobs,
+the sustained ones, the reset control), whose leak check now counts only the gate's own `psm_*` blocks; the netspeed gate
+set of §3.26–§3.31 on the merged tree; and live keys through the fp32 pipeline (working notes
+`analysis/doom_netspeed/r15live/NOTES.md`): one GPU, two GPUs, persistent workers, image `sl2`, each with the committed
+key log replayed on the reference VM, and the batch control refused at the tampered batch. Two defects were found and
+fixed on the way — a live-keys control that could end before its tampered batch and be reported as not caught, and the
+two-GPU follower ending by its own clock before the pair's clock started (`TODO_2026_12_21.md`, wave 16 integration,
+merged). **Every timing taken so far for the boot, live keys, other programs and long sessions was taken on a loaded
+machine and is not a result; the gates are pass / fail. The quiet-machine numbers for all four are owed** (the commands
+for the boot are at the end of §3.33). Not run: live keys from an unseeded boot; `NS_GATE_FRAME=1` on NVIDIA; anything on
+ROCm from this tree; two GPUs and long live sessions on `sl2` / `sl3`.
 
 ## 4. Lean faithful image
 
