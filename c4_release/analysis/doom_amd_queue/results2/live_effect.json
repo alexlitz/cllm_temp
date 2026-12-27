@@ -1,0 +1,88 @@
+{
+ "summary": {
+  "batches": 11940,
+  "changed": 11926,
+  "window": 6,
+  "no_change": 14,
+  "truncated": 0,
+  "frame_counts": {
+   "2": 11926
+  },
+  "sample_to_difference_p50_ms": 44.89,
+  "sample_to_difference_p95_ms": 51.02,
+  "sample_to_difference_p99_ms": 54.108
+ },
+ "no_change_rows": [
+  {
+   "sample_frame": 5419,
+   "compared": 6,
+   "first_difference": null
+  },
+  {
+   "sample_frame": 16101,
+   "compared": 6,
+   "first_difference": null
+  },
+  {
+   "sample_frame": 17404,
+   "compared": 6,
+   "first_difference": null
+  },
+  {
+   "sample_frame": 17498,
+   "compared": 6,
+   "first_difference": null
+  },
+  {
+   "sample_frame": 18773,
+   "compared": 6,
+   "first_difference": null
+  },
+  {
+   "sample_frame": 27704,
+   "compared": 6,
+   "first_difference": null
+  },
+  {
+   "sample_frame": 37924,
+   "compared": 6,
+   "first_difference": null
+  },
+  {
+   "sample_frame": 38478,
+   "compared": 6,
+   "first_difference": null
+  },
+  {
+   "sample_frame": 40073,
+   "compared": 6,
+   "first_difference": null
+  },
+  {
+   "sample_frame": 41304,
+   "compared": 6,
+   "first_difference": null
+  },
+  {
+   "sample_frame": 43061,
+   "compared": 6,
+   "first_difference": null
+  },
+  {
+   "sample_frame": 43264,
+   "compared": 6,
+   "first_difference": null
+  },
+  {
+   "sample_frame": 48344,
+   "compared": 6,
+   "first_difference": null
+  },
+  {
+   "sample_frame": 59422,
+   "compared": 6,
+   "first_difference": null
+  }
+ ],
+ "rows_total": 11940
+}

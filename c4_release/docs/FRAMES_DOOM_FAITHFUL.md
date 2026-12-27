@@ -4316,7 +4316,11 @@ of 6,000 and 28,000 frames of the same log; repeats of one setting differ by a f
 150 ms over the network: 63,000 / 63,000 frames equal to the CPU replay of the recorded input and at the same steps;
 4,815,659,607,255 tokens; 11,973 lines sent, all sampled. On the sender's clock, both network directions included, send
 to "verified two frames later" was p50 197 / p95 954 / p99 1,722 ms: the connection was slower than in §3.35 (113 / 181 / 282).
-The per-batch key-to-frame effect of this session is being computed and is not stated here yet.
+Omitting one sampled batch at a time in a CPU replay with the rest of the input unchanged: 11,926 of the 11,940 batches
+change a frame hash, every one at the second frame after the sample; 14 change nothing within six frames. From the sample
+to that frame's verified readiness: p50 44.9 / p95 51.0 / p99 54.1 / max 59.8 ms. This is measured on the GPU machine and
+excludes the network and any display; the rest of the send-to-verified time above is spent before the sample or on the way
+back (`results2/live_effect.json`, from `input_effect.py`).
 
 **Other networks and the faithful image** (1,100 walk_7 frames, unpaced, §3.35 settings, one run each, no code change
 needed to build them): faithful image `b0737433`, fp32: 14.95 fps. Image `f`: fp64 50.95, mixed 50.74, fp32 53.30 fps in
