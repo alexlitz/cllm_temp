@@ -1,0 +1,12 @@
+== brickB1_long_q17 2026-12-27_08:19:28 kind=fp32 dev=cuda:1 ev=v14 chunk=16800000 frames=12000 ckpt=/dev/shm/w15g/refck_brickB_long/frame00_read.pkl img=/home/alexlitz/c4_runs/wave17_quiet/c4_release/analysis/doom_generality/images/brick.c4img
+0, 56 MiB, 0 %
+1, 926 MiB, 1 %
+2124483, 29 MiB
+1949221, 73 MiB
+load: 16.25 23.99 28.43  free: 29 GiB available
+== done 2026-12-27_08:22:24 rc=0
+0, 56 MiB, 0 %
+1, 926 MiB, 0 %
+2124483, 29 MiB
+1949221, 73 MiB
+load: 20.05 22.40 27.02

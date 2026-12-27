@@ -1,0 +1,12 @@
+== brickB2_long_q17 (two GPUs) 2026-12-27_07:54:22 kind=fp32 ev=v14 chunk=16800000 bounds=0,2000,4000,6000,8000,10000,12000 img=/home/alexlitz/c4_runs/wave17_quiet/c4_release/analysis/doom_generality/images/brick.c4img
+0, 56 MiB, 0 %
+1, 926 MiB, 0 %
+2124483, 29 MiB
+1949221, 73 MiB
+load: 31.44 26.77 19.38  free: 35 GiB available
+== done 2026-12-27_07:58:53 rc=0
+0, 56 MiB, 0 %
+1, 926 MiB, 52 %
+2124483, 29 MiB
+1949221, 73 MiB
+load: 40.57 34.18 24.25
