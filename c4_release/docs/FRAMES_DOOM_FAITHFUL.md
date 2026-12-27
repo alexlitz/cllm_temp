@@ -4360,15 +4360,36 @@ Frames per second over the whole run, first by decode span, then by wall span (f
 | one GPU from boot (three runs, decode) | 111 | 13.90, 14.72, 14.87 | 15.17, 15.93, 16.05 |
 | one GPU seeded (three runs, decode) | 110 | 20.58, 20.80, 20.57 | 22.26, 22.93, 22.59 |
 
-So a 1,100-frame run from boot averages more than 35 frames per second on both images, with one run each. These runs verify pieces
-of the stream in parallel from checkpoints made beforehand: it is throughput, not a paced or live session. The short
-two-GPU runs do not reach 35 here, seeded or from boot (§3.32 has 39–43 seeded on the paused machine), and the seeded long runs are below the
-52–58 of §3.32; the cause was not examined.
+**Two more long runs of each kind the same morning** (`segments_Q3*.json`; load average 5–15 at the start, all accepted). With the first, wall span:
 
-**6,000 `sl3` frames on one GPU, two chunk sizes** (one run each, from the frame-0 checkpoint, all frames equal, one stream digest): chunk 16,765,000
-gives 28.01 fps and no rollback, 16,800,000 gives 23.56 fps and 29 rollbacks. The difference is not attributed to the
-chunk: host decoding and hashing of the same stream were also slower in the second case (124 / 73 s against 93 / 45 s). Alternating repeats are
-queued.
+| two GPUs, 1,100 frames, wall fps | run 1 | run 2 | run 3 |
+|---|---|---|---|
+| from boot, `e8d9b910` | 41.99 | 42.64 | 44.21 |
+| from boot, `ff751b71` | 36.86 | 40.07 | 40.13 |
+| seeded, `e8d9b910` | 45.15 | 46.49 | 46.88 |
+| seeded, `ff751b71` | 38.75 | 44.86 | 42.38 |
+
+So all six 1,100-frame runs from boot average more than 35 frames per second. These runs verify pieces of the stream in parallel
+from checkpoints made beforehand: it is throughput, not a paced or live session. The short two-GPU runs do not reach 35
+here, seeded or from boot (§3.32 has 39–43 seeded on the paused machine), and the seeded long runs are below the 52–58 of §3.32; the
+cause was not examined.
+
+**Chunk of 16,765,000 or 16,800,000 rows on an A5000: no measurable difference.** `sl3`, one GPU, 3,000 frames, order A B B A: 16,765,000 gives
+27.58 / 27.47 fps with no rollback, 16,800,000 gives 27.40 / 27.07 fps with 15. A first pair of 6,000-frame runs had read 28.01 against
+23.56 fps (0 and 29 rollbacks); the repeats do not reproduce that gap, so it is not an effect of the chunk. All six runs exact.
+
+**Other programs and a longer Doom run** (`doom_generality/tools/long_runs.sh`, `results/q17/`; replayed keys, seeded at frame 0,
+every frame equal to the CPU reference; decode-span fps):
+
+| program | frames | one GPU (load about 20) | two GPUs (**load about 40, other sessions' work**) |
+|---|---|---|---|
+| brick | 12,000 | 105.1 | 130.4 (88.7 by wall span) |
+| chip8 | 12,000 | 53.0 | 73.5 (71.8) |
+| mzoom | 500 | 2.50 | 2.71 (2.59) |
+| Doom `e8d9b910` | 2,600 | 23.3 | 21.7 (18.1) |
+
+The two-GPU column was started after two quiet minutes, but other jobs came back during it, so it is not a quiet-machine
+figure. Brick and chip8 are faster than 35 fps on one GPU; mzoom (about 30 M steps per frame) is far from it.
 
 ## 4. Lean faithful image
 
