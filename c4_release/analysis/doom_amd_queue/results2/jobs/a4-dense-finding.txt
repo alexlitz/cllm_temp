@@ -1,0 +1,13 @@
+# x (finding: the run refused at frame 381 with NS13_SAFE_PIECE=16800000, s08-safe16): a rolled-back 16.8M-token chunk
+# evaluated by v12's dense safe path in ONE piece gave a prediction that differs from the draft (index 36,920,553,294:
+# got 118, expected 99; row 16,787,619 of the chunk, past 2^24). Is it deterministic, and where is the limit?
+# NS13_CTL=redo_safe=1 (the code's own check) sends every piece of a rolled-back chunk through the dense path.
+x-safe16-a|900|$V $SL3 --frames 400 --hz 0 --env NS13_SAFE_PIECE=16800000 --out $OUT
+x-safe16-b|900|$V $SL3 --frames 400 --hz 0 --env NS13_SAFE_PIECE=16800000 --out $OUT
+x-safe16-fastboot|900|$V $SL3 --frames 400 --hz 0 --env NS13_SAFE_PIECE=16800000 --env NS16_MAX_MERGE=65536 --prefix-cache $B/prefix-sl3.pkl --out $OUT
+x-dense-2100k|900|NS13_CTL=redo_safe=1 $V $SL3 --frames 400 --hz 0 --out $OUT
+x-dense-8400k|900|NS13_CTL=redo_safe=1 $V $SL3 --frames 400 --hz 0 --env NS13_SAFE_PIECE=8400000 --out $OUT
+x-dense-16765000|900|NS13_CTL=redo_safe=1 $V $SL3 --frames 400 --hz 0 --env NS13_SAFE_PIECE=16765000 --out $OUT
+x-dense-16777180|900|NS13_CTL=redo_safe=1 $V $SL3 --frames 400 --hz 0 --env NS13_SAFE_PIECE=16777180 --out $OUT
+x-dense-16787610|900|NS13_CTL=redo_safe=1 $V $SL3 --frames 400 --hz 0 --env NS13_SAFE_PIECE=16787610 --out $OUT
+x-dense-16790025|900|NS13_CTL=redo_safe=1 $V $SL3 --frames 400 --hz 0 --env NS13_SAFE_PIECE=16790025 --out $OUT

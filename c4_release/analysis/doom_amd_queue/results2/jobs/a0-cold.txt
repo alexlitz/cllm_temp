@@ -1,0 +1,11 @@
+# a0 (job 5 and set-up): what the pod is, host-only unit tests, then the cold start: the first verifier run in a new
+# pod, with an empty kernel-extension cache ($B/ext), an empty drafter cache ($B/c4_frref) and no program-prefix
+# cache: sl3, the god key log, 110 frames at 35 Hz, the boot fast path. first_ready_s runs from the start of
+# verify_one's main() to verified frame 0. Then the drafter fast pass of every other image is built by the helper
+# (so no later run's first frame waits for one), and the same command twice with everything cached.
+env|300|bash $Q/env.sh
+unit|300|python -m unittest -v analysis.doom_netspeed.test_verify_one analysis.doom_netspeed.test_long_report
+cold-sl3-110|5400|ls -la $B/ext $B/c4_frref; date +%s.%N; $V $SL3 --frames 110 --env NS16_MAX_MERGE=65536 --prefix-cache $B/prefix-sl3.pkl --out $OUT; rc=$?; date +%s.%N; ls -la --time-style=full-iso $B/ext $B/ext/* $B/c4_frref $B/prefix-sl3.pkl | head -80; exit $rc
+fastpass|5400|python $Q/fastpass.py sl3 sl2 f e faithful
+warm-sl3-110-1|900|$V $SL3 --frames 110 --env NS16_MAX_MERGE=65536 --prefix-cache $B/prefix-sl3.pkl --out $OUT
+warm-sl3-110-2|900|$V $SL3 --frames 110 --env NS16_MAX_MERGE=65536 --prefix-cache $B/prefix-sl3.pkl --out $OUT

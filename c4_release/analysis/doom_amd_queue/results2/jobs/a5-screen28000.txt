@@ -1,0 +1,4 @@
+# a5 (job 1, second screen): frames 0-27999 unpaced (the heavy frames are 21,000-28,000), chunk 16,765,000 (no rollbacks in a2), boot fast path; hash threads 8 / 12 / 16
+v-c16765-h8|1500|$V $SL3 --frames 28000 --hz 0 --env NS16_MAX_MERGE=65536 --prefix-cache $B/prefix-sl3.pkl --chunk 16765000 --out $OUT
+v-c16765-h12-6.12.6|1500|$V $SL3 --frames 28000 --hz 0 --env NS16_MAX_MERGE=65536 --prefix-cache $B/prefix-sl3.pkl --chunk 16765000 --env NS_HASH_THREADS=12 --cpus 6,12,6 --out $OUT
+v-c16765-h16-2.16.6|1500|$V $SL3 --frames 28000 --hz 0 --env NS16_MAX_MERGE=65536 --prefix-cache $B/prefix-sl3.pkl --chunk 16765000 --env NS_HASH_THREADS=16 --cpus 2,16,6 --out $OUT

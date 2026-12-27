@@ -1,0 +1,6 @@
+# a2 (job 1, screen): chunks just under 2^24 tokens and below (chunks above 16.8M always failed the fast path's premise in a1), with the boot fast path
+t-chunk16765000|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --chunk 16765000 --env NS16_MAX_MERGE=65536 --prefix-cache $B/prefix-sl3.pkl --out $OUT
+t-chunk15750000|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --chunk 15750000 --env NS16_MAX_MERGE=65536 --prefix-cache $B/prefix-sl3.pkl --out $OUT
+t-chunk14700000|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --chunk 14700000 --env NS16_MAX_MERGE=65536 --prefix-cache $B/prefix-sl3.pkl --out $OUT
+t-chunk12600000|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --chunk 12600000 --env NS16_MAX_MERGE=65536 --prefix-cache $B/prefix-sl3.pkl --out $OUT
+t-chunk16765000-safe8|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --chunk 16765000 --env NS13_SAFE_PIECE=8400000 --env NS16_MAX_MERGE=65536 --prefix-cache $B/prefix-sl3.pkl --out $OUT

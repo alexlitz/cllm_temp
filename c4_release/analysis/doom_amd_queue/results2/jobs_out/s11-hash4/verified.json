@@ -1,0 +1,79 @@
+{
+  "frames_equal": 6000,
+  "intervals": 5999,
+  "target_hz": 0.0,
+  "fps_after_first": 34.399,
+  "service_p99_ms": 38.332,
+  "stream_sha256": "2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a",
+  "tokens": 538177974495,
+  "service_ms": {
+    "p50": 28.862,
+    "p90": 36.383,
+    "p99": 38.332,
+    "p999": 41.673,
+    "max": 139.456
+  },
+  "unique_hashes": 5005,
+  "image_sha256": "38c5c817bf2a74dd54e6237b6abb20a34b52f9a3c06b8b1aef19c6207bd6ee50",
+  "fingerprint": "8b5d4fe1c21ba359",
+  "input_rows": 589013,
+  "gpu_peak_gib": 2.9,
+  "step_offsets_equal": 6000,
+  "kind": "fp32",
+  "chunk": 16800000,
+  "env_overrides": [
+    "NS_HASH_THREADS=4"
+  ],
+  "cpus": "8,8,8",
+  "gc_mode": "default",
+  "gc": {
+    "collections": [
+      21344,
+      1940,
+      12
+    ],
+    "total_ms": 2354.0,
+    "max_ms": 361.345
+  },
+  "cgroup_cpu": {
+    "usage_usec": 1104909430,
+    "user_usec": 944257288,
+    "system_usec": 160652142,
+    "nice_usec": 0,
+    "nr_periods": 2155,
+    "nr_throttled": 0,
+    "throttled_usec": 0,
+    "nr_bursts": 0,
+    "burst_usec": 0
+  },
+  "chunks": 35544,
+  "rollbacks": 205,
+  "safe_pieces": 1640,
+  "loop_s": {
+    "run": 177.3,
+    "launch": 60.6,
+    "draft_wait": 9.1,
+    "frame_wait": 86.06,
+    "host_thread": 48.0,
+    "decode": 25.412,
+    "hash": 19.666
+  },
+  "loop_prof": null,
+  "device": "Card Model 0x74b9, Card SKU M3250101",
+  "arch": "gfx942",
+  "gcn_arch": "gfx942:sramecc+:xnack-",
+  "device_memory_gib": 255.7,
+  "torch": "2.12.0+git6bbd260",
+  "hip": "7.2.53211",
+  "available_cpus": 160,
+  "image": "sl3",
+  "keys": "/tmp/cllm-w17/c4_release/analysis/doom_session_length/keys_god_70000.bin",
+  "keys_sha256": "7d7fcca71bfc60cb1014e1b62e6329f5ff833c26ab2ecaf0dd0361cba74c58d9",
+  "want": "/tmp/cllm-w17/refs/ref-sl3-god-63000.json",
+  "want_sha256": "b9879ec1e66c7abd2391b921751278f68ad65ed87d4fae65db38d62a2fb71f42",
+  "boot": true,
+  "checkpoints": 0,
+  "checkpoint_files": [],
+  "boot_fast": false,
+  "first_ready_s": 41.806
+}

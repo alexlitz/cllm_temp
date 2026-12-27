@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""make_keys.py OUT N [god]  -- a long key log for session-length runs, from the fidelity key logs
+"""make_keys.py OUT N [god|godcombat]  -- a long key log for session-length runs, from the fidelity key logs
 (analysis/doom_fidelity/results/keys_*.bin; same file format: u32 batch, u32 len, bytes).
 
   (default)  batches 1..1099 of walk_7 and combat_7 alternating, cyclically, for frames 1..N.  The player dies
@@ -7,6 +7,8 @@
   god        batches 1..19 of cheat_test (it types iddqd and idkfa in batches 5..14), then walk_7, combat_7 and
              turns_7 (batches 1..1100 each) cyclically; the first batch of every cycle also releases the keys the
              previous cycle left down.  The player cannot die, so the session stays in play.
+  godcombat  as god, with combat_7 alone repeated (wave 17): the fire key is held in 23 % of the batches (god: 8 %)
+             and pressed 46 times per 1,100 batches.  Whether a shot hits anything is not looked at.
 *[draft -- AI-written, pending review]*"""
 import struct
 import sys
@@ -37,13 +39,13 @@ def events(batch):
 
 
 out, n = Path(sys.argv[1]), int(sys.argv[2])
-god = len(sys.argv) > 3 and sys.argv[3] == "god"
+god = len(sys.argv) > 3 and sys.argv[3] in ("god", "godcombat")
 log = {}
 if god:
     ch = load("cheat_test")
     for k in range(0, 20):
         log[k] = ch.get(k, IDLE)
-    src = [load("walk_7"), load("combat_7"), load("turns_7")]
+    src = [load("combat_7")] if sys.argv[3] == "godcombat" else [load("walk_7"), load("combat_7"), load("turns_7")]
     k, c, held = 20, 0, set()
     while k <= n:
         s = src[c % len(src)]

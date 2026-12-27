@@ -1,0 +1,12 @@
+# c (job 3): the harder builds on ROCm, walk_7 from boot, unpaced. First 20 frames each (does the build work), then
+# 1,100. faithful = the unoptimised image b0737433 (full translation, byte planes) on the fp32 network; fp64 and
+# mixed = the other two frame networks (evaluator v14, the same generated-kernel path through the HIP adapter) on
+# image f (ff751b71), whose 1,100-frame stream digest must equal the fp32 run's. A failed build leaves its
+# compiler output in job.log.
+faithful-fp32-20|3600|$V --image faithful --frames 20 --hz 0 --out $OUT
+f-fp64-20|3600|$V --image f --kind fp64 --frames 20 --hz 0 --out $OUT
+f-mixed-20|3600|$V --image f --kind mixed --frames 20 --hz 0 --out $OUT
+faithful-fp32-1100|5400|$V --image faithful --hz 0 --out $OUT
+f-fp64-1100|5400|$V --image f --kind fp64 --hz 0 --out $OUT
+f-mixed-1100|5400|$V --image f --kind mixed --hz 0 --out $OUT
+f-fp32-1100|1800|$V --image f --hz 0 --out $OUT

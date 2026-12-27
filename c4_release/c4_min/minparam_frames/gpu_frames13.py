@@ -51,6 +51,13 @@ def sync_sites(path, tag=""):
 INT32_MAX = (1 << 31) - 1
 
 
+# The dense (safe) path refused a valid stream when one piece held a row with an in-piece index >= 2^24 (one MI325X,
+# 2026-12-26: token 36,920,553,294, row 16,787,619, the same in four runs; pieces ending before that row pass).  The operation
+# that loses the index is not identified.  Pieces are therefore cut below 2^24 rows (a multiple of 35); the default piece
+# (2,100,000) is far below, so default runs are unchanged.
+SAFE_ROWS_MAX = 2 ** 24 // 35 * 35
+
+
 class V13Runner(V12Runner):
     """v12 + lazy acceptance of records chunks (NS13_LAZY=1, default on): a records chunk is evaluated and its commit
     is launched WITHOUT the host reading its premise flags; the next chunk is launched behind it; then the host reads
@@ -87,7 +94,7 @@ class V13Runner(V12Runner):
         context), each committed before the next -- the serial feeds of smaller chunks (the loop's chunking is free:
         every chunk size reproduces the same stream) -- each piece first by v12's fast path and, only if ITS premise
         fails, by v12's safe path (exactly _feed_chunk6's rule, per piece)."""
-        B = int(os.environ.get("NS13_SAFE_PIECE", "2100000"))
+        B = min(int(os.environ.get("NS13_SAFE_PIECE", "2100000")), SAFE_ROWS_MAX)
         if self._safe and self._rec_args is not None and positions is None and not record:
             rd, prc, nrec, mode = self._rec_args
             N = 35 * nrec + (1 if mode == 2 else 0)
@@ -168,6 +175,13 @@ class V13Runner(V12Runner):
                 self.stats["v13_safe_pieces_tok"] = self.stats.get("v13_safe_pieces_tok", 0) + len(parts)
                 self.stats["v13_safe_pieces_tok_safe"] = self.stats.get("v13_safe_pieces_tok_safe", 0) + nsafe
                 return torch.cat([p.to(torch.int16) for p in parts])
+        if self._safe:
+            if toks is not None:
+                n = int(toks.shape[0]) if isinstance(toks, torch.Tensor) else len(toks)
+            else:
+                n = 35 * self._rec_args[2] + (1 if self._rec_args[3] == 2 else 0) if self._rec_args is not None else 0
+            if n > SAFE_ROWS_MAX:
+                raise RuntimeError(f"safe (dense) evaluation of {n} rows in one piece: limit {SAFE_ROWS_MAX} (row index < 2^24)")
         return V12Runner._feed(self, toks, positions, record)
 
     def _ctx_from_tokens(self, toks, a):

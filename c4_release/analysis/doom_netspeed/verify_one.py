@@ -7,7 +7,9 @@ import json
 import math
 import os
 from pathlib import Path
+import subprocess
 import time
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "analysis/doom_steps_opt"
@@ -29,11 +31,24 @@ OTHER = {
 STREAMS = {
     "e": "02a89a59783bd3d31093e3e90d0c381ad4ca084fabc97d37be0bcacc1c90e4d3",
     "f": "b3bd90c6b7d0672ee800c5ae24715c12d6d03ff3bde203d9f644f040af27a875",
+    # the faithful image from boot, walk_7 0-1099 (FRAMES_DOOM_FAITHFUL.md 3.27 gives these eight digits only)
+    "faithful": "5fd4d128",
+}
+# The faithful (unoptimised) image: the full translation, byte planes (as r13/runs13.sh runs it).
+FAITHFUL = (ROOT / "analysis/doom_fidelity/doom_fidelity.c4img",
+            "b0737433e832fcfd469412374dfcc4fb2c6e27d6105cd75b2e941fc85560b43a")
+# Frame networks: the build name of e1m1_faithful.gpu and the fingerprint a run must report.
+KINDS = {
+    "fp32": ("fp32", "8b5d4fe1c21ba359"),
+    "fp64": ("fp64", "cc937c2703dbb713"),
+    "mixed": ("mixed-plan", "1b63ba6770c464a7"),
 }
 
 
 def image_file(name):
     """Path and expected sha256 of a named image."""
+    if name == "faithful":
+        return FAITHFUL
     if name in IMAGES:
         return DATA / "images" / (IMAGES[name][0] + ".c4img"), IMAGES[name][1]
     return OTHER[name]
@@ -63,14 +78,57 @@ def percentiles(values):
     return dict(p50=pick(.5), p90=pick(.9), p99=pick(.99), p999=pick(.999), max=round(values[-1]/1e6, 3))
 
 
+def cpu_groups(cores, spec):
+    """Three disjoint core lists (verifier, hash threads, drafter) from 'MAIN,HASH,DRAFT[@OFFSET]', e.g. 8,8,8@24."""
+    sizes, _, offset = spec.partition("@")
+    sizes = [int(x) for x in sizes.split(",")]
+    if len(sizes) != 3 or min(sizes) < 1:
+        raise ValueError("expected MAIN,HASH,DRAFT[@OFFSET]")
+    cores = cores[int(offset or 0):]
+    if len(cores) < sum(sizes):
+        raise ValueError("not enough cores for this layout")
+    a, b = sizes[0], sizes[0]+sizes[1]
+    return cores[:a], cores[a:b], cores[b:b+sizes[2]]
+
+
+def cgroup_cpu():
+    """nr_periods, nr_throttled, throttled_usec, usage_usec of this cgroup (empty outside cgroup v2)."""
+    try:
+        text = Path("/sys/fs/cgroup/cpu.stat").read_text()
+    except OSError:
+        return {}
+    return {k: int(v) for k, v in (line.split() for line in text.splitlines())}
+
+
+class GcWatch:
+    """Collections of the verifier process during the run: count, total and longest pause."""
+
+    def __init__(self):
+        self.n, self.total_ns, self.max_ns, self.start = [0, 0, 0], 0, 0, 0
+        gc.callbacks.append(self)
+
+    def __call__(self, phase, info):
+        if phase == "start":
+            self.start = time.monotonic_ns()
+        else:
+            d = time.monotonic_ns() - self.start
+            self.n[info["generation"]] += 1
+            self.total_ns += d
+            self.max_ns = max(self.max_ns, d)
+
+    def report(self):
+        gc.callbacks.remove(self)
+        return dict(collections=self.n, total_ms=round(self.total_ns/1e6, 1), max_ms=round(self.max_ns/1e6, 3))
+
+
 def configure(a):
     cores = sorted(os.sched_getaffinity(0))
-    if len(cores) >= 24:
-        def group(offset):
-            return ",".join(map(str, cores[offset:offset+8]))
-        os.environ["NS14_HASH_CPUS"] = group(8)
-        os.environ["NS14_DRAFT_CPUS"] = group(16)
-        os.sched_setaffinity(0, cores[:8])
+    layout = getattr(a, "cpus", None)
+    if layout or len(cores) >= 24:
+        main, hashing, draft = cpu_groups(cores, layout or "8,8,8")
+        os.environ["NS14_HASH_CPUS"] = ",".join(map(str, hashing))
+        os.environ["NS14_DRAFT_CPUS"] = ",".join(map(str, draft))
+        os.sched_setaffinity(0, main)
     os.environ.update(NS_PUSH_INPUT=str(int(a.push)), NS_GATE_FRAME="1", NS_FRAME_HZ=str(a.hz),
                       NS_FRAME_STDIN=str(int(a.stdin)), NS_SAMPLE_INPUT=str(int(a.sample)), NS14_SLOT_POOL="1",
                       NS13_ASYNC_CLOSE="0", NS_NO_FINAL_CKPT="1", NS_DRAFT_PROC="1",
@@ -78,6 +136,15 @@ def configure(a):
                       NS_FD_WORKERS="4", NS_DRAFT_NATIVE="1", NS_HOST_NATIVE="1",
                       NS11_REC="1", NS14_HASH_ASYNC="1", NS15_LIVE_DRAFT="0",
                       OMP_NUM_THREADS="4", MKL_NUM_THREADS="4")
+    # Scheduling knobs of a run (threads, pieces, pipeline). The comparisons of summarize() do not depend on them.
+    knobs = dict(x.split("=", 1) for x in getattr(a, "env", None) or ())
+    for name in knobs:
+        # Not the frame barrier, the input mode, a negative control or a diagnostic that changes the evaluation path.
+        if not name.startswith(("NS", "OMP_", "MKL_")) or any(x in name for x in (
+                "FRAME", "INPUT", "CTL", "TAMPER", "FORCE", "POISON", "NO", "DEBUG", "CHECK", "REC", "DRAFT_")) \
+                or name == "NS_LOOP":
+            raise ValueError(f"{name} is not a scheduling knob")
+    os.environ.update(knobs)
     import torch
     if not torch.version.hip:
         raise RuntimeError("this benchmark requires PyTorch for ROCm")
@@ -87,22 +154,40 @@ def configure(a):
     os.environ["PYTORCH_ROCM_ARCH"] = arch
     os.environ.setdefault("RV_HOSTCXX", "g++")
     os.environ.setdefault("RV_HOSTCC", "gcc")
-    return dict(device=torch.cuda.get_device_name(0), arch=arch, torch=torch.__version__,
+    props = torch.cuda.get_device_properties(0)
+    return dict(device=torch.cuda.get_device_name(0) or card_name(), arch=arch, gcn_arch=props.gcnArchName,
+                device_memory_gib=round(props.total_memory/2**30, 1), torch=torch.__version__,
                 hip=torch.version.hip, available_cpus=len(cores))
+
+
+def card_name():
+    """PyTorch for ROCm returns no device name in this image: the card's identifiers as rocm-smi reports them."""
+    try:
+        text = subprocess.run(["rocm-smi", "--showproductname"], capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.SubprocessError):
+        return "unnamed"
+    found = {}
+    for line in text.splitlines():
+        for key in ("Card Series", "Card Model", "Card SKU"):
+            if key + ":" in line and line.split(":")[-1].strip() not in ("", "N/A"):
+                found.setdefault(key, line.split(":")[-1].strip())
+    return ", ".join(f"{k} {v}" for k, v in found.items()) or "unnamed"
 
 
 def summarize(r, want, a):
     frames = r["frames_verified"]
     if not (r["exact"] and r["seed"]["boot"] and len(frames) == a.frames
             and r["image_sha256"] == image_file(a.image)[1]
-            and r["fingerprint"] == "8b5d4fe1c21ba359"):
+            and r["fingerprint"] == KINDS[getattr(a, "kind", "fp32")][1]):
         raise RuntimeError("run failed verification or frame count")
     for i, frame in enumerate(frames):
         if frame["k"] != i or frame["sha256"] != want[i]:
             raise RuntimeError(f"first frame mismatch at {i}")
     if (not a.stdin and a.frames == 1100 and not getattr(a, "keys", None)
-            and r["stream_sha256"] != STREAMS[a.image]):
+            and not r["stream_sha256"].startswith(STREAMS[a.image])):
         raise RuntimeError("boot stream changed")
+    if getattr(a, "stream", None) and r["stream_sha256"] != a.stream:
+        raise RuntimeError("stream digest differs from --stream")
     dt = [b["ready_ns"] - x["release_ns"] for x, b in zip(frames, frames[1:])]
     if min(dt) <= 0:
         raise RuntimeError("invalid frame timing")
@@ -115,10 +200,12 @@ def summarize(r, want, a):
                   unique_hashes=len({f["sha256"] for f in frames}), image_sha256=r["image_sha256"],
                   fingerprint=r["fingerprint"], input_rows=r.get("n_input_total"),
                   gpu_peak_gib=r.get("gpu_peak_gib"))
-    steps = getattr(a, "steps", None)
-    if steps:
-        # As long_report: a frame is detected at the same step as in the uninterrupted CPU replay.
-        result["step_offsets_equal"] = sum(f["tokens"] == 35*steps.get(f["k"], -1) for f in frames)
+    # As long_report: a frame is detected at the same step as in the uninterrupted CPU replay. Required of every frame.
+    steps = getattr(a, "steps", None) or {}
+    result["step_offsets_equal"] = sum(f["tokens"] == 35*steps.get(f["k"], -1) for f in frames)
+    if result["step_offsets_equal"] != len(frames):
+        first = next(f["k"] for f in frames if f["tokens"] != 35*steps.get(f["k"], -1))
+        raise RuntimeError(f"step offset of frame {first} differs from the CPU replay (or no step list)")
     if a.hz:
         late = [f["ready_ns"] - f["deadline_ns"] for f in frames[1:]]
         result.update(missed=sum(x > 0 for x in late), worst_late_ms=round(max(0,max(late))/1e6,3),
@@ -148,7 +235,12 @@ def summarize(r, want, a):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--image", choices=[*IMAGES, *OTHER], default="f")
+    p.add_argument("--image", choices=[*IMAGES, "faithful", *OTHER], default="f")
+    p.add_argument("--kind", choices=list(KINDS), default="fp32", help="frame network")
+    p.add_argument("--stream", help="expected stream digest of this run (an earlier run of the same session)")
+    p.add_argument("--env", action="append", metavar="NAME=VALUE", help="scheduling knob for this run, repeatable")
+    p.add_argument("--cpus", metavar="MAIN,HASH,DRAFT[@OFFSET]", help="core layout; default 8,8,8 from the first core")
+    p.add_argument("--gc", choices=["default", "off"], default="default", help="off: no cyclic collection in the verifier")
     p.add_argument("--keys", type=Path, help="replayed key log (u32 batch, u32 length, bytes); default walk_7")
     p.add_argument("--want", type=Path, help="frame list of a CPU replay of --keys; default: replay after the run")
     p.add_argument("--chunk", type=int, default=16_800_000)
@@ -168,8 +260,11 @@ def main():
         p.error("--keys replays a log: not with a live input mode")
     if a.want and not a.keys:
         p.error("--want goes with --keys")
-    # e and f: the walk_7 reference has 1,100 frames and the input table ends near frame 2,554.
-    limit = 1100 if a.image in IMAGES else 70000
+    if a.image == "faithful" and (a.stdin or a.sample or a.push or a.prefix_cache):
+        p.error("the faithful image: a replayed key log, from the old boot path")
+    # e, f and the faithful image: the committed walk_7 list has 1,100 frames and the input table ends near frame
+    # 2,554 (e and f past 1,100: --keys with the walk_7 log file and --want with a longer list of that log).
+    limit = (2500 if a.want and a.image in IMAGES else 1100) if a.image in IMAGES or a.image == "faithful" else 70000
     if not 2 <= a.frames <= limit or not math.isfinite(a.hz) or a.hz < 0:
         p.error(f"choose 2 to {limit} frames and a finite nonnegative rate")
     if a.push:
@@ -201,26 +296,59 @@ def main():
     else:
         keys = "walk_7"
         want = {x.get("k", x.get("frame")): x["sha256"] for x in json.loads(WALK.read_text())["frames"]}
-    args = dict(img=image, expect=sha, compact=True,
-                planar="word", keys=str(keys), frames=a.frames)
+    args = dict(img=image, expect=sha, compact=a.image != "faithful",
+                planar=False if a.image == "faithful" else "word", keys=str(keys), frames=a.frames)
+    if a.gc == "off":
+        gc.disable()
+    watch, cpu0 = GcWatch(), cgroup_cpu()
+    from c4_min.minparam_frames import doom_gpu
+    ckpt = dict(saved=0, loaded=0)
+
+    def counted(name):
+        inner = getattr(doom_gpu.Verifier, name)
+
+        def call(self, *x, **kw):
+            ckpt["saved" if name == "save" else "loaded"] += 1
+            return inner(self, *x, **kw)
+        return call
     with contextlib.ExitStack() as stack:
         if a.push:
             log = stack.enter_context((a.out/"verifier.log").open("w"))
             stack.enter_context(contextlib.redirect_stdout(log))
+        for name in ("save", "load"):         # every checkpoint the verifier writes or reads goes through these two
+            stack.enter_context(patch.object(doom_gpu.Verifier, name, counted(name)))
         stack.callback(fastdraft.unlink_slot_pool)
         stack.callback(gc.collect)
         # No host checkpoint at any point of the run (the loop's default writes one every 1,200 s).
-        r = ef.gpu("fp32", "boot", a.out, dev="cuda:0", chunk=a.chunk, ckpt_every=float("inf"),
+        r = ef.gpu(KINDS[a.kind][0], "boot", a.out, dev="cuda:0", chunk=a.chunk, ckpt_every=float("inf"),
                    evaluator="v14", pipe=True, want=want, prefix_cache=a.prefix_cache, **args)
-    if want is None:
+    ckpt_files = sorted(x.name for x in a.out.glob("ckpt*"))
+    if ckpt["saved"] or ckpt["loaded"] or ckpt_files:
+        raise RuntimeError(f"a checkpoint was written or read in this run: {ckpt} {ckpt_files}")
+    if want is None or not a.steps:
+        # No list, or one without this image's step offsets (the committed walk_7 list is the faithful image's):
+        # the CPU replay of the same batches gives both.
         ref = ef.reference(log=lambda _: None, **args)
         (a.out / "cpu.json").write_text(json.dumps(ref))
-        want = {x["frame"]: x["sha256"] for x in ref["frames"]}
+        replay = {x["frame"]: x["sha256"] for x in ref["frames"]}
+        if want is not None and any(want[k] != replay.get(k) for k in range(a.frames)):
+            raise RuntimeError("the CPU replay differs from the committed frame list")
+        want = replay
         a.steps = {x["frame"]: x["detected_at_step"] for x in ref["frames"]}
+    cpu1 = cgroup_cpu()
     report = summarize(r, want, a)
+    hs, ev = r.get("host_stats") or {}, r.get("ev_stats") or {}
+    report.update(kind=a.kind, chunk=a.chunk, env_overrides=a.env or [], cpus=a.cpus or "8,8,8", gc_mode=a.gc,
+                  gc=watch.report(), cgroup_cpu={k: cpu1[k]-cpu0[k] for k in cpu1 if k in cpu0},
+                  chunks=r.get("chunks"), rollbacks=ev.get("v13_rollbacks", 0), safe_pieces=ev.get("v13_safe_pieces", 0),
+                  loop_s=dict(run=r.get("wall_s"), launch=r.get("gpu_s"), draft_wait=r.get("ref_s"),
+                              frame_wait=r.get("wait_s"), host_thread=r.get("host_s"), decode=hs.get("dec_s"),
+                              hash=hs.get("hash_s")),
+                  loop_prof=r.get("loop_prof"))
     digest = lambda f: hashlib.sha256(Path(f).read_bytes()).hexdigest() if f and Path(f).is_file() else None
     report.update(env, image=a.image, keys=str(keys), keys_sha256=digest(keys),
-                  want=str(a.want) if a.want else None, want_sha256=digest(a.want), boot=True, checkpoints=0,
+                  want=str(a.want) if a.want else None, want_sha256=digest(a.want), boot=True,
+                  checkpoints=ckpt["saved"] + ckpt["loaded"], checkpoint_files=ckpt_files,
                   boot_fast=bool(r["seed"].get("boot_fast")), first_ready_s=round((r["frames_verified"][0]["ready_ns"]-start)/1e9, 3))
     text = json.dumps(report, indent=2)
     (a.out / "verified.json").write_text(text+"\n")

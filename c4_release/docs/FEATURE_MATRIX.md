@@ -55,6 +55,11 @@ These are not the two-A5000 numbers of §3.1 (seeded, segmented timeline, persis
 **not done**: two MI325X; a physical keyboard and display; the quiet-machine A5000 numbers for boot, live keys, other
 programs and long sessions; `verify_one` on NVIDIA; unbounded sessions (the checked rebase is a design, not built).
 
+*[draft — AI-written, pending review]* *(second AMD queue, 2026-12-26, one MI325X, from boot, headless; `FRAMES_DOOM_FAITHFUL.md`
+§3.36)* **measured**: fp64 `cc937c27` and mixed `1b63ba67` on image `f`, 1,100 frames, 50.95 / 50.74 fps (fp32 53.30), one stream
+digest; faithful image `b0737433` on fp32, 14.95 fps; a live 63,000-frame session with generated keys, 95 of 62,999 deadlines
+missed at 35 Hz.
+
 **Columns** (five variants; the three min-param models appear in two execution forms):
 
 | column | variant | what it is | checklist status |

@@ -11,7 +11,7 @@ from unittest.mock import Mock, patch
 
 from c4_min.minparam_frames.frame_gate import EventSampler, FrameGate, read_batch, record
 from c4_min.minparam_frames.rocm_build import hip_source
-from .verify_one import IMAGES, OTHER, image_file, load_want, summarize
+from .verify_one import IMAGES, KINDS, OTHER, cpu_groups, image_file, load_want, summarize
 
 
 class FrameTests(unittest.TestCase):
@@ -85,9 +85,9 @@ class FrameTests(unittest.TestCase):
                              record(1, bytes.fromhex("00ad01adff00")) + record(2, b"\xff\x00"))
 
     def test_deadline_accounting(self):
-        a = SimpleNamespace(frames=2, image="f", hz=35, stdin=False)
+        a = SimpleNamespace(frames=2, image="f", hz=35, stdin=False, steps={0: 1, 1: 2})
         fr = [dict(k=i, sha256=str(i), ready_ns=i*30_000_000, deadline_ns=i*28_571_429,
-                   release_ns=i*30_000_000) for i in range(2)]
+                   release_ns=i*30_000_000, tokens=35*(i+1)) for i in range(2)]
         r = dict(frames_verified=fr, exact=True, seed=dict(boot=True), image_sha256=IMAGES["f"][1],
                  fingerprint="8b5d4fe1c21ba359", stream_sha256="test", tokens=350)
         self.assertEqual(summarize(r, ["0", "1"], a)["missed"], 1)
@@ -121,10 +121,37 @@ class FrameTests(unittest.TestCase):
         self.assertEqual((v["frames_equal"], v["missed"], v["step_offsets_equal"]), (3, 0, 3))
         self.assertEqual(v["service_ms"]["max"], 20.0)
         fr[2]["tokens"] += 35
-        self.assertEqual(summarize(r, hashes, a)["step_offsets_equal"], 2)
+        with self.assertRaises(RuntimeError):          # a frame at another step than the CPU replay's: not verified
+            summarize(r, hashes, a)
+        fr[2]["tokens"] -= 35
+        a.steps = None
+        with self.assertRaises(RuntimeError):          # no step list: not verified
+            summarize(r, hashes, a)
+        a.steps = steps
         r["image_sha256"] = IMAGES["f"][1]
         with self.assertRaises(RuntimeError):
             summarize(r, hashes, a)
+
+    def test_kind_stream_and_layout(self):
+        fr = [dict(k=i, sha256=str(i), ready_ns=i*20_000_000+1, release_ns=i*20_000_000+2, tokens=35*(i+1))
+              for i in range(2)]
+        r = dict(frames_verified=fr, exact=True, seed=dict(boot=True), image_sha256=IMAGES["f"][1],
+                 fingerprint=KINDS["fp64"][1], stream_sha256="abc", tokens=70)
+        a = SimpleNamespace(frames=2, image="f", hz=0, stdin=False, kind="fp64", stream="abc", steps={0: 1, 1: 2})
+        self.assertEqual(summarize(r, ["0", "1"], a)["frames_equal"], 2)
+        a.stream = "abd"
+        with self.assertRaises(RuntimeError):
+            summarize(r, ["0", "1"], a)
+        a.stream, a.kind = None, "fp32"
+        with self.assertRaises(RuntimeError):
+            summarize(r, ["0", "1"], a)
+        self.assertEqual(hashlib.sha256(image_file("faithful")[0].read_bytes()).hexdigest(), image_file("faithful")[1])
+        cores = list(range(100, 160))
+        self.assertEqual(cpu_groups(cores, "8,8,8"), (cores[:8], cores[8:16], cores[16:24]))
+        self.assertEqual(cpu_groups(cores, "4,12,6@24"), (cores[24:28], cores[28:40], cores[40:46]))
+        for bad in ("8,8", "8,8,0", "30,30,30"):
+            with self.assertRaises(ValueError):
+                cpu_groups(cores, bad)
 
     def test_wave64(self):
         self.assertEqual(hip_source(b"__shfl_xor_sync(0xffffffffu, k, i)"), b"__shfl_xor(k, i, 32)")

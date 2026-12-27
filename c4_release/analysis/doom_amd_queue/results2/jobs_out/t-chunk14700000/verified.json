@@ -1,0 +1,79 @@
+{
+  "frames_equal": 6000,
+  "intervals": 5999,
+  "target_hz": 0.0,
+  "fps_after_first": 49.68,
+  "service_p99_ms": 26.29,
+  "stream_sha256": "2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a",
+  "tokens": 538177974495,
+  "service_ms": {
+    "p50": 20.104,
+    "p90": 24.535,
+    "p99": 26.29,
+    "p999": 27.941,
+    "max": 32.236
+  },
+  "unique_hashes": 5005,
+  "image_sha256": "38c5c817bf2a74dd54e6237b6abb20a34b52f9a3c06b8b1aef19c6207bd6ee50",
+  "fingerprint": "8b5d4fe1c21ba359",
+  "input_rows": 589013,
+  "gpu_peak_gib": 1.93,
+  "step_offsets_equal": 6000,
+  "kind": "fp32",
+  "chunk": 14700000,
+  "env_overrides": [
+    "NS16_MAX_MERGE=65536"
+  ],
+  "cpus": "8,8,8",
+  "gc_mode": "default",
+  "gc": {
+    "collections": [
+      5277,
+      479,
+      8
+    ],
+    "total_ms": 934.3,
+    "max_ms": 147.42
+  },
+  "cgroup_cpu": {
+    "usage_usec": 949869454,
+    "user_usec": 830224808,
+    "system_usec": 119644646,
+    "nice_usec": 0,
+    "nr_periods": 1340,
+    "nr_throttled": 0,
+    "throttled_usec": 0,
+    "nr_bursts": 0,
+    "burst_usec": 0
+  },
+  "chunks": 39516,
+  "rollbacks": 0,
+  "safe_pieces": 0,
+  "loop_s": {
+    "run": 121.7,
+    "launch": 73.7,
+    "draft_wait": 8.1,
+    "frame_wait": 30.57,
+    "host_thread": 50.7,
+    "decode": 26.116,
+    "hash": 21.443
+  },
+  "loop_prof": null,
+  "device": "Card Model 0x74b9, Card SKU M3250101",
+  "arch": "gfx942",
+  "gcn_arch": "gfx942:sramecc+:xnack-",
+  "device_memory_gib": 255.7,
+  "torch": "2.12.0+git6bbd260",
+  "hip": "7.2.53211",
+  "available_cpus": 160,
+  "image": "sl3",
+  "keys": "/tmp/cllm-w17/c4_release/analysis/doom_session_length/keys_god_70000.bin",
+  "keys_sha256": "7d7fcca71bfc60cb1014e1b62e6329f5ff833c26ab2ecaf0dd0361cba74c58d9",
+  "want": "/tmp/cllm-w17/refs/ref-sl3-god-63000.json",
+  "want_sha256": "b9879ec1e66c7abd2391b921751278f68ad65ed87d4fae65db38d62a2fb71f42",
+  "boot": true,
+  "checkpoints": 0,
+  "checkpoint_files": [],
+  "boot_fast": true,
+  "first_ready_s": 13.815
+}

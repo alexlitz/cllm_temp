@@ -1,0 +1,89 @@
+{
+  "frames_equal": 63000,
+  "intervals": 62999,
+  "target_hz": 30.0,
+  "fps_after_first": 30.0,
+  "service_p99_ms": 27.145,
+  "stream_sha256": "1a91a2b42940a59b376a596752bce438469d010d76efe2955ba6e8d9d3be7b08",
+  "tokens": 5183643074575,
+  "service_ms": {
+    "p50": 17.368,
+    "p90": 22.408,
+    "p99": 27.145,
+    "p999": 30.948,
+    "max": 58.336
+  },
+  "unique_hashes": 52473,
+  "image_sha256": "38c5c817bf2a74dd54e6237b6abb20a34b52f9a3c06b8b1aef19c6207bd6ee50",
+  "fingerprint": "8b5d4fe1c21ba359",
+  "input_rows": 1342829,
+  "gpu_peak_gib": 1.94,
+  "step_offsets_equal": 63000,
+  "missed": 20,
+  "worst_late_ms": 25.068,
+  "late_ms": {
+    "p50": 0.0,
+    "p90": 0.0,
+    "p99": 0.0,
+    "p999": 0.0,
+    "max": 25.068
+  },
+  "kind": "fp32",
+  "chunk": 16765000,
+  "env_overrides": [
+    "NS16_MAX_MERGE=65536",
+    "NS_HASH_THREADS=16"
+  ],
+  "cpus": "2,16,6",
+  "gc_mode": "default",
+  "gc": {
+    "collections": [
+      5443,
+      495,
+      8
+    ],
+    "total_ms": 938.5,
+    "max_ms": 150.155
+  },
+  "cgroup_cpu": {
+    "usage_usec": 10607502984,
+    "user_usec": 8659876558,
+    "system_usec": 1947626427,
+    "nice_usec": 0,
+    "nr_periods": 21136,
+    "nr_throttled": 0,
+    "throttled_usec": 0,
+    "nr_bursts": 0,
+    "burst_usec": 0
+  },
+  "chunks": 346577,
+  "rollbacks": 0,
+  "safe_pieces": 0,
+  "loop_s": {
+    "run": 2101.0,
+    "launch": 734.8,
+    "draft_wait": 105.5,
+    "frame_wait": 182.53,
+    "host_thread": 488.3,
+    "decode": 271.112,
+    "hash": 185.736
+  },
+  "loop_prof": null,
+  "device": "Card Model 0x74b9, Card SKU M3250101",
+  "arch": "gfx942",
+  "gcn_arch": "gfx942:sramecc+:xnack-",
+  "device_memory_gib": 255.7,
+  "torch": "2.12.0+git6bbd260",
+  "hip": "7.2.53211",
+  "available_cpus": 160,
+  "image": "sl3",
+  "keys": "/tmp/cllm-w17/c4_release/analysis/doom_session_length/keys_god_70000.bin",
+  "keys_sha256": "7d7fcca71bfc60cb1014e1b62e6329f5ff833c26ab2ecaf0dd0361cba74c58d9",
+  "want": "/tmp/cllm-w17/refs/ref-sl3-god-63000.json",
+  "want_sha256": "b9879ec1e66c7abd2391b921751278f68ad65ed87d4fae65db38d62a2fb71f42",
+  "boot": true,
+  "checkpoints": 0,
+  "checkpoint_files": [],
+  "boot_fast": true,
+  "first_ready_s": 13.835
+}

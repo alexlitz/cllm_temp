@@ -1,0 +1,89 @@
+{
+  "frames_equal": 63000,
+  "intervals": 62999,
+  "target_hz": 35,
+  "fps_after_first": 35.0,
+  "service_p99_ms": 25.197,
+  "stream_sha256": "c6ea60fc24d4be9e1f7d49043da454a6a13bc94992ef56caad021a33c3372b80",
+  "tokens": 5587512513590,
+  "service_ms": {
+    "p50": 17.587,
+    "p90": 21.015,
+    "p99": 25.197,
+    "p999": 29.249,
+    "max": 37.492
+  },
+  "unique_hashes": 51804,
+  "image_sha256": "38c5c817bf2a74dd54e6237b6abb20a34b52f9a3c06b8b1aef19c6207bd6ee50",
+  "fingerprint": "8b5d4fe1c21ba359",
+  "input_rows": 1371159,
+  "gpu_peak_gib": 1.94,
+  "step_offsets_equal": 63000,
+  "missed": 125,
+  "worst_late_ms": 56.792,
+  "late_ms": {
+    "p50": 0.0,
+    "p90": 0.0,
+    "p99": 0.0,
+    "p999": 3.782,
+    "max": 56.792
+  },
+  "kind": "fp32",
+  "chunk": 16765000,
+  "env_overrides": [
+    "NS16_MAX_MERGE=65536",
+    "NS_HASH_THREADS=16"
+  ],
+  "cpus": "2,16,6",
+  "gc_mode": "default",
+  "gc": {
+    "collections": [
+      5447,
+      495,
+      8
+    ],
+    "total_ms": 958.5,
+    "max_ms": 148.391
+  },
+  "cgroup_cpu": {
+    "usage_usec": 10589820287,
+    "user_usec": 8855567158,
+    "system_usec": 1734253130,
+    "nice_usec": 0,
+    "nr_periods": 18138,
+    "nr_throttled": 0,
+    "throttled_usec": 0,
+    "nr_bursts": 0,
+    "burst_usec": 0
+  },
+  "chunks": 366429,
+  "rollbacks": 0,
+  "safe_pieces": 0,
+  "loop_s": {
+    "run": 1801.0,
+    "launch": 737.3,
+    "draft_wait": 92.6,
+    "frame_wait": 180.57,
+    "host_thread": 485.3,
+    "decode": 269.915,
+    "hash": 186.493
+  },
+  "loop_prof": null,
+  "device": "Card Model 0x74b9, Card SKU M3250101",
+  "arch": "gfx942",
+  "gcn_arch": "gfx942:sramecc+:xnack-",
+  "device_memory_gib": 255.7,
+  "torch": "2.12.0+git6bbd260",
+  "hip": "7.2.53211",
+  "available_cpus": 160,
+  "image": "sl3",
+  "keys": "/tmp/cllm-w17/refs/keys_godcombat_70000.bin",
+  "keys_sha256": "b595113806db936ad486b8dddd5a03d05a20b5c90b63c34c6a6f4054f4ed2a2d",
+  "want": "/tmp/cllm-w17/refs/ref-sl3-godcombat-63000.json",
+  "want_sha256": "c4cdf91208cf35bff1dfcf89d93aee72996df5104ed2f5c154b0c2d922959f94",
+  "boot": true,
+  "checkpoints": 0,
+  "checkpoint_files": [],
+  "boot_fast": true,
+  "first_ready_s": 13.975
+}
