@@ -1,0 +1,23 @@
+# a1 (job 1, screen): sl3, the god key log, frames 0-5999 unpaced, one knob changed per run from round one's
+# configuration (s00). Every run must reproduce round one's stream digest of this session (--stream) and every
+# frame is compared with the CPU replay. What is looked at: service time per frame against tokens per frame.
+s00-base|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --out $OUT
+s01-prof|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --env NS12_LOOPPROF=1 --out $OUT
+s02-fastboot|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --env NS16_MAX_MERGE=65536 --prefix-cache $B/prefix-sl3.pkl --out $OUT
+s03-chunk33|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --chunk 33600000 --out $OUT
+s04-chunk67|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --chunk 67200000 --out $OUT
+s05-chunk134|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --chunk 134400000 --out $OUT
+s06-chunk8|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --chunk 8400000 --out $OUT
+s07-safe8|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --env NS13_SAFE_PIECE=8400000 --out $OUT
+s08-safe16|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --env NS13_SAFE_PIECE=16800000 --out $OUT
+s09-fd8|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --env NS_FD_WORKERS=8 --out $OUT
+s10-fd2|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --env NS_FD_WORKERS=2 --out $OUT
+s11-hash4|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --env NS_HASH_THREADS=4 --out $OUT
+s12-hash12|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --env NS_HASH_THREADS=12 --cpus 6,12,6 --out $OUT
+s13-ahead6|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --env NS_FD_AHEAD=6 --out $OUT
+s14-ahead1|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --env NS_FD_AHEAD=1 --out $OUT
+s15-gcoff|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --gc off --out $OUT
+s16-cpus-off64|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --cpus 8,8,8@64 --out $OUT
+s17-cpus-4-4-4|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --cpus 4,4,4 --env NS_HASH_THREADS=4 --out $OUT
+s18-omp1|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --env OMP_NUM_THREADS=1 --env MKL_NUM_THREADS=1 --out $OUT
+s19-base-r2|1200|$V $SL3 --frames 6000 --hz 0 --stream 2c51e373f09e7ea103ce59b554c067cedd12026041f74bdb55510a4eaf4d360a --out $OUT

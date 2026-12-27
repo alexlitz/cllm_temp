@@ -1,0 +1,88 @@
+{
+  "frames_equal": 110,
+  "intervals": 109,
+  "target_hz": 35,
+  "fps_after_first": 34.999,
+  "service_p99_ms": 26.083,
+  "stream_sha256": "e52da3c3bb2f9257b7d37cd7dfcf61ed306071555b84801784e0ba30a01b2f23",
+  "tokens": 16663995215,
+  "service_ms": {
+    "p50": 23.829,
+    "p90": 25.339,
+    "p99": 26.083,
+    "p999": 31.025,
+    "max": 31.025
+  },
+  "unique_hashes": 95,
+  "image_sha256": "38c5c817bf2a74dd54e6237b6abb20a34b52f9a3c06b8b1aef19c6207bd6ee50",
+  "fingerprint": "8b5d4fe1c21ba359",
+  "input_rows": 453731,
+  "gpu_peak_gib": 1.95,
+  "step_offsets_equal": 110,
+  "missed": 1,
+  "worst_late_ms": 2.514,
+  "late_ms": {
+    "p50": 0.0,
+    "p90": 0.0,
+    "p99": 0.0,
+    "p999": 2.514,
+    "max": 2.514
+  },
+  "kind": "fp32",
+  "chunk": 16800000,
+  "env_overrides": [
+    "NS16_MAX_MERGE=65536"
+  ],
+  "cpus": "8,8,8",
+  "gc_mode": "default",
+  "gc": {
+    "collections": [
+      5249,
+      477,
+      8
+    ],
+    "total_ms": 919.2,
+    "max_ms": 142.208
+  },
+  "cgroup_cpu": {
+    "usage_usec": 42690786,
+    "user_usec": 38132526,
+    "system_usec": 4558259,
+    "nice_usec": 0,
+    "nr_periods": 162,
+    "nr_throttled": 0,
+    "throttled_usec": 0,
+    "nr_bursts": 0,
+    "burst_usec": 0
+  },
+  "chunks": 1055,
+  "rollbacks": 0,
+  "safe_pieces": 0,
+  "loop_s": {
+    "run": 4.0,
+    "launch": 2.1,
+    "draft_wait": 0.2,
+    "frame_wait": 0.67,
+    "host_thread": 1.6,
+    "decode": 0.865,
+    "hash": 0.716
+  },
+  "loop_prof": null,
+  "device": "Card Model 0x74b9, Card SKU M3250101",
+  "arch": "gfx942",
+  "gcn_arch": "gfx942:sramecc+:xnack-",
+  "device_memory_gib": 255.7,
+  "torch": "2.12.0+git6bbd260",
+  "hip": "7.2.53211",
+  "available_cpus": 160,
+  "image": "sl3",
+  "keys": "/tmp/cllm-w17/c4_release/analysis/doom_session_length/keys_god_70000.bin",
+  "keys_sha256": "7d7fcca71bfc60cb1014e1b62e6329f5ff833c26ab2ecaf0dd0361cba74c58d9",
+  "want": "/tmp/cllm-w17/refs/ref-sl3-god-63000.json",
+  "want_sha256": "b9879ec1e66c7abd2391b921751278f68ad65ed87d4fae65db38d62a2fb71f42",
+  "boot": true,
+  "checkpoints": 0,
+  "checkpoint_files": [],
+  "boot_fast": true,
+  "first_ready_s": 13.797
+}

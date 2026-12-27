@@ -1,0 +1,4 @@
+# a6 (job 1, second screen continued): more hash threads on more cores (the cgroup's quota is 24 CPUs of time, use was under 9); stream digest = a5's
+w-h24-2.24.6|1500|$V $SL3 --frames 28000 --hz 0 --stream 0c602169df922a4482ea0195706f09561e06fa273bf4f15d8f2281f51cbd8684 --env NS16_MAX_MERGE=65536 --prefix-cache $B/prefix-sl3.pkl --chunk 16765000 --env NS_HASH_THREADS=24 --cpus 2,24,6 --out $OUT
+w-h32-2.32.6|1500|$V $SL3 --frames 28000 --hz 0 --stream 0c602169df922a4482ea0195706f09561e06fa273bf4f15d8f2281f51cbd8684 --env NS16_MAX_MERGE=65536 --prefix-cache $B/prefix-sl3.pkl --chunk 16765000 --env NS_HASH_THREADS=32 --cpus 2,32,6 --out $OUT
+w-h16-2.16.6-scan8|1500|$V $SL3 --frames 28000 --hz 0 --stream 0c602169df922a4482ea0195706f09561e06fa273bf4f15d8f2281f51cbd8684 --env NS16_MAX_MERGE=65536 --prefix-cache $B/prefix-sl3.pkl --chunk 16765000 --env NS_HASH_THREADS=16 --env NS14_SCAN_THREADS=8 --cpus 2,16,6 --out $OUT

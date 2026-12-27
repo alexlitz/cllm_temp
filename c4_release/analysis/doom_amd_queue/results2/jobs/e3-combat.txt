@@ -1,0 +1,4 @@
+# e3 (job 2, the combat key log replayed): sl3, keys_godcombat_70000.bin (make_keys.py godcombat: iddqd / idkfa, then
+# combat_7's batches 1-1100 repeated), frames 0-62999 at 35 Hz, the configuration of the job-1 finals; frames and
+# step offsets against the workstation's CPU replay.
+godcombat-63000-35hz|2700|$V --image sl3 --keys $KC --want $REFS/ref-sl3-godcombat-63000.json --frames 63000 --env NS16_MAX_MERGE=65536 --prefix-cache $B/prefix-sl3.pkl --chunk 16765000 --env NS_HASH_THREADS=16 --cpus 2,16,6 --out $OUT

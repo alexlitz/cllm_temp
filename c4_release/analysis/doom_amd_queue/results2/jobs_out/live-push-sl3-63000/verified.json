@@ -1,0 +1,92 @@
+{
+  "frames_equal": 63000,
+  "intervals": 62999,
+  "target_hz": 35,
+  "fps_after_first": 35.0,
+  "service_p99_ms": 25.627,
+  "stream_sha256": "a31955f9062c18c02c9d11d96c9708fc0a73e7a84ba5124b90ec9444cd227465",
+  "tokens": 4815659607255,
+  "service_ms": {
+    "p50": 16.174,
+    "p90": 20.331,
+    "p99": 25.627,
+    "p999": 28.421,
+    "max": 38.081
+  },
+  "unique_hashes": 55317,
+  "image_sha256": "38c5c817bf2a74dd54e6237b6abb20a34b52f9a3c06b8b1aef19c6207bd6ee50",
+  "fingerprint": "8b5d4fe1c21ba359",
+  "input_rows": 1326825,
+  "gpu_peak_gib": 1.95,
+  "step_offsets_equal": 63000,
+  "missed": 95,
+  "worst_late_ms": 11.361,
+  "late_ms": {
+    "p50": 0.0,
+    "p90": 0.0,
+    "p99": 0.0,
+    "p999": 1.205,
+    "max": 11.361
+  },
+  "lines_sampled": 11973,
+  "events": 23945,
+  "poll_p99_ms": 0.034,
+  "kind": "fp32",
+  "chunk": 16765000,
+  "env_overrides": [
+    "NS16_MAX_MERGE=65536",
+    "NS_HASH_THREADS=16"
+  ],
+  "cpus": "2,16,6",
+  "gc_mode": "default",
+  "gc": {
+    "collections": [
+      9100,
+      826,
+      11
+    ],
+    "total_ms": 1380.0,
+    "max_ms": 205.836
+  },
+  "cgroup_cpu": {
+    "usage_usec": 12672544685,
+    "user_usec": 9603166289,
+    "system_usec": 3069378396,
+    "nice_usec": 0,
+    "nr_periods": 34009,
+    "nr_throttled": 0,
+    "throttled_usec": 0,
+    "nr_bursts": 0,
+    "burst_usec": 0
+  },
+  "chunks": 314843,
+  "rollbacks": 0,
+  "safe_pieces": 0,
+  "loop_s": {
+    "run": 1801.0,
+    "launch": 655.0,
+    "draft_wait": 109.0,
+    "frame_wait": 193.51,
+    "host_thread": 448.9,
+    "decode": 249.832,
+    "hash": 169.992
+  },
+  "loop_prof": null,
+  "device": "Card Model 0x74b9, Card SKU M3250101",
+  "arch": "gfx942",
+  "gcn_arch": "gfx942:sramecc+:xnack-",
+  "device_memory_gib": 255.7,
+  "torch": "2.12.0+git6bbd260",
+  "hip": "7.2.53211",
+  "available_cpus": 160,
+  "image": "sl3",
+  "keys": "/tmp/cllm-w17/runs/live-push-sl3-63000/out/input.bin",
+  "keys_sha256": "7985228ec40416b2018fc272977c185c9ced84f3002f59e019eae38d8adaa5f8",
+  "want": null,
+  "want_sha256": null,
+  "boot": true,
+  "checkpoints": 0,
+  "checkpoint_files": [],
+  "boot_fast": true,
+  "first_ready_s": 14.03
+}

@@ -1,0 +1,3 @@
+# e0 (second pod lifetime, set-up): the kernels, the sl3 prefix cache and the drafter fast passes are built again (a new pod is empty)
+setup-sl3-110|5400|$V $SL3 --frames 110 --env NS16_MAX_MERGE=65536 --prefix-cache $B/prefix-sl3.pkl --out $OUT
+fastpass2|5400|python $Q/fastpass.py sl3 sl2 f e faithful

@@ -4284,6 +4284,59 @@ checked rebase is a design (`analysis/doom_session_length/NOTES.md` §9) and is 
 live input from the fast boot path, a paced session with the misses located by game content, and the cause of the
 misses.
 
+### 3.36 One AMD GPU, second queue: deadline misses, a live half hour, the other networks and the faithful image, cold start (2026-12-26)
+
+*[draft — AI-written, pending review]* Branch `wave17-amd-queue` (runs on `de9760d5f`). Evidence:
+`analysis/doom_amd_queue/results2/` (`summary.txt`, `jobs_out/<job>/verified.json`, `crosscheck.jsonl`; `collect2.py`).
+**Conditions as in §3.35** (one MI325X, ROCm 7.2, 24 CPUs, boot in one context, headless, keys replayed or generated),
+two pod lifetimes. `verify_one` now also requires every frame at the CPU reference's step and records the measured
+checkpoint count (0 in every run). Every verified run has all frames equal to its reference, and runs of the same image,
+key log and frame count have one stream digest and one token total whatever the settings, pace or network kind.
+
+**Deadline misses.** In round one's 63,000-frame `sl3` run, frames over the 28.57 ms budget are mostly frames with many tokens
+(service time fits 0.148 ms per million tokens + 6.1 ms, r = 0.96), and 56 of the 431 misses were in a frame whose chunk
+was rolled back. Two settings help, neither changes what is checked: a chunk of 16,765,000 rows (just under 2^24)
+instead of 16,800,000 gives 0 rollbacks instead of 622; 16 stream-hash threads instead of 8, with the 24 CPUs split 2 / 16 / 6.
+Larger chunks fail the fast path's premise on most chunks (9–13 fps). 63,000 frames, paced:
+
+| run | pace | missed / intervals | worst late ms | service ms p50 / p99 / max |
+|---|---|---|---|---|
+| §3.35 settings (two runs) | 35 Hz | 431, 408 (0.68 %, 0.65 %) | 58.5, 57.1 | 17.4 / 26.7 / 54.3 (first run) |
+| tuned, run 1 | 35 Hz | 243 (0.39 %) | 49.9 | 16.1 / 25.2 / 36.2 |
+| tuned, run 2 | 35 Hz | 226 (0.36 %) | 28.5 | 17.2 / 25.7 / 34.5 |
+| §3.35 settings | 30 Hz | 39 (0.06 %) | 46.6 | 17.3 / 26.7 / 57.1 |
+| tuned | 30 Hz | 20 (0.03 %) | 25.1 | 17.4 / 27.1 / 58.3 |
+| tuned, combat key log (`keys_godcombat_70000.bin`) | 35 Hz | 125 (0.20 %) | 56.8 | 17.6 / 25.2 / 37.5 |
+| tuned, **live** (below) | 35 Hz | 95 (0.15 %) | 11.4 | 16.2 / 25.6 / 38.1 |
+
+The key logs differ in work per frame, so only rows of the same log compare. The settings were chosen on unpaced screens
+of 6,000 and 28,000 frames of the same log; repeats of one setting differ by a few fps. No setting met every deadline.
+
+**A live half hour.** `sl3`, fast boot (first frame at 14.0 s), a program on the workstation pushing a random key event line about every
+150 ms over the network: 63,000 / 63,000 frames equal to the CPU replay of the recorded input and at the same steps;
+4,815,659,607,255 tokens; 11,973 lines sent, all sampled. On the sender's clock, both network directions included, send
+to "verified two frames later" was p50 197 / p95 954 / p99 1,722 ms: the connection was slower than in §3.35 (113 / 181 / 282).
+The per-batch key-to-frame effect of this session is being computed and is not stated here yet.
+
+**Other networks and the faithful image** (1,100 walk_7 frames, unpaced, §3.35 settings, one run each, no code change
+needed to build them): faithful image `b0737433`, fp32: 14.95 fps. Image `f`: fp64 50.95, mixed 50.74, fp32 53.30 fps in
+the same pod, one stream digest. The faithful image is not realtime.
+
+**Run-to-run spread** (unpaced, three runs each): 2,400 frames `e` 48.39 / 49.14 / 49.31, `f` 52.34 / 52.49 / 52.37 fps;
+1,100 frames `e` 49.35 / 50.74 / 50.41, `f` 53.69 / 54.31 / 53.79, `sl2` 51.61 / 51.17 / 50.48, `sl3` 54.30 / 52.87 / 53.03.
+Paced at 35 Hz, 2,400 frames: `e` missed 91 / 11 / 15, `f` 9 / 5 / 6 of 2,399.
+
+**Cold start.** From an empty build cache to the first verified frame: 607 s and 611 s (one per pod), nearly all of it kernels compiled one after
+another; 13.8–14.1 s with everything cached.
+
+**A refusal of a valid stream.** With `NS13_SAFE_PIECE=16800000` (default 2,100,000) the run is refused at frame 381, at the same token
+in all five such runs (index 36,920,553,294, got 118, expected 99, row 16,787,619 of its piece). The fallback (dense)
+path then holds a whole rolled-back chunk in one piece; pieces that end before that row pass, up to 16,787,610 rows. The row is
+past 2^24, and the fp64 and mixed networks had no rollback at the 16.8M chunk where fp32 had two on the same stream, so
+float32 precision of a row index is the likely cause; **the operation has not been identified.** It is a false refusal: no
+wrong stream was accepted. Default settings never reach it. `gpu_frames13.py` now cuts such pieces below 2^24 rows and
+refuses any that remain (`tests/test_safe_piece_limit.py`, CPU only; not yet run on a GPU).
+
 ## 4. Lean faithful image
 
 `analysis/frames_e1m1/lean/build_lean.py` gained `--src`: the lean patches applied to the

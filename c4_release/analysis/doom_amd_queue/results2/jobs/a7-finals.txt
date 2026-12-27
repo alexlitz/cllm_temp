@@ -1,0 +1,5 @@
+# a7 (job 1, finals): sl3, the god key log, frames 0-62999 paced, the best screened configuration: chunk 16,765,000, 16 hash threads, cores 2 / 16 / 6 (verifier / hash / drafter), boot fast path. Stream digest = round one's.
+z-best-35hz-1|2700|$V $SL3 --frames 63000 --stream $S63 --env NS16_MAX_MERGE=65536 --prefix-cache $B/prefix-sl3.pkl --chunk 16765000 --env NS_HASH_THREADS=16 --cpus 2,16,6 --out $OUT
+z-best-30hz|3000|$V $SL3 --frames 63000 --stream $S63 --env NS16_MAX_MERGE=65536 --prefix-cache $B/prefix-sl3.pkl --chunk 16765000 --env NS_HASH_THREADS=16 --cpus 2,16,6 --hz 30 --out $OUT
+z-best-35hz-2|2700|$V $SL3 --frames 63000 --stream $S63 --env NS16_MAX_MERGE=65536 --prefix-cache $B/prefix-sl3.pkl --chunk 16765000 --env NS_HASH_THREADS=16 --cpus 2,16,6 --out $OUT
+z-round1cfg-30hz|3000|$V $SL3 --frames 63000 --stream $S63 --hz 30 --out $OUT
