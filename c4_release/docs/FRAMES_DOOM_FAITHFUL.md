@@ -4341,6 +4341,35 @@ float32 precision of a row index is the likely cause; **the operation has not be
 wrong stream was accepted. Default settings never reach it. `gpu_frames13.py` now cuts such pieces below 2^24 rows and
 refuses any that remain (`tests/test_safe_piece_limit.py`, CPU only; not yet run on a GPU).
 
+### 3.37 Two RTX A5000s from boot on a quieter machine (2026-12-27)
+
+*[draft — AI-written, pending review]* Code of `78a4c5d2b`, fp32, evaluator v14, replayed keys (walk_7), workers started before the
+clock, evidence `analysis/doom_boot_realtime/results/segments_Q2*.json` (branch `wave17-quiet-a5000`). **Conditions:** each stage began
+after two minutes with the CPU under 12 % busy and the GPUs idle; load 4–8 at the start and up to 23 during the stage (the runs' own work
+included); 25–36 GB of memory available at the start, 17–32 GB at the lowest. Other sessions kept running, so this is not the paused machine of
+§3.31–3.32 and the two are not comparable run for run. All 34 runs were accepted: every frame equal, every seam equal.
+Frames per second over the whole run, first by decode span, then by wall span (for boot runs both include the boot):
+
+| run | frames | `e8d9b910` | `ff751b71` |
+|---|---|---|---|
+| **two GPUs from boot, long** (one run) | 1,100 | **42.76 / 41.99** | **37.20 / 36.86** |
+| two GPUs seeded, long (one run) | 1,099 | 45.60 / 45.15 | 39.48 / 38.75 |
+| two GPUs from boot, short (three runs, decode) | 111 | 17.76, 18.82, 19.22 | 13.48, 16.58, 17.00 |
+| the same, split at frame 70 | 111 | 18.32, 19.75, 21.44 | 17.87, 16.29, 19.48 |
+| two GPUs seeded, short (three runs, decode) | 110 | 24.45, 27.79, 28.67 | 18.02, 22.60, 30.59 |
+| one GPU from boot (three runs, decode) | 111 | 13.90, 14.72, 14.87 | 15.17, 15.93, 16.05 |
+| one GPU seeded (three runs, decode) | 110 | 20.58, 20.80, 20.57 | 22.26, 22.93, 22.59 |
+
+So a 1,100-frame run from boot averages more than 35 frames per second on both images, with one run each. These runs verify pieces
+of the stream in parallel from checkpoints made beforehand: it is throughput, not a paced or live session. The short
+two-GPU runs do not reach 35 here, seeded or from boot (§3.32 has 39–43 seeded on the paused machine), and the seeded long runs are below the
+52–58 of §3.32; the cause was not examined.
+
+**6,000 `sl3` frames on one GPU, two chunk sizes** (one run each, from the frame-0 checkpoint, all frames equal, one stream digest): chunk 16,765,000
+gives 28.01 fps and no rollback, 16,800,000 gives 23.56 fps and 29 rollbacks. The difference is not attributed to the
+chunk: host decoding and hashing of the same stream were also slower in the second case (124 / 73 s against 93 / 45 s). Alternating repeats are
+queued.
+
 ## 4. Lean faithful image
 
 `analysis/frames_e1m1/lean/build_lean.py` gained `--src`: the lean patches applied to the
