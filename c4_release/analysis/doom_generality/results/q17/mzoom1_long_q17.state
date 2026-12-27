@@ -1,0 +1,12 @@
+== mzoom1_long_q17 2026-12-27_08:26:40 kind=fp32 dev=cuda:1 ev=v14 chunk=16800000 frames=500 ckpt=/dev/shm/w15g/refck_mzoom_long/frame00_read.pkl img=/home/alexlitz/c4_runs/wave17_quiet/c4_release/analysis/doom_generality/images/mzoom.c4img
+0, 56 MiB, 0 %
+1, 926 MiB, 39 %
+2124483, 29 MiB
+1949221, 73 MiB
+load: 20.52 21.46 25.48  free: 31 GiB available
+== done 2026-12-27_08:30:27 rc=0
+0, 56 MiB, 0 %
+1, 926 MiB, 0 %
+2124483, 29 MiB
+1949221, 73 MiB
+load: 14.67 18.34 23.33

@@ -1,0 +1,12 @@
+== mzoom2_long_q17 (two GPUs) 2026-12-27_08:02:14 kind=fp32 ev=v14 chunk=16800000 bounds=0,250,500 img=/home/alexlitz/c4_runs/wave17_quiet/c4_release/analysis/doom_generality/images/mzoom.c4img
+0, 56 MiB, 0 %
+1, 926 MiB, 0 %
+2124483, 29 MiB
+1949221, 73 MiB
+load: 39.46 36.20 26.89  free: 30 GiB available
+== done 2026-12-27_08:06:03 rc=0
+0, 56 MiB, 0 %
+1, 926 MiB, 0 %
+2124483, 29 MiB
+1949221, 73 MiB
+load: 41.49 37.83 29.42

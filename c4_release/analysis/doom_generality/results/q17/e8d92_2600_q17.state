@@ -1,0 +1,12 @@
+== e8d92_2600_q17 (two GPUs) 2026-12-27_08:06:03 kind=fp32 ev=v14 chunk=16800000 bounds=0,1300,2600 img=/home/alexlitz/c4_runs/steps_opt/r2_e_o2.c4img
+0, 56 MiB, 0 %
+1, 926 MiB, 0 %
+2124483, 29 MiB
+1949221, 73 MiB
+load: 41.49 37.83 29.42  free: 27 GiB available
+== done 2026-12-27_08:09:25 rc=0
+0, 56 MiB, 70 %
+1, 926 MiB, 0 %
+2124483, 29 MiB
+1949221, 73 MiB
+load: 52.45 43.10 32.96
