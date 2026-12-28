@@ -1,0 +1,1 @@
+{"w": 320, "h": 200, "image": "r2_e_o2.c4img", "ev": "v14", "dev": "cuda:0", "first_frame": 1, "frames_tsv": "k, verified_t, event_t of the newest key event of batch k-1 (the batch whose keys frame k is the first to show)"}

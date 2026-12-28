@@ -4,14 +4,16 @@ import io
 import json
 import os
 import tempfile
+import struct
 import unittest
+import zlib
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from c4_min.minparam_frames.frame_gate import EventSampler, FrameGate, read_batch, record
 from c4_min.minparam_frames.rocm_build import hip_source
-from .verify_one import IMAGES, KINDS, OTHER, cpu_groups, image_file, load_want, summarize
+from .verify_one import FrameView, IMAGES, KINDS, OTHER, cpu_groups, image_file, load_want, summarize
 
 
 class FrameTests(unittest.TestCase):
@@ -83,6 +85,48 @@ class FrameTests(unittest.TestCase):
             self.assertEqual(frames[1]["event_pairs"], 0)
             self.assertEqual(gate.capture.read_bytes(),
                              record(1, bytes.fromhex("00ad01adff00")) + record(2, b"\xff\x00"))
+
+    def test_view(self):
+        """The view carries every accepted frame and the input it first shows; a refused frame is never sent."""
+        tool = SimpleNamespace(script=None, frames=[], pending=bytearray(), frame_bytes=lambda k: bytes([k])*64000)
+        env = dict(NS_FRAME_STDIN="1", NS_SAMPLE_INPUT="1", NS_PUSH_INPUT="1", NS_FRAME_HZ="35")
+        fd, writer = os.pipe()
+        out, sink = os.pipe()
+        with os.fdopen(fd) as source, os.fdopen(writer, "wb", buffering=0) as events, tempfile.TemporaryDirectory() as d, \
+                patch.dict(os.environ, env), patch("sys.stdin", source), patch("sys.stderr", io.StringIO()):
+            gate, view = FrameGate(tool, 9, Path(d)), FrameView(sink)
+            release = view.wrap(FrameGate.release)
+            events.write(b"00ad\n01ad\n")
+            for k in range(4):
+                release(gate, dict(k=k), k + 1, Mock())
+            with self.assertRaises(RuntimeError):
+                release(gate, dict(k=4, equal=False), 5, Mock())
+            view.close()
+        os.close(sink)
+        with os.fdopen(out, "rb") as f:
+            data = f.read()
+        got, n = [], struct.calcsize(FrameView.HEAD)
+        while data:
+            magic, k, lines, _, size = struct.unpack_from(FrameView.HEAD, data)
+            self.assertEqual((magic, zlib.decompress(data[n:n+size])), (FrameView.MAGIC, bytes([k])*64000))
+            got.append((k, lines))
+            data = data[n+size:]
+        self.assertEqual(got, [(0, 0), (1, 0), (2, 2), (3, 2)])
+        self.assertEqual((view.sent, view.dropped, view.error), (4, 0, None))
+
+    def test_view_slow_reader(self):
+        """A reader that takes nothing costs view frames, not verifier time."""
+        out, sink = os.pipe()
+        view = FrameView(sink, depth=2)
+        gate = SimpleNamespace(sampler=None, tool=SimpleNamespace(frame_bytes=lambda k: os.urandom(64000)))
+        release = view.wrap(lambda *_: None)
+        for k in range(20):
+            release(gate, dict(k=k), k + 1, None)
+        self.assertGreaterEqual(view.dropped, 15)
+        os.close(out)
+        view.close()
+        self.assertIsNotNone(view.error)
+        os.close(sink)
 
     def test_deadline_accounting(self):
         a = SimpleNamespace(frames=2, image="f", hz=35, stdin=False, steps={0: 1, 1: 2})

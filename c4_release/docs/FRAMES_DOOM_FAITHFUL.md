@@ -4391,6 +4391,50 @@ every frame equal to the CPU reference; decode-span fps):
 The two-GPU column was started after two quiet minutes, but other jobs came back during it, so it is not a quiet-machine
 figure. Brick and chip8 are faster than 35 fps on one GPU; mzoom (about 30 M steps per frame) is far from it.
 
+### 3.38 Playing it: the window, the keyboard and live keys on one RTX A5000 (2026-12-27)
+
+*[draft — AI-written, pending review]* `python3 analysis/doom_live/play.py` starts the driver and the window, and stops both when the window is
+closed. It uses image `sl3` (sessions of 30 minutes; `e` and `f` end after about 2,600 frames).
+
+**Window and keyboard with the real network** (`doom_live/real_window_session.py`, results `doom_live/results/real_window_e_1`): `live_front.py`'s X11 window
+on a private Xvfb, key events injected into X, fp32 network on one A5000, image `e8d9b910`, 60 s, other jobs running (load 10–20). 188 / 188 key
+events committed in the order they were sent; 1,253 / 1,253 accepted frames shown, none skipped or out of order; 108,576,671,595 tokens accepted.
+21.0 fps; key event to screen p50 183 / p95 297 / max 502 ms on the front end's clock. **No person has played it at a physical
+keyboard and monitor.**
+
+**Live keys without the window** (generated player, mean 250 ms between events, lead 1, 60 s each; every run accepted):
+
+| run | GPUs | frames | fps | key to verified frame, ms p50 / p95 / max |
+|---|---|---|---|---|
+| `e8d9b910`, seed 1 | 1 | 1,555 | 26.0 | 129 / 189 / 310 |
+| `e8d9b910`, seed 2 | 1 | 1,488 | 24.8 | 141 / 199 / 228 |
+| `e8d9b910`, seed 3 | 1 | 1,368 | 22.8 | 162 / 193 / 297 |
+| `e8d9b910`, two GPUs (load 21–24) | 2 | 1,069 | 17.8 | 186 / 298 / 407 |
+| `ff751b71`, seed 1 | 1 | 1,544 | 25.8 | 136 / 196 / 267 |
+| `ff751b71`, seed 2 | 1 | 1,575 | 26.3 | 135 / 182 / 325 |
+| `ff751b71`, seed 3 | 1 | 1,248 | 20.8 | 172 / 240 / 328 |
+
+The one-GPU runs started after two quiet minutes. No A5000 live run reaches 35 fps. In live mode the second GPU repeats the same frames
+(1,068 / 1,068 equal) instead of sharing them, so it adds no speed. Lead 0 is refused by the driver (minimum 1).
+
+**`play.py` on an A5000** (`test_play.py`: private Xvfb, injected keys, image `sl3`, other jobs running): three minutes, 88 / 88 events in order, every token
+accepted; one minute, 912 / 912 frames shown, 142 / 142 events in order, 15.3 fps, key to screen p50 239 / p95 361 ms. Closing the window stops the driver in
+under a second. Two front-end faults were found and fixed: a frame's pixels may arrive later than its announcement (the wait is now 500 ms, was 50), and the
+driver's two threads can both report one accepted frame (now shown once). A frame is reported only after every token up to it is accepted.
+
+**The same window on the AMD GPU** (one MI325X, from boot). `verify_one --push --view` (opt-in) writes each accepted frame to stdout from a separate thread; a
+slow reader loses view frames and never delays the check. `doom_live/view_bridge.py` connects that to the window (`play.py --remote COMMAND...`).
+
+| session | frames shown | rate | key events in order | late on the verifier's clock | gaps between arrivals, p50 / p99 / max | key to screen p50 / p95 |
+|---|---|---|---|---|---|---|
+| 31 s | 1,099 (frame 0 came before the window) | 35.0 fps | 88 / 88 | 7, worst 3.6 ms | 28.5 / 33.0 / 38.2 ms | 344 / 659 ms |
+| 5 min | 10,500 / 10,500 | 35.0 fps | 1,026 / 1,026 | 77, worst 32.0 ms | 28.5 / 33.7 / 113.6 ms | 311 / 873 ms |
+
+Every token was accepted and every frame equals the CPU replay of the sampled input; no view frame was dropped. **The key delay includes a loaded
+connection:** a backup on the workstation was filling the upload link that night. The round trip of one line to the pod was 41 ms at one time and about 450–550 ms later with
+nothing else sent, and a ping to a public address averaged 170 ms. The delay on an idle link was not measured. Closing the window stops the remote run too (3 s).
+Evidence: `doom_live/results/amd_window/`.
+
 ## 4. Lean faithful image
 
 `analysis/frames_e1m1/lean/build_lean.py` gained `--src`: the lean patches applied to the

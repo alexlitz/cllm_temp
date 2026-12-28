@@ -1,0 +1,35 @@
+{
+ "frames": {
+  "rows": 1099,
+  "displayed": 1099,
+  "skipped": 1,
+  "skipped_at_join": 1,
+  "raw_errors": 0,
+  "order_errors": 0,
+  "repeats": 0,
+  "shown_late": 0,
+  "late_threshold_ms": 250.0,
+  "first_k": 1,
+  "last_k": 1099,
+  "event_t_tsv_vs_events_mismatch": 0,
+  "frame_row_of_batch_offset": 1
+ },
+ "fps": {
+  "first_to_last": 35.03605507665131,
+  "to_end": 16.132419133939866,
+  "n_after_1s": 1063,
+  "after_1s": 35.01539811734031
+ },
+ "latency_ms": {
+  "n": 88,
+  "min": 105.37147521972656,
+  "p50": 343.82057189941406,
+  "p95": 659.0836048126221,
+  "p99": 736.0005378723145,
+  "max": 784.2836380004883,
+  "mean": 371.02111090313304,
+  "errors": 0,
+  "unresolved": 0,
+  "unresolved_reasons": {}
+ }
+}

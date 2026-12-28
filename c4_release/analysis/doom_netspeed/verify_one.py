@@ -7,8 +7,12 @@ import json
 import math
 import os
 from pathlib import Path
+import queue
+import struct
 import subprocess
+import threading
 import time
+import zlib
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -233,6 +237,59 @@ def summarize(r, want, a):
     return result
 
 
+class FrameView:
+    """--view: send each accepted frame's 64,000 palette indices to file descriptor `fd` (stdout) for a remote window.
+    A thread compresses and writes; when the reader is slow, frames are dropped from the view, never from the check, and
+    the verifier does not wait. Record: MAGIC, frame u32, input lines whose effect this frame is the first to show u32,
+    ready_ns u64, length u32, zlib data."""
+
+    MAGIC = b"LLMVMFRM"
+    HEAD = "<8sIIQI"
+
+    def __init__(self, fd, depth=8):
+        self.fd, self.q = fd, queue.Queue(depth)
+        self.sent = self.dropped = self.lines = 0
+        self.error = None
+        self.thread = threading.Thread(target=self._write, daemon=True)
+        self.thread.start()
+
+    def wrap(self, release):
+        """FrameGate.release with the view in front. Lines read after frame k are first shown by frame k + 2."""
+        def call(gate, frame, nfr, inbox):
+            if frame["k"] + 1 == nfr and frame.get("equal") is not False:     # the acceptance rule of release()
+                pixels = gate.tool.frame_bytes(frame["k"])
+                if pixels is None:
+                    raise RuntimeError(f"no pixels of frame {frame['k']}")
+                try:
+                    self.q.put_nowait((frame["k"], self.lines, time.monotonic_ns(), pixels))
+                except queue.Full:
+                    self.dropped += 1
+                self.lines = gate.sampler.consumed if gate.sampler else 0
+            return release(gate, frame, nfr, inbox)
+        return call
+
+    def _write(self):
+        while (item := self.q.get()) is not None:
+            if self.error:
+                continue
+            k, lines, ready, pixels = item
+            data = zlib.compress(pixels, 1)
+            data = memoryview(struct.pack(self.HEAD, self.MAGIC, k, lines, ready, len(data)) + data)
+            try:
+                while data:
+                    data = data[os.write(self.fd, data):]
+                self.sent += 1
+            except OSError as e:                    # the viewer went away: the check goes on
+                self.error = repr(e)
+
+    def close(self):
+        try:
+            self.q.put(None, timeout=5)
+        except queue.Full:
+            pass
+        self.thread.join(5)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--image", choices=[*IMAGES, "faithful", *OTHER], default="f")
@@ -252,6 +309,7 @@ def main():
     mode.add_argument("--push", action="store_true", help="receive events independently of frame requests")
     mode.add_argument("--stdin", action="store_true", help="request one batch per line, then check with CPU")
     mode.add_argument("--sample", action="store_true", help="sample available stdin events without waiting")
+    p.add_argument("--view", action="store_true", help="with --push: also write each accepted frame to stdout for a remote window")
     p.add_argument("--out", required=True, type=Path, help="new directory")
     a = p.parse_args()
     if a.image in OTHER and not a.keys and not (a.stdin or a.sample or a.push):
@@ -267,6 +325,8 @@ def main():
     limit = (2500 if a.want and a.image in IMAGES else 1100) if a.image in IMAGES or a.image == "faithful" else 70000
     if not 2 <= a.frames <= limit or not math.isfinite(a.hz) or a.hz < 0:
         p.error(f"choose 2 to {limit} frames and a finite nonnegative rate")
+    if a.view and not a.push:
+        p.error("--view goes with --push")
     if a.push:
         if not a.hz:
             p.error("--push requires a paced run")
@@ -315,6 +375,11 @@ def main():
         if a.push:
             log = stack.enter_context((a.out/"verifier.log").open("w"))
             stack.enter_context(contextlib.redirect_stdout(log))
+        if a.view:
+            from c4_min.minparam_frames.frame_gate import FrameGate
+            view = FrameView(1)
+            stack.callback(view.close)
+            stack.enter_context(patch.object(FrameGate, "release", view.wrap(FrameGate.release)))
         for name in ("save", "load"):         # every checkpoint the verifier writes or reads goes through these two
             stack.enter_context(patch.object(doom_gpu.Verifier, name, counted(name)))
         stack.callback(fastdraft.unlink_slot_pool)
@@ -350,6 +415,8 @@ def main():
                   want=str(a.want) if a.want else None, want_sha256=digest(a.want), boot=True,
                   checkpoints=ckpt["saved"] + ckpt["loaded"], checkpoint_files=ckpt_files,
                   boot_fast=bool(r["seed"].get("boot_fast")), first_ready_s=round((r["frames_verified"][0]["ready_ns"]-start)/1e9, 3))
+    if a.view:
+        report["view"] = dict(sent=view.sent, dropped=view.dropped, error=view.error)
     text = json.dumps(report, indent=2)
     (a.out / "verified.json").write_text(text+"\n")
     print(text, flush=True)
