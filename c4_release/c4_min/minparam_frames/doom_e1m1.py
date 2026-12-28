@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import array
 import hashlib
+import os
 import json
 import struct
 from pathlib import Path
@@ -105,6 +106,9 @@ class E1M1Tool(D.DoomTool):
         self.script = script
         self.pending = bytearray(script(0))
         self.owed = bytearray()
+        # (opt-in LLMVM_FRESH_INPUT=1) the READ after frame line k returns batch k + 1, not batch k: the keys collected when
+        # frame k was accepted reach the next tic instead of the one after it.  Another host input rule, so another stream.
+        self.fresh = os.environ.get("LLMVM_FRESH_INPUT") == "1"
         self.frames: List[str] = []        # sha256 of each frame's 64,000 decoded bytes
         self.scanned = 0                   # stdout bytes already scanned (after the last drain)
         self.drained = 0
@@ -144,6 +148,15 @@ class E1M1Tool(D.DoomTool):
             del buf[:nl + 1]
             self.scanned = 0
 
+    def printed_frame(self):
+        """the 64,000 bytes of a complete frame line printed but not yet scanned (the scan is at the next READ), or None"""
+        a = self.scanned
+        while (nl := self.stdout.find(b"\n", a)) >= 0:
+            if nl - a >= 100000 and all(c in b"0123456789abcdef" for c in self.stdout[a:a + 64]):
+                return decode_frame_line(bytes(self.stdout[a:nl]), self.planar)
+            a = nl + 1
+        return None
+
     RING_K = 64
 
     def frame_bytes(self, k):
@@ -157,6 +170,11 @@ class E1M1Tool(D.DoomTool):
                 self.n_calls += 1
                 self.scan()
                 n = argv[2]
+                if self.fresh and self.owed:
+                    if self.pending == b"\xff\x00":      # the idle batch a frame-0 checkpoint still holds (Doom stops at ff)
+                        del self.pending[:]
+                    self.pending += self.owed
+                    del self.owed[:]
                 chunk = bytes(self.pending[:n])
                 del self.pending[:len(chunk)]
                 self.pending += self.owed

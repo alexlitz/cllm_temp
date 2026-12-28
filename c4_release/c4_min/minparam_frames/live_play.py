@@ -271,6 +271,37 @@ class LiveBatches:
         return self.d[k]
 
 
+def playpal(wad):
+    """PLAYPAL (the first 256 colours of the lump) as a uint8[256, 3] lookup, or None"""
+    import numpy as np
+    n, off = struct.unpack_from("<II", wad, 4)           # header: identification, numlumps, infotableofs
+    for i in range(n):
+        pos, ln, name = struct.unpack_from("<ii8s", wad, off + 16 * i)
+        if name.rstrip(b"\0") == b"PLAYPAL":
+            return np.frombuffer(wad[pos:pos + 768], np.uint8).reshape(256, 3).copy()
+
+
+class DraftView:
+    """(opt-in LLMVM_EARLY_VIEW=1, needs LLMVM_FRESH_INPUT=1; in the DRAFTER process) each drafted frame goes to DIR/frames/d<k>.raw and
+    DIR/drafts.tsv (k, time, 0) BEFORE the network has checked it.  For the window only: the check, frames.tsv and f<k>.raw are unchanged,
+    and the window compares every early picture with the accepted one."""
+
+    def __init__(self, directory, wad):
+        self.dir, self.palette, self.k = Path(directory), playpal(wad), -1
+        self.f = open(self.dir / "drafts.tsv", "w")
+
+    def look(self, tool):
+        import numpy as np
+        k = len(tool.frames)
+        if k == self.k or (fb := tool.printed_frame()) is None:
+            return
+        self.k = k
+        _write_atomic(self.dir / "frames" / f"d{k}.raw", self.palette[np.frombuffer(fb, np.uint8)].tobytes())
+        self.f.write(f"{k}\t{time.time():.6f}\t0\n")
+        self.f.flush()
+        (self.dir / "frames" / f"d{k - KEEP_RAW}.raw").unlink(missing_ok=True)
+
+
 class LiveSession:
     """the trusted orchestrator (worker process): key events in, committed batches out, the session's records"""
 
@@ -284,13 +315,14 @@ class LiveSession:
         self.role = role
         self.display = role != "leader"                 # this session's frames are the displayed ones (frames.tsv, f<k>.raw)
         if role != "follower":                          # a session starts with clean records (the follower must not touch
-            for name in ("events.jsonl", "frames.tsv", "frames_leader.tsv", "summary.json", "summary_leader.json", "run.json"):   # them)
+            for name in ("drafts.tsv", "events.jsonl", "frames.tsv", "frames_leader.tsv", "summary.json", "summary_leader.json", "run.json"):   # them)
                 q = self.dir / name
                 if q.exists():
                     q.unlink()
-            for q in (self.dir / "frames").glob("f*.raw*"):
+            for q in (self.dir / "frames").glob("[df]*.raw*"):
                 q.unlink()
         self.lead = int(lead)
+        self.shown = 0 if os.environ.get("LLMVM_FRESH_INPUT") == "1" else 1      # frame k + shown is the first to show batch k
         self.follower_off, self.follower_k = 0, -1      # (leader) how much of the follower's frames.tsv was read; its newest frame
         self.sync_wait_s, self.sync_waits, self.sync_timeouts, self.follower_gone = 0.0, 0, 0, False
         self.input_full = None                          # gpu() sets it when the machine's input region is nearly full
@@ -347,7 +379,7 @@ class LiveSession:
         if info and role != "follower":
             # first_frame: the first frame this run verifies (frame 0 is the seed of a run from the frame-0 checkpoint: the
             # first frames.tsv line and raw file are frame 1's); event_t of frames.tsv row k = the newest event of batch k-1
-            info = dict(info, first_frame=int(frames_before), frames_tsv="k, verified_t, event_t of the newest key event of batch k-1 (the batch whose keys frame k is the first to show)")
+            info = dict(info, first_frame=int(frames_before), frame_of_batch=self.shown, frames_tsv="k, verified_t, event_t of the newest key event of batch k-frame_of_batch (the batch whose keys frame k is the first to show)")
             _write_atomic(self.dir / "info.json", json.dumps(info).encode())
         self.info = info or {}
         # frames_before = the frames verified before the run (1 from the frame-0 checkpoint: frame 0 is the seed, a verified
@@ -480,23 +512,24 @@ class LiveSession:
                            keys=[e[2] for e in ev], types=[e[0] for e in ev], held=held, sources=sorted({e[4] for e in ev}),
                            times=[e[3] for e in ev], srcs=[e[4] for e in ev]))
 
-    def verified(self, k):
+    def verified(self, k, fb=None):
         """the pipeline's frame callback (main or host thread): frame k is verified -> commit by the lead rule; the
         frame's files are written by the writer thread (this stays short: it delays the next frame's tokens)"""
         tv = time.time()
         self.verified_t[k] = tv
         if self.role == "follower":
             self._poll_leader()
-            newest = max(self.batch_times.get(k - 1, ()), default=0.0)
+            newest = max(self.batch_times.get(k - self.shown, ()), default=0.0)
         else:
             if self.role == "leader":
                 self._wait_follower(k + self.lead - 1)
             self._commit_upto(k + 1 + self.lead)
-            ev_prev = self.batch_events.get(k - 1, ())
+            ev_prev = self.batch_events.get(k - self.shown, ())
             newest = max((e[3] for e in ev_prev), default=0.0)
             if not self.min_frames_met and len(self.verified_t) >= self.min_frames:
                 self._frames_met()
-        fb = self.tool.frame_bytes(k) if self.tool is not None else None
+        if fb is None and self.tool is not None:
+            fb = self.tool.frame_bytes(k)
         self.wq.put((k, tv, newest, fb))
 
     def _follower_k(self):
@@ -617,13 +650,7 @@ class LiveSession:
 
     def set_palette(self, wad):
         """PLAYPAL (the first 256 colours of lump 0) as a uint8[256, 3] lookup"""
-        import numpy as np
-        n, off = struct.unpack_from("<II", wad, 4)       # header: identification, numlumps, infotableofs
-        for i in range(n):
-            pos, ln, name = struct.unpack_from("<ii8s", wad, off + 16 * i)
-            if name.rstrip(b"\0") == b"PLAYPAL":
-                self.palette = np.frombuffer(wad[pos:pos + 768], np.uint8).reshape(256, 3).copy()
-                return
+        self.palette = playpal(wad)
 
     # ---- key sources
     def start_source(self, spec):
@@ -710,7 +737,7 @@ class LiveSession:
             # batch k is delivered by the READ that FOLLOWS frame line k (doom_e1m1.E1M1Tool: the READ after frame line k
             # returns script(k)), so frame k + 1 is the first frame that can show its keys (measured on the reference VM:
             # RIGHT or UP in batch 40 -> the first differing frame is 41; NOTES.md §15)
-            tv = self.verified_t.get(k + 1)
+            tv = self.verified_t.get(k + self.shown)
             if k < self.frames_before:                 # read before the run (frame k is seed): no latency to measure
                 continue
             tc = self.commit_t.get(k)
@@ -751,7 +778,8 @@ class LiveSession:
             latency_ms={s: _pct(v) for s, v in lat.items()},
             commit_wait_ms={s: _pct(v) for s, v in wait.items()},
             commit_to_verified_ms={s: _pct(v) for s, v in c2v.items()},
-            latency_definition="key event arrival -> verification of frame k + 1 for an event of batch k (the first frame that can show it)",
+            fresh_input=self.shown == 0,
+            latency_definition=f"key event arrival -> verification of frame k + {self.shown} for an event of batch k (the first frame that can show it)",
             measured=dict(sustained=_sustained(vt)),
             follower_sync=(dict(waits=self.sync_waits, wait_s=round(self.sync_wait_s, 3), timeouts=self.sync_timeouts) if self.role == "leader" else None),
             input_full=self.input_full, frames_written=self.n_written, key_log=str(self.commits_path), record_keys=self.record_keys,

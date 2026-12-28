@@ -29,7 +29,8 @@ def fail(text):
 
 
 def local(a, name, out):
-    env = dict(os.environ, L=str(out), LOCKWAIT="3600")
+    env = dict(os.environ, L=str(out), LOCKWAIT="3600", LLMVM_FRESH_INPUT="1", LLMVM_EARLY_VIEW=str(int(a.early)),
+               NS_FD_MORE_SLOTS="10", NS_FD_AHEAD="20")       # two frames of drafted chunks: the drafter never waits for a buffer
     if a.image == "sl3":                                   # the image whose sessions last 30 minutes
         env.update(LLMVM_IMG=str(A/"doom_session_length/images/sl3.c4img"), LLMVM_PREFIX=str(SL/"prefix_sl3_fp32.pkl"),
                    LLMVM_CKPT=str(SL/"refck_sl3_idle/frame00_read.pkl"))
@@ -37,7 +38,7 @@ def local(a, name, out):
             if not Path(env[k]).exists():
                 fail(f"missing {env[k]} (made by analysis/doom_session_length/net.sh ref / mirror)")
     job = Path("/dev/shm/w15live")/name
-    drv = subprocess.Popen(["bash", str(A/"doom_netspeed/r15live/live.sh"), name, f"cuda:{a.gpu}", "1", str(round(a.minutes*60)),
+    drv = subprocess.Popen(["bash", str(A/"doom_netspeed/r15live/live.sh"), name, f"cuda:{a.gpu}", str(a.lead), str(round(a.minutes*60)),
                             *(["--f"] if a.image == "f" else []), "file"], env=env, start_new_session=True)
     while not (job/"t_submit").exists():                   # live.sh has reset the session directory
         if drv.poll() is not None:
@@ -53,6 +54,8 @@ def main():
     p.add_argument("--image", choices=["sl3", "e", "f"], default="sl3", help="e and f end after about 2,600 frames")
     p.add_argument("--scale", type=int, default=3)
     p.add_argument("--bot", help="a generated player instead of the keyboard (busy, slow, reactive)")
+    p.add_argument("--early", action="store_true", help="show each frame before the network has checked it (about 0.1 s sooner); a wrong one ends the game")
+    p.add_argument("--lead", type=int, choices=[0, 1], default=1, help="0: a shorter key delay, fewer frames per second")
     p.add_argument("--no-window", action="store_true")
     p.add_argument("--name", default=time.strftime("play_%m%d_%H%M%S"))
     p.add_argument("--remote", nargs=argparse.REMAINDER)
@@ -63,6 +66,8 @@ def main():
         fail("--no-window needs --bot")
     S = Path("/dev/shm/llmvm_live/w15")/a.name
     out = Path.home()/"c4_runs/play"/a.name
+    if a.early and a.remote:
+        fail("--early is for the local GPU")
     if S.exists() or out.exists():
         fail(f"a session named {a.name} exists")
     out.mkdir(parents=True)
@@ -82,7 +87,7 @@ def main():
     signal.signal(signal.SIGHUP, stop)                     # the terminal was closed
     try:
         front = subprocess.Popen([sys.executable, str(H/"live_front.py"), "--dir", str(S), *(["--bot", a.bot] if a.bot else ["--keyboard"]),
-                                  "--display", "none" if a.no_window else f"window:{a.scale}"],
+                                  "--display", "none" if a.no_window else f"window:{a.scale}", *(["--early"] if a.early else [])],
                                  stdout=open(out/"front.json", "w"), stderr=open(out/"front.err", "w"))
         t0, said = time.time(), 0
         while drv.poll() is None and front.poll() is None:
@@ -120,19 +125,25 @@ def main():
         fail(f"no frame was shown (driver exit code {drv.returncode}; see {out})")
     lat, fr, fps = f.get("latency_ms") or {}, f["frames"], f["fps"]
     v = s.get("verifier_report") or {}
-    if s.get("exact"):
+    wrong = bool(s.get("first_bad") or (f.get("early") or {}).get("differing"))
+    if wrong:
+        ok = "REJECTED: the network does not agree with the draft, the game was ended" + (" (the last pictures shown were never accepted)" if a.early else "")
+    elif s.get("exact"):
         ok = "every token accepted by the network"
     elif v.get("stand_in"):
         ok = "TEST STAND-IN, nothing was checked by a network"
     elif closed:
-        ok = "you stopped it: each frame was accepted before it was shown, but there is no closing report"
+        ok = "you stopped it: " + ("the last frames shown were not checked" if a.early else "each frame was accepted before it was shown") + ", and there is no closing report"
     else:
         ok = "NOT ACCEPTED, or the run failed"
     print(f"play: {fr['displayed']} frames shown at {fps['first_to_last']:.1f} fps (full speed is {HZ}); {fr['skipped']} skipped, {fr['order_errors']} out of order")
     if lat.get("n"):
         print(f"play: key to screen {lat['p50']:.0f} ms median, {lat['p95']:.0f} ms p95, over {lat['n']} key events")
+    if e := f.get("early"):
+        c = e["shown_to_accepted_ms"]
+        print(f"play: frames were shown BEFORE the check: {e['accepted_later']} accepted later ({c['p50'] or 0:.0f} ms median), {e['differing']} differed, {e['never_accepted']} not checked when it ended")
     print(f"play: {ok}\nplay: records in {out}")
-    return 0 if s.get("exact") or v.get("stand_in") or closed else 1
+    return 1 if wrong else 0 if s.get("exact") or v.get("stand_in") or closed else 1
 
 
 if __name__ == "__main__":

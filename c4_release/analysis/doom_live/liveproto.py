@@ -29,6 +29,7 @@ import time
 KEYS = "keys.json"
 INFO = "info.json"
 FRAMES_TSV = "frames.tsv"
+DRAFTS_TSV = "drafts.tsv"         # opt-in: frames drawn before they are checked (frames/d<k>.raw)
 EVENTS = "events.jsonl"
 SUMMARY = "summary.json"
 SUMMARY_FRONT = "summary_front.json"
@@ -139,8 +140,8 @@ class FrameLog:
     """Incremental reader of frames.tsv.  poll() returns the new complete rows as
     (k, verified_t, event_t) in file order; a partial last line waits for its newline."""
 
-    def __init__(self, d, skip_existing=True):
-        self.path = os.path.join(d, FRAMES_TSV)
+    def __init__(self, d, skip_existing=True, name=FRAMES_TSV):
+        self.path = os.path.join(d, name)
         self.off = 0
         self.skipped = 0
         if skip_existing:
@@ -215,10 +216,10 @@ def write_raw_atomic(d, k, data, keep=KEEP_RAW):
             pass
 
 
-def read_raw(d, k, size, timeout=0.5):
+def read_raw(d, k, size, timeout=0.5, kind="f"):
     """frames/f<k>.raw, or None.  Waits up to `timeout` s for the file to hold `size` bytes (a driver
     that writes the tsv line first, as the GPU driver does, would otherwise be read too early; 50 ms was too short on a loaded box)."""
-    p = os.path.join(d, "frames", f"f{k}.raw")
+    p = os.path.join(d, "frames", f"{kind}{k}.raw")
     t0 = time.time()
     while True:
         try:
