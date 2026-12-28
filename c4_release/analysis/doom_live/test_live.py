@@ -819,13 +819,27 @@ def test_session_report_real_gpu_session_if_present():
         if s.get("fps_decode_span"):
             assert abs(R["verified"]["fps_whole_session"] - s["fps_decode_span"]) < 2e-3, (d, R["verified"]["fps_whole_session"], s["fps_decode_span"])
         for src, st in (s.get("latency_ms") or {}).items():
-            mine = R["latency_ms"]["to_frame_k_verified"][src]
+            mine = R["latency_ms"][session_report.driver_rule(s)][src]
             assert mine["n"] == st["n"] and abs(mine["max"] - st["max"]) < 0.06, (d, mine, st)
             for q in ("min", "mean"):  # (the first sessions' summaries have no min / mean)
                 assert q not in st or abs(mine[q] - st[q]) < 0.06, (d, q, mine, st)
         assert R["latency_ms"]["errors"] == 0
         n += 1
     print(f"  {n} real session directories: fps and latency (n, min, mean, max per source) equal the driver's summary.json")
+
+
+def test_repeated_report_is_shown_once():
+    """The GPU driver can report one accepted frame twice (its host thread and its main thread): shown once, not an order error;
+    an older frame after a newer one still is."""
+    import live_front
+    fe = live_front.FrontEnd(type("A", (), {"dir": fresh("repeat")})())
+    fe.size, fe.bot, fe.reactive = 3, None, None
+    fe.display = type("D", (), {"show": staticmethod(lambda k, b: time.time())})()
+    os.makedirs(os.path.join(fe.d, "frames"), exist_ok=True)
+    for k in (1, 2, 2, 3, 1):
+        lp.write_raw_atomic(fe.d, k, b"abc")
+        fe.show_frame(k, time.time(), 0.0)
+    assert (len(fe.shown), fe.repeats, fe.order_errors, fe.raw_errors) == (4, 1, 1, 0), (len(fe.shown), fe.repeats, fe.order_errors)
 
 
 def test_drift_unit():

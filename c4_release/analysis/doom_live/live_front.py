@@ -515,6 +515,7 @@ class FrontEnd:
         self.last_summary_check = 0.0
         self.raw_errors = 0
         self.order_errors = 0
+        self.repeats = 0           # the driver reported the frame on screen a second time
         self.last_k = -1
         self.stop_reason = None
         self.t_start = time.time()
@@ -664,6 +665,9 @@ class FrontEnd:
         if self.bot is not None and not self.bot_started:
             self.bot_started = True
             self.bot.start(time.time())
+        if k == self.last_k:       # the GPU driver's two threads can both report one accepted frame: shown already
+            self.repeats += 1
+            return
         b = lp.read_raw(self.d, k, self.size)
         if b is None:
             self.raw_errors += 1
@@ -786,7 +790,7 @@ class FrontEnd:
             "session_s": (t_end - self.t_info) if self.t_info else None,
             "frames": {"rows": len(self.shown), "displayed": len(shown), "skipped": skipped,
                        "skipped_at_join": getattr(self, "skipped_at_join", 0),
-                       "raw_errors": self.raw_errors, "order_errors": self.order_errors,
+                       "raw_errors": self.raw_errors, "order_errors": self.order_errors, "repeats": self.repeats,
                        "shown_late": late, "late_threshold_ms": LATE_S * 1e3,
                        "first_k": shown[0][0] if shown else None, "last_k": self.last_k,
                        "event_t_tsv_vs_events_mismatch": tsv_mismatch,

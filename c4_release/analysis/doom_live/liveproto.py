@@ -215,9 +215,9 @@ def write_raw_atomic(d, k, data, keep=KEEP_RAW):
             pass
 
 
-def read_raw(d, k, size, timeout=0.05):
+def read_raw(d, k, size, timeout=0.5):
     """frames/f<k>.raw, or None.  Waits up to `timeout` s for the file to hold `size` bytes (a driver
-    that writes the raw file in place and the tsv line first would otherwise be read short)."""
+    that writes the tsv line first, as the GPU driver does, would otherwise be read too early; 50 ms was too short on a loaded box)."""
     p = os.path.join(d, "frames", f"f{k}.raw")
     t0 = time.time()
     while True:

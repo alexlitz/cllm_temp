@@ -31,10 +31,10 @@ The frame of an event.  An event at t belongs to the first commit (k order) whos
 GPU driver also lists the batch's event times: then by exact time).  The interface's frames.tsv
 gives, per frame row, the event_t of the newest event that frame shows; the row whose event_t equals
 the commit's is the frame showing the batch.  For the mock and the adapter that is row k; the GPU
-driver writes batch k's event_t on row k + 1 while its summary.json counts the latency to the
-verification of frame k -- one frame apart.  Both are computed here and the offset is reported:
+driver writes batch k's event_t on row k + 1; its summary.json counted to frame k at first and now
+counts to frame k + 1 and says so in `latency_definition` (`driver_rule`).  Both are computed here and the offset is reported:
 `latency_ms.verified` follows frames.tsv (the frame the interface says shows the event),
-`latency_ms.to_frame_k_verified` is the driver's own definition.
+`latency_ms.to_frame_k_verified` is one frame earlier, the older sessions' definition.
 """
 import argparse
 import collections
@@ -91,6 +91,11 @@ def load(d):
             "summary_front": lp.read_json_if_present(d, lp.SUMMARY_FRONT),
             "front_res": lp.read_resource_log(os.path.join(d, "front_resource.tsv")),
             "driver_res": lp.read_resource_log(os.path.join(d, "driver_resource.tsv"))}
+
+
+def driver_rule(summary):
+    """Which of the report's two latencies the driver's summary.json states: since wave 15's fix, to frame k + 1."""
+    return "verified" if "frame k + 1" in (summary.get("latency_definition") or "") else "to_frame_k_verified"
 
 
 def latencies(S):
@@ -244,11 +249,11 @@ def cross_check(S, R):
     if isinstance(s.get("latency_ms"), dict):  # the GPU driver: per source, to the verification of frame k
         lat = {}
         for src, st in s["latency_ms"].items():
-            mine = R["latency_ms"]["to_frame_k_verified"].get(src)
+            mine = R["latency_ms"][driver_rule(s)].get(src)
             if isinstance(st, dict) and mine and mine["n"]:
                 lat[src] = {"driver_n": st.get("n"), "report_n": mine["n"],
                             "driver_p50_p95_max": [st.get("p50"), st.get("p95"), st.get("max")],
-                            "report_to_frame_k_p50_p95_max": [round(mine[q], 1) for q in ("p50", "p95", "max")],
+                            "report_same_rule_p50_p95_max": [round(mine[q], 1) for q in ("p50", "p95", "max")],
                             "report_by_frames_tsv_p50_p95_max": [round(R["latency_ms"]["verified"][src][q], 1) if R["latency_ms"]["verified"][src]["n"] else None
                                                                  for q in ("p50", "p95", "max")]}
         out["latency_ms"] = lat
@@ -271,7 +276,7 @@ def interface_differences(S, R, ev):
     if off:
         a, b = R["latency_ms"]["verified"]["all"], R["latency_ms"]["to_frame_k_verified"]["all"]
         D.append(f"frames.tsv row k carries the event_t of batch k - {off} (votes {R['latency_ms']['offset_votes']}); the interface reads row k's event_t as "
-                 f"the newest event frame k shows. By frames.tsv an event of batch k is shown by frame k + {off}; the driver's summary.json counts its latency to "
+                 f"the newest event frame k shows. By frames.tsv an event of batch k is shown by frame k + {off}; an older driver's summary.json counts its latency to "
                  f"the verification of frame k. The two differ by {off} frame(s): p50 {a['p50']:.1f} ms by frames.tsv, {b['p50']:.1f} ms to frame k"
                  if a["n"] and b["n"] else f"frames.tsv row k carries the event_t of batch k - {off}")
     cs = S["commits"]
@@ -353,7 +358,7 @@ def human(R):
         if "fps" in cc:
             L.append(f"  vs the driver's summary.json: fps {f(cc['fps']['report_fps_whole_session'], 3)} here, {f(list(cc['fps'].values())[0], 3)} there")
         for src, c in (cc.get("latency_ms") or {}).items():
-            L.append(f"    latency {src}: driver p50/p95/max {c['driver_p50_p95_max']} (n {c['driver_n']}); here to frame k {c['report_to_frame_k_p50_p95_max']}, by frames.tsv {c['report_by_frames_tsv_p50_p95_max']} (n {c['report_n']})")
+            L.append(f"    latency {src}: driver p50/p95/max {c['driver_p50_p95_max']} (n {c['driver_n']}); here by the driver's rule {c['report_same_rule_p50_p95_max']}, by frames.tsv {c['report_by_frames_tsv_p50_p95_max']} (n {c['report_n']})")
     if R["interface_differences"]:
         L.append("  differences from the interface text:")
         L += [f"    - {x}" for x in R["interface_differences"]]
