@@ -140,6 +140,8 @@ def main():
         proc.stdin.close()
     except OSError:
         pass
+    if ended:                                           # read on to the end, or the connection cannot close
+        threading.Thread(target=lambda: [None for _ in iter(lambda: proc.stdout.read1(1 << 16), b"")], daemon=True).start()
     try:
         rc = proc.wait(20 if ended else None)
     except subprocess.TimeoutExpired:

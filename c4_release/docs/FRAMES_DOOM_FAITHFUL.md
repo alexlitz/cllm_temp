@@ -4417,9 +4417,23 @@ keyboard and monitor.**
 The one-GPU runs started after two quiet minutes. No A5000 live run reaches 35 fps. In live mode the second GPU repeats the same frames
 (1,068 / 1,068 equal) instead of sharing them, so it adds no speed. Lead 0 is refused by the driver (minimum 1).
 
-**A verifier elsewhere.** `verify_one --push --view` (opt-in) writes each accepted frame to stdout from a separate thread; a slow reader loses view
-frames and never delays the check. `doom_live/view_bridge.py` connects that to the same window. Tested here with a CPU stand-in that verifies nothing
-(`cpu_view.py`, `test_play.py`); **not yet run against the AMD GPU.**
+**`play.py` on an A5000** (`test_play.py`: private Xvfb, injected keys, image `sl3`, other jobs running): three minutes, 88 / 88 events in order, every token
+accepted; one minute, 912 / 912 frames shown, 142 / 142 events in order, 15.3 fps, key to screen p50 239 / p95 361 ms. Closing the window stops the driver in
+under a second. Two front-end faults were found and fixed: a frame's pixels may arrive later than its announcement (the wait is now 500 ms, was 50), and the
+driver's two threads can both report one accepted frame (now shown once). A frame is reported only after every token up to it is accepted.
+
+**The same window on the AMD GPU** (one MI325X, from boot). `verify_one --push --view` (opt-in) writes each accepted frame to stdout from a separate thread; a
+slow reader loses view frames and never delays the check. `doom_live/view_bridge.py` connects that to the window (`play.py --remote COMMAND...`).
+
+| session | frames shown | rate | key events in order | late on the verifier's clock | gaps between arrivals, p50 / p99 / max | key to screen p50 / p95 |
+|---|---|---|---|---|---|---|
+| 31 s | 1,099 (frame 0 came before the window) | 35.0 fps | 88 / 88 | 7, worst 3.6 ms | 28.5 / 33.0 / 38.2 ms | 344 / 659 ms |
+| 5 min | 10,500 / 10,500 | 35.0 fps | 1,026 / 1,026 | 77, worst 32.0 ms | 28.5 / 33.7 / 113.6 ms | 311 / 873 ms |
+
+Every token was accepted and every frame equals the CPU replay of the sampled input; no view frame was dropped. **The key delay includes a loaded
+connection:** a backup on the workstation was filling the upload link that night. The round trip of one line to the pod was 41 ms at one time and about 450–550 ms later with
+nothing else sent, and a ping to a public address averaged 170 ms. The delay on an idle link was not measured. Closing the window stops the remote run too (3 s).
+Evidence: `doom_live/results/amd_window/`.
 
 ## 4. Lean faithful image
 
