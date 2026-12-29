@@ -275,21 +275,25 @@ from a device signed in as that owner. HTTP runs inside the tailnet.
 There is no public listener or reverse proxy configuration. Use on a trusted
 workstation. Local processes have access through loopback.
 
-Two optional sl3 derivatives change only the in-game screenblocks setting.
+Three optional sl3 derivatives change only the in-game screenblocks setting.
 To prepare local inputs with the project's game files and a C compiler,
 choose a new private folder and run the following commands. Compilation of
 the native draft can take many minutes. Keep the generated files local.
 Only load caches created by a trusted user.
 
 ```sh
+python3 -m analysis.doom_live.prepare_view ~/c4_runs/browser_views 11
 python3 -m analysis.doom_live.prepare_view ~/c4_runs/browser_views 3
 python3 -m analysis.doom_live.prepare_view ~/c4_runs/browser_views 5
 python3 analysis/doom_live/browser.py --view-root ~/c4_runs/browser_views
 ```
 
 The regular modes use the 288×144 view at lead zero or one without a clock.
-The 96×48 and 160×80 modes use lead one and a 35 Hz target from the first
-checked frame. All keep the 320×200 framebuffer. Zoom view crops the displayed
+Preset 11 makes Doom render the entire 320×200 viewport at high detail, without
+the status bar. When present this is the default. Otherwise the standard HUD
+mode is selected. The 320×200, 96×48 and 160×80 presets all use lead one
+and a 35 Hz target from the first
+checked frame. All keep the 320×200 framebuffer. On the two small presets, Zoom view crops the displayed
 pixels and hides the HUD. Show HUD restores the whole frame. The clock delays
 the verified callback and input commit. It keeps the original timeline after
 a stall. Compare `ready_s` with `deadline_s` in the session’s `presentation`

@@ -13,6 +13,7 @@ from analysis.doom_live import browser, paced, prepare_view
 class BrowserTests(unittest.TestCase):
     def test_view_change(self):
         prepare_view.check_image(bytes([9, 7]), bytes([5, 7]), 5)
+        prepare_view.check_image(bytes([9, 7]), bytes([11, 7]), 11)
         for bad in ([3, 7], [5, 8], [5, 7, 9], [9, 7]):
             with self.assertRaises(ValueError):
                 prepare_view.check_image(bytes([9, 7]), bytes(bad), 5)
@@ -27,6 +28,11 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(files["LLMVM_IMG"], Path("/views/view3.c4img"))
         self.assertEqual(options["LLMVM_PACE_DISPLAY"], "1")
         self.assertEqual(modes["0"], (0, browser.SOURCES, {}))
+
+        with patch.object(Path, "is_file", return_value=True):
+            modes = browser.modes(Path("/views"))
+        self.assertEqual(modes["view11"][1]["LLMVM_IMG"], Path("/views/view11.c4img"))
+        self.assertEqual(modes["view11"][0], 1)
 
     def test_verified_only(self):
         from io import BytesIO
