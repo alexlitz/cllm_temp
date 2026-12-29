@@ -247,10 +247,10 @@ add("keys-ctl-sl2", "control of the live-keys path on sl2: the drafter's copy of
 
 # ---- 7. the ROCm branch's host-only tests (on this CUDA machine they test the host side and the source rewrite's text)
 add("rocm-host-unit", "the ROCm branch's host-only tests (frame gate, verify_one accounting, long report, the HIP source rewrite's text)",
-    "TEST (CPU, no GPU, no weights): analysis.doom_netspeed.test_verify_one (11 cases) and test_long_report (2 cases) pass",
+    "TEST (CPU, no GPU, no weights): analysis.doom_netspeed.test_verify_one and test_long_report pass",
     f"{PY} -m unittest analysis.doom_netspeed.test_verify_one analysis.doom_netspeed.test_long_report "
-    "&& echo 'PROOF_RESULT: PROVEN 13 host-only cases pass' || { echo 'PROOF_RESULT: REFUTED a host-only case fails'; exit 1; }",
-    gpu=False, timeout=600, domain="13 cases", method="other", mem=2)
+    "&& echo 'PROOF_RESULT: PROVEN host-only cases pass' || { echo 'PROOF_RESULT: REFUTED a host-only case fails'; exit 1; }",
+    gpu=False, timeout=600, domain="both host-only test modules", method="other", mem=2)
 
 if only:
     jobs = [j for j in jobs if any(o in j["id"] for o in only)]

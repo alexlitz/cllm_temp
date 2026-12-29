@@ -433,7 +433,8 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
               # at the READ for a committed batch) is not replaced silently by the frame gate
               assert not hasattr(fr.tool.script, "available"), "NS_GATE_FRAME=1 and a live key script: pick one"
               # Only batch zero is present initially. The verified host releases later batches.
-              fr.tool.script = lambda k: b""
+              from .frame_gate import GatedBatches
+              fr.tool.script = GatedBatches() if fr.tool.fresh else lambda k: b""
           ack = [len(fr.tool.frames)] if gated else [0]
           pend = []                                  # chunks whose rounds are being expanded, in order
           outst = {}                                 # slot -> (n, t, prev, nrec, ev) for state()
@@ -499,7 +500,10 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
                       return True
                   if m[0] == "frame_ack":
                       assert m[1] == ack[0]+1
-                      fr.tool.pending.extend(m[2])
+                      if fr.tool.fresh:
+                          fr.tool.script.supply(m[1], m[2])
+                      else:
+                          fr.tool.pending.extend(m[2])
                       ack[0] = m[1]
                       block = False
                   elif m[0] == "free":
@@ -550,7 +554,7 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
               else:
                   dest = base + recoff + k * rcap * REC
               if gated:
-                  fstop = ack[0]+1
+                  fstop = len(fr.tool.frames) + 1
               t, ev, dreqs, halted, rr, pend_k = fd.run_chunk(dest, mode, ck, n, cross, max_merge, max_cross,
                                                               cfg.get("crossall", False), fstop, cfg.get("tamper_read"))
               if pend_k is not None and t < 0:        # (wave 15) nothing before the waiting request: the slot is free again
@@ -559,13 +563,17 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
               # completes its last frame on the host's drain path, so a run stops exactly where it did)
               if t >= 0:
                   pend.append((k, n, t, ev, dreqs, halted, rr, prev, len(getattr(fr.tool, "frames", ()))))
-              # (ROCm branch, NS_GATE_FRAME=1) frame-gated drafting: the chunk ended at the request that completes frame
-              # fstop; everything is posted and the drafter waits for the verified host's frame_ack (which carries the next
-              # batch).  Never together with the live-keys script (asserted above), so pend_k is None and t >= 0 here.
-              if gated and len(fr.tool.frames) >= fstop:
-                  assert len(fr.tool.frames) == fstop
+              # Fresh input waits just BEFORE the READ. The retried READ still ends
+              # its own chunk so the host checks its answer and records the step.
+              # The original gate waits only AFTER the READ.
+              if gated and (pend_k is not None or len(fr.tool.frames) >= fstop):
                   while pend:
                       post(pend.pop(0))
+                  if pend_k is not None:
+                      assert fr.tool.fresh and pend_k == fstop
+                      outq.put(("frame_wait", pend_k))
+                  else:
+                      assert len(fr.tool.frames) == fstop
                   while ack[0] < fstop:
                       msg = service(True)
                       if isinstance(msg, tuple):
@@ -579,7 +587,7 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
               if t >= 0:                             # (wave 15) a chunk ended before a waiting request carries no request
                   prev = C.L_TOOL if ev.get(n + t) is not None else C.L_END
                   n += t + 1
-              if pend_k is None:
+              if pend_k is None or gated:             # frame_wait has already supplied the batch
                   continue
               # (wave 15, live keys) the chunk is posted (above) and now the fast pass waits for the commit OUTSIDE the
               # tool: the parent's messages are serviced here (a free slot, a stop, the reset of a rollback); the trusted
@@ -936,6 +944,8 @@ class FastDraftProc:
             raise RuntimeError("fast drafter process: " + m[1])
         if m[0] == "flush":
             return "flush"
+        if m[0] == "frame_wait":
+            return m
         _, n, t, k, ev, dreqs, info = m
         if self.mode == "records":
             return (n, t, self.recs[k][:info["nrec"]], info, ev, dreqs, k)

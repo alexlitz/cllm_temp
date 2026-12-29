@@ -1,5 +1,7 @@
 # Causal verification on AMD
 
+*[draft, AI-written, pending review]*
+
 Run from `c4_release` on a Linux x86-64 machine with one free gfx942 GPU. The measured setup used a MI325X, ROCm 7.2, Python 3.12, ROCm PyTorch 2.12, NumPy 2.3, GCC/G++, hipcc, ninja, 24 logical CPUs, 64 GiB of RAM and 8 GiB of shared memory. The build uses the HIPify interface in this PyTorch version. The first build can take several minutes. Select a device allocated to you.
 
 ```bash
@@ -9,7 +11,19 @@ python -m analysis.doom_netspeed.verify_one --out timed-f
 python -m analysis.doom_netspeed.verify_one --image e --hz 0 --out unpaced-e
 ```
 
-Use a fresh output directory every time. The default run starts at boot and verifies 1,100 frames of walk_7 at 35 Hz. There is no future checkpoint, timeline split or persistent pair. The native drafter proposes tokens within each frame. Its next frame waits for an acknowledgement from the host after GPU verification. Hash folding can finish asynchronously. The tool reads previously pending keyboard data before queuing the newly released batch. A batch can therefore affect output later than the next frame.
+Use a fresh output directory every time. The default run starts at boot and verifies 1,100 frames of walk_7 at 35 Hz. There is no future checkpoint, timeline split or persistent pair. The native drafter proposes tokens within each frame. Its next frame waits for an acknowledgement from the host after GPU verification. Hash folding can finish asynchronously. By default the tool reads previously pending keyboard data before queuing the newly released batch.
+
+## Fresh input for a remote window
+
+On the verifier, add `--fresh-input` (or set `LLMVM_FRESH_INPUT=1`) with `--push`, `--stdin` or `--sample`. The remote command passed to `play.py --remote` can run the following from the verifier's checkout.
+
+```bash
+python -m analysis.doom_netspeed.verify_one --image sl3 --frames 1100 --push --view --fresh-input --out fresh
+```
+
+The drafter stops just before answering the keyboard READ. The verifier finishes checking all tokens through the printed frame, then samples input and supplies the same batch to both tools. The verifier still checks the READ and its answer. The readiness clock stops at the accepted picture. The token offset includes the subsequent READ, as it does in the reference replay.
+
+The input log keeps its batch indices. Replay a fresh capture with `--keys fresh/input.bin --fresh-input` on the same image and frame count. The rule changes the token stream. The report records `fresh_input`, and `input_effect` reads it automatically. Older reports default to the original rule. For `--view`, use a current bridge, which understands both the original `LLMVMFRM` and fresh `LLMVMFR1` headers. Each carries the cumulative count of input lines that could have affected that picture, even if earlier pictures were dropped from the view.
 
 ## Input selected during verification
 
@@ -49,7 +63,7 @@ python -m analysis.doom_netspeed.push_probe python -m analysis.doom_netspeed.ver
 The producer starts when it receives the first frame notification. It sends a randomized event line every 150 ms, independently of frame requests. Keep stdin open until the process completes. Each nonblocking poll consumes complete lines in order. Several lines can form one batch. The two cumulative acknowledgements on stderr have different meanings.
 
 * `sampled` indicates how many lines the verifier has accepted through frame k.
-* `verified_after` is sent on reaching frame k+2. It measures progress through the input pipeline. It does not establish that the frame changed.
+* `verified_after` is sent on reaching frame k+2 by default or k+1 with fresh input. It measures progress through the input pipeline. It does not establish that the frame changed.
 
 The probe reports elapsed time from each send to each acknowledgement on the producer's clock. This includes both network directions when using a remote launcher. Check missing counts before interpreting percentiles. An event near shutdown may never reach the second acknowledgement.
 

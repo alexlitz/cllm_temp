@@ -1,4 +1,5 @@
 """Causal frame barriers for the single-worker verification benchmark."""
+import hashlib
 import json
 import math
 import os
@@ -55,6 +56,24 @@ class EventSampler:
         return data + b"\xff\x00"
 
 
+class GatedBatches:
+    """One outstanding READ. E1M1Tool.scan raises BatchPending until its batch arrives."""
+
+    def __init__(self):
+        self.index = None
+
+    def available(self, index):
+        return index == self.index
+
+    def supply(self, index, batch):
+        self.index, self.batch = index, batch
+
+    def __call__(self, index):
+        if not self.available(index):
+            raise RuntimeError(f"batch {index} was not released")
+        return self.batch
+
+
 class FrameGate:
     """Only the host chooses the next batch, after checking the current frame."""
 
@@ -71,8 +90,38 @@ class FrameGate:
         self.push = os.getenv("NS_PUSH_INPUT") == "1"
         self.ack_at = {}
         self.sampler = EventSampler() if os.getenv("NS_SAMPLE_INPUT") == "1" else None
-        # scan() normally queues the next batch while handling the current read.
-        tool.script = lambda k: b""
+        self.fresh = getattr(tool, "fresh", False)
+        self.accepted = None
+        # The old gate appends to pending AFTER the READ. In fresh mode scan()
+        # picks up the released batch DURING that READ on both sides.
+        tool.script = GatedBatches() if self.fresh else lambda k: b""
+
+    def before_read(self, index, inbox, on_frame=None):
+        """After draining the verified prefix, before drafting the READ step."""
+        k = len(self.tool.frames)
+        if not self.fresh or self.accepted is not None or index != k + 1:
+            raise RuntimeError(f"unexpected wait for batch {index} at frame {k}")
+        pixels = self.tool.printed_frame()
+        if pixels is None:
+            raise RuntimeError(f"no complete accepted frame {k} before READ")
+        frame = dict(k=k, sha256=hashlib.sha256(pixels).hexdigest())
+        if on_frame:
+            on_frame(frame)
+        self.accepted = frame, pixels
+        self.release(frame, index, inbox)
+
+    def after_read(self, frame, nfr, inbox, on_frame=None):
+        """Keep the usual token count through the READ for comparison with CPU replay."""
+        if self.fresh:
+            if (self.accepted is None or nfr != frame["k"] + 1 or self.accepted[0]["k"] != frame["k"]
+                    or self.accepted[0]["sha256"] != frame["sha256"]):
+                raise RuntimeError(f"READ disagrees with accepted frame {frame['k']}")
+            frame.update(self.accepted[0])
+            self.accepted = None
+        else:
+            if on_frame:
+                on_frame(frame)
+            self.release(frame, nfr, inbox)
 
     def release(self, frame, nfr, inbox):
         index = frame["k"] + 1
@@ -95,7 +144,8 @@ class FrameGate:
         if self.capture is None:
             batch = self.replay(index)
         elif index == self.end:
-            batch = b""
+            # The replay script defaults to idle beyond the end of the capture.
+            batch = b"\xff\x00" if self.fresh else b""
         else:
             frame["request_ns"] = time.monotonic_ns()
             if self.sampler is None:
@@ -107,11 +157,13 @@ class FrameGate:
             if self.push and self.sampler.consumed > before:
                 print(json.dumps({"sampled": self.sampler.consumed, "frame": frame["k"]}),
                       file=sys.stderr, flush=True)
-                # Input queued after frame k is read at k+1. Frame k+2 is the first
-                # possible response. It need not have a different pixel hash.
-                self.ack_at[frame["k"]+2] = self.sampler.consumed
+                # First possible response, even when no pixel changes.
+                self.ack_at[index if self.fresh else index + 1] = self.sampler.consumed
             with self.capture.open("ab") as out:
                 out.write(record(index, batch))
-        self.tool.pending.extend(batch)
+        if self.fresh:
+            self.tool.script.supply(index, batch)
+        else:
+            self.tool.pending.extend(batch)
         frame["release_ns"] = time.monotonic_ns()
         inbox.put(("frame_ack", index, batch))

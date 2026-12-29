@@ -133,7 +133,8 @@ def configure(a):
         os.environ["NS14_HASH_CPUS"] = ",".join(map(str, hashing))
         os.environ["NS14_DRAFT_CPUS"] = ",".join(map(str, draft))
         os.sched_setaffinity(0, main)
-    os.environ.update(NS_PUSH_INPUT=str(int(a.push)), NS_GATE_FRAME="1", NS_FRAME_HZ=str(a.hz),
+    os.environ.update(LLMVM_FRESH_INPUT=str(int(a.fresh_input)),
+                      NS_PUSH_INPUT=str(int(a.push)), NS_GATE_FRAME="1", NS_FRAME_HZ=str(a.hz),
                       NS_FRAME_STDIN=str(int(a.stdin)), NS_SAMPLE_INPUT=str(int(a.sample)), NS14_SLOT_POOL="1",
                       NS13_ASYNC_CLOSE="0", NS_NO_FINAL_CKPT="1", NS_DRAFT_PROC="1",
                       NS_FAST_SEED="1", NS_HASH_THREADS="8", NS_LOOP="4",
@@ -244,6 +245,7 @@ class FrameView:
     ready_ns u64, length u32, zlib data."""
 
     MAGIC = b"LLMVMFRM"
+    FRESH_MAGIC = b"LLMVMFR1"
     HEAD = "<8sIIQI"
 
     def __init__(self, fd, depth=8):
@@ -254,17 +256,21 @@ class FrameView:
         self.thread.start()
 
     def wrap(self, release):
-        """FrameGate.release with the view in front. Lines read after frame k are first shown by frame k + 2."""
+        """Queue before sampling. The header counts all lines that could affect this picture."""
         def call(gate, frame, nfr, inbox):
             if frame["k"] + 1 == nfr and frame.get("equal") is not False:     # the acceptance rule of release()
-                pixels = gate.tool.frame_bytes(frame["k"])
+                fresh = getattr(gate, "fresh", False)
+                pixels = gate.accepted[1] if fresh else gate.tool.frame_bytes(frame["k"])
                 if pixels is None:
                     raise RuntimeError(f"no pixels of frame {frame['k']}")
+                consumed = gate.sampler.consumed if gate.sampler else 0
+                lines = consumed if fresh else self.lines
+                magic = self.FRESH_MAGIC if fresh else self.MAGIC
                 try:
-                    self.q.put_nowait((frame["k"], self.lines, time.monotonic_ns(), pixels))
+                    self.q.put_nowait((magic, frame["k"], lines, time.monotonic_ns(), pixels))
                 except queue.Full:
                     self.dropped += 1
-                self.lines = gate.sampler.consumed if gate.sampler else 0
+                self.lines = consumed
             return release(gate, frame, nfr, inbox)
         return call
 
@@ -272,9 +278,9 @@ class FrameView:
         while (item := self.q.get()) is not None:
             if self.error:
                 continue
-            k, lines, ready, pixels = item
+            magic, k, lines, ready, pixels = item
             data = zlib.compress(pixels, 1)
-            data = memoryview(struct.pack(self.HEAD, self.MAGIC, k, lines, ready, len(data)) + data)
+            data = memoryview(struct.pack(self.HEAD, magic, k, lines, ready, len(data)) + data)
             try:
                 while data:
                     data = data[os.write(self.fd, data):]
@@ -305,6 +311,8 @@ def main():
     p.add_argument("--frames", type=int, default=1100)
     p.add_argument("--hz", type=float, default=35, help="0 for unpaced")
     p.add_argument("--effects", action="store_true", help="replay each nonempty sampled batch with its events omitted")
+    p.add_argument("--fresh-input", action="store_true", default=os.getenv("LLMVM_FRESH_INPUT") == "1",
+                   help="sample before the READ so the next frame can respond (also LLMVM_FRESH_INPUT=1)")
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--push", action="store_true", help="receive events independently of frame requests")
     mode.add_argument("--stdin", action="store_true", help="request one batch per line, then check with CPU")
@@ -312,6 +320,8 @@ def main():
     p.add_argument("--view", action="store_true", help="with --push: also write each accepted frame to stdout for a remote window")
     p.add_argument("--out", required=True, type=Path, help="new directory")
     a = p.parse_args()
+    if a.fresh_input and not (a.stdin or a.sample or a.push or a.keys):
+        p.error("--fresh-input needs live input or --keys recorded with the same rule")
     if a.image in OTHER and not a.keys and not (a.stdin or a.sample or a.push):
         p.error("this image has no default key log: give --keys or a live input mode")
     if a.keys and (a.stdin or a.sample or a.push):
@@ -403,7 +413,7 @@ def main():
     cpu1 = cgroup_cpu()
     report = summarize(r, want, a)
     hs, ev = r.get("host_stats") or {}, r.get("ev_stats") or {}
-    report.update(kind=a.kind, chunk=a.chunk, env_overrides=a.env or [], cpus=a.cpus or "8,8,8", gc_mode=a.gc,
+    report.update(kind=a.kind, fresh_input=a.fresh_input, chunk=a.chunk, env_overrides=a.env or [], cpus=a.cpus or "8,8,8", gc_mode=a.gc,
                   gc=watch.report(), cgroup_cpu={k: cpu1[k]-cpu0[k] for k in cpu1 if k in cpu0},
                   chunks=r.get("chunks"), rollbacks=ev.get("v13_rollbacks", 0), safe_pieces=ev.get("v13_safe_pieces", 0),
                   loop_s=dict(run=r.get("wall_s"), launch=r.get("gpu_s"), draft_wait=r.get("ref_s"),

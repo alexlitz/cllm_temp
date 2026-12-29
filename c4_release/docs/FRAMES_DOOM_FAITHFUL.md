@@ -4480,6 +4480,41 @@ signal 9. The sender is not known (no out-of-memory kill in the kernel log; no c
 **Native speed is not reached.** A picture shown only after its check waits for the check of a whole frame (gaps of 37–60 ms between frames on this card when it is least loaded). In the early view
 most of the delay is the wait for the next frame to begin, so it follows the frame rate. Not measured: the new rule on the AMD GPU; a quiet A5000; two GPUs sharing one live frame.
 
+### 3.40 Sampling remote keys before the next READ (2026-12-29)
+
+*[draft, AI-written, pending review]*
+
+Append `--fresh-input` to the remote `verify_one --push --view` command or set
+`LLMVM_FRESH_INPUT=1` on the verifier. The default still uses the rule in §3.36.
+With fresh input the drafter waits before READ. Once the preceding frame is checked,
+the verifier samples the pending keys and supplies the next batch. The bridge reads
+the timing convention from the stream header. A batch sampled after frame k can
+first affect k + 1. The old convention gives k + 2.
+
+The remote protocol was exercised locally with CUDA device configuration on one shared
+RTX A5000, sl3 from boot, fp32 `8b5d4fe1c21ba359`, v14. Both runs received 18 pushed lines.
+All 36 frame hashes and step offsets per run matched CPU replay of that run's committed keys.
+
+| Rule | Load at start | Accepted predictions | Effect of omitting each nonempty input batch |
+|---|---:|---:|---|
+| Fresh | 19.85 | 7,666,000,615 | 15 of 16 first changed k + 1. One unchanged within six frames. |
+| Previous | 14.51 | 7,602,163,380 | 17 of 17 first changed k + 2. |
+
+Both runs missed all 35 deadlines at a 10 Hz target. The inputs differed. This tests the
+first affected frame and gives no controlled estimate of the gain in milliseconds. A first
+attempt stopped while waiting for memory. Rechecking the fresh log on the other A5000
+at load 31.58 reproduced all 36 frames, offsets and the stream SHA-256
+`19231ff10b6c1c44380a5d47a728f96035af2b979223184d166542a56155f947`.
+Python reported one shared-memory object at shutdown. No new AMD run.
+
+Integration tests on `10c7021d3` passed 41 of 43 on the initial submission.
+The boot job on device 0 ran out of GPU memory during setup (INCONCLUSIVE).
+The device 1 log shows allocator diagnostics, a missing segment result and a failed
+worker state on the next job (REFUTED). Neither produced a mismatching boot token.
+Both identical boot submissions subsequently passed with more free memory, including
+two unseeded boots apiece. `gate_status.py h --retry hboot` shows the original verdicts
+and the two later results. The plain `h` report retains both failures.
+
 ## 4. Lean faithful image
 
 `analysis/frames_e1m1/lean/build_lean.py` gained `--src`: the lean patches applied to the

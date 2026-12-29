@@ -4,6 +4,7 @@
     python3 play.py                         one NVIDIA GPU (cuda:0), up to 10 minutes, a window with the keyboard
     python3 play.py --gpu 1 --minutes 3
     python3 play.py --remote ssh box ...    a verifier elsewhere: the rest of the line runs `verify_one --push --view`
+                                            add --fresh-input to verify_one for next-frame input
     python3 play.py --bot busy --no-window  no human (a test)
 
 Arrows or WASD move, Ctrl fires, Space opens doors, Shift runs, 1-7 pick weapons.  Close the window to stop.

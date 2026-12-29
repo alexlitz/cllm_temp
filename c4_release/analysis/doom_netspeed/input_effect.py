@@ -7,6 +7,8 @@ from pathlib import Path
 
 import numpy as np
 from c4_min.minparam_frames import e1m1_faithful as ef
+from c4_min.minparam_frames.doom_e1m1 import BatchPending
+from c4_min.minparam_frames.frame_gate import GatedBatches
 from .verify_one import IMAGES, OTHER, image_file
 
 
@@ -16,6 +18,25 @@ def advance(ref, buf):
         if ref.run(1 << 20, buf)[2]:
             raise RuntimeError("unexpected halt")
     return ref.tool.frames[-1]
+
+
+def fork_before_read(baseline, alternate, buf, index):
+    """In fresh mode the returned bytes are already in VM memory after the READ."""
+    replay = baseline.tool.script
+    baseline.tool.script = GatedBatches()
+    try:
+        advance(baseline, buf)
+    except BatchPending as wait:
+        if wait.k != index or len(replay(index)) <= 2:
+            raise RuntimeError(f"input alignment failed at batch {index}")
+    else:
+        raise RuntimeError(f"missed READ of batch {index}")
+    finally:
+        baseline.tool.script = replay
+    alternate.load(baseline.state())
+    alternate.tool.script = lambda i: b"\xff\x00" if i == index else replay(i)
+    if advance(alternate, buf) != advance(baseline, buf):
+        raise RuntimeError(f"batch {index} changed a frame printed before its READ")
 
 
 def main():
@@ -38,20 +59,25 @@ def measure(run, window=6):
     prog = ef.load_program(image, sha, True)
     keys = run/"input.bin"
     baseline, alternate = [ef.FastRef(prog, ef.make_tool(keys, "word")) for _ in range(2)]
+    fresh = baseline.tool.fresh = alternate.tool.fresh = v.get("fresh_input", False)
     buf = np.empty(35*(1 << 20)+1, np.uint16)
     rows = []
     for k, frame in enumerate(fr):
-        if advance(baseline, buf) != frame["sha256"] or frame["k"] != k:
+        if fresh and frame.get("event_pairs"):
+            fork_before_read(baseline, alternate, buf, k+1)
+        else:
+            advance(baseline, buf)
+        if baseline.tool.frames[-1] != frame["sha256"] or frame["k"] != k:
             raise RuntimeError(f"reference drift at {k}")
         if not frame.get("event_pairs"):
             continue
-        batch = baseline.tool.script(k+1)
-        if not baseline.tool.pending.endswith(batch) or len(batch) <= 2:
-            raise RuntimeError(f"input alignment failed at {k}")
-        alternate.load(baseline.state())
-        # Omit only the selected events, retaining the terminator, older pending
-        # bytes and every later input from the recorded sequence.
-        alternate.tool.pending[-len(batch):] = b"\xff\x00"
+        if not fresh:
+            batch = baseline.tool.script(k+1)
+            if not baseline.tool.pending.endswith(batch) or len(batch) <= 2:
+                raise RuntimeError(f"input alignment failed at {k}")
+            alternate.load(baseline.state())
+            # The old rule still has the entire batch in pending.
+            alternate.tool.pending[-len(batch):] = b"\xff\x00"
         row = dict(sample_frame=k, compared=0, first_difference=None)
         for j in range(k+1, min(k+1+window, len(fr))):
             row["compared"] += 1

@@ -40,13 +40,14 @@ def palette():
 
 
 def frames(stream, other):
-    """(k, lines, pixels) of each record; bytes between records (the final report, stray prints) go to `other`."""
+    """(k, lines, pixels, batch offset) per record. Older verifiers use offset one."""
     buf = b""
     while True:
         block = stream.read1(1 << 16)
         buf += block
         while True:
-            i = buf.find(FrameView.MAGIC)
+            i = min((pos for magic in (FrameView.MAGIC, FrameView.FRESH_MAGIC)
+                     if (pos := buf.find(magic)) >= 0), default=-1)
             if i < 0:
                 keep = 0 if not block else len(FrameView.MAGIC) - 1
                 cut = max(0, len(buf) - keep)
@@ -55,10 +56,10 @@ def frames(stream, other):
             other.write(buf[:i]); buf = buf[i:]
             if len(buf) < HEAD:
                 break
-            _, k, lines, _, size = struct.unpack_from(FrameView.HEAD, buf)
+            magic, k, lines, _, size = struct.unpack_from(FrameView.HEAD, buf)
             if len(buf) < HEAD + size:
                 break
-            yield k, lines, zlib.decompress(buf[HEAD:HEAD+size])
+            yield k, lines, zlib.decompress(buf[HEAD:HEAD+size]), int(magic == FrameView.MAGIC)
             buf = buf[HEAD+size:]
         if not block:
             return
@@ -112,20 +113,24 @@ def main():
     held = set()
     report = open(Path(d)/"verifier.out", "wb")
     try:
-        for k, lines, px in frames(proc.stdout, report):
+        for k, lines, px, offset in frames(proc.stdout, report):
             now = time.time()
             if not n:
+                frame_of_batch = offset
                 lp.write_json_atomic(d, lp.INFO, dict(w=320, h=200, image="remote", ev="v14", dev="remote", first_frame=k,
+                                     frame_of_batch=offset, fresh_input=offset == 0,
                                      frames_tsv="k, time the accepted frame arrived here, time of the newest key event it is the first to show"))
                 keys.start()
             if k <= last:
                 raise RuntimeError(f"frame {k} after {last}")
+            if offset != frame_of_batch or not seen <= lines <= len(keys.sent):
+                raise RuntimeError(f"inconsistent input acknowledgement at frame {k}")
             last = k
             if lines > seen:
                 new = [(t, e) for t, ev in keys.sent[seen:lines] for e in ev]
                 for _, (t, name) in new:
                     held.discard(name) if t else held.add(name)
-                lp.append_jsonl(d, lp.EVENTS, dict(event="key_commit", k=k-1, t=now, event_t=new[-1][0], held=sorted(held),
+                lp.append_jsonl(d, lp.EVENTS, dict(event="key_commit", k=k-offset, t=now, event_t=new[-1][0], held=sorted(held),
                                 keys=[e[1] for _, e in new], types=[e[0] for _, e in new], times=[t for t, _ in new]))
                 seen = lines
             rgb = bytearray(192000)
@@ -149,7 +154,10 @@ def main():
     report.close()
     text = (Path(d)/"verifier.out").read_text(errors="replace")
     try:
-        verified = json.loads(text[text.index("{"):])
+        body = text[text.index("{"):]
+        verified, end = json.JSONDecoder().raw_decode(body)
+        if body[end:].strip():                         # --effects appends a second report
+            verified["effects"] = json.loads(body[end:])
     except ValueError:
         verified = None
     span = times[-1]-times[0] if n > 1 else 0
