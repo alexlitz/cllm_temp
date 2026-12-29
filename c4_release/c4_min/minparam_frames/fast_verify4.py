@@ -1048,6 +1048,15 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 if item == "flush":                  # (fresh input) the drafter waits for this frame's acceptance: no lazy chunk is held back
                     resolve_all()
                     continue
+                if item[0] == "frame_wait":
+                    # A request to sample input cannot authorize a picture. Finish
+                    # every comparison and use only the host's accepted output.
+                    resolve_all()
+                    drain()
+                    if S["bad"] is not None:
+                        break
+                    gate.before_read(item[1], dp.inq, self.on_frame)
+                    continue
                 n, t, recs, info, ev, dreqs, slot = item
                 assert n == S["n_em"], (n, S["n_em"])
                 assert info["prev"] == S["last"], (info["prev"], S["last"])
@@ -1237,6 +1246,8 @@ class PipelinedVerifier3(PipelinedVerifier2):
                         th = time.time()
                         assert host.n_input == n_in, (host.n_input, n_in)
                         add = self._answer(req, ev)
+                        if gate is not None and S["bad"] is not None:
+                            break
                         if add is not None:
                             if merge and len(add) <= self.max_merge:
                                 pend_in = (np.asarray([C.L_IS0 + b for b in add], np.uint16),
@@ -1253,11 +1264,11 @@ class PipelinedVerifier3(PipelinedVerifier2):
                     for k in range(nf, len(getattr(host.tool, "frames", ()))):
                         fr = dict(k=k, sha256=host.tool.frames[k], wall_s=round(wall0 + time.time() - t_seg, 2),
                                   seg_wall_s=round(time.time() - t_seg, 2), tokens=S["n_em"])
-                        if self.on_frame:
+                        if gate is not None:
+                            gate.after_read(fr, info["nfr"], dp.inq, self.on_frame)
+                        elif self.on_frame:
                             self.on_frame(fr)
                         S["frames"].append(fr)
-                        if gate is not None:
-                            gate.release(fr, info["nfr"], dp.inq)
                         self.log(dict(event="frame", **fr))
                 lp("after", tpl)
                 now = time.time()

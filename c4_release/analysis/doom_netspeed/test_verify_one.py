@@ -128,6 +128,63 @@ class FrameTests(unittest.TestCase):
         self.assertIsNotNone(view.error)
         os.close(sink)
 
+    def test_fresh_read_and_view(self):
+        """The real fd-0 READ gets the current batch, including one at the penultimate frame."""
+        from analysis.doom_live.view_bridge import frames
+        from c4_min.minparam_frames.doom_e1m1 import BatchPending, E1M1Tool
+        from c4_min.minparam_frames.doom_frames import READ
+        env = dict(NS_FRAME_STDIN="1", NS_SAMPLE_INPUT="1", NS_PUSH_INPUT="1", NS_FRAME_HZ="0",
+                   LLMVM_FRESH_INPUT="1")
+        fd, writer = os.pipe()
+        with os.fdopen(fd) as source, os.fdopen(writer, "wb", buffering=0) as events, tempfile.TemporaryDirectory() as d, \
+                patch.dict(os.environ, env), patch("sys.stdin", source), patch("sys.stderr", io.StringIO()) as prompts, \
+                tempfile.TemporaryFile() as out:
+            idle = b"\xff\x00"
+            tool = E1M1Tool(b"", lambda _: idle)
+            tool.slot = 4
+            mem = SimpleNamespace(rw={8: 0, 4: 0, 0: 512}.__getitem__)
+            gate, view, inbox = FrameGate(tool, 3, Path(d)), FrameView(out.fileno()), Mock()
+            with patch.object(FrameGate, "release", view.wrap(FrameGate.release)):
+                for k, data in enumerate((b"\x00\xad\x00\xae", b"\x01\xad", b"")):
+                    tool.stdout.extend(bytes([k]).hex().encode()*64000 + b"\n")
+                    with self.assertRaises(BatchPending):
+                        tool.handle(READ, 3, 0, mem)
+                    self.assertEqual(len(tool.frames), k)
+                    if data:
+                        events.write(b"".join(data[i:i+2].hex().encode()+b"\n" for i in range(0,len(data),2)))
+                    gate.before_read(k+1, inbox)
+                    inbox.put.assert_called_with(("frame_ack", k+1, data+idle))
+                    self.assertEqual(tool.handle(READ, 3, 0, mem), struct.pack("<I", len(data)+2)+data+idle)
+                    frame = dict(k=k, sha256=tool.frames[k], tokens=35*(k+1))
+                    gate.after_read(frame, k+1, inbox)
+                    self.assertIn("ready_ns", frame)
+                    self.assertEqual(frame["tokens"], 35*(k+1))
+            view.close()
+            out.seek(0)
+            got = [(k, lines, offset) for k, lines, _, offset in frames(out, io.BytesIO())]
+            self.assertEqual(got, [(0, 0, 0), (1, 2, 0), (2, 3, 0)])
+            self.assertEqual(gate.capture.read_bytes(),
+                             record(1, bytes.fromhex("00ad00aeff00")) + record(2, bytes.fromhex("01adff00")))
+            self.assertEqual([json.loads(s) for s in prompts.getvalue().splitlines()][1:], [
+                {"sampled": 2, "frame": 0}, {"verified_after": 2, "frame": 1},
+                {"sampled": 3, "frame": 1}, {"verified_after": 3, "frame": 2}])
+
+    def test_fresh_rejected_frame(self):
+        tool = SimpleNamespace(script=Mock(), frames=[], fresh=True, printed_frame=Mock(return_value=None))
+        with patch.dict(os.environ, NS_FRAME_STDIN="0", NS_FRAME_HZ="0"):
+            gate = FrameGate(tool, 2, None)
+        inbox = Mock()
+        with self.assertRaisesRegex(RuntimeError, "unexpected wait"):
+            gate.before_read(2, inbox)
+        with self.assertRaisesRegex(RuntimeError, "no complete"):
+            gate.before_read(1, inbox)
+        tool.printed_frame.return_value = bytes(64000)
+        with self.assertRaisesRegex(RuntimeError, "acceptance failed"):
+            gate.before_read(1, inbox, lambda f: f.update(equal=False))
+        inbox.put.assert_not_called()
+        gate.replay.assert_not_called()
+        self.assertFalse(tool.script.available(1))
+
     def test_deadline_accounting(self):
         a = SimpleNamespace(frames=2, image="f", hz=35, stdin=False, steps={0: 1, 1: 2})
         fr = [dict(k=i, sha256=str(i), ready_ns=i*30_000_000, deadline_ns=i*28_571_429,
