@@ -552,7 +552,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
                     @staticmethod
                     def state():
                         return st
-                box["dp"] = FastDraftProc(_St, cfg, self.depth + self.ring + 3, self.tool_args, dev=G.dev, mode="records")
+                box["dp"] = FastDraftProc(_St, cfg, self.depth + self.ring + 3 + int(os.environ.get("NS_FD_MORE_SLOTS", "0")), self.tool_args, dev=G.dev, mode="records")
             except BaseException as e:            # noqa: BLE001
                 box["err"] = e
         th = threading.Thread(target=go, daemon=True)
@@ -802,6 +802,8 @@ class PipelinedVerifier3(PipelinedVerifier2):
                         if len(getattr(host.tool, "frames", ())) != nf + nfx[0]:
                             herr.append(AssertionError("a frame was detected outside a request"))
                         acc[0] = n + t + 1
+                        if not herr and getattr(self, "on_accept", None):
+                            self.on_accept()
                 except BaseException as e:
                     herr.append(e)
                 S["host_s"] += time.time() - th
@@ -864,7 +866,7 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 dp = None
             self.S["draft_prestarted"] = dp is not None
         if dp is None:
-            dp = FastDraftProc(stream, cfg, self.depth + self.ring + 3, self.tool_args, dev=dev, mode="records")
+            dp = FastDraftProc(stream, cfg, self.depth + self.ring + 3 + int(os.environ.get("NS_FD_MORE_SLOTS", "0")), self.tool_args, dev=dev, mode="records")
         self._dp = dp
         if (os.environ.get("NS_FD_SPARE_NEXT") == "1" and os.environ.get("NS14_RESPAWN", "1") == "1"
                 and os.environ.get("NS15_LIVE_DRAFT") != "1"):      # (round 15) a kept drafter needs no spare
@@ -1043,6 +1045,9 @@ class PipelinedVerifier3(PipelinedVerifier2):
                 item = dp.get()
                 if item is None:
                     break
+                if item == "flush":                  # (fresh input) the drafter waits for this frame's acceptance: no lazy chunk is held back
+                    resolve_all()
+                    continue
                 n, t, recs, info, ev, dreqs, slot = item
                 assert n == S["n_em"], (n, S["n_em"])
                 assert info["prev"] == S["last"], (info["prev"], S["last"])

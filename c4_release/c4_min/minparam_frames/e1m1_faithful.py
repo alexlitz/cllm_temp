@@ -489,7 +489,8 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
         r["t_abs"] = round(time.time(), 6)             # (wave 15) the verification's wall time, unrounded (frame-time statistics)
         if live is not None:
             # (wave 15) a verified frame: commit the due key batches (by the lead rule), queue the frame's files
-            live.verified(r["k"])
+            if not (host.tool.fresh and r["k"] in live.verified_t):      # (fresh input) reported when its last token was accepted
+                live.verified(r["k"])
             # the machine's input region (0xC00000 + i, i < 2^21 - 1: every tool answer is appended, nothing is evicted) is
             # nearly full: the session ends here, as at its time limit (an input past the region is refused by the loop)
             left = V.n_data + V.gap_len - host.n_input
@@ -498,6 +499,14 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
                 logf(dict(event="live_input_region_full", **live.input_full))
                 V.deadline = time.time()
     V.on_frame = on_frame
+    if live is not None and host.tool.fresh:
+        def on_accept():
+            """(host thread, after a chunk is accepted) the frame line is printed a few steps before the READ that scans it: a
+            frame whose every token is accepted is reported here, and the keys received by now are that READ's batch"""
+            k = len(host.tool.frames)
+            if k not in live.verified_t and (fb := host.tool.printed_frame()) is not None:
+                live.verified(k, fb)
+        V.on_accept = on_accept
     if live is not None:
         live.deadline_sink = lambda t: setattr(V, "deadline", t)   # (two GPUs) the follower ends with the leader
         if live.role == "leader" and not live.wait_for_follower():
@@ -615,7 +624,9 @@ def main():
     ap.add_argument("--prefix-cache", default=None, help="CPU prefill of the program prefix (pickle; made if missing)")
     a = ap.parse_args()
     if isinstance(a.keys, str) and a.keys.startswith("live:"):
-        assert a.lead >= 1 or a.role == "follower", \
+        fresh = os.environ.get("LLMVM_FRESH_INPUT") == "1"
+        assert not fresh or a.role == "solo", "LLMVM_FRESH_INPUT: one GPU only"
+        assert a.lead >= 1 or a.role == "follower" or fresh, \
             "live keys: --lead 0 is a cycle with this drafter (it waits for batch k+1 inside the READ whose answer the host \
 needs to report frame k); the minimum is 1 (a follower takes the leader's commits and may sit at 0)"
         # (wave 15) live keys: the trusted key orchestrator's configuration for this process (load_keys / gpu read it)

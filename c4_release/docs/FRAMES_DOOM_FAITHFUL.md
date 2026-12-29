@@ -4435,6 +4435,51 @@ connection:** a backup on the workstation was filling the upload link that night
 nothing else sent, and a ping to a public address averaged 170 ms. The delay on an idle link was not measured. Closing the window stops the remote run too (3 s).
 Evidence: `doom_live/results/amd_window/`.
 
+### 3.39 Key press to screen: native Doom, and the network version closer to it (2026-12-28)
+
+*[draft — AI-written, pending review]* Branch `wave18-key-delay`. Evidence `analysis/doom_live/results/key_delay/`.
+
+**Native baseline** (`doom_live/native/`): id's linuxdoom-1.10 built with gcc, its own loop and 35 Hz clock, behind the same window (private Xvfb), generated
+keys (mean 250 ms) and clock. Three 60 s runs: 35.0 fps, key to screen p50 18.6–20.3, p95 30.2–32.3, max 35.5–46.1 ms (694 events). Repeated at load 62: 17.7 / 30.7 ms.
+
+**Two causes of the old delay outside the network.** The host's READ after frame line k returned the batch collected one frame earlier, and the drafter ran one
+frame ahead of the check. `LLMVM_FRESH_INPUT=1` returns the batch collected when frame k is accepted; a frame is now reported when its last token is accepted instead
+of at the READ that follows, which also permits `--lead 0`. It is another host input rule, so a session's token stream differs from the old rule's; every token
+is checked as before. Off by default in the driver, on in `play.py`. The remote verifier (`verify_one`, AMD) still uses the old rule.
+
+**Early view** (`play.py --early`, off by default): the window shows the drafter's picture BEFORE the network has checked it; the check follows, every early picture is
+compared with the accepted one, and a rejection ends the game. Such a frame was not verified when it was shown.
+
+One A5000, image `sl3`, real window, 30 s each, run in forward then reverse order, keys of the first 2 s left out; load 50–93, heavy disk use by other jobs:
+
+| mode | fps | key to screen p50, ms | p95, ms |
+|---|---|---|---|
+| old rule, lead 1 | 20.4, 24.9 | 176, 151 | 236, 270 |
+| fresh, lead 1 (`play.py` default) | 20.0, 17.4 | 127, 151 | 172, 263 |
+| fresh, `--lead 0` | 13.9, 18.2 | 104, 92 | 219, 129 |
+
+Early view, alternated with checked-only runs of 25 s (same load; the machine slowed both alike):
+
+| lead | early: fps, p50 / p95 ms | checked only: fps, p50 / p95 ms |
+|---|---|---|
+| 1 | 4.1, 96 / 1185 | 7.2, 355 / 417 |
+| 1 | 4.9, 97 / 2755 | 17.7, 130 / 974 |
+| 0 | 6.0, 92 / 159 | 6.2, 220 / 382 |
+| 0 | 14.1, 48 / 88 | 11.2, 137 / 245 |
+
+The best early run on a less loaded machine (45 s, lead 1): 18.1 fps, 41 / 77 ms; 906 / 906 compared pictures equal. All of these runs were accepted in full. A first series is
+not used: load rose from 20 to 64 during it, one run was cut by the script's time limit and one stalled for 9 s while the drafter ran at a quarter of its usual speed.
+
+**Checks** (`doom_live/check_fresh.py`): 258 / 258 frames equal to the CPU replay of the committed keys; leaving out one batch k first changes frame k for 8 of 9 batches (one changed
+nothing within three frames). A key altered in the drafter only: rejected, the game ended.
+
+**Gates** (`w16intg-*` on `d110aea17`): 42 of 43 PROVEN. `w16intg-boot-cuda1` failed: its first pass was accepted, in the second the drafter process was ended by
+signal 9. The sender is not known (no out-of-memory kill in the kernel log; no code here sends that signal to the drafter). Three fresh runs of the same job
+(`w16intgr1`, `r2`, `r3`) are PROVEN.
+
+**Native speed is not reached.** A picture shown only after its check waits for the check of a whole frame (gaps of 37–60 ms between frames on this card when it is least loaded). In the early view
+most of the delay is the wait for the next frame to begin, so it follows the frame rate. Not measured: the new rule on the AMD GPU; a quiet A5000; two GPUs sharing one live frame.
+
 ## 4. Lean faithful image
 
 `analysis/frames_e1m1/lean/build_lean.py` gained `--src`: the lean patches applied to the

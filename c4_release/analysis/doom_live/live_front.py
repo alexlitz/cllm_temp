@@ -502,6 +502,7 @@ class ShownLog:
 class FrontEnd:
     def __init__(self, a):
         self.a = a
+        self.early = bool(getattr(a, "early", False))
         self.d = lp.ensure_dir(a.dir)
         self.keys = KeyState(self.d)
         self.keys.all_keys = bool(getattr(a, "all_keys", False))
@@ -517,6 +518,7 @@ class FrontEnd:
         self.order_errors = 0
         self.repeats = 0           # the driver reported the frame on screen a second time
         self.last_k = -1
+        self.open, self.confirm_s, self.differ = {}, [], 0      # --early: shown and not yet accepted; shown -> accepted; differing
         self.stop_reason = None
         self.t_start = time.time()
         self.rss_start = rss_kb().get("VmRSS")
@@ -562,7 +564,8 @@ class FrontEnd:
         self.make_keys(a, w, h)
         lp.write_json_atomic(self.d, "front_meta.json", {"key_source": self.key_source, "display": a.display, "info": info,
                                                           "t_start": self.t_start, "t_info": self.t_info, "python": sys.version})
-        flog = lp.FrameLog(self.d, skip_existing=True)
+        flog = lp.FrameLog(self.d, skip_existing=True, name=lp.DRAFTS_TSV if self.early else lp.FRAMES_TSV)
+        checked = lp.FrameLog(self.d, skip_existing=False) if self.early else None
         self.skipped_at_join = flog.skipped
         # doom_play: "a key-event thread starts when frame 0 is verified" -> the Poisson players
         # start at the first frame shown
@@ -581,6 +584,8 @@ class FrontEnd:
                 if self.bot is not None and self.bot_started:
                     self.bot.poll(time.time())
                 rows = flog.poll()
+                if checked:
+                    self.confirm(checked.poll())
                 if rows:
                     for (k, vt, et) in rows:
                         self.show_frame(k, vt, et)
@@ -597,6 +602,8 @@ class FrontEnd:
                     # the driver is done: show what it wrote last, then stop
                     for (k, vt, et) in flog.poll():
                         self.show_frame(k, vt, et)
+                    if checked:
+                        self.confirm(checked.poll())
                     self.stop("driver finished (summary.json)")
                     break
                 self.res_log.maybe(now, len(self.shown))
@@ -668,7 +675,7 @@ class FrontEnd:
         if k == self.last_k:       # the GPU driver's two threads can both report one accepted frame: shown already
             self.repeats += 1
             return
-        b = lp.read_raw(self.d, k, self.size)
+        b = lp.read_raw(self.d, k, self.size, kind="d" if self.early else "f")
         if b is None:
             self.raw_errors += 1
             self.shown.append((k, verified_t, event_t, None))
@@ -683,6 +690,19 @@ class FrontEnd:
         if k <= self.last_k:
             self.order_errors += 1
         self.last_k = k
+        if self.early:
+            self.open[k] = (dt, b)
+
+    def confirm(self, rows):
+        """(--early) the network accepted these frames: each must be the picture that was shown"""
+        for k, vt, _ in rows:
+            if k not in self.open:
+                continue
+            dt, b = self.open.pop(k)
+            self.confirm_s.append(vt - dt)
+            if lp.read_raw(self.d, k, self.size) != b:
+                self.differ += 1
+                self.stop(f"frame {k}: the accepted picture is not the one shown")
 
     def _journal_frame(self, k, verified_t, event_t, dt):
         """front_frames.tsv: one line per frame shown (k, verified_t, event_t, display_t) -- the
@@ -702,6 +722,9 @@ class FrontEnd:
         # k + 1 (the GPU driver's live_play.py writes "event_t of the newest event of batch k-1"
         # on row k: 1).  Found from the data; the events' frame is row k + offset.
         off, _ = frame_batch_offset(commits, [(k, vt, et) for (k, vt, et, dt) in self.shown])
+        early = off_known = self.early
+        if early:
+            off = self.info["frame_of_batch"]      # the drafts carry no event times
         self.batch_offset = off
         if off:
             shown_by_k = {k - off: v for k, v in shown_by_k.items()}
@@ -710,7 +733,7 @@ class FrontEnd:
         mism = 0
         for c in commits:
             k = int(c["k"])
-            if k in tsv_et and abs(float(tsv_et[k]) - float(c["event_t"])) > 2e-6:
+            if not off_known and k in tsv_et and abs(float(tsv_et[k]) - float(c["event_t"])) > 2e-6:
                 mism += 1
         out = []
         prev_et = 0.0
@@ -795,6 +818,8 @@ class FrontEnd:
                        "first_k": shown[0][0] if shown else None, "last_k": self.last_k,
                        "event_t_tsv_vs_events_mismatch": tsv_mismatch,
                        "frame_row_of_batch_offset": getattr(self, "batch_offset", 0)},
+            "early": {"accepted_later": len(self.confirm_s), "differing": self.differ, "never_accepted": len(self.open),
+                      "shown_to_accepted_ms": lp.stats_ms(self.confirm_s)} if self.early else None,
             "fps": fps,
             "sustained": sust,
             "reconciliation_with_driver": recon,
@@ -946,6 +971,7 @@ def main():
     ap.add_argument("--wait-s", type=float, default=60.0, help="give up if info.json does not appear")
     ap.add_argument("--poll-s", type=float, default=0.0005, help="main loop sleep (s)")
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--early", action="store_true", help="show the drafter's frames before the network has checked them (each is compared with the accepted one)")
     ap.add_argument("--resummarize", action="store_true", help="rebuild summary_front.json from the journals of DIR and exit")
     a = ap.parse_args()
     if a.resummarize:

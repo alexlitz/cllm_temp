@@ -202,6 +202,7 @@ class FastDraft:
             self.np_ = None
         self.req_s = 0.0
         self.n_req = 0
+        self.view = None                           # (opt-in) live_play.DraftView
 
     def close(self):
         if self.ctx:
@@ -230,6 +231,8 @@ class FastDraft:
         fr.drain()
         s = fr.s
         op, imm = fr.code[s.pc]
+        if op == D.READ and self.view is not None:
+            self.view.look(fr.tool)
         add = fr.tool.handle(op, imm, s.sp, fr.mem)
         cur = s.cur_addr
         if C.STDIN_BASE + s.n_input + len(add) > cur >= C.STDIN_BASE + s.n_input:
@@ -405,6 +408,10 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
         mode = 1 if cfg["mode"] == "records" else 0
         t_ = time.perf_counter()
         fd = FastDraft(fr, log=logs.append)
+        if os.environ.get("LLMVM_EARLY_VIEW") == "1" and hasattr(fr.tool.script, "available"):
+            from .live_play import DraftView
+            assert fr.tool.fresh, "LLMVM_EARLY_VIEW needs LLMVM_FRESH_INPUT=1"
+            fd.view = DraftView(fr.tool.script.path.parent, fr.tool.files["doom1.wad"])
         logs.append(f"fastdraft_init {(time.perf_counter() - t_) * 1e3:.0f}ms")
         outq.put(("ready", logs))
         base = np.frombuffer(shm.buf, np.uint8, count=1).ctypes.data
@@ -579,6 +586,10 @@ def _child_fast(payload, shm_name, nslot, cap, rcap, inq, outq, pre=None):
               # orchestrator releases the wait with idle batches when the session ends
               script = fr.tool.script
               t0_ = time.perf_counter()
+              if fr.tool.fresh and not script.available(pend_k):   # the commit waits for the acceptance of everything drafted so far:
+                  while pend:                                      # hand it all over and tell the verifier that nothing follows
+                      post(pend.pop(0))
+                  outq.put(("flush",))
               while not script.available(pend_k):
                   m_ = service(False)
                   if isinstance(m_, tuple):
@@ -923,6 +934,8 @@ class FastDraftProc:
             return None
         if m[0] == "err":
             raise RuntimeError("fast drafter process: " + m[1])
+        if m[0] == "flush":
+            return "flush"
         _, n, t, k, ev, dreqs, info = m
         if self.mode == "records":
             return (n, t, self.recs[k][:info["nrec"]], info, ev, dreqs, k)
