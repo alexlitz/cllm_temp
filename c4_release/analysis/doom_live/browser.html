@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<!-- *[draft, AI-written, pending review]* -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>llmvm · Live Doom</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#f4efe5;--muted:#b4b3ad;--line:#36383b;--lime:#c2f783}
+body{margin:0;color:var(--paper);background:#121416;font:16px/1.45 system-ui,sans-serif}
+main{width:min(100% - 32px,960px,118vh);margin:3vh auto}
+header,footer,.row,.controls,.buttons{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{margin-bottom:16px}
+h1{font-size:clamp(24px,4vw,36px);margin:0;letter-spacing:-1px;font-weight:650}
+small,#count,#state,kbd,.eyebrow{font:13px/1.5 ui-monospace,monospace}
+.eyebrow{letter-spacing:2px;text-transform:uppercase;color:var(--lime)}
+small,footer,.controls{color:var(--muted)}
+#screen{position:relative;isolation:isolate;background:#080909;outline:1px solid var(--line)}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+#screen:fullscreen{display:grid;place-items:center;background:black}
+#screen:fullscreen canvas{max-width:160vh;max-height:100vh}
+#intro{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;text-align:center;gap:12px;padding:16px;background:radial-gradient(ellipse at center,#21292a,#0a0c0e 78%)}
+#intro[hidden]{display:none}
+#intro strong{font-size:clamp(19px,3vw,29px);font-weight:600}
+.row{padding:14px 0;border-bottom:1px solid var(--line)}
+#state{color:var(--lime)}
+button,select{font:inherit;color:inherit;padding:8px 14px;border:1px solid #4c5052;border-radius:6px;background:#232628}
+button:not(:disabled),select{cursor:pointer}
+button:hover:not(:disabled){border-color:var(--lime)}
+button:disabled,select:disabled{opacity:.5}
+#start{background:var(--lime);color:#101511;border:0;font-weight:650;min-width:148px}
+.controls{justify-content:start;gap:12px 22px;padding:18px 0;font-size:14px}
+kbd{border:1px solid #515457;padding:2px 6px;border-radius:4px;color:var(--paper)}
+footer{font-size:13px;padding-bottom:18px}
+@media(max-width:600px){.row,.buttons{gap:7px;font-size:14px}#intro{gap:6px}#intro small{font-size:11px}#screen{min-height:205px}}
+#pad{display:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#pad button{touch-action:none;min-height:46px;font-size:16px}
+#pad .pressed{color:#080909;background:var(--lime)}
+@media (pointer:coarse),(max-width:700px){
+ #pad{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:12px}
+ #pad button{padding:7px 2px}
+ #full{display:none}
+ main{margin-top:12px}
+}
+</style>
+<main>
+<header><h1>Live Doom</h1><div><div class="eyebrow">llmvm / E1M1</div><small>fp32 · v14 · <span id="image">sl3</span></small></div></header>
+<section id="screen">
+<canvas width="320" height="200" aria-label="Live verified game display"></canvas>
+<div id="intro"><strong id="title">Play on the workstation GPU</strong>
+<small id="hint">Keyboard or touch · Startup can take 30–90 seconds</small>
+<button id="start">Start session</button></div>
+</section>
+<div id="pad" aria-label="Touch controls">
+<button data-key=",">Strafe ←</button><button data-key="up">↑</button><button data-key=".">Strafe →</button>
+<button data-key="space">Use</button><button data-key="ctrl">Fire</button>
+<button data-key="left">↶</button><button data-key="down">↓</button><button data-key="right">↷</button>
+<button data-key="shift">Run</button><button data-key="enter">Enter</button>
+</div>
+<div class="row"><span id="state" role="status">Ready</span><span id="count">0 frames shown</span></div>
+<div class="row">
+<label>Mode <select id="lead"><!--views--><option value="0">288×144 · lower delay</option><option value="1">288×144 · throughput</option></select></label>
+<div class="buttons"><button id="zoom" hidden>Zoom view</button><button id="full">Full screen</button><button id="stop" disabled>Stop</button></div>
+</div>
+<div class="controls"><span><kbd>WASD</kbd> Move &amp; turn</span><span><kbd>F</kbd> Fire</span>
+<span><kbd>Space</kbd> Use</span><span><kbd>Shift</kbd> Run</span><span><kbd>,</kbd> <kbd>.</kbd> Strafe</span>
+<span><kbd>1–7</kbd> Weapons</span><span><kbd>Esc</kbd> Menu</span></div>
+<footer>Starts at the frame-zero checkpoint. The native program drafts each step. The network checks every token before display.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d',{alpha:false})
+const rgba=ctx.createImageData(320,200), held=new Map()
+const raw=document.createElement('canvas')
+raw.width=320;raw.height=200
+const pixels=raw.getContext('2d',{alpha:false})
+let zoom=false,view,firstAt,skips,last
+function draw(){
+ if(!zoom){ctx.putImageData(rgba,0,0);return}
+ pixels.putImageData(rgba,0,0)
+ const w=view==='view3'?96:160, h=w/2
+ ctx.fillStyle='black';ctx.fillRect(0,0,320,200)
+ ctx.imageSmoothingEnabled=false
+ ctx.drawImage(raw,(320-w)/2,(168-h)/2,w,h,0,20,320,160)
+}
+function selectMode(){
+ view=$('lead').value
+ $('zoom').hidden=!view.startsWith('view')
+ $('image').textContent=$('zoom').hidden?'sl3':'sl3 / '+view
+ zoom=false;$('zoom').textContent='Zoom view'
+}
+$('lead').onchange=selectMode
+selectMode()
+$('zoom').onclick=()=>{
+ zoom=!zoom;$('zoom').textContent=zoom?'Show HUD':'Zoom view'
+ if(playing)draw()
+}
+let ws,shown=0,playing=false,ending=false,ended=false
+const codes={KeyW:'up',KeyA:'left',KeyS:'down',KeyD:'right',ArrowUp:'up',ArrowDown:'down',
+ ArrowLeft:'left',ArrowRight:'right',Space:'space',KeyF:'ctrl',ControlLeft:'ctrl',ControlRight:'ctrl',
+ ShiftLeft:'shift',ShiftRight:'shift',AltLeft:'alt',AltRight:'alt',Escape:'esc',Enter:'enter',Tab:'tab',
+ Comma:',',Period:'.',KeyY:'y',KeyN:'n',Backspace:'backspace'}
+for(let i=1;i<=9;i++)codes['Digit'+i]=''+i
+function send(){if(ws?.readyState===1)ws.send([...new Set(held.values())].join(' '))}
+function release(){
+ held.clear()
+ document.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'))
+ send()
+}
+for(const b of $('pad').children){
+ b.oncontextmenu=e=>e.preventDefault()
+ b.onpointerdown=e=>{
+  if(!playing)return
+  e.preventDefault()
+  b.setPointerCapture(e.pointerId)
+  b.classList.add('pressed')
+  held.set(e.pointerId,b.dataset.key);send()
+ }
+ b.onlostpointercapture=e=>{
+  held.delete(e.pointerId);b.classList.remove('pressed');send()
+ }
+}
+function keys(e){
+ if(!playing || !codes[e.code] || e.metaKey)return
+ e.preventDefault()
+ if(e.repeat)return
+ if(e.type==='keydown')held.set(e.code,codes[e.code]);else held.delete(e.code)
+ send()
+}
+window.onkeydown=window.onkeyup=keys
+window.onblur=release
+document.onvisibilitychange=()=>{if(document.hidden)release()}
+window.onpagehide=()=>ws?.close()
+$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else $('screen').requestFullscreen()}
+$('stop').onclick=()=>{
+ ending=true;playing=false;release();$('state').textContent='Stopping…';$('stop').disabled=true
+ if(ws.readyState===1)ws.send('stop');else ws.close()
+}
+$('start').onclick=()=>{
+ if(ws)return
+ shown=0;firstAt=0;skips=0;last=0;playing=false;ending=false;ended=false;held.clear()
+ $('intro').hidden=false;$('title').textContent='Connecting…';$('hint').textContent='The first frame will appear here once checked.'
+ $('start').hidden=true;$('stop').disabled=false;$('lead').disabled=true;$('count').textContent='0 frames shown'
+ $('state').textContent='Connecting…'
+ ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/play?lead='+$('lead').value)
+ ws.binaryType='arraybuffer'
+ ws.onmessage=ev=>{
+  if(ending)return
+  if(typeof ev.data==='string'){
+   $('state').textContent=ev.data;$('title').textContent=ev.data
+   ended=!/^(Waiting|Starting)/.test(ev.data)
+   return
+  }
+  if(ev.data.byteLength!==192004){ws.close();return}
+  const bytes=new Uint8Array(ev.data,4), k=new DataView(ev.data).getUint32(0)
+  const px=rgba.data
+  for(let i=0,j=0;i<bytes.length;){px[j++]=bytes[i++];px[j++]=bytes[i++];px[j++]=bytes[i++];px[j++]=255}
+  draw()
+  const now=performance.now()
+  if(!shown)firstAt=now
+  skips+=Math.max(k-last-1,0);last=k
+  $('intro').hidden=true;playing=true;shown++
+  $('state').textContent='Verified · frame '+k
+  const fps=shown>1 && now>firstAt?((shown-1)*1000/(now-firstAt)).toFixed(1):'–'
+  $('count').textContent=shown+' drawn · '+fps+' fps avg · '+skips+' skipped'
+ }
+ ws.onclose=()=>{
+  if(document.fullscreenElement)document.exitFullscreen()
+  playing=false;ws=null;held.clear();$('intro').hidden=false
+  if(ending || !ended)$('state').textContent=ending?'Stopped':'Connection closed before the final report'
+  $('title').textContent=$('state').textContent;$('hint').textContent=shown+' frames drawn'
+  $('stop').disabled=true;$('lead').disabled=false;$('start').hidden=false;$('start').textContent='Start again'
+ }
+}
+</script>
+</html>

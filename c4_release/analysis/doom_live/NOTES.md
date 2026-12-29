@@ -255,3 +255,48 @@ Differences between the interface text and what the driver writes (none needs an
 - The first 5-minute table (RSS 32 -> 56 MB) and the first 30-minute window session (RSS 316 MB at the end) are
   superseded by the tables above; those sessions predate the fixes listed under "Memory".
 - No speed claim for the real pipeline from the adapter run (4 threads, contended).
+
+## Private browser player
+
+*[draft, AI-written, pending review]*
+
+From `c4_release/`, with the same local inputs and CUDA environment as `play.py`,
+run `python3 analysis/doom_live/browser.py` and open `http://127.0.0.1:8791/`.
+Requires aiohttp. The player waits for Start, takes the shared GPU lock,
+selects a lightly used GPU with at least 10 GiB free and starts a fresh fp32 v14
+worker at the frame-zero checkpoint. Stop or disconnect ends the session.
+The default duration is 300 seconds after initialization. Run records go in
+`~/c4_runs/play/`. Only one tab can play at a time.
+
+With `--tailscale`, the service also listens on this device’s Tailscale IPv4
+address. It checks the connecting device’s owner using the local Tailscale CLI
+and rejects tagged peers. Open the private device address on the same port
+from a device signed in as that owner. HTTP runs inside the tailnet.
+There is no public listener or reverse proxy configuration. Use on a trusted
+workstation. Local processes have access through loopback.
+
+Two optional sl3 derivatives change only the in-game screenblocks setting.
+To prepare local inputs with the project's game files and a C compiler,
+choose a new private folder and run the following commands. Compilation of
+the native draft can take many minutes. Keep the generated files local.
+Only load caches created by a trusted user.
+
+```sh
+python3 -m analysis.doom_live.prepare_view ~/c4_runs/browser_views 3
+python3 -m analysis.doom_live.prepare_view ~/c4_runs/browser_views 5
+python3 analysis/doom_live/browser.py --view-root ~/c4_runs/browser_views
+```
+
+The regular modes use the 288×144 view at lead zero or one without a clock.
+The 96×48 and 160×80 modes use lead one and a 35 Hz target from the first
+checked frame. All keep the 320×200 framebuffer. Zoom view crops the displayed
+pixels and hides the HUD. Show HUD restores the whole frame. The clock delays
+the verified callback and input commit. It keeps the original timeline after
+a stall. Compare `ready_s` with `deadline_s` in the session’s `presentation`
+events to count misses. Release times include scheduler jitter. The timing in
+`frames.tsv` is the release time in this mode. Count unique frame IDs there.
+A fresh-input frame can be published on acceptance before the following READ
+adds its hash to the job report. The job report can also list an ID twice.
+The browser draws the latest verified frame and reports its own drawing rate
+and gaps in the IDs it received. A canvas update does not measure physical
+monitor presentation or prove a 35 Hz deadline was met.

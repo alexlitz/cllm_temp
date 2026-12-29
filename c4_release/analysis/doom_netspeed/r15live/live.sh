@@ -45,8 +45,10 @@ export NS_DRAFT_PROC=1 NS_FAST_SEED=1 NS_HASH_THREADS=8 NS_LOOP=4 NS_FD_WORKERS=
 export NS11_REC=1 NS14_HASH_ASYNC=1 NS_NO_FINAL_CKPT=1 NS14_HASH_CPUS=$HC NS14_DRAFT_CPUS=$DC
 [ -n "$REF" ] && export NS15_REFERENCE=1
 FLOCK="flock -w ${LOCKWAIT:-1800} $HOME/c4_runs/gpu_bench.lock"; [ -n "$LOCKED" ] && FLOCK=""
+MODULE=c4_min.minparam_frames.e1m1_faithful
+if [ "${LLMVM_PACE_DISPLAY:-0}" = 1 ]; then MODULE=analysis.doom_live.paced; fi
 date +%s.%N > "$O/t_submit"
-$FLOCK taskset -c $CORES "$PY" -m c4_min.minparam_frames.e1m1_faithful gpu --kind fp32 --dev "$DEV" \
+$FLOCK taskset -c $CORES "$PY" -m "$MODULE" gpu --kind fp32 --dev "$DEV" \
   --ckpt $CK --img $IMG --expect "" --compact --wordhex --frames 10000000 --ev v14 --pipe --need-gib 8 --chunk 16800000 \
   --prefix-cache $PC --want "" --keys live:$S --lead $LEAD --seconds $SECS "${RA[@]}" "${PA[@]}" --out $O > $L/$NAME.log 2>&1
 RC=$?
