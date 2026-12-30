@@ -88,7 +88,7 @@ def modes(root):
     # No filesystem paths are accepted from the browser.
     result = {"0": (0, SOURCES, {}), "1": (1, SOURCES, {})}
     if root is not None:
-        for view in ("view3", "view5"):
+        for view in ("view11", "view3", "view5"):
             src = dict(LLMVM_IMG=root / f"{view}.c4img", LLMVM_PREFIX=root / f"prefix_{view}.pkl",
                        LLMVM_CKPT=root / f"refck_{view}/frame00_read.pkl")
             if all(p.is_file() for p in src.values()):
@@ -238,7 +238,9 @@ def make_app(port, seconds=300, private=None, view_root=None):
         views = modes(view_root)
         options = "".join(f'<option value="{key}">35 Hz target · {size}</option>'
                           for key, size in (("view3", "96×48"), ("view5", "160×80")) if key in views)
-        html = (HERE / "browser.html").read_text().replace("<!--views-->", options)
+        full = '<option value="view11">Full · 320×200</option>' if "view11" in views else ""
+        html = ((HERE / "browser.html").read_text()
+                .replace("<!--full-->", full).replace("<!--views-->", options))
         return web.Response(text=html, content_type="text/html",
                             headers={"Cache-Control": "no-store", "X-Frame-Options": "DENY",
                                      "Content-Security-Policy": "default-src 'self'; script-src 'unsafe-inline'; "
@@ -293,7 +295,7 @@ if __name__ == "__main__":
     p.add_argument("--port", type=int, default=8791)
     p.add_argument("--seconds", type=int, choices=range(5, 601), default=300, metavar="5..600")
     p.add_argument("--tailscale", action="store_true", help="Also accept the owner’s Tailscale devices")
-    p.add_argument("--view-root", type=Path, help="Trusted local directory with reduced-view images and caches")
+    p.add_argument("--view-root", type=Path, help="Trusted local directory with alternate game images and caches")
     a = p.parse_args()
     private = tailscale_settings() if a.tailscale else None
     hosts = ["127.0.0.1", private[0]] if private else ["127.0.0.1"]

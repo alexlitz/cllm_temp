@@ -59,7 +59,7 @@ footer{font-size:13px;padding-bottom:18px}
 </div>
 <div class="row"><span id="state" role="status">Ready</span><span id="count">0 frames shown</span></div>
 <div class="row">
-<label>Mode <select id="lead"><!--views--><option value="0">288×144 · lower delay</option><option value="1">288×144 · throughput</option></select></label>
+<label>Mode <select id="lead"><!--full--><option value="1">Standard · 288×144 + HUD</option><option value="0">288×144 · lower delay</option><!--views--></select></label>
 <div class="buttons"><button id="zoom" hidden>Zoom view</button><button id="full">Full screen</button><button id="stop" disabled>Stop</button></div>
 </div>
 <div class="controls"><span><kbd>WASD</kbd> Move &amp; turn</span><span><kbd>F</kbd> Fire</span>
@@ -84,8 +84,8 @@ function draw(){
 }
 function selectMode(){
  view=$('lead').value
- $('zoom').hidden=!view.startsWith('view')
- $('image').textContent=$('zoom').hidden?'sl3':'sl3 / '+view
+ $('zoom').hidden=view!=='view3' && view!=='view5'
+ $('image').textContent=({view11:'sl3 / 320×200',view3:'sl3 / 96×48',view5:'sl3 / 160×80'})[view]||'sl3 / 288×144'
  zoom=false;$('zoom').textContent='Zoom view'
 }
 $('lead').onchange=selectMode

@@ -1,4 +1,4 @@
-"""Build one private, reduced-viewport sl3 image and its caches. Run from c4_release.
+"""Build one private, alternate-viewport sl3 image and its caches. Run from c4_release.
 *[draft, AI-written, pending review]*
 """
 import argparse
@@ -16,7 +16,7 @@ SETTING = "defaults[(27) * (5) + 2] = 9;"
 
 
 def check_image(original, image, blocks):
-    if blocks not in (3, 5) or len(original) != len(image):
+    if blocks not in (3, 5, 11) or len(original) != len(image):
         raise ValueError("unexpected preset or image length")
     changes = [(a, b) for a, b in zip(original, image) if a != b]
     if changes != [(9, blocks)]:
@@ -62,7 +62,7 @@ def prepare(root, blocks, jobs):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("root", type=Path)
-    p.add_argument("blocks", type=int, choices=[3, 5])
+    p.add_argument("blocks", type=int, choices=[3, 5, 11])
     p.add_argument("--jobs", type=int, choices=range(1, 5), default=2)
     args = p.parse_args()
     prepare(args.root.resolve(), args.blocks, args.jobs)
